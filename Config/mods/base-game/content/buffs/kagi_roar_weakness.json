@@ -5,7 +5,7 @@
   "duration": 2,
   "stackRule": "Replace",
   "tags": [
-    "buff.active"
+    "debuff"
   ],
   "modifiers": [
     {

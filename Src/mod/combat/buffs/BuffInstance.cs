@@ -114,6 +114,7 @@ public sealed class BuffInstance
             _stackTurns.Add(full);
         for (var i = 0; i < _stackTurns.Count; i++)
             _stackTurns[i] = full;
+        Stacks = Math.Max(1, _stackTurns.Count);
         RemainingTurns = full;
     }
 

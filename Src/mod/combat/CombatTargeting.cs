@@ -106,18 +106,20 @@ public static class CombatTargeting
         return true;
     }
 
-    /// <summary>敌方嘲讽限制单体与随机目标，全体/队伍效果沿用完整合法池。</summary>
+    /// <summary>敌方嘲讽限制单体与随机目标（含负嘲讽），全体/队伍效果沿用完整合法池。</summary>
     public static List<CombatTargetRef> CollectLegalTargetsForScope(CombatSimulation simulation,
         ETargetSide side, ETargetScope scope, int sourceCharacterIndex)
     {
         var legal = CollectLegalTargets(simulation, side, sourceCharacterIndex);
         if (scope is ETargetScope.All or ETargetScope.Team or ETargetScope.Self)
             return legal;
-        var highest = legal.Where(target => target.Side == ECombatSide.Enemy)
+        var enemyTaunts = legal.Where(target => target.Side == ECombatSide.Enemy)
             .Select(target => simulation.EnemyTeam.Enemies[target.Index].Asc.GetCurrentValue(AttributeIds.Taunt))
-            .DefaultIfEmpty(0).Max();
-        return highest > 0 ? legal.Where(target => target.Side != ECombatSide.Enemy ||
-            simulation.EnemyTeam.Enemies[target.Index].Asc.GetCurrentValue(AttributeIds.Taunt) >= highest).ToList() : legal;
+            .ToArray();
+        if (!CombatTauntPolicy.TryFindHighestNonZero(enemyTaunts, out var highest))
+            return legal;
+        return legal.Where(target => target.Side != ECombatSide.Enemy ||
+            CombatTauntPolicy.IsHighest(simulation.EnemyTeam.Enemies[target.Index].Asc.GetCurrentValue(AttributeIds.Taunt), highest)).ToList();
     }
 
     /// <summary>

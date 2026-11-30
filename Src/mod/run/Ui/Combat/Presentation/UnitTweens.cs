@@ -19,7 +19,12 @@ public static class UnitTweens
             return;
 
         EnsureOffsetTransform(node);
-        var targetOffset = globalPosition - node.GlobalPosition;
+        // OffsetTransformPosition 处于节点局部坐标系；在 FitScaleBox 缩放 < 1 时需把全局位移差折算回局部尺度。
+        var globalDelta = globalPosition - node.GlobalPosition;
+        var canvasScale = node.GetGlobalTransformWithCanvas().Scale;
+        var scaleX = MathF.Abs(canvasScale.X) > 1e-4f ? canvasScale.X : 1f;
+        var scaleY = MathF.Abs(canvasScale.Y) > 1e-4f ? canvasScale.Y : 1f;
+        var targetOffset = new Vector2(globalDelta.X / scaleX, globalDelta.Y / scaleY);
         var tween = node.CreateTween().SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
         tween.TweenProperty(node, Control.PropertyName.OffsetTransformPosition.ToString(), targetOffset, duration);
         await node.ToSignal(tween, Tween.SignalName.Finished);

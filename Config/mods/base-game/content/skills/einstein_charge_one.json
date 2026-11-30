@@ -1,6 +1,7 @@
 {
   "displayNameId": "skill.einstein_charge_one.name",
   "descId": "skill.einstein_charge_one.desc",
+  "cardPhaseOnly": true,
   "targetOverride": { "side": "Enemy", "scope": "RandomN", "targetCount": 1 },
   "actionRefs": [
     { "actionId": "einstein_discard_three" },

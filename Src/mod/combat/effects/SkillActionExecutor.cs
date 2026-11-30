@@ -109,7 +109,7 @@ public sealed class SkillActionExecutor
             return;
         }
 
-        ExecuteAction(legacyAction, mergedParams, simulation, source, targets, depth, EContentCategory.Effect, discardReference: effectRef);
+        ExecuteAction(legacyAction, mergedParams, simulation, source, targets, depth, EContentCategory.Effect, discardReference: effectRef, consumeBudget: false);
     }
 
     private void ExecuteAction(
@@ -121,10 +121,11 @@ public sealed class SkillActionExecutor
         int depth,
         EContentCategory originCategory = EContentCategory.SkillAction,
         string? inheritedOwner = null,
-        object? discardReference = null)
+        object? discardReference = null,
+        bool consumeBudget = true)
     {
-        using var scope = simulation.EffectBudget.TryEnter();
-        if (scope is null)
+        using var scope = consumeBudget ? simulation.EffectBudget.TryEnter() : null;
+        if (consumeBudget && scope is null)
             return;
         if (simulation.Phase == ECombatPhase.Marble)
         {
@@ -214,7 +215,7 @@ public sealed class SkillActionExecutor
                 SetActionCount(simulation, source, targets, mergedParams);
                 break;
             case ESkillActionKind.SetDomain:
-                SetDomain(simulation, mergedParams);
+                SetDomain(simulation, source, mergedParams);
                 break;
         }
     }
@@ -246,16 +247,17 @@ public sealed class SkillActionExecutor
                 continue;
             }
 
-            simulation.EnemyTeam.Enemies[target.Index].ActionCount = count;
+            simulation.EnemyTeam.Enemies[target.Index].ApplyActionDelay(count);
         }
     }
 
     /// <summary>
     /// 展开队伍领域：<c>params.gameplayEffectId</c> 必填、<c>params.turns</c> 可选（&gt; 0 = 持续回合数，
-    /// 到期由 <see cref="TeamDomainManager"/> 在回合结束自动收起）。旧领域被顶替。
+    /// 到期由 <see cref="TeamDomainManager"/> 在回合结束自动收起）。按来源阵营路由玩家/敌方领域，旧领域被顶替。
     /// </summary>
     private static void SetDomain(
         CombatSimulation simulation,
+        CombatTargetRef source,
         IReadOnlyDictionary<string, object> parameters)
     {
         if (!BuffActionParams.TryGetString(parameters, "gameplayEffectId", out var gameplayEffectId))
@@ -266,11 +268,12 @@ public sealed class SkillActionExecutor
             .Where(pair => pair.Key is not ("gameplayEffectId" or "turns"))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         var turns = ContentParameters.ReadInt(parameters, "turns", 0);
+        var resolvedParams = instanceParams.Count > 0 ? instanceParams : null;
 
-        simulation.DomainManager.TrySetPlayerDomain(
-            gameplayEffectId,
-            instanceParams.Count > 0 ? instanceParams : null,
-            turns > 0 ? turns : null);
+        if (source.Side == ECombatSide.Enemy)
+            simulation.DomainManager.TrySetEnemyDomain(gameplayEffectId, resolvedParams, turns > 0 ? turns : null);
+        else
+            simulation.DomainManager.TrySetPlayerDomain(gameplayEffectId, resolvedParams, turns > 0 ? turns : null);
     }
 
     /// <summary>
@@ -380,7 +383,7 @@ public sealed class SkillActionExecutor
         // AttackCountMinusDiscard）同理——它声明的是"打几次"，由 DamageExecution 逐次结算。
         var setByCaller = new Dictionary<string, object>(parameters, StringComparer.Ordinal);
         DamageScaling.ApplyAttackScaleOverride(simulation, parameters, setByCaller);
-        DamageScaling.ApplyAttackCountOverride(simulation, parameters, setByCaller);
+        DamageScaling.ApplyAttackCountOverride(simulation, source, parameters, setByCaller);
 
         _gameplayEffectApplicator.ApplyToTargets(simulation, source, targets, gameplayEffectId, setByCaller);
     }
@@ -401,6 +404,13 @@ public sealed class SkillActionExecutor
     /// 带 <c>hookTargets</c> / <c>targetFilter</c> 时按目标选择器重解析（"伤害敌方全体 + 增益自身"这类卡用）。
     /// </summary>
     private static void ApplyBuff(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyList<CombatTargetRef> targets,
+        IReadOnlyDictionary<string, object> parameters) =>
+        ApplyBuffAction(simulation, source, targets, parameters);
+
+    internal static void ApplyBuffAction(
         CombatSimulation simulation,
         CombatTargetRef source,
         IReadOnlyList<CombatTargetRef> targets,
@@ -493,13 +503,16 @@ public sealed class SkillActionExecutor
         DrawForPlayerTargets(simulation, resolved, hasSelector, count);
     }
 
-    /// <summary>将受影响角色的手牌补到上限。</summary>
+    /// <summary>规格 §4.3：将受影响角色的手牌补到上限（仅主动技通道允许）。</summary>
     private static void ApplyFillHand(
         CombatSimulation simulation,
         CombatTargetRef source,
         IReadOnlyList<CombatTargetRef> targets,
         IReadOnlyDictionary<string, object> parameters)
     {
+        if (simulation.CurrentDiscardChannel != EDiscardChannel.ActiveSkill)
+            return;
+
         var hasSelector = BuffActionParams.HasTargetSelector(parameters);
         var resolved = hasSelector ? CombatTargetSelector.Resolve(simulation, source, parameters) : targets;
         if (hasSelector && resolved.Count == 0)
@@ -767,17 +780,22 @@ public sealed class SkillActionExecutor
             case "energy":
                 foreach (var character in ResolvePlayerCharacters(simulation, source, resolvedTargets, allowSourceFallback: !hasSelector))
                 {
-                    if (amount > 0)
-                        character.GainAvailableEnergy(amount);
+                    if (amount <= 0)
+                        continue;
+                    var before = character.AvailableEnergy;
+                    character.GainAvailableEnergy(amount);
+                    if (character.AvailableEnergy != before)
+                        PresentationEmitter.EmitEnergy(simulation, IndexOfCharacter(simulation, character));
                 }
                 break;
             case "currentenergy":
                 foreach (var character in ResolvePlayerCharacters(simulation, source, resolvedTargets, allowSourceFallback: !hasSelector))
                 {
+                    var beforeCurrent = character.CurrentEnergy;
+                    var beforeAvailable = character.AvailableEnergy;
                     character.ReduceCurrentEnergy(amount < 0 ? (int)Math.Min(int.MaxValue, -(long)amount) : 0);
-                    var index = Enumerable.Range(0, simulation.PlayerTeam.Characters.Count)
-                        .First(i => ReferenceEquals(simulation.PlayerTeam.Characters[i], character));
-                    PresentationEmitter.EmitEnergy(simulation, index);
+                    if (character.CurrentEnergy != beforeCurrent || character.AvailableEnergy != beforeAvailable)
+                        PresentationEmitter.EmitEnergy(simulation, IndexOfCharacter(simulation, character));
                 }
                 break;
             case "skillcounter":

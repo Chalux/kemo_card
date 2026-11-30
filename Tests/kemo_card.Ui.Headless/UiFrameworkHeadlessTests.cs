@@ -662,6 +662,7 @@ public partial class UiFrameworkHeadlessTests : Node
         public void RefreshBuffs(BuffHolderRef holder) { }
         public void ShowDrawnCard(int characterIndex, DrawnCard card) { }
         public void RefreshOrbs() { }
+        public void ClearOrbs() { }
         public void PaintOrb(int index, string orbTypeId, int queueCount, int producerIndex) { }
     }
 

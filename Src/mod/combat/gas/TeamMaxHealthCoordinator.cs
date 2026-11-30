@@ -44,12 +44,12 @@ public sealed class TeamMaxHealthCoordinator : IDisposable
     /// </summary>
     private void RecomputeAndClamp()
     {
-        var newMax = _characters.Sum(character => character.Asc.GetCurrentValue(AttributeIds.MaxHealth));
+        // 单角色 MaxHealth 聚合下限为 0，避免异常负值侵蚀队友的生命上限贡献。
+        var newMax = _characters.Sum(character => MathF.Max(0f, character.Asc.GetCurrentValue(AttributeIds.MaxHealth)));
 
         // 必须走 ASC 的重算入口：直接写 Attributes.SetBaseValue 会把队伍 ASC 的 MaxHealth
-        // 当前值覆盖成新 base，抹掉域 GE 提供的 MaxHealth 修饰符贡献。
+        // 当前值覆盖成新 base，抹掉域 GE 提供的 MaxHealth 修饰符贡献；该写入会经 OnTeamAttributeChanged 触发 ClampHealth。
         _team.Asc.SetBaseValue(AttributeIds.MaxHealth, newMax);
-        ClampHealth();
     }
 
     private void OnTeamAttributeChanged(object? sender, AttributeChangedEventArgs args)
@@ -58,6 +58,12 @@ public sealed class TeamMaxHealthCoordinator : IDisposable
             ClampHealth();
     }
 
-    private void ClampHealth() => _team.WriteSharedHp(
-        Math.Clamp(_team.SharedHpExact, 0f, MathF.Max(0f, _team.Asc.GetCurrentValue(AttributeIds.MaxHealth))));
+    private void ClampHealth()
+    {
+        var maxHp = MathF.Max(0f, _team.Asc.GetCurrentValue(AttributeIds.MaxHealth));
+        if (_team.SharedHpExact > maxHp)
+            _team.WriteSharedHp(maxHp);
+        else if (_team.SharedHpExact < 0f)
+            _team.WriteSharedHp(0f);
+    }
 }

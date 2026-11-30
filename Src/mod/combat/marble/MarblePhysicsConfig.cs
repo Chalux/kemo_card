@@ -57,8 +57,8 @@ public sealed record MarblePhysicsConfig
     /// <summary>接触判定容差（擦边 / 浮点误差）。</summary>
     public float ContactEpsilon { get; init; } = 0.5f;
 
-    /// <summary>脱离容差：中心距必须严格大于半径和 + 此值才移出 <c>ContactedPegIds</c>。</summary>
-    public float DetachMargin { get; init; } = 0.5f;
+    /// <summary>脱离容差：中心距必须严格大于半径和 + 此值才移出 <c>ContactedPegIds</c>（须大于 <see cref="ContactEpsilon"/> 形成迟滞带）。</summary>
+    public float DetachMargin { get; init; } = 1.5f;
 
     /// <summary>碰撞后沿法线推离的距离，避免同一位置反复触发。</summary>
     public float ContactSkin { get; init; } = 0.05f;
@@ -142,6 +142,8 @@ public sealed record MarblePhysicsConfig
             !float.IsFinite(DetachMargin) || DetachMargin < 0f ||
             !float.IsFinite(ContactSkin) || ContactSkin < 0f)
             throw new ArgumentException("碰撞容差必须为非负有限值。");
+        if (ContactEpsilon > 0f ? DetachMargin <= ContactEpsilon : DetachMargin < ContactEpsilon)
+            throw new ArgumentException("脱离容差必须大于接触容差以形成有效迟滞带。", nameof(DetachMargin));
         if (!float.IsFinite(BallRadius) || BallRadius <= 0f ||
             !float.IsFinite(MaxBallRadius) || MaxBallRadius < BallRadius)
             throw new ArgumentException("弹珠半径必须为正，且最大半径不得小于基础半径。");

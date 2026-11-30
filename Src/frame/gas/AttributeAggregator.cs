@@ -5,8 +5,13 @@ public sealed class AttributeAggregator
     private readonly AttributeSet _set;
     private readonly Dictionary<string, List<AttributeModifier>> _baseModifiers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<AttributeModifier>> _modifiers = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Dictionary<Guid, List<AttributeModifier>>> _modifiersByHandle = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Dictionary<Guid, HandleEntry>> _modifiersByHandle = new(StringComparer.Ordinal);
     private readonly Dictionary<string, float> _consumed = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, AttributeBounds> _bounds = new(StringComparer.Ordinal);
+    private long _nextHandleSequence;
+
+    private readonly record struct HandleEntry(long Sequence, List<AttributeModifier> Modifiers);
+    private readonly record struct AttributeBounds(bool AllowNegative, float? MinValue, float? MaxValue);
 
     /// <summary>最终聚合值发布后通知，基础值写入的中间态不通知。</summary>
     public event Action<string>? CurrentValuePublished;
@@ -14,6 +19,15 @@ public sealed class AttributeAggregator
     public AttributeAggregator(AttributeSet set) => _set = set;
 
     #region 聚合与资源消耗
+
+    public void SetAttributeBounds(string attributeId, bool allowNegative, float? minValue, float? maxValue)
+    {
+        if (string.IsNullOrWhiteSpace(attributeId))
+            return;
+
+        _bounds[attributeId] = new AttributeBounds(allowNegative, minValue, maxValue);
+        Recalculate(attributeId);
+    }
 
     public void SetModifiers(string attributeId, IReadOnlyList<AttributeModifier> modifiers)
     {
@@ -67,15 +81,30 @@ public sealed class AttributeAggregator
 
     private void PublishCurrentValue(string attributeId, float aggregated)
     {
+        aggregated = ClampToBounds(attributeId, aggregated);
         if (_consumed.TryGetValue(attributeId, out var consumed))
         {
             // 临时修饰被移除时抹掉不再有额度承载的消耗，避免形成后续授予的债务。
             var capacity = MathF.Max(0f, aggregated);
             _consumed[attributeId] = consumed = MathF.Min(consumed, capacity);
-            aggregated = capacity - consumed;
+            aggregated = ClampToBounds(attributeId, capacity - consumed);
         }
         _set.SetCurrentValue(attributeId, aggregated);
         CurrentValuePublished?.Invoke(attributeId);
+    }
+
+    private float ClampToBounds(string attributeId, float value)
+    {
+        if (!_bounds.TryGetValue(attributeId, out var bounds) || !float.IsFinite(value))
+            return value;
+
+        if (!bounds.AllowNegative && value < 0f)
+            value = 0f;
+        if (bounds.MinValue is { } min && value < min)
+            value = min;
+        if (bounds.MaxValue is { } max && value > max)
+            value = max;
+        return value;
     }
 
     public void RecalculateAll()
@@ -92,11 +121,15 @@ public sealed class AttributeAggregator
     {
         if (!_modifiersByHandle.TryGetValue(attributeId, out var byHandle))
         {
-            byHandle = new Dictionary<Guid, List<AttributeModifier>>();
+            byHandle = new Dictionary<Guid, HandleEntry>();
             _modifiersByHandle[attributeId] = byHandle;
         }
 
-        byHandle[handle] = modifiers.OrderBy(m => m.Order).ToList();
+        // 为每个句柄维护单调插入序号（刷新同一句柄保留或更新为最新序号以保证确定性后发覆盖）。
+        var sequence = byHandle.TryGetValue(handle, out var existing)
+            ? existing.Sequence
+            : ++_nextHandleSequence;
+        byHandle[handle] = new HandleEntry(sequence, modifiers.OrderBy(m => m.Order).ToList());
         RefreshCompositeModifiers(attributeId);
         if (recalculate)
             Recalculate(attributeId);
@@ -129,8 +162,8 @@ public sealed class AttributeAggregator
 
         if (_modifiersByHandle.TryGetValue(attributeId, out var byHandle))
         {
-            foreach (var modifiers in byHandle.Values)
-                combined.AddRange(modifiers);
+            foreach (var entry in byHandle.Values.OrderBy(item => item.Sequence))
+                combined.AddRange(entry.Modifiers);
         }
 
         _modifiers[attributeId] = combined.OrderBy(m => m.Order).ToList();

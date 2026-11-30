@@ -1,6 +1,6 @@
 {
   "displayNameId": "attr.taunt.name",
   "defaultBase": 0,
-  "allowNegative": false,
+  "allowNegative": true,
   "isMeta": false
 }

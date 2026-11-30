@@ -68,8 +68,8 @@ public sealed class CharacterBattleInstance
 
     public int MaxEnergy => ReadAscEnergy(AttributeIds.MaxEnergy);
 
-    /// <summary>规格 §2.5：是否持有约定封印标签 <see cref="CombatConstants.SealedTag"/>。</summary>
-    public bool IsSealed => Asc.Tags.HasTag(CombatConstants.SealedTag);
+    /// <summary>规格 §2.5：是否持有约定封印标签 <see cref="CombatConstants.SealedTag"/>（ASC 或非休眠 Buff 任一承载）。</summary>
+    public bool IsSealed => Asc.Tags.HasTag(CombatConstants.SealedTag) || Buffs.HasTag(CombatConstants.SealedTag);
 
     /// <summary>技能计数器 <c>S</c>（规格 §5.2）。</summary>
     public int SkillCounter { get; private set; }

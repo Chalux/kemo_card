@@ -1,25 +1,40 @@
 namespace KemoCard.Mod.Combat.Marble;
 
-/// <summary>盘面上的一枚撞钉（运行时只读视图；合并 / 膨胀留给后续批次）。</summary>
+/// <summary>盘面上的一枚撞钉（支持运行期膨胀、增点、单份附加效果与重叠合并，规格 §12.5）。</summary>
 public sealed class MarblePeg
 {
     internal MarblePeg(MarblePegDefinition definition, int spawnOrder)
+        : this(definition.Id, definition.Position, definition.Radius, definition.Points, spawnOrder, definition.Effect)
     {
-        Id = definition.Id;
-        Position = definition.Position;
-        Radius = definition.Radius;
-        Points = definition.Points;
+    }
+
+    internal MarblePeg(
+        string id,
+        MarbleVec position,
+        float radius,
+        int points,
+        int spawnOrder,
+        MarblePegEffect? attachedEffect = null)
+    {
+        Id = id;
+        Position = position;
+        Radius = radius;
+        Points = points;
         SpawnOrder = spawnOrder;
+        AttachedEffect = attachedEffect;
     }
 
     public string Id { get; }
 
-    public MarbleVec Position { get; }
+    public MarbleVec Position { get; internal set; }
 
-    public float Radius { get; }
+    public float Radius { get; internal set; }
 
-    public int Points { get; }
+    public int Points { get; internal set; }
 
-    /// <summary>生成序号：后续合并平手时按它取主钉。</summary>
+    /// <summary>生成序号：合并平手时按更早生成者取主钉。</summary>
     public int SpawnOrder { get; }
+
+    /// <summary>该钉当前持有的唯一附加效果（无效果时为 null）。</summary>
+    public MarblePegEffect? AttachedEffect { get; internal set; }
 }

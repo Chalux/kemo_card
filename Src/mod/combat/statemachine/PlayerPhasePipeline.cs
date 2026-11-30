@@ -18,7 +18,7 @@ public static class PlayerPhasePipeline
         // 其"实际弃置张数"只对本回合的读取方（按弃牌数补抽 / 扣减行动次数）有效。
         simulation.ClearLastDiscardCount();
 
-        long drawCount = 0;
+        long drawCount = isFirstPlayerPhase ? CombatConstants.FirstTurnExtraDraw : 0;
         for (var characterIndex = 0; characterIndex < characters.Count; characterIndex++)
         {
             var character = characters[characterIndex];
@@ -29,8 +29,7 @@ public static class PlayerPhasePipeline
             PresentationEmitter.EmitEnergy(simulation, characterIndex);
             character.TickSkillCounter();
 
-            if (!isFirstPlayerPhase)
-                drawCount += character.ComputeDrawCount();
+            drawCount += character.ComputeDrawCount();
 
             // 抽牌数量修正只作用于本阶段的抽牌步骤，用完即弃。
             character.ClearDrawModifiers();

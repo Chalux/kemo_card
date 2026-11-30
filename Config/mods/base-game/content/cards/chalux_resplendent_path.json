@@ -14,7 +14,7 @@
   "cardType": "Physics",
   "targetSide": "Enemy",
   "targetScope": "All",
-  "targetCount": 4,
+  "targetCount": 1,
   "retargetPolicy": "RandomLegal",
   "tags": ["attack", "aoe", "exclusive"],
   "rarity": "Exclusive",

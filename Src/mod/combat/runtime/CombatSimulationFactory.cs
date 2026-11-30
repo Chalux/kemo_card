@@ -51,6 +51,12 @@ public static class CombatSimulationFactory
             return null;
         }
 
+        if (!CombatContentValidator.TryValidateMarbleActiveSkills(definitions, out var marbleSkillError))
+        {
+            error = marbleSkillError;
+            return null;
+        }
+
         var ruleIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var id in battle.CombatRuleIds)
             ruleIds.Add(id);

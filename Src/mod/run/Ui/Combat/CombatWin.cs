@@ -80,14 +80,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     protected override void OnReady()
     {
-        if (_itemSlots is not null) _itemSlots.ConsumableRequested = OnConsumableRequested;
         CollectChildren(_bench, _members);
         CollectChildren(_allyStage, _allies);
         CollectChildren(_hand, _hands);
-        foreach (var member in _members)
-            member.ReleaseRequested = OnReleaseSkillRequested;
-        if (_actor != null)
-            _actor.ReleaseRequested = () => OnReleaseSkillRequested(_ui?.ControlledSlot ?? -1);
         if (_phaseBanner != null)
             _phaseBanner.Visible = false;
         if (_marbleMain != null)
@@ -121,7 +116,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (_btnConfirm != null)
             OnClicks(_btnConfirm, OnEndTurn);
 
-        // 组件回调是属性赋值：进树登记、离场清空（与 Binder 的信号解绑同步）。
+        // 组件回调是属性赋值：全部在 InitEvent 登记、OnExitTree 配对清空（遵循 AGENT.md §3 生命周期约定）。
+        if (_itemSlots is not null)
+            _itemSlots.ConsumableRequested = OnConsumableRequested;
         if (_orbs != null)
             _orbs.TriggerRequested = OnTriggerOrbs;
         if (_marble != null)
@@ -134,7 +131,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
             marbleBoard.AimCancelled = OnMarbleAimCancelled;
         }
         foreach (var member in _members)
+        {
             member.Clicked = OnMemberClicked;
+            member.ReleaseRequested = OnReleaseSkillRequested;
+        }
+        if (_actor != null)
+            _actor.ReleaseRequested = () => OnReleaseSkillRequested(_ui?.ControlledSlot ?? -1);
         foreach (var ally in _allies)
             ally.Clicked = OnAllyTargetClicked;
         foreach (var hand in _hands)
@@ -160,7 +162,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     protected override void OnExitTree()
     {
-        if (_itemSlots is not null) _itemSlots.ConsumableRequested = null;
+        if (_itemSlots is not null)
+            _itemSlots.ConsumableRequested = null;
         if (_orbs != null)
             _orbs.TriggerRequested = null;
         if (_marble != null)
@@ -173,7 +176,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
             marbleBoard.AimCancelled = null;
         }
         foreach (var member in _members)
+        {
             member.Clicked = null;
+            member.ReleaseRequested = null;
+        }
+        if (_actor != null)
+            _actor.ReleaseRequested = null;
         foreach (var ally in _allies)
             ally.Clicked = null;
         foreach (var hand in _hands)
@@ -206,11 +214,24 @@ public partial class CombatWin : BaseWin, ICombatStageView
         ApplyMarbleLayout(false);
         SyncMarbleLayout(simulation);
 
-        // 开战管线（BattleStart）在界面打开前已跑完：这些事件不再回放，直接对账到当前状态。
-        simulation.Presentation.Clear();
+        // 开战管线（BattleStart）在界面打开前已跑完：跳过常规初始化事件，但保留首波机制扣血 / 终局相位事件，
+        // 并在对账后立即检查终局，根除 Wave 0 入场机制致胜/致败时的软锁。
+        var initialEvents = simulation.Presentation.Drain()
+            .Where(evt => evt is BattleMechanismDamageEvent ||
+                evt is PhaseChangedEvent { To: ECombatPhase.Victory or ECombatPhase.Defeat })
+            .ToArray();
         BindAllies(simulation);
         RebuildEnemies();
         SyncFromState();
+        if (initialEvents.Length > 0 && _animator is not null)
+        {
+            _director.Enqueue(initialEvents);
+            _ = PlayPendingAsync();
+        }
+        else
+        {
+            CheckBattleEnd();
+        }
     }
 
     protected override void UpdateView() => SyncFromState();
@@ -243,7 +264,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
 
         var simulation = Simulation;
-        if (simulation?.Phase == ECombatPhase.Marble && _marbleMain?.Board is { Interactive: true } marbleBoard)
+        if (simulation?.Phase == ECombatPhase.Marble &&
+            !RunUiController.IsCombatCovered() &&
+            _marbleMain?.Board is { Interactive: true } marbleBoard)
         {
             // 右键在盘面外也要能取消瞄准；盘面内的右键由 MarbleBoardCmp 自己吃掉。
             if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } && marbleBoard.HasAim)
@@ -272,7 +295,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
         if (_ui is { HasPending: true })
         {
-            _ui.ClearPending();
+            ClearPendingState();
             SyncFromState();
             return;
         }
@@ -304,7 +327,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
 
         var before = (simulation.Marble.Count, simulation.Marble.ActiveBalls.Count, simulation.MarbleTimeLimitReached);
-        _marbleAccumulator += Math.Clamp(delta, 0d, 0.25d) * _marbleSpeed;
+        // 2× 倍速仅加速场上球飞行物理，无球瞄准期按 1× 推进提前结束倒计时。
+        var speed = simulation.Marble.ActiveBalls.Count > 0 ? _marbleSpeed : 1;
+        _marbleAccumulator += Math.Clamp(delta, 0d, 0.25d) * speed;
         var steps = 0;
         while (_marbleAccumulator >= MarbleStepSeconds && steps < MarbleMaxStepsPerFrame)
         {
@@ -346,16 +371,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         _marbleLayoutActive = marble;
         if (!marble)
-            CancelMarblePendingActions();
+            ClearPendingState();
         ApplyMarbleLayout(marble);
     }
 
-    /// <summary>
-    /// 弹珠阶段结束时清掉在该阶段发起的待选目标 / 弃牌与选牌计划：
-    /// 相位自动推进后模拟器已进入下一阶段，残留的待选态没有合法提交时机
-    /// （结束回合会被禁用，下一次点击角色会误放上一阶段的技能）。
-    /// </summary>
-    private void CancelMarblePendingActions()
+    /// <summary>统一清理所有待选目标 / 待选弃牌上下文，防止残留过时的选牌计划。</summary>
+    private void ClearPendingState()
     {
         _discardPlan = null;
         _discardTargets = [];
@@ -370,6 +391,17 @@ public partial class CombatWin : BaseWin, ICombatStageView
             SetMarblePreview(false);
             // 新阶段从"未瞄准"开始：沿用上一阶段的指针位置会让轨迹凭空出现。
             _marbleMain?.Board?.CancelAim();
+        }
+        else
+        {
+            // 离开弹珠阶段时立刻清掉敌人 ◎ 标记与血条 → 预测。
+            foreach (var enemy in _enemies)
+            {
+                enemy.SetMarbleMarked(false);
+                enemy.HpBar?.ClearMarbleForecast();
+            }
+            if (_btnConfirm != null)
+                _btnConfirm.TooltipText = "";
         }
 
         // 弹珠阶段：主盘展开、手牌收起；敌人 / 队伍技能 / 道具 / 暂停仍在原位可用。
@@ -409,6 +441,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
         {
             _btnConfirm.Text = Localization.Tr("UI_COMBAT_MARBLE_END");
             _btnConfirm.Disabled = locked || !simulation.CanEndMarbleEarly;
+            _btnConfirm.TooltipText = !locked && !simulation.CanEndMarbleEarly
+                ? Localization.Tr("UI_COMBAT_MARBLE_END_LOCKED")
+                : "";
         }
         if (_btnPlayConfirm != null)
         {
@@ -511,7 +546,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var character = _ui.ControlledSlot;
         var id = sim.Items.Consumables[slot];
         if (id is null) return;
-        _ui.ClearPending();
+        ClearPendingState();
+        // 清理待选态后立即对账，确保弹珠期选友方主动技目标时点消耗品后即使取消弹窗也能恢复主盘面。
+        SyncFromState();
         _ = RunUiController.OpenConsumableAsync(new Items.RunConsumableDlgPayload
         {
             Slot = slot, CharacterIndex = character, CanUse = true, Changed = SyncFromState,
@@ -572,8 +609,16 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     private void OnMemberClicked(int slotIndex)
     {
-        if (_ui is null || !_ui.TrySelectSlot(slotIndex))
+        if (_ui is null)
             return;
+
+        if (!_ui.TrySelectSlot(slotIndex))
+            return;
+        if (!_ui.HasPending)
+        {
+            _discardPlan = null;
+            _discardTargets = [];
+        }
 
         SyncFromState();
     }
@@ -615,7 +660,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
         }
 
-        _ui.ClearPending();
+        ClearPendingState();
         ApplyCommand(new PlayCardCommand(characterIndex, handSlotIndex, [], slot.RuntimeInstanceId));
     }
 
@@ -632,7 +677,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
 
         var command = new CastActiveSkillCommand(_ui.ControlledSlot, _discardTargets, DiscardCards: _ui.DiscardCards);
-        _ui.ClearPending();
+        ClearPendingState();
         ApplyCommand(command);
     }
 
@@ -675,7 +720,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         if (!TryGetPendingCard(simulation, out var card, out var handSlot))
         {
-            _ui.ClearPending();
+            ClearPendingState();
             SyncFromState();
             return;
         }
@@ -688,7 +733,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
 
         var runtimeId = _ui.PendingCard!.Value.RuntimeInstanceId;
-        _ui.ClearPending();
+        ClearPendingState();
         ApplyCommand(new PlayCardCommand(characterIndex, handSlot, [target], runtimeId));
     }
 
@@ -698,18 +743,18 @@ public partial class CombatWin : BaseWin, ICombatStageView
         {
             // 提前结束：按钮可用性由 CanEndMarbleEarly 决定，这里只负责提交指令。
             // 主动结束会取消弹珠阶段里发起的待选目标（与 ESC 同语义，且此时未支付任何资源）。
-            _ui?.ClearPending();
+            ClearPendingState();
             ApplyCommand(new EndMarbleCommand());
             return;
         }
 
-        _ui?.ClearPending();
+        ClearPendingState();
         ApplyCommand(new EndTurnCommand());
     }
 
     private void OnTriggerOrbs()
     {
-        _ui?.ClearPending();
+        ClearPendingState();
         ApplyCommand(new TriggerOrbsCommand());
     }
 
@@ -856,21 +901,28 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _allies[i].SetTauntMark(i < tauntMarks.Length && tauntMarks[i]);
         }
 
-        // 敌方舞台。
-        if (_enemies.Count != simulation.EnemyTeam.Enemies.Count)
+        // 敌方舞台：除数量外同时核对每个槽位绑定的 RuntimeId，确保 1→1 换波也能立即重建节点。
+        if (_enemies.Count != simulation.EnemyTeam.Enemies.Count ||
+            Enumerable.Range(0, _enemies.Count).Any(i =>
+                !string.Equals(_enemies[i].BoundRuntimeId, simulation.EnemyTeam.Enemies[i].RuntimeId, StringComparison.Ordinal)))
+        {
             RebuildEnemies();
+        }
+        var enemyTauntMarks = CombatTauntMarks.ResolveEnemies(simulation);
         IReadOnlyList<int> legalMarks = inMarblePhase ? simulation.LegalMarbleMarks() : [];
+        var pickingActiveTarget = _ui.PendingMode == ECombatPendingMode.PickActiveTarget;
         for (var i = 0; i < _enemies.Count; i++)
         {
             _enemies[i].Refresh();
             var targetable = pendingCard is not null &&
                 CombatTargeting.IsLegalTarget(simulation, pendingCard, controlled, new CombatTargetRef(ECombatSide.Enemy, i));
             targetable |= PendingActiveTargetIsLegal(simulation, new CombatTargetRef(ECombatSide.Enemy, i));
-            // 弹珠阶段：只有符合嘲讽 / 免疫约束的敌人才可点击切换标记。
-            if (inMarblePhase)
-                targetable = legalMarks.Contains(i) || targetable;
+            // 弹珠阶段：未在选主动技目标时，仅符合嘲讽 / 免疫约束的敌人才可点击切换标记；选主动技目标期间不高亮非法敌人。
+            if (inMarblePhase && !pickingActiveTarget)
+                targetable = legalMarks.Contains(i);
             _enemies[i].SetTargetable(targetable && !_ui.InputLocked);
             _enemies[i].SetMarbleMarked(inMarblePhase && i == simulation.MarbleMarkedEnemyIndex);
+            _enemies[i].SetTauntMark(i < enemyTauntMarks.Length && enemyTauntMarks[i]);
         }
 
         // 右栏：充能球。
@@ -992,7 +1044,17 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (_btnConfirm != null)
             _btnConfirm.Disabled = locked;
         if (_btnPlayConfirm != null)
-            _btnPlayConfirm.Visible = false;
+        {
+            if (simulation.Phase == ECombatPhase.Marble)
+            {
+                _btnPlayConfirm.Visible = true;
+                _btnPlayConfirm.Disabled = locked;
+            }
+            else
+            {
+                _btnPlayConfirm.Visible = false;
+            }
+        }
 
         if (_lblHint != null)
         {
@@ -1126,6 +1188,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
             characterIndex => ResolveCharacterName(simulation, store, characterIndex));
     }
 
+    public void ClearOrbs() => _orbs?.Clear();
+
     /// <summary>按事件载荷单独上色一格（<see cref="OrbGainedEvent"/> 驱动）：不读队列终态。</summary>
     public void PaintOrb(int index, string orbTypeId, int queueCount, int producerIndex)
     {
@@ -1229,16 +1293,26 @@ public partial class CombatWin : BaseWin, ICombatStageView
     /// </summary>
     private void CastActiveSkill(int characterIndex)
     {
-        // 确认框生命周期可能长于本界面（战斗结束 / 窗口销毁）：先校验节点有效性再走指令。
+        // 确认框生命周期可能长于本界面（战斗结束 / 窗口销毁 / 相位推进 / 封印）：必须全量复查前置条件。
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
             return;
 
         var simulation = Simulation;
-        if (simulation is null || _ui is null || _ui.InputLocked || !_ui.CanControl(characterIndex))
+        if (simulation is null || _ui is null || _ui.InputLocked ||
+            simulation.Phase is not (ECombatPhase.Player or ECombatPhase.Marble) ||
+            !_ui.CanControl(characterIndex) ||
+            characterIndex < 0 || characterIndex >= simulation.PlayerTeam.Characters.Count)
+        {
             return;
+        }
+
         var character = simulation.PlayerTeam.Characters[characterIndex];
+        if (character.IsSealed)
+            return;
         var tier = character.ResolveCastableTier();
         if (tier < 0 || !simulation.Definitions.Store.TryGetSkill(character.ActiveSkillChain[tier].SkillId, out var skill))
+            return;
+        if (simulation.Phase == ECombatPhase.Marble && skill.CardPhaseOnly)
             return;
         if (skill.TargetOverride is { Scope: ETargetScope.Single, Side: not ETargetSide.Self })
         {
@@ -1278,7 +1352,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
         }
 
-        _ui.ClearPending();
+        ClearPendingState();
         ApplyCommand(new CastActiveSkillCommand(characterIndex, resolvedTargets));
     }
 

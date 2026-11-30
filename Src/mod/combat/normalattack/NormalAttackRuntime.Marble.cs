@@ -209,18 +209,20 @@ public sealed partial class NormalAttackRuntime
                 HealthBefore = healthBefore,
                 HadNextLifeBar = enemy.HasNextLifeBar,
                 Base = result,
-                Depleted = result.HealthLoss >= healthBefore,
+                RemainingHealthAfter = enemy.IsAlive && !enemy.IsAwaitingLifeBar ? MathF.Max(0f, enemy.CurrentHpExact) : 0f,
+                Depleted = !enemy.IsAlive || enemy.IsAwaitingLifeBar || result.HealthLoss >= healthBefore,
             });
             ownerHealthLoss += result.HealthLoss;
         }
 
         ApplyShieldGain(owner, ownerHealthLoss);
 
-        // 追打：基础普攻全部结算后，按槽位顺序逐个追打者补打；已死 / 换条免疫 / 已分配血条打空的目标跳过。
-        foreach (var (followerIndex, percent) in plan.Followers)
+        // 追打：复用锁定 Count 时快照的 FollowerProfiles，确保与 PreviewMarbles / CanClearWithMarbles 100% 一致；
+        // 已死 / 换条免疫 / 基础普攻已打空血条的目标跳过。
+        foreach (var profile in plan.FollowerProfiles)
         {
+            var followerIndex = profile.CharacterIndex;
             var follower = simulation.PlayerTeam.Characters[followerIndex];
-            var profile = BuildStrikeProfile(simulation, followerIndex, isOwner: false, percent / 100f);
             var eligible = settled
                 .Where(item => !item.Depleted &&
                     simulation.EnemyTeam.Enemies[item.EnemyIndex].IsAlive &&
@@ -239,6 +241,7 @@ public sealed partial class NormalAttackRuntime
             var followerHealthLoss = 0f;
             foreach (var item in eligible)
             {
+                var enemy = simulation.EnemyTeam.Enemies[item.EnemyIndex];
                 var target = new CombatTargetRef(ECombatSide.Enemy, item.EnemyIndex);
                 var rawDamage = ComputeRawStrikeDamage(simulation, profile, item.Count, target);
                 var result = rawDamage > 0f
@@ -254,7 +257,8 @@ public sealed partial class NormalAttackRuntime
                     : default(DamageSettlementResult);
 
                 item.FollowUpDamage += result.HealthLoss;
-                item.Depleted =
+                item.RemainingHealthAfter = enemy.IsAlive && !enemy.IsAwaitingLifeBar ? MathF.Max(0f, enemy.CurrentHpExact) : 0f;
+                item.Depleted = !enemy.IsAlive || enemy.IsAwaitingLifeBar ||
                     item.Base.HealthLoss + item.FollowUpDamage >= item.HealthBefore;
                 followerHealthLoss += result.HealthLoss;
             }
@@ -282,6 +286,9 @@ public sealed partial class NormalAttackRuntime
             plan.Element = owner.Element;
             plan.OwnerProfile = BuildStrikeProfile(simulation, slotIndex, isOwner: true, percent: 1f);
             plan.Followers = FollowUpAttack.ResolveParticipants(simulation.PlayerTeam.Characters, slotIndex).ToArray();
+            plan.FollowerProfiles = plan.Followers
+                .Select(entry => BuildStrikeProfile(simulation, entry.Index, isOwner: false, entry.Percent / 100f))
+                .ToArray();
         }
 
         if (plan.TotalCount <= 0)
@@ -434,12 +441,11 @@ public sealed partial class NormalAttackRuntime
                 continue;
 
             var target = new CombatTargetRef(ECombatSide.Enemy, attack.EnemyIndex);
-            foreach (var (followerIndex, percent) in plan.Followers)
+            foreach (var profile in plan.FollowerProfiles)
             {
                 if (state.DepletedLifeBar)
                     break;
 
-                var profile = BuildStrikeProfile(simulation, followerIndex, isOwner: false, percent / 100f);
                 var rawDamage = ComputeRawStrikeDamage(simulation, profile, attack.Count, target);
                 if (rawDamage <= 0f)
                     continue;
@@ -447,7 +453,7 @@ public sealed partial class NormalAttackRuntime
                 var healthBefore = state.Health;
                 var preview = DamagePipeline.Preview(
                     simulation,
-                    new CombatTargetRef(ECombatSide.Player, followerIndex),
+                    new CombatTargetRef(ECombatSide.Player, profile.CharacterIndex),
                     target,
                     rawDamage,
                     profile.Kind,
@@ -472,23 +478,24 @@ public sealed partial class NormalAttackRuntime
         return new PreviewTargetState(enemyIndex, health, shield, enemy.HasNextLifeBar);
     }
 
-    /// <summary>标记的嘲讽约束：有正嘲讽时只能标记最高嘲讽的存活可受伤敌人（并列均可）。</summary>
+    /// <summary>标记的嘲讽约束（与 UI / AI / 选目标统一）：存在非 0 嘲讽时只能标记最高嘲讽的存活可受伤敌人（并列均可）。</summary>
     private static List<int> ResolveLegalMarks(CombatSimulation simulation, IReadOnlyList<int> candidates)
     {
-        var legal = new List<int>();
-        var highest = 0f;
-        foreach (var index in candidates)
-        {
-            var taunt = MathF.Max(0f, simulation.EnemyTeam.Enemies[index].Asc.GetCurrentValue(AttributeIds.Taunt));
-            if (taunt < highest)
-                continue;
-            if (taunt > highest)
-            {
-                legal.Clear();
-                highest = taunt;
-            }
+        if (candidates.Count == 0)
+            return [];
 
-            legal.Add(index);
+        var taunts = new float[candidates.Count];
+        for (var i = 0; i < candidates.Count; i++)
+            taunts[i] = simulation.EnemyTeam.Enemies[candidates[i]].Asc.GetCurrentValue(AttributeIds.Taunt);
+
+        if (!CombatTauntPolicy.TryFindHighestNonZero(taunts, out var highest))
+            return [.. candidates];
+
+        var legal = new List<int>(candidates.Count);
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            if (CombatTauntPolicy.IsHighest(taunts[i], highest))
+                legal.Add(candidates[i]);
         }
 
         return legal;
@@ -526,6 +533,10 @@ public sealed partial class NormalAttackRuntime
     {
         if (maxCount <= 0)
             return null;
+
+        // 负攻配负防时伤害随 Count 单调递减：仅 Count=1 取最大伤害，不适用递增二分。
+        if (profile.Attack < 0f)
+            return WouldDeplete(simulation, profile, state, 1) ? 1 : null;
 
         if (!WouldDeplete(simulation, profile, state, maxCount))
             return null;
@@ -614,7 +625,9 @@ public sealed partial class NormalAttackRuntime
             profile.DealtBonus,
             ResolveTakenScale(simulation, target, profile.Kind));
         var damage = baseDamage * multiplier;
-        return float.IsFinite(damage) ? damage : 0f;
+        if (float.IsFinite(damage))
+            return damage;
+        return damage > 0f ? float.MaxValue : 0f;
     }
 
     private static StrikeProfile BuildStrikeProfile(
@@ -694,6 +707,8 @@ public sealed partial class NormalAttackRuntime
         public List<PlannedAttack> Attacks { get; } = [];
         public IReadOnlyList<(int Index, float Percent)> Followers { get; set; } =
             Array.Empty<(int Index, float Percent)>();
+        public IReadOnlyList<StrikeProfile> FollowerProfiles { get; set; } =
+            Array.Empty<StrikeProfile>();
         public Dictionary<int, PreviewTargetState> TargetStates { get; } = new();
     }
 
@@ -723,6 +738,7 @@ public sealed partial class NormalAttackRuntime
         public bool HadNextLifeBar { get; init; }
         public DamageSettlementResult Base { get; init; }
         public float FollowUpDamage { get; set; }
+        public float RemainingHealthAfter { get; set; }
         public bool Depleted { get; set; }
     }
 
@@ -756,9 +772,7 @@ public sealed partial class NormalAttackRuntime
         var allocations = new List<MarbleAttackAllocation>(settled.Count);
         foreach (var attack in settled)
         {
-            var remainingHealth = MathF.Max(
-                0f,
-                attack.HealthBefore - attack.Base.HealthLoss - attack.FollowUpDamage);
+            var remainingHealth = attack.Depleted ? 0f : MathF.Max(0f, attack.RemainingHealthAfter);
             var depleted = remainingHealth <= 0f || attack.Depleted;
             allocations.Add(new MarbleAttackAllocation(
                 attack.EnemyIndex,

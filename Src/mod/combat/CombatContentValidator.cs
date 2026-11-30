@@ -82,8 +82,199 @@ public static class CombatContentValidator
             }
         }
 
+        foreach (var (itemId, item) in definitions.Store.Items)
+        {
+            var side = item.TargetSpec?.Side ?? ETargetSide.Self;
+            var scope = item.TargetSpec?.Scope ?? ETargetScope.Self;
+            if (!IsLegalPlayerHealTargeting(side, scope) &&
+                item.UseSkillRefs.Any(skillRef => SkillYieldsHeal(definitions, skillRef.SkillId)))
+            {
+                error = $"道具 {itemId} 含治疗效果，targetSpec.scope 必须为 Team。";
+                return false;
+            }
+
+            foreach (var skillRef in item.BattleStartSkillRefs)
+            {
+                if (!definitions.Store.TryGetSkill(skillRef.SkillId, out var skill))
+                    continue;
+                var skillSide = skill.TargetOverride?.Side ?? ETargetSide.Self;
+                var skillScope = skill.TargetOverride?.Scope ?? ETargetScope.Self;
+                if (IsLegalPlayerHealTargeting(skillSide, skillScope))
+                    continue;
+                if (!SkillYieldsHeal(definitions, skillRef.SkillId))
+                    continue;
+
+                error = $"遗物 {itemId} 的开战技能 {skillRef.SkillId} 含治疗效果，targetOverride.scope 必须为 Team。";
+                return false;
+            }
+        }
+
         error = null;
         return true;
+    }
+
+    /// <summary>
+    /// 弹珠阶段主动技准入校验：凡含非随机交互弃牌、或全部载荷动作在弹珠阶段均会被过滤空过的主动技，
+    /// 必须显式标记 <c>cardPhaseOnly: true</c>，避免玩家在弹珠期白白消耗技能计数 S。
+    /// </summary>
+    public static bool TryValidateMarbleActiveSkills(GameDefinitionRegistry definitions, out string? error)
+    {
+        ArgumentNullException.ThrowIfNull(definitions);
+
+        foreach (var (characterId, character) in definitions.Store.Characters)
+        {
+            foreach (var tier in character.ActiveSkillChain)
+            {
+                if (!definitions.Store.TryGetSkill(tier.SkillId, out var skill) || skill.CardPhaseOnly)
+                    continue;
+
+                var hasInteractiveDiscard = false;
+                var totalLeafOperations = 0;
+                var filteredLeafOperations = 0;
+                InspectSkillForMarblePhase(
+                    definitions,
+                    skill,
+                    ref hasInteractiveDiscard,
+                    ref totalLeafOperations,
+                    ref filteredLeafOperations,
+                    new HashSet<string>(StringComparer.Ordinal),
+                    new HashSet<string>(StringComparer.Ordinal));
+
+                if (hasInteractiveDiscard)
+                {
+                    error = $"角色 {characterId} 的主动技 {tier.SkillId} 包含交互弃牌，必须声明 cardPhaseOnly: true。";
+                    return false;
+                }
+
+                if (totalLeafOperations > 0 && filteredLeafOperations == totalLeafOperations)
+                {
+                    error = $"角色 {characterId} 的主动技 {tier.SkillId} 全部动作在弹珠阶段空过，必须声明 cardPhaseOnly: true。";
+                    return false;
+                }
+            }
+        }
+
+        error = null;
+        return true;
+    }
+
+    private static void InspectSkillForMarblePhase(
+        GameDefinitionRegistry definitions,
+        SkillDto skill,
+        ref bool hasInteractiveDiscard,
+        ref int totalLeafOperations,
+        ref int filteredLeafOperations,
+        HashSet<string> visitedActions,
+        HashSet<string> visitedEffects)
+    {
+        if (skill.ActionRefs.Count > 0)
+        {
+            foreach (var actionRef in skill.ActionRefs)
+                InspectActionForMarblePhase(definitions, actionRef.ActionId, actionRef.Params,
+                    ref hasInteractiveDiscard, ref totalLeafOperations, ref filteredLeafOperations, visitedActions);
+            return;
+        }
+
+        foreach (var effectRef in skill.EffectRefs)
+            InspectEffectForMarblePhase(definitions, effectRef.EffectId, effectRef.Params,
+                ref hasInteractiveDiscard, ref totalLeafOperations, ref filteredLeafOperations, visitedEffects);
+    }
+
+    private static void InspectActionForMarblePhase(
+        GameDefinitionRegistry definitions,
+        string actionId,
+        IReadOnlyDictionary<string, object>? refParams,
+        ref bool hasInteractiveDiscard,
+        ref int totalLeafOperations,
+        ref int filteredLeafOperations,
+        HashSet<string> visited)
+    {
+        if (!visited.Add(actionId) || !definitions.Store.TryGetSkillAction(actionId, out var action))
+            return;
+
+        if (action.Kind == ESkillActionKind.ChainActions)
+        {
+            foreach (var child in action.ActionRefs)
+                InspectActionForMarblePhase(definitions, child.ActionId, child.Params,
+                    ref hasInteractiveDiscard, ref totalLeafOperations, ref filteredLeafOperations, visited);
+            return;
+        }
+
+        totalLeafOperations++;
+        var merged = ContentParameters.Merge(action.Params, refParams);
+        if (action.Kind is ESkillActionKind.Discard or ESkillActionKind.DiscardAndRecord &&
+            !DiscardSelection.ReadFlag(merged, "random"))
+        {
+            hasInteractiveDiscard = true;
+        }
+
+        if (IsActionFilteredInMarble(action.Kind, merged))
+            filteredLeafOperations++;
+    }
+
+    private static void InspectEffectForMarblePhase(
+        GameDefinitionRegistry definitions,
+        string effectId,
+        IReadOnlyDictionary<string, object>? refParams,
+        ref bool hasInteractiveDiscard,
+        ref int totalLeafOperations,
+        ref int filteredLeafOperations,
+        HashSet<string> visited)
+    {
+        if (!visited.Add(effectId) || !definitions.Store.TryGetEffect(effectId, out var effect))
+            return;
+
+        if (effect.Kind == EEffectKind.ChainEffects)
+        {
+            foreach (var child in effect.EffectRefs)
+                InspectEffectForMarblePhase(definitions, child.EffectId, child.Params,
+                    ref hasInteractiveDiscard, ref totalLeafOperations, ref filteredLeafOperations, visited);
+            return;
+        }
+
+        totalLeafOperations++;
+        var merged = ContentParameters.Merge(effect.Params, refParams);
+        if (effect.Kind == EEffectKind.Discard && !DiscardSelection.ReadFlag(merged, "random"))
+            hasInteractiveDiscard = true;
+
+        if (IsEffectFilteredInMarble(effect.Kind, merged))
+            filteredLeafOperations++;
+    }
+
+    private static bool IsActionFilteredInMarble(ESkillActionKind kind, IReadOnlyDictionary<string, object> merged)
+    {
+        if (kind is ESkillActionKind.Draw or ESkillActionKind.Discard or ESkillActionKind.DiscardAndRecord
+            or ESkillActionKind.DrawByDiscard or ESkillActionKind.FillHand
+            or ESkillActionKind.ModifyDrawCount or ESkillActionKind.ModifyDrawCountByDiscard)
+        {
+            return true;
+        }
+
+        if (kind == ESkillActionKind.GainResource)
+        {
+            var resource = merged.TryGetValue("resource", out var value) && value is not null
+                ? (value.ToString() ?? string.Empty).Trim().ToLowerInvariant()
+                : "energy";
+            return resource == "energy";
+        }
+
+        return false;
+    }
+
+    private static bool IsEffectFilteredInMarble(EEffectKind kind, IReadOnlyDictionary<string, object> merged)
+    {
+        if (kind is EEffectKind.Draw or EEffectKind.Discard or EEffectKind.ModifyDrawCount or EEffectKind.ModifyDrawCountByDiscard)
+            return true;
+
+        if (kind == EEffectKind.GainResource)
+        {
+            var resource = merged.TryGetValue("resource", out var value) && value is not null
+                ? (value.ToString() ?? string.Empty).Trim().ToLowerInvariant()
+                : "energy";
+            return resource == "energy";
+        }
+
+        return false;
     }
 
     private static bool IsLegalPlayerHealTargeting(ETargetSide side, ETargetScope scope) =>
@@ -94,8 +285,39 @@ public static class CombatContentValidator
         if (!definitions.Store.TryGetSkill(skillId, out var skill))
             return false;
 
-        var visited = new HashSet<string>(StringComparer.Ordinal);
-        return skill.EffectRefs.Any(effectRef => EffectYieldsHeal(definitions, effectRef.EffectId, visited));
+        var visitedEffects = new HashSet<string>(StringComparer.Ordinal);
+        if (skill.EffectRefs.Any(effectRef => EffectYieldsHeal(definitions, effectRef.EffectId, visitedEffects)))
+            return true;
+
+        var visitedActions = new HashSet<string>(StringComparer.Ordinal);
+        return skill.ActionRefs.Any(actionRef => ActionYieldsHeal(definitions, actionRef.ActionId, actionRef.Params, visitedActions));
+    }
+
+    private static bool ActionYieldsHeal(
+        GameDefinitionRegistry definitions,
+        string actionId,
+        IReadOnlyDictionary<string, object>? refParams,
+        HashSet<string> visited)
+    {
+        if (!visited.Add(actionId) || !definitions.Store.TryGetSkillAction(actionId, out var action))
+            return false;
+
+        var merged = ContentParameters.Merge(action.Params, refParams);
+        if (action.Kind == ESkillActionKind.ApplyGameplayEffect &&
+            merged.TryGetValue("gameplayEffectId", out var raw) &&
+            raw is not null &&
+            definitions.Store.TryGetGameplayEffect(raw.ToString() ?? string.Empty, out var ge) &&
+            ge.DurationPolicy == EDurationPolicy.Instant &&
+            ge.Modifiers.Any(m =>
+                string.Equals(m.AttributeId, KemoCard.Frame.Gas.AttributeIds.Health, StringComparison.Ordinal) &&
+                m.Operation == KemoCard.Frame.Gas.EAttributeModifierOp.Add &&
+                m.Magnitude.Kind == EMagnitudeKind.Scalar &&
+                m.Magnitude.Scalar > 0f))
+        {
+            return true;
+        }
+
+        return action.ActionRefs.Any(child => ActionYieldsHeal(definitions, child.ActionId, child.Params, visited));
     }
 
     private static bool EffectYieldsHeal(GameDefinitionRegistry definitions, string effectId, HashSet<string> visited)

@@ -44,13 +44,22 @@ public sealed class GameDefinitionRegistry
             }
 
             var validator = new ContentDefinitionValidator();
-            var foundValidationErrors = validator.Validate(Store);
-            var removedValidationErrors = Array.Empty<ContentDefinitionValidationError>();
-            if (foundValidationErrors.Count > 0)
+            // 迭代校验并级联剔除：底层定义（如 Effect/Buff/SkillAction）被剔除后，
+            // 引用它的父定义（Skill/Card/Character/Battle）在同一轮 Rebuild 中一并剔除，杜绝悬空引用。
+            var removedList = new List<ContentDefinitionValidationError>();
+            var pass = 0;
+            while (pass++ < 16)
             {
-                RemoveInvalidDefinitions(foundValidationErrors);
-                removedValidationErrors = foundValidationErrors.ToArray();
+                var foundValidationErrors = validator.Validate(Store);
+                if (foundValidationErrors.Count == 0)
+                    break;
+
+                var removedCount = RemoveInvalidDefinitions(foundValidationErrors);
+                removedList.AddRange(foundValidationErrors);
+                if (removedCount == 0)
+                    break;
             }
+            var removedValidationErrors = removedList.ToArray();
 
             DefinitionVersion++;
             ContentVersionHash = ComputeFnv1a64Hex(BuildFingerprintPayload(CollectSortedIds));
@@ -143,12 +152,20 @@ public sealed class GameDefinitionRegistry
         return hash.ToString("x16", CultureInfo.InvariantCulture);
     }
 
-    private void RemoveInvalidDefinitions(IReadOnlyList<ContentDefinitionValidationError> errors)
+    private int RemoveInvalidDefinitions(IReadOnlyList<ContentDefinitionValidationError> errors)
     {
+        var removedCount = 0;
         foreach (var error in errors)
         {
-            Store.Remove(error.Category, error.DefinitionId);
+            if (Store.Contains(error.Category, error.DefinitionId))
+            {
+                Store.Remove(error.Category, error.DefinitionId);
+                removedCount++;
+            }
+
             _ownerModIds.Remove((error.Category, error.DefinitionId));
         }
+
+        return removedCount;
     }
 }

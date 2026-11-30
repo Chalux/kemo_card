@@ -7,5 +7,5 @@
   "modifiers": [
     { "attributeId": "PhysicalAttack", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": -6 } }
   ],
-  "tags": ["buff.debuff"]
+  "tags": ["debuff"]
 }

@@ -20,6 +20,7 @@ public sealed partial class RunMod : BaseMod
     private readonly List<CharacterInstance> _characterPool = [];
     private readonly HashSet<string> _cardCollection = new(StringComparer.Ordinal);
     private readonly List<BattleRecordDto> _battleHistory = [];
+    private readonly List<RunSharedModifierDto> _sharedModifiers = [];
 
     /// <summary><see cref="Phase"/> 的存储；变化时广播 <c>RunPhaseChanged</c>。</summary>
     private ERunPhase _phase = ERunPhase.Event;
@@ -77,6 +78,8 @@ public sealed partial class RunMod : BaseMod
     public CombatItemInventory Items { get; } = new();
     public RunMapState? Map { get; set; }
     public HashSet<string> ReservedEventIds { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> ExperiencedBattles { get; } = new(StringComparer.Ordinal);
+    public IReadOnlyList<RunSharedModifierDto> SharedModifiers => _sharedModifiers;
 
     public IReadOnlyList<BattleRecordDto> BattleHistory => _battleHistory;
 
@@ -135,6 +138,43 @@ public sealed partial class RunMod : BaseMod
     {
         _battleHistory.Add(record);
     }
+
+    public void AddSharedModifier(RunSharedModifierDto modifier)
+    {
+        ArgumentNullException.ThrowIfNull(modifier);
+        if (string.IsNullOrWhiteSpace(modifier.SkillId))
+            throw new ArgumentException("共享修饰 SkillId 不能为空。", nameof(modifier));
+
+        _sharedModifiers.Add(CloneSharedModifier(modifier));
+    }
+
+    public void ClearSharedModifiers() => _sharedModifiers.Clear();
+
+    /// <summary>不可逆胜利结算：消耗型修饰（Charges ≥ 1）减 1 并在归零后移除；常驻修饰（≤ 0）保持不变。</summary>
+    internal void ConsumeSharedModifiersOnVictory()
+    {
+        for (var i = _sharedModifiers.Count - 1; i >= 0; i--)
+        {
+            var current = _sharedModifiers[i];
+            if (current.Charges <= 0)
+                continue;
+
+            var remaining = current.Charges - 1;
+            if (remaining < 1)
+                _sharedModifiers.RemoveAt(i);
+            else
+                _sharedModifiers[i] = current with { Charges = remaining };
+        }
+    }
+
+    private static RunSharedModifierDto CloneSharedModifier(RunSharedModifierDto modifier) => new()
+    {
+        SkillId = modifier.SkillId,
+        Params = modifier.Params is null
+            ? null
+            : new Dictionary<string, object>(modifier.Params, StringComparer.Ordinal),
+        Charges = modifier.Charges,
+    };
 
     /// <summary>
     /// 声明式注册 run 模块所有 UI。
@@ -220,6 +260,8 @@ public sealed partial class RunMod : BaseMod
             Consumables = Items.Consumables.ToList(),
             Map = Map?.Copy(),
             ReservedEventIds = ReservedEventIds.ToList(),
+            SharedModifiers = _sharedModifiers.Select(CloneSharedModifier).ToList(),
+            ExperiencedBattles = ExperiencedBattles.ToList(),
             PlayerStates = playerStateDtos,
             BattleHistory = _battleHistory.ToList(),
         };
@@ -242,6 +284,11 @@ public sealed partial class RunMod : BaseMod
         Map = dto.Map?.Copy();
         ReservedEventIds.Clear();
         ReservedEventIds.UnionWith(dto.ReservedEventIds ?? []);
+        ExperiencedBattles.Clear();
+        ExperiencedBattles.UnionWith(dto.ExperiencedBattles ?? []);
+        _sharedModifiers.Clear();
+        foreach (var modifier in dto.SharedModifiers ?? [])
+            _sharedModifiers.Add(CloneSharedModifier(modifier));
 
         _cardCollection.Clear();
         foreach (var cardId in dto.CardCollection)

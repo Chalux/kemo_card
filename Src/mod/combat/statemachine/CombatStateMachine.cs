@@ -52,16 +52,18 @@ public sealed class CombatStateMachine
         team.SharedHpLocked = true;
         try
         {
-            foreach (var entry in simulation.BattleStartSkills)
-                ExecuteBattleStartSkill(simulation, entry);
-
-            // 已解锁被动在技能注入后、冻结补满前挂载（若被动改 MaxHealth 可正确影响共享血量冻结值）。
+            // 规格 §6.1 / 总规格 §2.2 权威开战顺序：
+            // 1. 全部角色已解锁被动（槽位 0→2）→ 2. 队伍共享 Run 修饰（按插入序）→ 3. 遗物开战技能 → 4. 冻结补满 SharedHp。
             foreach (var entry in simulation.InitialBuffs)
                 simulation.Buffs.Apply(
                     simulation,
                     new CombatTargetRef(ECombatSide.Player, entry.CharacterIndex),
                     entry.BuffId,
                     entry.Params);
+
+            foreach (var entry in simulation.BattleStartSkills)
+                ExecuteBattleStartSkill(simulation, entry);
+
             foreach (var id in simulation.Items.Relics)
             {
                 if (!simulation.Definitions.Store.TryGetItem(id, out var relic) || relic.Kind != EItemKind.Relic)
@@ -77,20 +79,27 @@ public sealed class CombatStateMachine
 
         team.FreezeAndFillSharedHp();
 
-        PresentationEmitter.DrawTeamAndEmit(simulation, CombatConstants.TeamHandLimit);
-
         // 敌人开战 buff：内容在 EnemyDto.buffRefs 声明（木桩的"每回合回血"等）。
         // 必须在 onWaveStart / 首个 onTurnStart 之前挂载，否则第一次钩子会漏。
         // 换波时也通过 ApplyEnemyInitialBuffs 挂载。
         simulation.ApplyEnemyInitialBuffs();
-        simulation.Mechanisms.WaveEntry();
-        if (team.IsDefeated)
+        simulation.CheckEndConditions();
+        if (simulation.Phase is ECombatPhase.Victory or ECombatPhase.Defeat)
             return;
 
-        // 阶层（波次）1 开始：开战被动已由 BattleStartSkills 挂载，onWaveStart 在此补发一次。
-        simulation.Buffs.FireWaveStart(simulation);
+        simulation.Mechanisms.WaveEntry();
+        if (team.IsDefeated || simulation.Phase is ECombatPhase.Victory or ECombatPhase.Defeat)
+            return;
+
+        // 阶层（波次）1 开始：开战被动已挂载，onWaveStart 在此补发一次（不清除 BattleStart / Wave 0 刚挂载的 Wave 期限 Buff）。
+        simulation.Buffs.FireWaveStart(simulation, expireWaveBoundary: false);
+        simulation.FlushOnDamagedHits();
+        simulation.CheckEndConditions();
+        if (simulation.Phase is ECombatPhase.Victory or ECombatPhase.Defeat)
+            return;
 
         // 经仿真切相位：相位变化的表现事件（PhaseChanged）由 CombatSimulation.TransitionTo 统一记录。
+        // 首回合开局抽牌并入首个玩家阶段（PlayerPhasePipeline 额外抽 FirstTurnExtraDraw 张）。
         simulation.RunTurnStart();
     }
 
@@ -204,10 +213,14 @@ public sealed class CombatStateMachine
             return new CombatApplyResult(false, "UI_ITEM_INVALID_TARGET");
 
         simulation.Items.RemoveConsumable(command.ConsumableSlot, command.ItemId);
+        // 队伍范围消耗品（如治疗药水）以队伍为源，避免选中角色的 HealingDealtScale 污染固定道具效果。
+        var source = spec.Scope == ETargetScope.Team
+            ? CombatTargetRef.PlayerTeam
+            : new CombatTargetRef(ECombatSide.Player, command.CharacterIndex);
         foreach (var reference in item.UseSkillRefs)
         {
             simulation.Definitions.Store.TryGetSkill(reference.SkillId, out var skill);
-            SkillPayloadExecutor.Execute(simulation, skill, new(ECombatSide.Player, command.CharacterIndex), targets, reference.Params);
+            SkillPayloadExecutor.Execute(simulation, skill, source, targets, reference.Params);
         }
         return new CombatApplyResult(true);
     }
@@ -245,14 +258,17 @@ public sealed class CombatStateMachine
             command.CharacterIndex, slot.SlotIndex, card.Id, EDiscardChannel.CardExecution, runtimeId));
         try
         {
-            using var cardScope = simulation.EnterCardContext(card.CardType, command.CharacterIndex, card.Element, 0f);
-            var source = new CombatTargetRef(ECombatSide.Player, command.CharacterIndex);
-            foreach (var reference in card.SkillRefs)
+            using (simulation.EnterCardContext(card.CardType, command.CharacterIndex, card.Element, 0f))
             {
-                if (simulation.Definitions.Store.TryGetSkill(reference.SkillId, out var skill))
-                    SkillPayloadExecutor.Execute(simulation, skill, source, targets, reference.Params);
+                var source = new CombatTargetRef(ECombatSide.Player, command.CharacterIndex);
+                foreach (var reference in card.SkillRefs)
+                {
+                    if (simulation.Definitions.Store.TryGetSkill(reference.SkillId, out var skill))
+                        SkillPayloadExecutor.Execute(simulation, skill, source, targets, reference.Params);
+                }
             }
 
+            // 卡牌专属增伤 / 物理卡段数加成仅作用于卡牌自身载荷，不泄漏到结算后钩子与反击。
             simulation.Buffs.FireCardSettled(simulation, command.CharacterIndex);
             simulation.FlushOnDamagedHits();
         }
@@ -363,36 +379,61 @@ public sealed class CombatStateMachine
         simulation.EnemyPhaseNumber++;
         var enemyCount = simulation.EnemyTeam.Enemies.Count;
         simulation.SetDiscardChannel(EDiscardChannel.Other);
-        for (var enemyIndex = 0; enemyIndex < enemyCount; enemyIndex++)
+        simulation.IsInEnemyActionLoop = true;
+        try
         {
-            var enemy = simulation.EnemyTeam.Enemies[enemyIndex];
-            if (!enemy.IsAlive || enemy.FirstEnemyPhase > simulation.EnemyPhaseNumber)
-                continue;
-
-            simulation.EnemyActionIndex = enemyIndex;
-            simulation.EnemyLifeBars.PrepareAction(enemyIndex);
-            enemy.RefreshPriorityAction(simulation);
-
-            // 行动计数（2026-09-23）：> 1 时本回合只递减、不行动——把它设为 2 即"推迟到下个回合"。
-            if (enemy.ActionCount > 1)
+            for (var enemyIndex = 0; enemyIndex < enemyCount; enemyIndex++)
             {
-                enemy.ActionCount--;
-                enemy.IntentSkillId = null;
-                continue;
+                if (simulation.PlayerTeam.IsDefeated)
+                    break;
+
+                var enemy = simulation.EnemyTeam.Enemies[enemyIndex];
+                if (!enemy.IsAlive || enemy.FirstEnemyPhase > simulation.EnemyPhaseNumber)
+                    continue;
+
+                simulation.EnemyActionIndex = enemyIndex;
+                simulation.EnemyLifeBars.PrepareAction(enemyIndex);
+                if (simulation.PlayerTeam.IsDefeated)
+                    break;
+                if (!enemy.IsAlive)
+                    continue;
+
+                enemy.RefreshPriorityAction(simulation);
+
+                // 行动计数（2026-09-23）：> 1 时本回合只递减、不行动——把它设为 2 即"推迟到下个回合"。
+                if (enemy.ActionCount > 1)
+                {
+                    enemy.DecrementActionCount();
+                    enemy.IntentSkillId = null;
+                    continue;
+                }
+
+                var skillId = enemy.NextAction?.SkillId ?? enemy.PlannedSkillId ?? simulation.EnemyAi.ChooseSkill(enemy, simulation.EnemyAiRng);
+                enemy.PlannedSkillId = null;
+                enemy.IntentSkillId = skillId;
+                if (skillId is null)
+                    continue;
+
+                simulation.Presentation.Emit(new EnemyActionStartedEvent(enemyIndex, skillId));
+                var lifeBarBefore = enemy.LifeBarIndex;
+                var sequenceBefore = enemy.ActionSequenceIndex;
+                ExecuteEnemySkill(simulation, enemyIndex, skillId);
+                simulation.Presentation.Emit(new EnemyActionEndedEvent(enemyIndex, skillId));
+                enemy.CompleteSequenceAction(lifeBarBefore, sequenceBefore);
+                if (simulation.PlayerTeam.IsDefeated)
+                    break;
             }
+        }
+        finally
+        {
+            simulation.IsInEnemyActionLoop = false;
+            simulation.EnemyActionIndex = int.MaxValue;
+        }
 
-            var skillId = enemy.NextAction?.SkillId ?? enemy.PlannedSkillId ?? simulation.EnemyAi.ChooseSkill(enemy, simulation.EnemyAiRng);
-            enemy.PlannedSkillId = null;
-            enemy.IntentSkillId = skillId;
-            if (skillId is null)
-                continue;
-
-            simulation.Presentation.Emit(new EnemyActionStartedEvent(enemyIndex, skillId));
-            var lifeBarBefore = enemy.LifeBarIndex;
-            var sequenceBefore = enemy.ActionSequenceIndex;
-            ExecuteEnemySkill(simulation, enemyIndex, skillId);
-            simulation.Presentation.Emit(new EnemyActionEndedEvent(enemyIndex, skillId));
-            enemy.CompleteSequenceAction(lifeBarBefore, sequenceBefore);
+        if (simulation.PlayerTeam.IsDefeated)
+        {
+            simulation.CheckEndConditions();
+            return;
         }
 
         // 回合结束管线（规则 / 领域 / buff 时长 / 充能球产出）与玩家阶段清波共用 ResolveTurnEnd，

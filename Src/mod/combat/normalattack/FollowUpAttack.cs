@@ -1,3 +1,4 @@
+using System.Globalization;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Mod.Combat.Buffs;
 
@@ -70,6 +71,12 @@ public static class FollowUpAttack
             return DefaultPercent;
         }
 
-        return float.TryParse(value.ToString(), out var parsed) && parsed > 0f ? parsed : DefaultPercent;
+        return float.TryParse(
+            value.ToString(),
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture,
+            out var parsed) && float.IsFinite(parsed) && parsed > 0f
+            ? parsed
+            : DefaultPercent;
     }
 }

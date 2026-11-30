@@ -44,21 +44,21 @@ internal static class CombatTargetResolver
         {
             ETargetScope.All => legal,
             ETargetScope.RandomN => PickRandomTargets(legal, Math.Max(1, spec.TargetCount), simulation.RetargetRng),
-            _ => legal.Count <= spec.TargetCount || spec.TargetCount <= 0
+            _ => spec.TargetCount <= 1
                 ? [legal[0]]
                 : legal.Take(spec.TargetCount).ToList(),
         };
     }
 
     /// <summary>
-    /// 嘲讽优先（2026-09-25，见战斗规格「嘲讽」）：合法目标里存在嘲讽值 &gt; 0 的角色时，
-    /// 只保留嘲讽值最高的那些（并列时保持原顺序）；没有嘲讽者时原样返回。
+    /// 嘲讽优先（与 UI 准星 / 玩家选目标 / 弹珠标记统一口径）：
+    /// 合法玩家目标中只要存在非 0 嘲讽（含负嘲讽），只保留嘲讽值最高者；全 0 时原样返回。
     /// </summary>
     private static List<CombatTargetRef> ApplyTauntPriority(
         CombatSimulation simulation,
         List<CombatTargetRef> legal)
     {
-        var highest = 0f;
+        var taunts = new List<float>(legal.Count);
         foreach (var target in legal)
         {
             if (target.Side != ECombatSide.Player || target.Index < 0 ||
@@ -67,12 +67,10 @@ internal static class CombatTargetResolver
                 continue;
             }
 
-            var taunt = simulation.PlayerTeam.Characters[target.Index].Asc.GetCurrentValue(AttributeIds.Taunt);
-            if (taunt > highest)
-                highest = taunt;
+            taunts.Add(simulation.PlayerTeam.Characters[target.Index].Asc.GetCurrentValue(AttributeIds.Taunt));
         }
 
-        if (highest <= 0f)
+        if (!CombatTauntPolicy.TryFindHighestNonZero(taunts, out var highest))
             return legal;
 
         var filtered = new List<CombatTargetRef>(legal.Count);
@@ -86,7 +84,8 @@ internal static class CombatTargetResolver
                 continue;
             }
 
-            if (Math.Abs(simulation.PlayerTeam.Characters[target.Index].Asc.GetCurrentValue(AttributeIds.Taunt) - highest) <= 0.0001f)
+            var taunt = simulation.PlayerTeam.Characters[target.Index].Asc.GetCurrentValue(AttributeIds.Taunt);
+            if (CombatTauntPolicy.IsHighest(taunt, highest))
                 filtered.Add(target);
         }
 

@@ -113,12 +113,30 @@ public sealed class CombatEffectExecutor
             return;
         }
 
+        var mergedParams = ContentParameters.Merge(effect.Params, effectRef.Params, payloadOverrides);
+        if (simulation.Phase == StateMachine.ECombatPhase.Marble && IsFilteredInMarblePhase(effect.Kind, mergedParams))
+            return;
+
         using var scope = simulation.EffectBudget.TryEnter();
         if (scope is null || (beforeExecution is not null && !beforeExecution()))
             return;
 
-        var mergedParams = ContentParameters.Merge(effect.Params, effectRef.Params, payloadOverrides);
         ExecuteKind(effect.Kind, mergedParams, effect, effectRef, simulation, source, targets, depth);
+    }
+
+    private static bool IsFilteredInMarblePhase(EEffectKind kind, IReadOnlyDictionary<string, object> mergedParams)
+    {
+        if (kind is EEffectKind.Draw or EEffectKind.Discard or EEffectKind.ModifyDrawCount or EEffectKind.ModifyDrawCountByDiscard)
+            return true;
+        if (kind == EEffectKind.GainResource)
+        {
+            var resource = mergedParams.TryGetValue("resource", out var value) && value is not null
+                ? (value.ToString() ?? string.Empty).Trim().ToLowerInvariant()
+                : "energy";
+            return resource == "energy";
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -245,8 +263,8 @@ public sealed class CombatEffectExecutor
     }
 
     /// <summary>
-    /// 对每个目标挂 buff：params.buffId 必填，其余参数（amount/charge 等）进入实例参数。
-    /// 带 <c>hookTargets</c> / <c>targetFilter</c> 时按目标选择器重解析（"伤害敌方全体 + 增益自身"这类卡用）。
+    /// 对每个目标挂 buff：与 <see cref="SkillActionExecutor.ApplyBuffAction"/> 共用统一口径
+    /// （支持 <c>stacks</c>、<c>stackMultiplier</c>、<c>requiredEnemyTag</c> 与 <c>hookTargets</c>/<c>targetFilter</c>）。
     /// </summary>
     private void ApplyBuffEffect(
         CombatSimulation simulation,
@@ -254,15 +272,10 @@ public sealed class CombatEffectExecutor
         IReadOnlyList<CombatTargetRef> targets,
         IReadOnlyDictionary<string, object> parameters)
     {
-        if (BuffRuntime is null || !BuffActionParams.TryGetBuffId(parameters, out var buffId))
+        if (BuffRuntime is null)
             return;
 
-        var resolvedTargets = BuffActionParams.HasTargetSelector(parameters)
-            ? CombatTargetSelector.Resolve(simulation, source, parameters)
-            : targets;
-        var instanceParams = BuffActionParams.BuildScaledInstanceParams(simulation, source, parameters, "buffId");
-        foreach (var target in resolvedTargets)
-            BuffRuntime.Apply(simulation, target, buffId, instanceParams);
+        SkillActionExecutor.ApplyBuffAction(simulation, source, targets, parameters);
     }
 
     /// <summary>授予充能球：params.orbTypeId 必填、params.count 可选（默认 1）；产球者 = 来源角色。</summary>
@@ -288,6 +301,12 @@ public sealed class CombatEffectExecutor
     {
         if (!BuffActionParams.TryGetString(parameters, "orbTypeId", out var orbTypeId))
             return;
+        if (source.Side != ECombatSide.Player ||
+            source.Index < 0 ||
+            source.Index >= simulation.PlayerTeam.Characters.Count)
+        {
+            return;
+        }
 
         var perCard = BuffActionParams.ReadInt(parameters, "perCard", 1);
         var offset = BuffActionParams.ReadInt(parameters, "offset", 0);
@@ -396,23 +415,23 @@ public sealed class CombatEffectExecutor
         var amount = ContentParameters.ReadFloat(parameters, "amount", 0f);
         // 攻击次数（2026-09-27）：params 里的 AttackCount / AttackCountByChain / AttackCountMinusDiscard
         // 解析成总次数；两个通道（GAS 公式 / 直伤）都必须同口径，否则同一条效果换条通道次数就变了。
-        var attackCount = DamageScaling.ResolveAttackCount(sim, parameters);
-        if (TryGetGameplayEffectId(parameters, "damageGameplayEffectId", out var gameplayEffectId))
+        var attackCount = DamageScaling.ResolveAttackCount(sim, source, parameters);
+        if (TryGetGameplayEffectId(parameters, "damageGameplayEffectId", out var gameplayEffectId) &&
+            _registry.Store.TryGetGameplayEffect(gameplayEffectId, out _))
         {
-            var setByCaller = new Dictionary<string, object>(StringComparer.Ordinal)
+            var setByCaller = new Dictionary<string, object>(parameters, StringComparer.Ordinal)
             {
                 ["Amount"] = amount,
             };
-            foreach (var (key, value) in parameters)
-                setByCaller[key] = value;
-            if (sim.CurrentChainBonus > 0f)
-                setByCaller[DamageExecution.SetByCallerChainBonusScale] = sim.CurrentChainBonus;
             // 动态攻击系数（如"本回合每触发 1 个绿球 +100% 魔攻，最多 +300%"）：算好后覆盖 GE 的静态 attackScale。
             DamageScaling.ApplyAttackScaleOverride(sim, parameters, setByCaller);
             // 解析后的总次数覆盖同名参数（ByChain / MinusDiscard 声明的是"来源"，不是次数本身）。
-            DamageScaling.ApplyAttackCountOverride(sim, parameters, setByCaller);
-            if (_gameplayEffectApplicator.ApplyToTargets(sim, source, targets, gameplayEffectId, setByCaller))
+            DamageScaling.ApplyAttackCountOverride(sim, source, parameters, setByCaller);
+            if (_gameplayEffectApplicator.TryApplyToTargets(sim, source, targets, gameplayEffectId, setByCaller, out var suppressFallback) ||
+                suppressFallback)
+            {
                 return;
+            }
         }
 
         // 直伤路径与 GAS 通道同口径（见 DamageScaling）：增伤 + 目标受伤增加同桶加算，连携单独乘算。
@@ -491,16 +510,18 @@ public sealed class CombatEffectExecutor
         if (healableTargets.Count == 0)
             return;
 
-        if (TryGetGameplayEffectId(parameters, "healGameplayEffectId", out var gameplayEffectId))
+        if (TryGetGameplayEffectId(parameters, "healGameplayEffectId", out var gameplayEffectId) &&
+            _registry.Store.TryGetGameplayEffect(gameplayEffectId, out _))
         {
-            var setByCaller = new Dictionary<string, object>(StringComparer.Ordinal)
+            var setByCaller = new Dictionary<string, object>(parameters, StringComparer.Ordinal)
             {
                 ["Amount"] = amount,
             };
-            foreach (var (key, value) in parameters)
-                setByCaller[key] = value;
-            if (_gameplayEffectApplicator.ApplyToTargets(sim, source, healableTargets, gameplayEffectId, setByCaller))
+            if (_gameplayEffectApplicator.TryApplyToTargets(sim, source, healableTargets, gameplayEffectId, setByCaller, out var suppressFallback) ||
+                suppressFallback)
+            {
                 return;
+            }
         }
 
         foreach (var target in healableTargets)
@@ -513,15 +534,25 @@ public sealed class CombatEffectExecutor
                 continue;
             }
 
+            if (target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < sim.EnemyTeam.Enemies.Count)
+            {
+                var enemy = sim.EnemyTeam.Enemies[target.Index];
+                var healed = enemy.HealExact(amount);
+                PresentationEmitter.EmitHeal(sim, source, target, healed);
+                continue;
+            }
+
             var targetAsc = CombatGasBridge.ResolveTargetAsc(sim, target);
             if (targetAsc is null)
                 continue;
 
-            var maxHealth = targetAsc.GetCurrentValue(AttributeIds.MaxHealth);
+            var maxHealth = MathF.Max(0f, targetAsc.GetCurrentValue(AttributeIds.MaxHealth));
             var currentHealth = targetAsc.GetCurrentValue(AttributeIds.Health);
-            var updatedHealth = MathF.Min(maxHealth, currentHealth + amount);
-            targetAsc.Attributes.SetCurrentValue(AttributeIds.Health, MathF.Max(0f, updatedHealth));
-            PresentationEmitter.EmitHeal(sim, source, target, MathF.Max(0f, updatedHealth) - currentHealth);
+            var updatedHealth = Math.Clamp(currentHealth + amount, 0f, maxHealth);
+            var healDelta = updatedHealth - currentHealth;
+            targetAsc.SetBaseValue(AttributeIds.Health, targetAsc.GetBaseValue(AttributeIds.Health) + healDelta);
+            targetAsc.Attributes.SetCurrentValue(AttributeIds.Health, updatedHealth);
+            PresentationEmitter.EmitHeal(sim, source, target, MathF.Max(0f, healDelta));
         }
     }
 
@@ -538,9 +569,12 @@ public sealed class CombatEffectExecutor
                 continue;
             }
 
-            if (target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < sim.EnemyTeam.Enemies.Count &&
-                sim.EnemyTeam.Enemies[target.Index].IsAwaitingLifeBar)
-                continue;
+            if (target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < sim.EnemyTeam.Enemies.Count)
+            {
+                var enemy = sim.EnemyTeam.Enemies[target.Index];
+                if (!enemy.IsAlive || enemy.IsAwaitingLifeBar)
+                    continue;
+            }
 
             healable.Add(target);
         }

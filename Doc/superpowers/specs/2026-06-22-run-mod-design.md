@@ -513,14 +513,15 @@ public sealed class RunRewardDistributor
 RunController.StartBattle()
 ├── 创建 CombatSimulation（party / runSeed / …；无 runModifierValues 数值袋）
 ├── BattleStart 自动技能（顺序写死）：
-│       1) 被动：槽 0→3，同角色 requiredPotential 低→高
-│       2) 修饰：单人 SharedModifiers（或联机各槽列表按宿主约定展开）按插入序
-│          各尝试释放 SkillId 一次
+│       1) 被动：槽 0→2，角色已解锁被动
+│       2) 修饰：单人 SharedModifiers（List<RunSharedModifierDto>）按插入序释放 SkillId
+│       3) 遗物：BattleStartSkillRefs
+│       4) 冻结并补满队伍共享 HP（MaxSharedHp）
 └── 进入首个玩家阶段
 ```
 
-- **charges 扣减**：仅在 **战斗胜利不可逆结算** 时对 `charges >= 1` 的条目 `-1`，结果 `< 1` 则移除；`charges <= 0` 常驻不扣。
-- **失败回滚**：战前快照恢复修饰列表（含 charges），与药水/金币一致。
+- **charges 扣减**：仅在 **战斗胜利不可逆结算** 时对 `charges >= 1` 的条目 `-1`，结果 `< 1` 则移除；`charges <= 0` 常驻不扣；同时把本场战斗写入 `ExperiencedBattles`（供 `RingBattleSelector` 同 Run 优先去重，全打过时回落全池）并在 `BattleRecordDto` 记录实际 `TurnsUsed`。
+- **失败回滚**：战前快照恢复修饰列表（含 charges）与 `ExperiencedBattles`，与消耗品/金币一致。
 
 ### RunRewardDistributor 是纯工具类
 
@@ -1102,7 +1103,7 @@ CombatWin
 | `BuffListCmp` / `BuffIconCmp` | `BuffContainer.Visible` 的图标（`iconPath` 缺失回落短名）、层数、剩余回合 | 悬停显示名字 / 描述（BBCode 渲染，`[url=kw:id]` 关键词高亮）/ 剩余时间（按 `durationType` 分派文案）/ 层数「当前 / 上限」（无上限或可无限叠显示 ∞）；描述引用的关键词效果以附加块列在下方（`KeywordTipService.BuildKeywordEffectTips`）（`ShowCustomTips`） |
 | `PartyMemberCmp` | 名字、物理攻击 / 魔法攻击、物理防御 / 魔法防御、回复量、护盾、已确认标记、本回合普攻/追打标识、**嘲讽 Crosshair**、**已标记卡牌条**（右侧浮层） | 点击切换操控（仅有权控制的槽位；无权 / 播放期禁用）；**悬停：该角色主动技**（每一档 + 当前可释放档高亮）；**常驻「释放」按钮，未准备好或当前不可操作时灰显**（二次确认后释放） |
 | `AllyUnitCmp` | 边框 + `CharacterPresenter`（有 `presentation` 播序列帧，否则立绘 / 空白）；当前操控 / 已确认 / 合法目标高亮；**嘲讽 Crosshair** | 选目标态点击 = 选为目标；`MoveTo/ReturnHome/Play(anim)` 由动画驱动 |
-| `EnemyUnitCmp` | 边框占位（**预留** `BindPresentation(CharacterPresentationDto?)`，`EnemyDto` 暂无字段）+ 常驻 `HpBarCmp` + 下一行动意图（技能名/行动计数，悬停查看技能说明）+ `BuffListCmp`；合法目标高亮；**阵亡即退场**（淡出到全透明后隐藏，存活敌人自动重排，2026-09-26） | 悬停：名字 / 种族·定位 / 剩余生命 / 物理攻击 / 魔法攻击 / 物理防御 / 魔法防御；点击 = 选为目标 |
+| `EnemyUnitCmp` | 边框占位（**预留** `BindPresentation(CharacterPresentationDto?)`，`EnemyDto` 暂无字段）+ 常驻 `HpBarCmp` + 下一行动意图（技能名/行动计数，悬停查看技能说明）+ `BuffListCmp` + **嘲讽 Crosshair**；合法目标高亮；**阵亡即退场**（淡出到全透明后隐藏，存活敌人自动重排，2026-09-26） | 悬停：名字 / 种族·定位 / 剩余生命 / 物理攻击 / 魔法攻击 / 物理防御 / 魔法防御；点击 = 选为目标 |
 | `OrbQueueCmp` | 7 球位 FIFO 上色 + `n/7` + 提示 + 触发按钮；**悬停球位**：球名 + 触发效果（与词典共用同一份正文键 `UI_GLOSSARY_ORB_BODY_*`）+ 产球者（`CombatOrbTips`；产球者取 `OrbInstance.ProducerIndex`，无产球者回落「触发时按全队最高攻击者」） | 触发 → `TriggerOrbsCommand` |
 | `ActorInfoCmp` | 当前操控：名字、元素·定位、能量 可用/当前/上限、`S`/Cap + **主动技状态行**（达标 → 「主动技能可用」/ 满档 → 「主动技能最大」）、物理攻击 / 魔法攻击 / 物理防御 / 魔法防御 + 回复 + 护盾、buff 列表、本回合普攻/追打标识；根节点为 `PanelContainer`（最小尺寸随内容传播，2026-09-26） | **悬停：该角色主动技**（每一档 + 当前可释放档高亮）；**常驻「释放」按钮，未准备好或当前不可操作时灰显**（二次确认后释放） |
 | `HandSlotCmp` | 卡面、所属角色和待选高亮。公共手牌按角色及槽位顺序呈扇形排列，空槽收拢，悬停抬起牌面并显示摘要 | 单击或拖动出牌，长按查看详情，主动技能选弃牌时单击切换选择 |
@@ -1112,20 +1113,11 @@ CombatWin
 
 > **普攻标识**（2026-09-25）：本回合普攻归属者（`(回合-1) % 队伍人数`）显示「普攻」；持有 `trait.follow_up` 的**非归属者**显示「追打」（归属者持有追打也不重复出手，故归属者恒为「普攻」）。队友卡与当前操控角色卡各一处；判定在 `CombatActionMarks.Resolve`（纯函数，有单测），文案 / 配色由 `CombatActionMarks.Apply` 统一下发。
 
-> **嘲讽 Crosshair**（2026-09-26）：给"当前嘲讽值最高"的队友打准星（`Resource/Asset/Icon/crosshair.svg`）——
-> 全队嘲讽值都为 0 时谁都不标；否则标出**所有等于最大嘲讽值**的槽位（并列最高全部显示；最高为 0 而有人被减成负数时标那些 0）。
-> 判定在 `CombatTauntMarks.Resolve`（纯函数，有单测），由 `CombatWin.SyncFromState` 读全队 `AttributeIds.Taunt`
-> 后统一落笔到 `AllyUnitCmp` / `PartyMemberCmp` 的 `Crosshair` 节点（两处同一口径）。
+> **嘲讽 Crosshair**（2026-09-26 / 2026-11-30 四端统一）：给"当前嘲讽值最高"的友方或敌方单位打准星（`Resource/Asset/Icon/crosshair.svg`）——
+> 同阵营存活单位嘲讽值全为 0 时谁都不标；只要存在任意非 0 嘲讽值（含最高为 0 而有人被减成负数、或全员为负的情况），标出**所有等于最大嘲讽值**的单位（并列最高全部显示）。
+> 判定统一走 `CombatTauntPolicy`，由 `CombatTauntMarks.Resolve`（友方）与 `CombatTauntMarks.ResolveEnemies`（敌方）供 `CombatWin.SyncFromState` 落笔到 `AllyUnitCmp`、`PartyMemberCmp` 与 `EnemyUnitCmp` 的 `Crosshair` 节点，与敌方 AI / 玩家选目标 / 弹珠目标标记完全同口径。
 >
-> **已标记卡牌条**（2026-09-26，2026-09-27 改浮层）：队友卡右侧显示该角色本回合**已标记（入队）**的卡
-> （`CombatMarkedCards.Resolve` 按角色分桶，桶内顺序 = 结算顺序 priority 降序 → 入队序号升序；数据源是只读的
-> `CardExecutionQueue.PeekAllOrdered`，已结算 / 已取消的牌天然不在列表）。每张 = 小卡图标（费用 + 卡牌类型单字
-> `UI_CARD_TYPE_*` + 属性色条 + 卡面美术，`MarkedCardIconCmp`）：**不可点击**（只登记悬停，不处理点击）、
-> 悬停显示卡牌摘要（与卡面同一 `CardSummaryBuilder` 口径，含关键词高亮）、整条 `modulate` 0.7 半透明。
-> 条挂在 `CombatWin` 的 `StripLayer`（FitScale 下、晚于 `Root` 的全屏浮层）里并由 `MarkedCardStripCmp.Follow`
-> 跟随队友卡定位——**不能**改挂到队友卡内部：Godot 的 GUI 拾取按树序（晚的兄弟优先）而非 `z_index`，
-> 挂左栏时战场单位会先截走悬停（2026-09-27 实测）；浮层不占 PartyRail / Stage 布局，自身 `Scale` 补偿 FitScale 缩放。
-> **空列表整条隐藏**；**当前操控角色处于选目标态时整条隐藏**（`CombatWin.SyncFromState` 传空列表——选目标时战场是唯一交互焦点）。
+> **已标记卡牌条与槽位充能（已随即时出牌废止，2026-11-30 清理）**：`MarkedCardIconCmp` 与 `SlotChargeCmp` 死代码及场景文件已删除。
 >
 > **属性行「标签 + 值」成对显示**（2026-09-26）：战斗面板（`ActorInfoCmp` / `PartyMemberCmp`）与敌方悬停的属性
 > 一律按「物理攻击 12 魔法攻击 4」成对呈现，不再用「物攻·魔攻 12 · 4」这类"两标签并列 + 两数值并列"的写法——

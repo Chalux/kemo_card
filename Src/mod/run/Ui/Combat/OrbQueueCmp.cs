@@ -136,6 +136,22 @@ public partial class OrbQueueCmp : BaseCmp
             _lblCount.Text = $"{count} / {OrbQueue.Capacity}";
     }
 
+    /// <summary>清空全部球位显示（<c>OrbsTriggeredEvent</c> 动画专用，不读模拟终态）。</summary>
+    public void Clear()
+    {
+        for (var i = 0; i < _orbRects.Count; i++)
+        {
+            _orbRects[i].Color = KemoPalette.SurfaceSunken;
+            _orbRects[i].TooltipText = "";
+            _slotTips[i] = default;
+        }
+
+        if (_lblCount != null)
+            _lblCount.Text = $"0 / {OrbQueue.Capacity}";
+        if (_btnTrigger != null)
+            _btnTrigger.Disabled = true;
+    }
+
     /// <summary>第 <paramref name="index"/> 个球位亮起（入队）。</summary>
     public Task FlashSlotAsync(int index, float duration)
     {

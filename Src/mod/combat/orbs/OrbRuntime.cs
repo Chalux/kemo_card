@@ -219,29 +219,31 @@ public sealed class OrbRuntime
         var automaticBonus = automatic ? simulation.PlayerTeam.Characters.Sum(character => character.Asc.GetCurrentValue(AttributeIds.AutoOrbPowerScale)) : 0f;
         var cleared = new Dictionary<string, int>(StringComparer.Ordinal);
         var producers = new List<int>();
-        var enemies = AliveEnemies(simulation);
-        foreach (var orb in drained)
+        // 整个充能球触发过程（逐球效果与触发后钩子）挂起外层卡牌上下文与治疗加成，
+        // 避免卡牌内满员自动触球误吃 CardDamageDealtScale / PhysicalCardAttackCount 或残留上层 OrbHealingBonus。
+        var previousHealingBonus = simulation.CurrentOrbHealingBonus;
+        using var suspendedCardScope = simulation.EnterCardContext(null, -1, 0, 0f);
+        try
         {
-            if (!_registry.Store.TryGetOrbType(orb.OrbTypeId, out var orbType))
-                continue;
-
-            cleared[orb.OrbTypeId] = cleared.GetValueOrDefault(orb.OrbTypeId) + 1;
-
-            var producerIndex = orb.ProducerIndex >= 0
-                ? orb.ProducerIndex
-                : ResolveHighestAttackCharacter(simulation, orbType.AttackSource);
-            var source = ToSourceRef(producerIndex);
-            producers.Add(producerIndex);
-
-            if (orbType.DealsDamage && enemies.Count > 0)
-                ApplyOrbDamage(simulation, orbType, producerIndex, source, enemies, automaticBonus);
-
-            var previousChainBonus = simulation.CurrentChainBonus;
-            simulation.SetChainBonus(0);
-            var previousHealingBonus = simulation.CurrentOrbHealingBonus;
-            simulation.CurrentOrbHealingBonus = automaticBonus + (ResolvePlayerAsc(simulation, producerIndex)?.GetCurrentValue(AttributeIds.OrbHealingScale) ?? 0f);
-            try
+            foreach (var orb in drained)
             {
+                if (!_registry.Store.TryGetOrbType(orb.OrbTypeId, out var orbType))
+                    continue;
+
+                cleared[orb.OrbTypeId] = cleared.GetValueOrDefault(orb.OrbTypeId) + 1;
+
+                var producerIndex = orb.ProducerIndex >= 0
+                    ? orb.ProducerIndex
+                    : ResolveHighestAttackCharacter(simulation, orbType.AttackSource);
+                var source = ToSourceRef(producerIndex);
+                producers.Add(producerIndex);
+
+                // 逐球重查存活敌人，避免前一颗球击杀的敌人继续吃后续球的伤害与规则回调。
+                var enemies = AliveEnemies(simulation);
+                if (orbType.DealsDamage && enemies.Count > 0)
+                    ApplyOrbDamage(simulation, orbType, producerIndex, source, enemies, automaticBonus);
+
+                simulation.CurrentOrbHealingBonus = automaticBonus + (ResolvePlayerAsc(simulation, producerIndex)?.GetCurrentValue(AttributeIds.OrbHealingScale) ?? 0f);
                 foreach (var effectRef in orbType.TriggerEffects)
                 {
                     // 目标选择与执行载荷共用默认参数 / 引用覆盖，缺省为产球者。
@@ -250,29 +252,30 @@ public sealed class OrbRuntime
                     simulation.EffectExecutor.ExecuteEffectRef(effectRef, simulation, source, targets);
                 }
             }
+
+            // 触发后钩子不属于单颗球的治疗载荷，清零球治疗加成并先记入本回合触发球统计。
+            simulation.CurrentOrbHealingBonus = 0f;
+            simulation.RecordOrbsTriggered(cleared);
+
+            // 批次上下文（OrbTriggered 条件，2026-09-26）：钩子求值期间可读到"这次触发里有哪些球/哪些元素"。
+            // 区间只覆盖钩子——逐球触发效果先于本区间执行，读不到批次（见 CombatSimulation.BeginOrbTriggeredBatch）。
+            simulation.BeginOrbTriggeredBatch([.. drained.Select(orb => orb.OrbTypeId)]);
+            try
+            {
+                // 触发后钩子（onOrbTriggered）：按产球者去重，配合 oncePerTurn 实现"每回合仅 1 次"。
+                simulation.Buffs.FireOrbTriggered(simulation, producers);
+                if (automatic)
+                    simulation.Buffs.FireOrbAutoTriggered(simulation);
+            }
             finally
             {
-                simulation.CurrentOrbHealingBonus = previousHealingBonus;
-                simulation.SetChainBonus(previousChainBonus);
+                simulation.EndOrbTriggeredBatch();
             }
-        }
-
-        // 批次上下文（OrbTriggered 条件，2026-09-26）：钩子求值期间可读到"这次触发里有哪些球/哪些元素"。
-        // 区间只覆盖钩子——逐球触发效果先于本区间执行，读不到批次（见 CombatSimulation.BeginOrbTriggeredBatch）。
-        simulation.BeginOrbTriggeredBatch([.. drained.Select(orb => orb.OrbTypeId)]);
-        try
-        {
-            // 触发后钩子（onOrbTriggered）：按产球者去重，配合 oncePerTurn 实现"每回合仅 1 次"。
-            simulation.Buffs.FireOrbTriggered(simulation, producers);
-            if (automatic)
-                simulation.Buffs.FireOrbAutoTriggered(simulation);
         }
         finally
         {
-            simulation.EndOrbTriggeredBatch();
+            simulation.CurrentOrbHealingBonus = previousHealingBonus;
         }
-        // 回合内统计：供"本回合每触发 N 个 X 球 → 增伤"这类效果读取。
-        simulation.RecordOrbsTriggered(cleared);
 
         return new OrbTriggerResult(true, cleared);
     }
@@ -303,9 +306,9 @@ public sealed class OrbRuntime
 
         foreach (var enemy in enemies)
         {
-            // 规则管线（OnBeforeDamage/OnAfterDamage）由 ApplyFixedDamage 负责。
+            // 规则管线（OnBeforeDamage/OnAfterDamage）由 ApplyFixedDamage 负责；按球伤害维度取受伤倍率（魔法球吃 MagicDamageTakenScale）。
             var perTarget = baseAmount *
-                DamageScaling.CombineBonuses(dealtBonus, DamagePipeline.ResolveTakenScale(simulation, enemy));
+                DamageScaling.CombineBonuses(dealtBonus, DamagePipeline.ResolveTakenScale(simulation, enemy, orbType.DamageKind));
             if (perTarget <= 0f)
                 continue;
 
@@ -342,7 +345,7 @@ public sealed class OrbRuntime
     private static int ResolveHighestAttackCharacter(CombatSimulation simulation, EOrbAttackSource attackSource)
     {
         var bestIndex = -1;
-        var bestValue = -1f;
+        var bestValue = float.NegativeInfinity;
         for (var i = 0; i < simulation.PlayerTeam.Characters.Count; i++)
         {
             var value = ResolveAttack(simulation, i, attackSource);
@@ -379,16 +382,6 @@ public sealed class OrbRuntime
         characterIndex >= 0 && characterIndex < simulation.PlayerTeam.Characters.Count
             ? simulation.PlayerTeam.Characters[characterIndex].Asc
             : null;
-
-    private static AbilitySystemComponent? ResolveAsc(CombatSimulation simulation, CombatTargetRef target)
-    {
-        if (target.Side == ECombatSide.Enemy &&
-            target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count)
-            return simulation.EnemyTeam.Enemies[target.Index].Asc;
-        if (target.Side == ECombatSide.Player)
-            return ResolvePlayerAsc(simulation, target.Index);
-        return null;
-    }
 
     #endregion
 }

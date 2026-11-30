@@ -58,6 +58,9 @@ public interface ICombatStageView
     /// <summary>立即按状态重绘充能球队列（入队 / 触发的闪光前先把颜色画对）。</summary>
     void RefreshOrbs();
 
+    /// <summary>按触发事件载荷清空充能球显示（不读模拟器终态，避免同批后续产球提前显形）。</summary>
+    void ClearOrbs();
+
     /// <summary>
     /// 按事件载荷单独上色一格球位（不读模拟器状态）：满员自动触发时队列已被清空，
     /// 靠状态重绘看不到刚入队的球，必须用 <c>OrbGainedEvent</c> 的载荷把这一格画出来。

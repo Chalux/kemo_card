@@ -26,11 +26,13 @@ public partial class EnemyUnitCmp : BaseCmp
     [Export] private BuffListCmp? _buffs;
     [Export] private Panel? _highlight;
     [Export] private Label? _marbleMark;
+    [Export] private TextureRect? _crosshair;
 
     /// <summary>点击回调（选目标态），参数为敌人索引。</summary>
     public Action<int>? Clicked { get; set; }
 
     public int EnemyIndex { get; private set; } = -1;
+    public string? BoundRuntimeId => _unit?.RuntimeId;
     public HpBarCmp? HpBar => _hp;
     public BuffListCmp? BuffList => _buffs;
 
@@ -132,6 +134,13 @@ public partial class EnemyUnitCmp : BaseCmp
     {
         if (_marbleMark != null)
             _marbleMark.Visible = marked;
+    }
+
+    /// <summary>敌方嘲讽标识：是否显示 Crosshair（判定见 <see cref="CombatTauntMarks.ResolveEnemies"/>）。</summary>
+    public void SetTauntMark(bool marked)
+    {
+        if (_crosshair != null)
+            _crosshair.Visible = marked;
     }
 
     public Task ShakeAsync(float duration) => UnitTweens.ShakeAsync(this, 8f, duration);

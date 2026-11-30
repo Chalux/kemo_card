@@ -189,8 +189,14 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             if (enemy is null)
                 continue;
 
-            var x = enemy.GlobalPosition.X - caster.Size.X - CombatAnimationTiming.ApproachGap;
-            var y = enemy.GlobalPosition.Y + (enemy.Size.Y - caster.Size.Y) / 2f;
+            var enemyScale = enemy.GetGlobalTransformWithCanvas().Scale;
+            var casterScale = caster.GetGlobalTransformWithCanvas().Scale;
+            var casterWidth = caster.Size.X * (MathF.Abs(casterScale.X) > 1e-4f ? casterScale.X : 1f);
+            var casterHeight = caster.Size.Y * (MathF.Abs(casterScale.Y) > 1e-4f ? casterScale.Y : 1f);
+            var enemyHeight = enemy.Size.Y * (MathF.Abs(enemyScale.Y) > 1e-4f ? enemyScale.Y : 1f);
+            var gap = CombatAnimationTiming.ApproachGap * (MathF.Abs(casterScale.X) > 1e-4f ? casterScale.X : 1f);
+            var x = enemy.GlobalPosition.X - casterWidth - gap;
+            var y = enemy.GlobalPosition.Y + (enemyHeight - casterHeight) / 2f;
             return new Vector2(x, y);
         }
 
@@ -375,9 +381,9 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (orbs is null)
             return;
 
-        // 触发事件在结算前记录（队列已清空）：先整排闪光，再重绘成空队列。
+        // 触发事件在结算前记录（队列已清空）：先整排闪光，再按触发事件语义清空显示，避免读终态提前露出同批后续产球。
         await orbs.FlashAllAsync(CombatAnimationTiming.OrbFlash);
-        _view.RefreshOrbs();
+        _view.ClearOrbs();
     }
 
     private Task PlayEnergyChanged(EnergyChangedEvent evt)

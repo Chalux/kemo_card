@@ -42,39 +42,58 @@ internal static class DamagePipeline
             return default;
         }
 
-        var shieldBefore = asc.GetCurrentValue(AttributeIds.Shield);
-        var finalAmount = RunBefore(simulation, source, target, amount, effectId, kind, element);
-        var absorbed = MathF.Max(0f, shieldBefore - asc.GetCurrentValue(AttributeIds.Shield));
-        if (absorbTargetShield && finalAmount > 0f && target.Side == ECombatSide.Enemy)
-        {
-            // 敌方护盾不在 RunBefore 的玩家分槽口径里，按调用方要求单独抵扣。
-            var consumed = asc.Aggregator.ConsumeCurrentValue(AttributeIds.Shield, finalAmount);
-            finalAmount -= consumed;
-            absorbed += consumed;
-        }
-
+        float finalAmount;
+        float absorbed;
         float loss;
         var advanceLifeBar = false;
-        if (target.Side == ECombatSide.Player)
+        using (simulation.EnterShieldDepletionDeferScope())
         {
-            var before = simulation.PlayerTeam.SharedHpExact;
-            simulation.PlayerTeam.ApplySharedDamage(finalAmount);
-            loss = MathF.Max(0f, before - simulation.PlayerTeam.SharedHpExact);
-        }
-        else
-        {
-            var before = asc.GetCurrentValue(AttributeIds.Health);
-            asc.Attributes.SetCurrentValue(AttributeIds.Health, MathF.Max(0f, before - finalAmount));
-            loss = MathF.Max(0f, before - asc.GetCurrentValue(AttributeIds.Health));
-            if (before > 0f && asc.GetCurrentValue(AttributeIds.Health) <= 0f)
+            finalAmount = RunBeforeCore(simulation, source, target, amount, effectId, kind, element, out absorbed);
+            var enemyUnit = target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count
+                ? simulation.EnemyTeam.Enemies[target.Index]
+                : null;
+            if (absorbTargetShield && finalAmount > 0f && target.Side == ECombatSide.Enemy && (enemyUnit is null || enemyUnit.IsAlive))
             {
-                if (target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count)
-                    advanceLifeBar = simulation.EnemyLifeBars.OnDepleted(target.Index);
-                simulation.Buffs.RefreshEnemyPresenceConditions(simulation);
+                // 敌方护盾不在 RunBefore 的玩家分槽口径里，按调用方要求单独抵扣。
+                var consumed = asc.Aggregator.ConsumeCurrentValue(AttributeIds.Shield, finalAmount);
+                finalAmount -= consumed;
+                absorbed += consumed;
             }
+
+            if (target.Side == ECombatSide.Player)
+            {
+                var before = simulation.PlayerTeam.SharedHpExact;
+                simulation.PlayerTeam.ApplySharedDamage(finalAmount);
+                loss = MathF.Max(0f, before - simulation.PlayerTeam.SharedHpExact);
+            }
+            else if (enemyUnit is not null)
+            {
+                var before = enemyUnit.CurrentHpExact;
+                enemyUnit.WriteHealth(MathF.Max(0f, before - finalAmount));
+                loss = MathF.Max(0f, before - enemyUnit.CurrentHpExact);
+                if (before > 0f && enemyUnit.CurrentHpExact <= 0f)
+                {
+                    advanceLifeBar = simulation.EnemyLifeBars.OnDepleted(target.Index);
+                    simulation.Buffs.RefreshEnemyPresenceConditions(simulation);
+                }
+            }
+            else
+            {
+                var before = asc.GetCurrentValue(AttributeIds.Health);
+                var updated = MathF.Max(0f, before - finalAmount);
+                var delta = updated - before;
+                asc.SetBaseValue(AttributeIds.Health, asc.GetBaseValue(AttributeIds.Health) + delta);
+                asc.Attributes.SetCurrentValue(AttributeIds.Health, updated);
+                loss = MathF.Max(0f, before - asc.GetCurrentValue(AttributeIds.Health));
+                if (before > 0f && asc.GetCurrentValue(AttributeIds.Health) <= 0f)
+                    simulation.Buffs.RefreshEnemyPresenceConditions(simulation);
+            }
+
+            NotifyAfter(simulation, source, target, loss, effectId, kind, element);
         }
 
-        NotifyAfter(simulation, source, target, loss, effectId, kind, element);
+        // 本次命中事件与生命写入全部落盘后再冲刷破盾钩子，确保事件顺序为 EnemyAttackHit → DamageDealt → onShieldDepleted。
+        simulation.FlushDeferredShieldDepletions();
         if (advanceLifeBar)
             simulation.EnemyLifeBars.PrepareAction(target.Index);
         return new DamageSettlementResult(amount, absorbed, loss, MathF.Max(0f, finalAmount - loss));
@@ -182,9 +201,21 @@ internal static class DamagePipeline
         float amount,
         string? effectId = null,
         EDamageKind kind = EDamageKind.Physical,
-        EElement element = EElement.None)
+        EElement element = EElement.None) =>
+        RunBeforeCore(simulation, source, target, amount, effectId, kind, element, out _);
+
+    private static float RunBeforeCore(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        CombatTargetRef target,
+        float amount,
+        string? effectId,
+        EDamageKind kind,
+        EElement element,
+        out float shieldAbsorbed)
     {
         ArgumentNullException.ThrowIfNull(simulation);
+        shieldAbsorbed = 0f;
         if (amount <= 0f)
             return 0f;
 
@@ -192,7 +223,7 @@ internal static class DamagePipeline
         simulation.Rules.DispatchBeforeDamage(simulation.CreateContext(), ref packet);
         if (IsImmune(simulation, target))
             return 0f;
-        AbsorbByShield(simulation, source, target, ref packet);
+        shieldAbsorbed = AbsorbByShield(simulation, source, target, ref packet);
         if (SharedHpSettlement.IsPlayerSlot(target) && !simulation.PlayerTeam.SharedHpLocked &&
             simulation.PlayerTeam.SharedHpExact > 0f && packet.Amount > 0f &&
             packet.Amount >= simulation.PlayerTeam.SharedHpExact)
@@ -226,32 +257,36 @@ internal static class DamagePipeline
     /// <item>放在规则之后：槽位减伤先算，护盾抵扣的是规则修正后的最终数额。</item>
     /// </list>
     /// </remarks>
-    private static void AbsorbByShield(
+    private static float AbsorbByShield(
         CombatSimulation simulation,
         CombatTargetRef source,
         CombatTargetRef target,
         ref DamagePacket packet)
     {
         if (packet.Amount <= 0f)
-            return;
+            return 0f;
 
         if (!SharedHpSettlement.IsPlayerSlot(target))
-            return;
+            return 0f;
+
+        if (simulation.PlayerTeam.SharedHpLocked || simulation.PlayerTeam.IsDefeated)
+            return 0f;
 
         if (source.Side != ECombatSide.Enemy || source == target)
-            return;
+            return 0f;
 
         var characters = simulation.PlayerTeam.Characters;
         if (target.Index >= characters.Count)
-            return;
+            return 0f;
 
         var asc = characters[target.Index].Asc;
         var shield = asc.GetCurrentValue(AttributeIds.Shield);
         if (shield <= 0f)
-            return;
+            return 0f;
 
         var absorbed = asc.Aggregator.ConsumeCurrentValue(AttributeIds.Shield, packet.Amount);
         packet.Amount -= absorbed;
+        return absorbed;
     }
 
     /// <summary>写入完成后广播 <c>OnAfterDamage</c>（数额 ≤ 0 视为未发生伤害事件，不广播）。</summary>

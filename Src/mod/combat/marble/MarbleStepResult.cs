@@ -22,6 +22,14 @@ public sealed record MarbleBallLeftEvent(int BallId, int Count) : MarbleEvent;
 /// <summary>困球回收；已得点数保留在盘面 <c>Count</c> 中。</summary>
 public sealed record MarbleBallStuckEvent(int BallId, int Count) : MarbleEvent;
 
+/// <summary>重叠撞钉合并事件（规格 §12.5）：包含参与合并的原钉 ID 与稳定后的新钉状态。</summary>
+public sealed record MarblePegMergedEvent(
+    IReadOnlyList<string> SourcePegIds,
+    string ResultPegId,
+    MarbleVec Position,
+    float Radius,
+    int Points) : MarbleEvent;
+
 /// <summary>一个固定物理步的结果。</summary>
 public sealed record MarbleStepResult(IReadOnlyList<MarbleEvent> Events, int Count, int ActiveBallCount);
 

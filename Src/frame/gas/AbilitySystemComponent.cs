@@ -15,10 +15,12 @@ public sealed class AbilitySystemComponent
     private readonly List<ActiveGameplayEffect> _activeEffects = [];
     private readonly MagnitudeEvaluator _magnitudeEvaluator = new();
     private readonly ExecutionRunner _executionRunner = new();
+    private bool _refreshingSuspensions;
 
     public AbilitySystemComponent()
     {
         Aggregator = new AttributeAggregator(Attributes);
+        Tags.InherentTagsChanged += RefreshAllSuspensions;
     }
 
     public float GetCurrentValue(string attributeId) => Attributes.GetCurrentValue(attributeId);
@@ -46,17 +48,16 @@ public sealed class AbilitySystemComponent
 
     public Action<ActiveGameplayEffect>? OnPeriodicTriggered { get; set; }
 
+    public event Action<ActiveGameplayEffect>? ActiveEffectRemoved;
+
     public void OnTurnStart(IReadOnlyList<ActiveGameplayEffect>? snapshot = null)
     {
-        var suspensionChanged = false;
-
         foreach (var effect in snapshot ?? _activeEffects.ToArray())
         {
             if (effect.IsExpired || !_activeEffects.Contains(effect))
                 continue;
 
-            if (UpdateSuspensionState(effect, deferRecalculate: true))
-                suspensionChanged = true;
+            UpdateSuspensionState(effect, deferRecalculate: false);
 
             if (effect.IsSuspended)
                 continue;
@@ -70,35 +71,37 @@ public sealed class AbilitySystemComponent
             if (HookDispatcher is not null && hooks.OnTurnStart.Count > 0)
                 HookDispatcher.DispatchTurnStart(effect, hooks.OnTurnStart);
         }
-
-        if (suspensionChanged)
-            Aggregator.RecalculateAll();
     }
 
     public void OnTurnEnd(IReadOnlyList<ActiveGameplayEffect>? snapshot = null)
     {
-        var expired = new List<ActiveGameplayEffect>();
+        var items = snapshot ?? _activeEffects.ToArray();
 
-        foreach (var effect in snapshot ?? _activeEffects.ToArray())
+        // 先对未过期且未休眠的快照效果派发 onTurnEnd，避免 1 回合效果在派发前即被判过期而漏触。
+        foreach (var effect in items)
+        {
+            if (effect.IsExpired || effect.IsSuspended || !_activeEffects.Contains(effect))
+                continue;
+
+            var hooks = effect.Def.Hooks;
+            if (HookDispatcher is not null && hooks.OnTurnEnd.Count > 0)
+                HookDispatcher.DispatchTurnEnd(effect, hooks.OnTurnEnd);
+        }
+
+        var expired = new List<ActiveGameplayEffect>();
+        foreach (var effect in items)
         {
             if (effect.IsExpired || !_activeEffects.Contains(effect))
                 continue;
 
             effect.OnTurnEnd();
-
             if (effect.IsExpired)
                 expired.Add(effect);
-            else if (!effect.IsSuspended)
-            {
-                var hooks = effect.Def.Hooks;
-                if (HookDispatcher is not null && hooks.OnTurnEnd.Count > 0)
-                    HookDispatcher.DispatchTurnEnd(effect, hooks.OnTurnEnd);
-            }
         }
 
         foreach (var effect in expired)
         {
-            if (!_activeEffects.Contains(effect))
+            if (!_activeEffects.Contains(effect) || !effect.IsExpired)
                 continue;
             RemoveActiveEffect(effect.Handle);
         }
@@ -138,7 +141,9 @@ public sealed class AbilitySystemComponent
 
         RefreshGrantedTags();
         Aggregator.RecalculateAll();
-        if (invokeRemoveHooks && effect is not null && effect.Def.Hooks.OnRemove.Count > 0)
+        if (effect is not null)
+            ActiveEffectRemoved?.Invoke(effect);
+        if (invokeRemoveHooks && effect is not null && !effect.IsSuspended && effect.Def.Hooks.OnRemove.Count > 0)
             HookDispatcher?.DispatchRemove(effect, effect.Def.Hooks.OnRemove);
         return true;
     }
@@ -175,8 +180,11 @@ public sealed class AbilitySystemComponent
                 continue;
 
             var magnitude = EvaluateMagnitude(spec, modifierDef.Magnitude);
-            ApplyInstantModifier(modifierDef.AttributeId, modifierDef.Operation, magnitude);
-            changedAttributes.Add(modifierDef.AttributeId);
+            foreach (var attributeId in ResolveModifierAttributeIds(modifierDef))
+            {
+                ApplyInstantModifier(attributeId, modifierDef.Operation, magnitude);
+                changedAttributes.Add(attributeId);
+            }
         }
 
         foreach (var attributeId in changedAttributes)
@@ -248,21 +256,40 @@ public sealed class AbilitySystemComponent
                 continue;
 
             var magnitude = EvaluateMagnitude(effect.Spec, modifierDef.Magnitude) * effect.Stacks;
-            if (!grouped.TryGetValue(modifierDef.AttributeId, out var modifiers))
+            foreach (var attributeId in ResolveModifierAttributeIds(modifierDef))
             {
-                modifiers = [];
-                grouped[modifierDef.AttributeId] = modifiers;
-            }
+                if (!grouped.TryGetValue(attributeId, out var modifiers))
+                {
+                    modifiers = [];
+                    grouped[attributeId] = modifiers;
+                }
 
-            modifiers.Add(new AttributeModifier(
-                modifierDef.Operation,
-                magnitude,
-                sourceHandle: effect.Handle));
+                modifiers.Add(new AttributeModifier(
+                    modifierDef.Operation,
+                    magnitude,
+                    sourceHandle: effect.Handle));
+            }
         }
 
         foreach (var pair in grouped)
         {
             Aggregator.SetModifiersForHandle(pair.Key, effect.Handle, pair.Value, recalculate);
+        }
+    }
+
+    private static IEnumerable<string> ResolveModifierAttributeIds(AttributeModifierDefDto modifierDef)
+    {
+        if (!string.Equals(modifierDef.AttributeId, AttributeIds.OrbDamageScale, StringComparison.Ordinal) ||
+            modifierDef.ElementMask == 0)
+        {
+            yield return modifierDef.AttributeId;
+            yield break;
+        }
+
+        foreach (var element in Enum.GetValues<EElement>())
+        {
+            if (element != EElement.None && (modifierDef.ElementMask & (int)element) != 0)
+                yield return AttributeIds.OrbDamageScaleFor(element);
         }
     }
 
@@ -292,7 +319,7 @@ public sealed class AbilitySystemComponent
         SetBaseValue(attributeId, updated);
     }
 
-    private bool CanApplyGameplayEffect(GameplayEffectSpec spec)
+    public bool CanApplyGameplayEffect(GameplayEffectSpec spec)
     {
         if (spec.Def.ApplicationRequiredTags.Count > 0 &&
             !Tags.HasAll(spec.Def.ApplicationRequiredTags))
@@ -349,6 +376,12 @@ public sealed class AbilitySystemComponent
 
     private void RefreshGrantedTags()
     {
+        RefreshGrantedTagsCore();
+        RefreshAllSuspensions();
+    }
+
+    private void RefreshGrantedTagsCore()
+    {
         Tags.ClearGrantedTags();
         foreach (var effect in _activeEffects)
         {
@@ -360,7 +393,42 @@ public sealed class AbilitySystemComponent
         }
     }
 
-    private bool UpdateSuspensionState(ActiveGameplayEffect effect, bool deferRecalculate = false)
+    private void RefreshAllSuspensions()
+    {
+        if (_refreshingSuspensions)
+            return;
+
+        _refreshingSuspensions = true;
+        try
+        {
+            var changed = true;
+            var guard = 0;
+            while (changed && guard++ < 16)
+            {
+                changed = false;
+                foreach (var effect in _activeEffects.ToArray())
+                {
+                    if (effect.IsExpired || !_activeEffects.Contains(effect))
+                        continue;
+
+                    if (UpdateSuspensionState(effect, deferRecalculate: false, refreshTags: false))
+                        changed = true;
+                }
+
+                if (changed)
+                    RefreshGrantedTagsCore();
+            }
+        }
+        finally
+        {
+            _refreshingSuspensions = false;
+        }
+    }
+
+    private bool UpdateSuspensionState(
+        ActiveGameplayEffect effect,
+        bool deferRecalculate = false,
+        bool refreshTags = true)
     {
         if (effect.IsExpired)
             return false;
@@ -372,11 +440,18 @@ public sealed class AbilitySystemComponent
 
         effect.IsSuspended = shouldSuspend;
         if (shouldSuspend)
+        {
             Aggregator.RemoveModifiersForHandle(effect.Handle);
+            if (!deferRecalculate)
+                Aggregator.RecalculateAll();
+        }
         else
+        {
             RegisterEffectModifiers(effect, recalculate: !deferRecalculate);
+        }
 
-        RefreshGrantedTags();
+        if (refreshTags)
+            RefreshGrantedTags();
         return true;
     }
 }

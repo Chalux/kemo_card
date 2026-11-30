@@ -69,13 +69,17 @@ public sealed class PlayerPhasePipelineTests
     #region ????
 
     [Test]
-    public void First_player_phase_skips_the_draw_formula()
+    public void First_player_phase_draws_base_plus_first_turn_extra_and_consumes_modifiers()
     {
-        using var sim = BuildSimulation(deckSize: 5);
+        using var sim = BuildSimulation(deckSize: 10);
+        sim.PlayerTeam.Characters[0].AddDrawModifier(-5);
 
         PlayerPhasePipeline.Run(sim, isFirstPlayerPhase: true);
 
-        Assert.That(HandCount(sim, 0), Is.Zero, "?????????");
+        // 1 - 5 钳制为 0，仅剩首回合额外抽 7 张；之后修正被清除，第二回合恢复基础 1 张。
+        Assert.That(HandCount(sim, 0), Is.EqualTo(CombatConstants.FirstTurnExtraDraw));
+        PlayerPhasePipeline.Run(sim, isFirstPlayerPhase: false);
+        Assert.That(HandCount(sim, 0), Is.EqualTo(CombatConstants.FirstTurnExtraDraw + 1));
     }
 
     [Test]

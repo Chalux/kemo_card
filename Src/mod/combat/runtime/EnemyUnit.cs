@@ -30,6 +30,7 @@ public sealed class EnemyUnit
     public int ActionSequenceIndex { get; private set; }
     private double _hpScale = 1.0;
     private EnemyActionDto? _priorityAction;
+    private bool _hasExternalActionDelay;
     private readonly Dictionary<string, int> _lifeBarSummons = new(StringComparer.Ordinal);
     internal int LifeBarEnteredTurn { get; set; } = 1;
     internal int FirstEnemyPhase { get; set; }
@@ -102,26 +103,59 @@ public sealed class EnemyUnit
         Asc = new CombatAscFactory().BuildAsc(
             new Dictionary<string, AttributeDefDto>(StringComparer.Ordinal),
             new Dictionary<string, float>(baseAttributes, StringComparer.Ordinal));
+        Asc.SetBaseValue(AttributeIds.Health, maxHealth);
         Asc.Attributes.SetCurrentValue(AttributeIds.Health, maxHealth);
         // 属性/种族 provider 是 buff 持有者条件（elementAny / raceAny）的求值来源：
         // 没有它，挂在敌人身上的条件 buff 恒被判为"不满足"而休眠。
         Buffs = new BuffContainer(Asc, () => Element, () => Race);
     }
 
+    /// <summary>同步敌方生命的基础值与当前值，防止 Instant Health 修饰符或属性重算错位。</summary>
+    internal void WriteHealth(float value)
+    {
+        var sanitized = float.IsFinite(value) ? MathF.Max(0f, value) : 0f;
+        var delta = sanitized - CurrentHpExact;
+        Asc.SetBaseValue(AttributeIds.Health, Asc.GetBaseValue(AttributeIds.Health) + delta);
+        Asc.Attributes.SetCurrentValue(AttributeIds.Health, sanitized);
+    }
+
+    internal float HealExact(float amount)
+    {
+        if (!float.IsFinite(amount) || amount <= 0f || !IsAlive || IsAwaitingLifeBar)
+            return 0f;
+
+        var before = CurrentHpExact;
+        var maxHealth = MathF.Max(0f, Asc.GetCurrentValue(AttributeIds.MaxHealth));
+        WriteHealth(MathF.Min(maxHealth, before + amount));
+        return MathF.Max(0f, CurrentHpExact - before);
+    }
+
+    internal void ApplyActionDelay(int count)
+    {
+        ActionCount = count;
+        _hasExternalActionDelay = ActionCount > 1;
+    }
+
+    internal void DecrementActionCount()
+    {
+        if (ActionCount > 1)
+            ActionCount--;
+        if (ActionCount <= 1)
+            _hasExternalActionDelay = false;
+    }
+
     public void ApplyDamage(int amount)
     {
         if (amount <= 0 || !IsAlive)
             return;
-        var updated = Math.Max(0, CurrentHp - amount);
-        Asc.Attributes.SetCurrentValue(AttributeIds.Health, updated);
+        WriteHealth(Math.Max(0, CurrentHp - amount));
     }
 
     public void Heal(int amount)
     {
         if (amount <= 0 || !IsAlive || IsAwaitingLifeBar)
             return;
-        var updated = Math.Min(MaxHp, CurrentHp + amount);
-        Asc.Attributes.SetCurrentValue(AttributeIds.Health, updated);
+        WriteHealth(Math.Min(MaxHp, CurrentHp + amount));
     }
 
     #region 生命条与行动循环
@@ -131,6 +165,7 @@ public sealed class EnemyUnit
         LifeBars = lifeBars;
         ActionSequenceIndex = lifeBars.Count > 0 ? initialActionIndex : 0;
         _hpScale = hpScale;
+        _hasExternalActionDelay = false;
         ActionCount = NextAction?.ActionCount ?? 1;
     }
 
@@ -139,6 +174,7 @@ public sealed class EnemyUnit
         LifeBarIndex++;
         _lifeBarSummons.Clear();
         _priorityAction = null;
+        _hasExternalActionDelay = false;
         IsAwaitingLifeBar = false;
         ActionSequenceIndex = 0;
         IntentSkillId = null;
@@ -146,13 +182,16 @@ public sealed class EnemyUnit
         ActionCount = NextAction?.ActionCount ?? 1;
         var maxHp = Math.Max(1f, LifeBars[LifeBarIndex].MaxHp * (float)_hpScale);
         Asc.SetBaseValue(AttributeIds.MaxHealth, maxHp);
-        Asc.Attributes.SetCurrentValue(AttributeIds.Health, Asc.GetCurrentValue(AttributeIds.MaxHealth));
+        var fullHp = Asc.GetCurrentValue(AttributeIds.MaxHealth);
+        Asc.SetBaseValue(AttributeIds.Health, fullHp);
+        Asc.Attributes.SetCurrentValue(AttributeIds.Health, fullHp);
     }
 
     internal void CompleteSequenceAction(int lifeBarBefore, int sequenceBefore)
     {
         if (LifeBarIndex != lifeBarBefore || ActionSequenceIndex != sequenceBefore || IsAwaitingLifeBar)
             return;
+        _hasExternalActionDelay = false;
         if (_priorityAction is not null)
         {
             ActionCount = 1;
@@ -179,7 +218,8 @@ public sealed class EnemyUnit
         _priorityAction = active ? new EnemyActionDto { SkillId = bar.PrioritySkillId! } : null;
         if (bar.PrioritySummonCondition is null)
             ActionSequenceIndex = 0;
-        ActionCount = NextAction!.ActionCount;
+        var nextCount = NextAction?.ActionCount ?? 1;
+        ActionCount = _hasExternalActionDelay ? Math.Max(ActionCount, nextCount) : nextCount;
     }
 
     #endregion

@@ -366,6 +366,7 @@ UI_MARBLE_QUEUE_EMPTY,暂无待发弹珠,No queued marbles
 UI_MARBLE_QUEUE_ENTRY,{0}. 点数 {1} · 半径 {2},{0}. Points {1} · Radius {2}
 UI_MARBLE_PHASE_TITLE,弹珠阶段,Marble Phase
 UI_COMBAT_MARBLE_END,提前结束,End Marbles
+UI_COMBAT_MARBLE_END_LOCKED,需满足：已过 12 秒、当前点数足以清场，或队列与场上球已清空,"Requires 12s elapsed, lethal count, or no marbles remaining"
 UI_COMBAT_MARBLE_HINT_AIM,移动指针瞄准，左键发射；右键或 ESC 取消瞄准,Aim with the pointer and left click to launch (right click or ESC cancels)
 UI_COMBAT_MARBLE_HINT_FLYING,弹珠飞行中……,Marbles in flight...
 UI_COMBAT_MARBLE_MARK,本轮分配标记,Allocation Mark

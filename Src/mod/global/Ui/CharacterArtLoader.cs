@@ -107,16 +107,41 @@ public static class CharacterArtLoader
         return null;
     }
 
+    public static Texture2D? TryLoadCategoryTexture(EContentCategory category, string definitionId, string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath) || string.IsNullOrWhiteSpace(definitionId))
+            return null;
+
+        try
+        {
+            if (TryResolveModFile(category, definitionId, relativePath, out var modFile) && File.Exists(modFile))
+            {
+                var image = Image.LoadFromFile(modFile);
+                if (image != null)
+                    return ImageTexture.CreateFromImage(image);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warning($"CharacterArtLoader: mod texture load failed: {ex.Message}", "CharacterArtLoader");
+        }
+
+        return null;
+    }
+
     private static string ToResPath(string relativePath) =>
         $"res://Resource/Assets/{relativePath.Replace('\\', '/')}";
 
-    private static bool TryResolveModFile(string characterId, string relativePath, out string fullPath)
+    private static bool TryResolveModFile(string characterId, string relativePath, out string fullPath) =>
+        TryResolveModFile(EContentCategory.Character, characterId, relativePath, out fullPath);
+
+    private static bool TryResolveModFile(EContentCategory category, string definitionId, string relativePath, out string fullPath)
     {
         fullPath = "";
         try
         {
             var pipeline = AppRoot.Services.ContentModPipeline;
-            if (!pipeline.Registry.TryGetOwnerModId(EContentCategory.Character, characterId, out var modId))
+            if (!pipeline.Registry.TryGetOwnerModId(category, definitionId, out var modId))
             {
                 return false;
             }
@@ -128,7 +153,7 @@ public static class CharacterArtLoader
 
             var relative = relativePath.Replace('/', Path.DirectorySeparatorChar);
             fullPath = Path.GetFullPath(Path.Combine(contentRoot, relative));
-            var rootFull = Path.GetFullPath(contentRoot);
+            var rootFull = Path.GetFullPath(contentRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             if (!fullPath.StartsWith(rootFull, OperatingSystem.IsWindows()
                     ? StringComparison.OrdinalIgnoreCase
                     : StringComparison.Ordinal))

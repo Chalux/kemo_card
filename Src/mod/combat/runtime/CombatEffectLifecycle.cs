@@ -18,7 +18,7 @@ internal sealed class CombatEffectLifecycle(CombatSimulation simulation)
     {
         foreach (var (holder, asc) in EnumerateHolders())
         {
-            _sources.GetValue(asc, _ => new HolderIdentity(holder));
+            _sources.AddOrUpdate(asc, new HolderIdentity(holder));
             asc.HookDispatcher = new HookDispatcher(simulation, holder, this);
             asc.OnPeriodicTriggered = effect => ExecutePeriodic(holder, asc, effect);
         }
@@ -31,14 +31,30 @@ internal sealed class CombatEffectLifecycle(CombatSimulation simulation)
     {
         var batch = EnumerateHolders().Select(pair =>
             (pair.Holder, pair.Asc, Effects: pair.Asc.ActiveEffects.ToArray())).ToArray();
-        foreach (var (_, asc, effects) in batch)
+        foreach (var (holder, asc, effects) in batch)
         {
+            // 批内跳过已阵亡或已换波失效的敌人。
+            if (!IsHolderStillAlive(holder, asc))
+                continue;
+
             if (start)
                 asc.OnTurnStart(effects);
             else
                 asc.OnTurnEnd(effects);
         }
         simulation.FlushOnDamagedHits();
+    }
+
+    private bool IsHolderStillAlive(CombatTargetRef holder, AbilitySystemComponent asc)
+    {
+        if (holder.Side == ECombatSide.Enemy && holder.Index >= 0)
+        {
+            return holder.Index < simulation.EnemyTeam.Enemies.Count &&
+                ReferenceEquals(simulation.EnemyTeam.Enemies[holder.Index].Asc, asc) &&
+                simulation.EnemyTeam.Enemies[holder.Index].IsAlive;
+        }
+
+        return true;
     }
 
     private IEnumerable<(CombatTargetRef Holder, AbilitySystemComponent Asc)> EnumerateHolders()
@@ -55,16 +71,37 @@ internal sealed class CombatEffectLifecycle(CombatSimulation simulation)
     private CombatTargetRef ResolveSource(ActiveGameplayEffect effect, CombatTargetRef fallback)
     {
         if (effect.Spec.SourceAsc is not null && _sources.TryGetValue(effect.Spec.SourceAsc, out var identity))
-            return identity.Target;
+        {
+            var target = identity.Target;
+            // 防止上一波敌人实例跨波后别名成新波同槽位敌人。
+            if (target.Side == ECombatSide.Enemy && target.Index >= 0)
+            {
+                if (target.Index >= simulation.EnemyTeam.Enemies.Count ||
+                    !ReferenceEquals(simulation.EnemyTeam.Enemies[target.Index].Asc, effect.Spec.SourceAsc))
+                {
+                    return fallback;
+                }
+            }
+
+            return target;
+        }
+
         return fallback;
     }
 
     private void ExecutePeriodic(CombatTargetRef holder, AbilitySystemComponent asc, ActiveGameplayEffect effect)
     {
+        if (!IsHolderStillAlive(holder, asc))
+            return;
+
         var source = ResolveSource(effect, holder);
         var loss = 0f;
+        var setByCaller = effect.Spec.SetByCaller
+            .Where(pair => !string.Equals(pair.Key, DamageExecution.SetByCallerCardDamageBonus, StringComparison.Ordinal) &&
+                !string.Equals(pair.Key, DamageExecution.SetByCallerChainBonusScale, StringComparison.Ordinal))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         var spec = new GameplayEffectSpec(effect.Def, effect.Spec.SourceAsc, asc,
-            effect.Spec.SetByCaller.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+            setByCaller,
             damageReceiver: (execution, amount) =>
             {
                 var type = DamageTypeParser.Parse(execution.DamageType, execution.Element);
@@ -75,7 +112,13 @@ internal sealed class CombatEffectLifecycle(CombatSimulation simulation)
         using var scope = simulation.EffectBudget.TryEnter();
         if (scope is null)
             return;
-        _executionRunner.Run(spec, asc);
+        var stacks = Math.Max(1, effect.Stacks);
+        for (var stack = 0; stack < stacks; stack++)
+        {
+            if (!IsHolderStillAlive(holder, asc) || simulation.PlayerTeam.IsDefeated)
+                break;
+            _executionRunner.Run(spec, asc);
+        }
         if (source.Side == ECombatSide.Player && loss > 0f && effect.Def.LifestealScale > 0f)
         {
             var before = simulation.PlayerTeam.SharedHpExact;

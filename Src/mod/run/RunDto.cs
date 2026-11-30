@@ -31,6 +31,17 @@ public sealed record RunModifierDto
     public string Source { get; init; } = "";
 }
 
+/// <summary>
+/// 全队共享 Run 修饰（总规格 §2.2 / 战斗规格 §6.1）：每场战斗开战时按插入序作为 <c>battleStartSkills</c> 注入；
+/// <see cref="Charges"/> &lt;= 0 表示常驻修饰，&gt;= 1 表示消耗型修饰（战斗胜利 -1，&lt; 1 时移除，战败回滚自动恢复）。
+/// </summary>
+public sealed record RunSharedModifierDto
+{
+    public string SkillId { get; init; } = "";
+    public Dictionary<string, object>? Params { get; init; }
+    public int Charges { get; init; }
+}
+
 public sealed record BattleRecordDto
 {
     public int Ring { get; init; }
@@ -68,6 +79,8 @@ public sealed record RunDto
     public List<string?> Consumables { get; init; } = [];
     public Adventure.RunMapState? Map { get; init; }
     public List<string> ReservedEventIds { get; init; } = [];
+    public List<RunSharedModifierDto> SharedModifiers { get; init; } = [];
+    public List<string> ExperiencedBattles { get; init; } = [];
 
     public List<PlayerRunStateDto> PlayerStates { get; init; } = [];
     public List<BattleRecordDto> BattleHistory { get; init; } = [];
@@ -92,7 +105,10 @@ public sealed record RunDto
             return false;
 
         if (PlayerStates.Any(state => state is null || state.Modifiers is null || state.EventFlags is null ||
-            state.Modifiers.Any(modifier => modifier is null)) || BattleHistory.Any(record => record is null))
+            state.Modifiers.Any(modifier => modifier is null)) ||
+            BattleHistory.Any(record => record is null) ||
+            (SharedModifiers is not null && SharedModifiers.Any(modifier => modifier is null || string.IsNullOrWhiteSpace(modifier.SkillId))) ||
+            (ExperiencedBattles is not null && ExperiencedBattles.Any(string.IsNullOrWhiteSpace)))
             return false;
 
         return Map is null || IsRestorableMap(Map);
@@ -168,6 +184,8 @@ public sealed record RunDto
             Relics = Relics ?? [],
             Consumables = Consumables ?? [],
             ReservedEventIds = ReservedEventIds ?? [],
+            SharedModifiers = SharedModifiers ?? [],
+            ExperiencedBattles = ExperiencedBattles ?? [],
             PlayerStates = playerStates,
         };
     }

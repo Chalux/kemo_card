@@ -59,7 +59,10 @@ public sealed class CombatAscFactory
 
         var asc = new AbilitySystemComponent();
         foreach (var (id, def) in attributeDefs)
+        {
             asc.Attributes.InitAttribute(id, def.DefaultBase);
+            asc.Aggregator.SetAttributeBounds(id, def.AllowNegative, def.MinValue, def.MaxValue);
+        }
 
         foreach (var (id, value) in contributions)
             asc.SetBaseValue(id, asc.GetBaseValue(id) + value);

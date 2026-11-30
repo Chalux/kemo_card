@@ -1,6 +1,7 @@
 {
   "displayNameId": "skill.einstein_myriad_grace.name",
   "descId": "skill.einstein_myriad_grace.desc",
+  "cardPhaseOnly": true,
   "targetOverride": { "side": "Enemy", "scope": "RandomN", "targetCount": 1 },
   "actionRefs": [
     { "actionId": "einstein_discard_two" },

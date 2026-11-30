@@ -208,8 +208,20 @@ public sealed class MarbleRuntime
     }
 
     /// <summary>场上直接生成一颗球（分裂 / 命中效果）；达到活跃上限（硬上限 20，可下调）时被抑制。</summary>
-    public bool TrySpawnActive(MarbleBallSpec spec, MarbleVec position, MarbleVec velocity) =>
-        _board.TrySpawnActive(spec, position, velocity);
+    public bool TrySpawnActive(MarbleBallSpec spec, MarbleVec position, MarbleVec velocity, string? ignorePegId = null) =>
+        _board.TrySpawnActive(spec, position, velocity, ignorePegId);
+
+    /// <summary>动态新增撞钉（严格重叠时自动连锁合并并推出受影响活跃球）。</summary>
+    public bool TryAddPeg(MarblePegDefinition definition) => _board.TryAddPeg(definition);
+
+    /// <summary>膨胀指定撞钉半径（受最大半径约束，重叠时触发连锁合并与球位推出）。</summary>
+    public bool TryExpandPeg(string pegId, float deltaRadius) => _board.TryExpandPeg(pegId, deltaRadius);
+
+    /// <summary>设置或替换指定撞钉的唯一附加效果。</summary>
+    public bool TrySetPegEffect(string pegId, MarblePegEffect? effect) => _board.TrySetPegEffect(pegId, effect);
+
+    /// <summary>重置盘面撞钉布局（供 Boss 技能 <c>ResetMarbleBoard</c> 使用）。</summary>
+    public void ResetBoard(IEnumerable<MarblePegDefinition>? pegs = null) => _board.ResetBoard(pegs);
 
     /// <summary>接近困球阈值的提示状态（界面画微弱闪烁 / 进度环用）。</summary>
     public bool IsStuckWarning(MarbleBall ball) => ball.IsStuckWarning;

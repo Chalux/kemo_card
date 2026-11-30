@@ -1,6 +1,7 @@
 {
   "displayNameId": "skill.betelgeuse_orion.name",
   "descId": "skill.betelgeuse_orion.desc",
+  "cardPhaseOnly": true,
   "targetOverride": { "side": "Self", "scope": "Self" },
   "actionRefs": [
     { "actionId": "betelgeuse_orion_draw" }

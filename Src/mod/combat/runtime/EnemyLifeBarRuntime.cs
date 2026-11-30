@@ -46,6 +46,7 @@ internal sealed class EnemyLifeBarRuntime(CombatSimulation simulation)
         simulation.Buffs.ResetEnemyLifeBar(simulation, enemyIndex);
         enemy.AdvanceLifeBar();
         enemy.LifeBarEnteredTurn = simulation.TurnNumber;
+        simulation.DomainManager.RefreshDomainBuffs();
         simulation.Buffs.RefreshEnemyPresenceConditions(simulation);
         simulation.Presentation.Emit(new EnemyLifeBarChangedEvent(enemyIndex, enemy.LifeBarIndex, enemy.LifeBarCount, enemy.CurrentHp, enemy.MaxHp));
         simulation.ExecuteEnemyEntrySkills(enemyIndex, enemy.LifeBars[enemy.LifeBarIndex].EntrySkillRefs);

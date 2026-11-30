@@ -25,20 +25,34 @@ public sealed class GameplayEffectApplicator
         CombatTargetRef source,
         IReadOnlyList<CombatTargetRef> targets,
         string gameplayEffectId,
-        IReadOnlyDictionary<string, object>? parameters = null)
+        IReadOnlyDictionary<string, object>? parameters = null) =>
+        TryApplyToTargets(simulation, source, targets, gameplayEffectId, parameters, out _);
+
+    internal bool TryApplyToTargets(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyList<CombatTargetRef> targets,
+        string gameplayEffectId,
+        IReadOnlyDictionary<string, object>? parameters,
+        out bool suppressFallback)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(targets);
+        suppressFallback = false;
         if (!_registry.Store.TryGetGameplayEffect(gameplayEffectId, out var def))
             return false;
         using var scope = simulation.EffectBudget.TryEnter();
         if (scope is null)
+        {
+            suppressFallback = true;
             return false;
+        }
 
         var sourceAsc = CombatGasBridge.ResolveSourceAsc(simulation, source);
         var setByCaller = ContentParameters.ToSetByCaller(parameters) ?? new Dictionary<string, float>(StringComparer.Ordinal);
-        // 两条卡牌载荷通道共用，宿主覆盖此键，非卡牌上下文不能沿用内容传入的增伤。
+        // 两条卡牌载荷通道共用，宿主覆盖两项上下文键，内容参数不能伪造卡牌专属增伤或连携加成。
         setByCaller[DamageExecution.SetByCallerCardDamageBonus] = DamageScaling.ResolveCardDamageBonus(simulation, source);
+        setByCaller[DamageExecution.SetByCallerChainBonusScale] = simulation.CurrentChainBonus;
         var descriptor = ResolveDamageDescriptor(def);
 
         var applied = false;
@@ -55,6 +69,14 @@ public sealed class GameplayEffectApplicator
             {
                 // 合法效果已被免疫处理，不能让调用方再回落到无标签的直伤/治疗载荷。
                 applied = true;
+                suppressFallback = true;
+                continue;
+            }
+
+            if ((def.ApplicationBlockedTags.Count > 0 && targetAsc.Tags.HasAny(def.ApplicationBlockedTags)) ||
+                def.ImmunityTags.Any(targetAsc.Tags.HasImmunityTo))
+            {
+                suppressFallback = true;
                 continue;
             }
 

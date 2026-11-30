@@ -80,7 +80,9 @@ public sealed class BuffRuntime
         if (container is null)
             return new BuffApplyResult(false, Error: "目标没有 buff 容器（队伍账本不是合法挂点）。");
 
-        if (def.EffectiveTags.Contains(CombatConstants.VirusTag) && container.HasTag(BuiltinBuffTags.TraitImmuneVirus))
+        if ((def.EffectiveTags.Contains(CombatConstants.VirusTag, StringComparer.Ordinal) && container.HasTag(BuiltinBuffTags.TraitImmuneVirus)) ||
+            (def.EffectiveTags.Contains(CombatConstants.PoisonTag, StringComparer.Ordinal) && container.HasTag(BuiltinBuffTags.TraitImmunePoison)) ||
+            (def.EffectiveTags.Contains(CombatConstants.SealedTag, StringComparer.Ordinal) && container.HasTag(BuiltinBuffTags.TraitImmuneSeal)))
             return new BuffApplyResult(true);
 
         var instance = StackOrAdd(simulation, container, holder, def, parameters);
@@ -99,8 +101,11 @@ public sealed class BuffRuntime
         var holderRef = new BuffHolderRef(holder);
 
         // 先发布完整替换结果，再分发移除钩子；重入投放以最后一次提交为准。
+        // 同 ID 非 Replace（如 Refresh/Add）的互斥组 Buff 不应先被自己移除，保护时长刷新与叠层语义。
         var conflicts = container.All.Where(instance => !instance.IsDomainOwned && (
-            (!string.IsNullOrWhiteSpace(def.ExclusiveGroup) && instance.Def.ExclusiveGroup == def.ExclusiveGroup) ||
+            (!string.IsNullOrWhiteSpace(def.ExclusiveGroup) &&
+                instance.Def.ExclusiveGroup == def.ExclusiveGroup &&
+                (def.StackRule == EBuffStackRule.Replace || instance.Def.Id != def.Id)) ||
             (def.StackRule == EBuffStackRule.Replace && instance.Def.Id == def.Id))).ToArray();
         var removedInstances = new List<BuffInstance>(conflicts.Length);
         foreach (var conflict in conflicts)
@@ -123,7 +128,8 @@ public sealed class BuffRuntime
                     {
                         existing.RegisterModifiers(GetAsc(simulation, holder));
                         simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, def.Id, existing.Stacks));
-                        FireHook(simulation, holder, existing, def.Hooks.OnStackChanged);
+                        if (!existing.IsDormant)
+                            FireHook(simulation, holder, existing, def.Hooks.OnStackChanged);
                     }
                     return existing;
                 case EBuffStackRule.Refresh:
@@ -139,8 +145,11 @@ public sealed class BuffRuntime
         var instance = container.Add(def, FilterInstanceParams(parameters), BuildConditionContext(simulation, holder));
         simulation.Presentation.Emit(new BuffAppliedEvent(holderRef, def.Id, instance.Stacks));
         foreach (var removed in removedInstances)
-            FireHook(simulation, holder, removed, removed.Def.Hooks.OnRemove);
-        if (container.All.Contains(instance))
+        {
+            if (!removed.IsDormant)
+                FireHook(simulation, holder, removed, removed.Def.Hooks.OnRemove);
+        }
+        if (container.All.Contains(instance) && !instance.IsDormant)
             FireHook(simulation, holder, instance, def.Hooks.OnApply);
         return instance;
     }
@@ -164,7 +173,8 @@ public sealed class BuffRuntime
                 continue;
             removedCount++;
             simulation.Presentation.Emit(new BuffRemovedEvent(new BuffHolderRef(holder), instance.Def.Id));
-            FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
+            if (!instance.IsDormant)
+                FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
         }
 
         RefreshEnemyPresenceConditions(simulation);
@@ -191,7 +201,8 @@ public sealed class BuffRuntime
                 continue;
             removed++;
             simulation.Presentation.Emit(new BuffRemovedEvent(new BuffHolderRef(holder), instance.Def.Id));
-            FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
+            if (!instance.IsDormant)
+                FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
         }
         foreach (var handle in effects)
             if (asc.RemoveActiveEffect(handle)) removed++;
@@ -225,7 +236,7 @@ public sealed class BuffRuntime
         var enemy = simulation.EnemyTeam.Enemies[enemyIndex];
         var holder = new BuffHolderRef(new(ECombatSide.Enemy, enemyIndex));
         foreach (var instance in enemy.Buffs.All.ToArray())
-            if (!instance.Def.PersistAcrossLifeBars && enemy.Buffs.Remove(instance))
+            if (!instance.IsDomainOwned && !instance.Def.PersistAcrossLifeBars && enemy.Buffs.Remove(instance))
                 simulation.Presentation.Emit(new BuffRemovedEvent(holder, instance.Def.Id));
         foreach (var effect in enemy.Asc.ActiveEffects.ToArray())
             if (!effect.Def.PersistAcrossLifeBars)
@@ -249,8 +260,12 @@ public sealed class BuffRuntime
         }
     }
 
-    /// <summary>领域持有独立 Buff 实例，不与普通同名投放互相覆盖。</summary>
-    internal BuffInstance? AddDomainBuff(CombatSimulation simulation, CombatTargetRef holder, BuffRefDto reference)
+    /// <summary>领域持有独立 Buff 实例，不与普通同名投放互相覆盖；在 onApply 之前执行登记回调以便领域被顶替时也能完整回收。</summary>
+    internal BuffInstance? AddDomainBuff(
+        CombatSimulation simulation,
+        CombatTargetRef holder,
+        BuffRefDto reference,
+        Action<BuffInstance>? beforeOnApply = null)
     {
         using var scope = simulation.EffectBudget.TryEnter();
         if (scope is null)
@@ -260,8 +275,10 @@ public sealed class BuffRuntime
             return null;
         var instance = container.Add(def, reference.Params, BuildConditionContext(simulation, holder));
         instance.IsDomainOwned = true;
+        beforeOnApply?.Invoke(instance);
         simulation.Presentation.Emit(new BuffAppliedEvent(new BuffHolderRef(holder), def.Id, instance.Stacks));
-        FireHook(simulation, holder, instance, def.Hooks.OnApply);
+        if (container.All.Contains(instance) && !instance.IsDormant)
+            FireHook(simulation, holder, instance, def.Hooks.OnApply);
         return instance;
     }
 
@@ -270,7 +287,8 @@ public sealed class BuffRuntime
         if (!container.Remove(instance))
             return;
         simulation.Presentation.Emit(new BuffRemovedEvent(new BuffHolderRef(holder), instance.Def.Id));
-        FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
+        if (!instance.IsDormant)
+            FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
     }
 
     /// <summary>敌方标签/存活状态改变后立即同步存在条件，不提前重估出牌或回合条件。</summary>
@@ -298,11 +316,14 @@ public sealed class BuffRuntime
         {
             container.EvaluateDormancy(BuildConditionContext(simulation, holder));
             // 钩子可能对自己容器挂/删 buff，必须快照枚举（活列表枚举中修改会抛异常）。
+            // 无论是否休眠，回合初都先清本回合次数门闩，避免休眠跨回合后残留旧门闩。
             foreach (var instance in instances)
             {
-                if (instance.IsDormant || !container.All.Contains(instance))
+                if (!container.All.Contains(instance))
                     continue;
                 instance.ResetTurnFlags();
+                if (instance.IsDormant)
+                    continue;
                 FireHook(simulation, holder, instance, instance.Def.Hooks.OnTurnStart, gateTurnInterval: true);
             }
         }
@@ -385,43 +406,45 @@ public sealed class BuffRuntime
                 // 否则聚合器里还留着旧层数的幅度（例：两层 +6 掉成一层后仍按 +12 结算）。
                 var stacksBefore = instance.Stacks;
                 instance.TickTurnEnd();
-                if (instance.Stacks != stacksBefore)
+                if (!instance.IsExpired && instance.Stacks != stacksBefore)
                 {
                     instance.RegisterModifiers(GetAsc(simulation, holder));
-                    if (!instance.IsExpired)
-                        simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, instance.Def.Id, instance.Stacks));
+                    simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, instance.Def.Id, instance.Stacks));
                 }
             }
 
             var expired = instances.Where(instance => instance.IsExpired).ToList();
             foreach (var instance in expired)
             {
-                // 钩子期间可能已被驱散（不在容器里了）：只对仍持有的实例补发 onRemove。
-                if (!container.All.Contains(instance))
+                // 钩子期间可能已被驱散或被刷新（不再到期）：只对仍持有且仍到期的实例移除并补发 onRemove。
+                if (!container.All.Contains(instance) || !instance.IsExpired)
                     continue;
 
                 if (!container.Remove(instance))
                     continue;
-                FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
                 simulation.Presentation.Emit(new BuffRemovedEvent(holderRef, instance.Def.Id));
+                if (!instance.IsDormant)
+                    FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
             }
         }
         RefreshEnemyPresenceConditions(simulation);
     }
 
     /// <summary>波次（阶层）开始：触发 onWaveStart。第一波在 RunBattleStart 由状态机补发。</summary>
-    public void FireWaveStart(CombatSimulation simulation)
+    public void FireWaveStart(CombatSimulation simulation, bool expireWaveBoundary = true)
     {
-        ExpireDuration(simulation, EBuffDurationType.Wave);
-        RefreshEnemyPresenceConditions(simulation);
+        if (expireWaveBoundary)
+            ExpireWaveBuffs(simulation);
         foreach (var (holder, container, instances) in SnapshotContainers(simulation))
         {
             foreach (var instance in instances)
             {
-                if (instance.IsDormant || !container.All.Contains(instance))
+                if (!container.All.Contains(instance))
                     continue;
-                // 阶层记账在触发前清空：本阶层的"仅 1 次"从这一刻重新计数。
+                // 阶层记账在触发前清空（含休眠实例）：本阶层的"仅 1 次"从这一刻重新计数。
                 instance.ResetWaveFlags();
+                if (instance.IsDormant)
+                    continue;
                 FireHook(simulation, holder, instance, instance.Def.Hooks.OnWaveStart);
             }
         }
@@ -504,8 +527,17 @@ public sealed class BuffRuntime
         }
     }
 
-    internal void ExpireTurnStartBuffs(CombatSimulation simulation) =>
+    internal void ExpireTurnStartBuffs(CombatSimulation simulation)
+    {
         ExpireDuration(simulation, EBuffDurationType.UntilNextTurnStart);
+        RefreshEnemyPresenceConditions(simulation);
+    }
+
+    internal void ExpireWaveBuffs(CombatSimulation simulation)
+    {
+        ExpireDuration(simulation, EBuffDurationType.Wave);
+        RefreshEnemyPresenceConditions(simulation);
+    }
 
     private void ExpireDuration(CombatSimulation simulation, EBuffDurationType durationType)
     {
@@ -516,7 +548,8 @@ public sealed class BuffRuntime
                 if (instance.Def.DurationType != durationType || !container.Remove(instance))
                     continue;
                 simulation.Presentation.Emit(new BuffRemovedEvent(new BuffHolderRef(holder), instance.Def.Id));
-                FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
+                if (!instance.IsDormant)
+                    FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
             }
         }
     }
@@ -568,7 +601,11 @@ public sealed class BuffRuntime
         }
 
         for (var i = 0; i < simulation.EnemyTeam.Enemies.Count; i++)
+        {
+            if (!simulation.EnemyTeam.Enemies[i].IsAlive)
+                continue;
             yield return (new CombatTargetRef(ECombatSide.Enemy, i), simulation.EnemyTeam.Enemies[i].Buffs);
+        }
     }
 
     private static bool TryGetCharacter(
@@ -626,12 +663,29 @@ public sealed class BuffRuntime
             var oncePerCombat = IsTrueFlag(merged.Params, "oncePerCombat");
             if (!instance.CanFireHook(effectRef.EffectId, oncePerTurn, oncePerWave, oncePerCombat))
                 continue;
-            var targets = merged.Params?.GetValueOrDefault("hookTargets")?.ToString() == "attacker"
+            var effectiveSelectorParams = _registry.Store.TryGetEffect(effectRef.EffectId, out var effectDef) &&
+                effectDef.Params is { Count: > 0 }
+                ? ContentParameters.Merge(effectDef.Params, merged.Params)
+                : merged.Params;
+            var isAttackerHook = string.Equals(effectiveSelectorParams?.GetValueOrDefault("hookTargets")?.ToString(), "attacker", StringComparison.Ordinal);
+            var targets = isAttackerHook
                 ? attacker is { Side: ECombatSide.Enemy } target && target.Index >= 0 &&
                     target.Index < simulation.EnemyTeam.Enemies.Count && simulation.EnemyTeam.Enemies[target.Index].IsAlive
                     ? new[] { target } : []
-                : defaultTargets is not null && (merged.Params is null || !BuffActionParams.HasTargetSelector(merged.Params))
-                    ? defaultTargets : ResolveHookTargets(simulation, holder, merged.Params);
+                : defaultTargets is not null && (effectiveSelectorParams is null || !BuffActionParams.HasTargetSelector(effectiveSelectorParams))
+                    ? defaultTargets : ResolveHookTargets(simulation, holder, effectiveSelectorParams);
+            if (isAttackerHook)
+            {
+                if (targets.Count == 0)
+                    continue;
+                if (merged.Params is not null)
+                {
+                    var stripped = merged.Params
+                        .Where(pair => !string.Equals(pair.Key, "hookTargets", StringComparison.Ordinal))
+                        .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+                    merged = new EffectRefDto { EffectId = merged.EffectId, Params = stripped.Count > 0 ? stripped : null };
+                }
+            }
             if (oncePerTurn || oncePerWave || oncePerCombat)
             {
                 _executor.ExecuteEffectRefWhen(merged, simulation, holder, targets,

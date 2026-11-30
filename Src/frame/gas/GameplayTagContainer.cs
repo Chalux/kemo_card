@@ -5,15 +5,22 @@ public sealed class GameplayTagContainer
     private readonly HashSet<string> _inherentTags = new(StringComparer.Ordinal);
     private readonly HashSet<string> _grantedTags = new(StringComparer.Ordinal);
 
+    internal event Action? InherentTagsChanged;
+
     public void AddTag(string tag)
     {
         if (string.IsNullOrWhiteSpace(tag))
             return;
 
-        _inherentTags.Add(tag);
+        if (_inherentTags.Add(tag))
+            InherentTagsChanged?.Invoke();
     }
 
-    public void RemoveTag(string tag) => _inherentTags.Remove(tag);
+    public void RemoveTag(string tag)
+    {
+        if (_inherentTags.Remove(tag))
+            InherentTagsChanged?.Invoke();
+    }
 
     public void AddGrantedTag(string tag)
     {

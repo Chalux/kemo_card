@@ -42,9 +42,12 @@ internal static class BuffActionParams
     /// <summary>
     /// 参数里是否带目标选择器（<c>hookTargets</c> / <c>targetFilter</c>）：
     /// 带了就按选择器重解析目标，覆盖调用方传入的目标集（"伤害敌方 + 增益自身"这类卡依赖此语义）。
+    /// <c>hookTargets: "attacker"</c> 由 <see cref="BuffRuntime"/> 在钩子派发层解析，不在此按通用选择器覆写。
     /// </summary>
     public static bool HasTargetSelector(IReadOnlyDictionary<string, object> parameters) =>
-        parameters.ContainsKey("hookTargets") || parameters.ContainsKey("targetFilter");
+        (parameters.TryGetValue("hookTargets", out var hookTargets) &&
+         !string.Equals(hookTargets?.ToString(), "attacker", StringComparison.Ordinal)) ||
+        parameters.ContainsKey("targetFilter");
 
     /// <summary>产球者槽位：来源是玩家槽位时取其索引，其余（队伍账本 / 敌方）视为无产球者（-1）。</summary>
     public static int ResolveProducerIndex(Runtime.CombatTargetRef source) =>

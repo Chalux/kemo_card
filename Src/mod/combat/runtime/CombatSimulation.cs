@@ -46,6 +46,7 @@ public sealed partial class CombatSimulation : IDisposable
     internal BattleMechanismRuntime Mechanisms { get; }
     internal int EnemyPhaseNumber { get; set; }
     internal int EnemyActionIndex { get; set; } = -1;
+    internal bool IsInEnemyActionLoop { get; set; }
     public EnemyAiController EnemyAi { get; }
     public IContentEffectScriptHost ScriptHost { get; }
 
@@ -284,8 +285,8 @@ public sealed partial class CombatSimulation : IDisposable
         CurrentCardSourceIndex = cardType is null ? -1 : sourceIndex;
     }
 
-    /// <summary>单卡上下文覆盖到结算后钩子；异常退出或嵌套结算后恢复调用方上下文。</summary>
-    internal CardContextScope EnterCardContext(ECardType cardType, int sourceIndex, int elementFlags, float chainBonus)
+    /// <summary>单卡上下文（传 null 可在充能球触发等子作用域内挂起外层卡牌上下文）；异常退出或嵌套结算后恢复。</summary>
+    internal CardContextScope EnterCardContext(ECardType? cardType, int sourceIndex, int elementFlags, float chainBonus)
     {
         var scope = new CardContextScope(this, CurrentCardType, CurrentCardSourceIndex, CurrentChainCardElementFlags, CurrentChainBonus);
         SetCurrentCardContext(cardType, sourceIndex);
@@ -293,6 +294,10 @@ public sealed partial class CombatSimulation : IDisposable
         SetChainBonus(chainBonus);
         return scope;
     }
+
+    internal IDisposable EnterShieldDepletionDeferScope() => _shieldLifecycle.EnterDeferScope();
+
+    internal void FlushDeferredShieldDepletions() => _shieldLifecycle.FlushDeferred();
 
     internal readonly struct CardContextScope(CombatSimulation simulation, ECardType? cardType, int sourceIndex, int elementFlags, float chainBonus) : IDisposable
     {
@@ -587,11 +592,14 @@ public sealed partial class CombatSimulation : IDisposable
                 TransitionTo(ECombatPhase.Defeat);
                 return;
             }
+            // 旧回合的 UntilNextTurnStart Buff 在新波入场前到期；新波入场机制/技能新挂的同类 Buff 保留至下一回合初。
+            Buffs.ExpireTurnStartBuffs(this);
         }
 
+        var nextWaveEnteredTurn = continuePlayerTurn ? TurnNumber : TurnNumber + 1;
         do
         {
-            EnterNextWave();
+            EnterNextWave(nextWaveEnteredTurn);
             if (TryFinishBattle())
                 return;
         } while (EnemyTeam.AllDefeated);
@@ -603,7 +611,7 @@ public sealed partial class CombatSimulation : IDisposable
         }
         else
         {
-            BeginNextTurn(incrementTurnsIntoWave: false);
+            BeginNextTurn(incrementTurnsIntoWave: false, expireTurnStartBoundary: false);
         }
     }
 
@@ -630,9 +638,11 @@ public sealed partial class CombatSimulation : IDisposable
         return false;
     }
 
-    private void EnterNextWave()
+    private void EnterNextWave(int? enteredTurnOverride = null)
     {
         TransitionTo(ECombatPhase.WaveTransition);
+        // 上一波的 Wave 期限 Buff 在生成新波敌人与入场 Buff 之前到期，避免把新波刚挂上的 Wave Buff 清掉。
+        Buffs.ExpireWaveBuffs(this);
         CurrentWaveIndex++;
         var enemies = CombatSimulationFactory.SpawnWaveEnemies(
             Battle!.Waves[CurrentWaveIndex],
@@ -647,34 +657,35 @@ public sealed partial class CombatSimulation : IDisposable
         Presentation.Emit(new WaveStartedEvent(CurrentWaveIndex));
         // 新波次的敌人是全新的实例（buff 容器为空）：必须重新挂载内容声明的开战 buff，
         // 否则 EnemyDto.buffRefs 只在第一波生效。顺序与 BattleStart 一致——先挂 buff 再发阶层钩子。
-        ApplyEnemyInitialBuffs();
+        ApplyEnemyInitialBuffs(enteredTurnOverride);
         Mechanisms.WaveEntry();
         if (PlayerTeam.IsDefeated)
             return;
-        // 阶层开始钩子（波内每 N 回合的计时基准同时归零）。
-        Buffs.FireWaveStart(this);
+        // 阶层开始钩子（波内每 N 回合的计时基准同时归零；Wave 期限 Buff 已在换波前到期）。
+        Buffs.FireWaveStart(this, expireWaveBoundary: false);
         FlushOnDamagedHits();
     }
 
     internal void ResolveTurnEnd() => _turnCoordinator.End();
-    internal void BeginNextTurn(bool incrementTurnsIntoWave) => _turnCoordinator.BeginNext(incrementTurnsIntoWave);
-    internal void RunTurnStart() => _turnCoordinator.Start();
+    internal void BeginNextTurn(bool incrementTurnsIntoWave, bool expireTurnStartBoundary = true) =>
+        _turnCoordinator.BeginNext(incrementTurnsIntoWave, expireTurnStartBoundary);
+    internal void RunTurnStart() => _turnCoordinator.Start(expireTurnStartBoundary: false);
     /// <summary>
     /// 把每个敌人 <c>buffRefs</c> 声明的 buff 挂到它自己身上（与玩家侧开战被动注入对称）。
     /// 未找到敌人定义时软失败跳过。BattleStart 与每次换波都要调用一次。
     /// </summary>
-    internal void ApplyEnemyInitialBuffs()
+    internal void ApplyEnemyInitialBuffs(int? enteredTurnOverride = null)
     {
         var initialCount = EnemyTeam.Enemies.Count;
         for (var i = 0; i < initialCount; i++)
-            InitializeEnemy(i);
+            InitializeEnemy(i, enteredTurnOverride);
         DomainManager.RefreshDomainBuffs();
     }
 
-    internal void InitializeEnemy(int index)
+    internal void InitializeEnemy(int index, int? enteredTurnOverride = null)
     {
         var enemy = EnemyTeam.Enemies[index];
-        enemy.LifeBarEnteredTurn = TurnNumber;
+        enemy.LifeBarEnteredTurn = enteredTurnOverride ?? TurnNumber;
         if (Definitions.Store.TryGetEnemy(enemy.DefinitionId, out var definition))
         {
             foreach (var buffRef in definition.BuffRefs)
@@ -705,5 +716,6 @@ public sealed partial class CombatSimulation : IDisposable
     {
         _teamMaxHealthCoordinator.Dispose();
         _shieldLifecycle.Dispose();
+        DomainManager.Dispose();
     }
 }

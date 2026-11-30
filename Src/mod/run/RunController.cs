@@ -64,6 +64,8 @@ public sealed class RunController : BaseController<RunMod>
         Model.Items.Restore([], []);
         Model.Map = null;
         Model.ReservedEventIds.Clear();
+        Model.ExperiencedBattles.Clear();
+        Model.ClearSharedModifiers();
 
         Model.Phase = ERunPhase.Event;
         AutoSaveIfSettled();
@@ -312,6 +314,7 @@ public sealed class RunController : BaseController<RunMod>
                 modId,
                 _ruleCatalog,
                 out var error,
+                battleStartSkills: BuildSharedModifierSkills(),
                 initialBuffs: BuildPassiveBuffs(),
                 obtainedCardIds: Model.CardCollection);
             if (simulation is null)
@@ -350,7 +353,7 @@ public sealed class RunController : BaseController<RunMod>
         }
 
         if (definitions.Store.TryGetStory(Model.StoryId, out var story) && story.RingBattlePools.Count > 0)
-            return RingBattleSelector.Select(definitions, Model.StoryId, Model.CurrentRing, runSeed);
+            return RingBattleSelector.Select(definitions, Model.StoryId, Model.CurrentRing, runSeed, Model.ExperiencedBattles);
 
         var battles = definitions.Store.Battles;
         if (battles.Count == 1)
@@ -388,6 +391,11 @@ public sealed class RunController : BaseController<RunMod>
         return party;
     }
 
+    private List<BattleStartSkillEntry> BuildSharedModifierSkills() =>
+        Model.SharedModifiers
+            .Select(modifier => new BattleStartSkillEntry(modifier.SkillId, -1, modifier.Params))
+            .ToList();
+
     private List<BattleStartBuffEntry> BuildPassiveBuffs()
     {
         var entries = new List<BattleStartBuffEntry>();
@@ -420,6 +428,7 @@ public sealed class RunController : BaseController<RunMod>
         SetDecksLocked(false);
 
         var completedBattleId = _simulation?.Battle?.Id ?? $"battle_r{Model.CurrentRing}";
+        var turnsUsed = _simulation?.TurnNumber ?? 0;
         if (_simulation != null)
         {
             _simulation.Dispose();
@@ -433,7 +442,10 @@ public sealed class RunController : BaseController<RunMod>
                 BattleId = completedBattleId,
                 Ring = Model.CurrentRing,
                 Won = true,
+                TurnsUsed = turnsUsed,
             });
+            Model.ExperiencedBattles.Add(completedBattleId);
+            Model.ConsumeSharedModifiersOnVictory();
 
             // 胜利后没有可回滚的战斗了；保留旧快照会让后续失败的 StartBattle 把 previousSnapshot
             // 指向更早的环，进而在调试/异常路径回滚时倒退进度。

@@ -29,7 +29,10 @@ public sealed partial class CombatSimulation
         var owner = Marble.OwnerSlotIndex;
         if (owner >= 0)
         {
-            var bonus = (int)PlayerTeam.Characters[owner].Asc.GetCurrentValue(AttributeIds.NormalAttackCount);
+            var rawBonus = PlayerTeam.Characters[owner].Asc.GetCurrentValue(AttributeIds.NormalAttackCount);
+            var bonus = float.IsFinite(rawBonus)
+                ? Math.Clamp((int)rawBonus, 0, MarblePhysicsConfig.MaxActiveBallsLimit)
+                : 0;
             for (var i = 0; i < bonus; i++)
                 Marble.EnqueueBall(Marble.BaseBallSpec);
         }
@@ -55,7 +58,9 @@ public sealed partial class CombatSimulation
             _marbleTicksSinceLaunch++;
         if (Marble.ActiveBalls.Count > 0)
             Marble.StepPhysics();
-        FinishIfMarblesEmpty();
+        CheckEndConditions();
+        if (Phase == ECombatPhase.Marble)
+            FinishIfMarblesEmpty();
     }
 
     private void FinishIfMarblesEmpty()

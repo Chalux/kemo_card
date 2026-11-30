@@ -15,6 +15,7 @@ public sealed class MarbleBall
         Position = position;
         Velocity = velocity;
         Motion = new MarbleMotionWindow(config.StuckSamples + 1);
+        Motion.Push(position, 0f);
     }
 
     public int Id { get; }

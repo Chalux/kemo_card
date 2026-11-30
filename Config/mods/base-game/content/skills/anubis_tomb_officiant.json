@@ -1,6 +1,7 @@
 {
   "displayNameId": "skill.anubis_tomb_officiant.name",
   "descId": "skill.anubis_tomb_officiant.desc",
+  "cardPhaseOnly": true,
   "targetOverride": {
     "scope": "Self",
     "side": "Self"

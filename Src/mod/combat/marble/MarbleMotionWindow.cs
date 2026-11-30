@@ -44,12 +44,23 @@ internal sealed class MarbleMotionWindow
         var capacity = _positions.Length;
         var newestIndex = (_head - 1 + capacity) % capacity;
         var beforeWindowIndex = (_head - samples - 1 + capacity) % capacity;
-        var displacement = MarbleVec.Distance(_positions[newestIndex], _positions[beforeWindowIndex]);
+        var origin = _positions[beforeWindowIndex];
+        var displacement = MarbleVec.Distance(_positions[newestIndex], origin);
+        if (displacement > displacementTolerance)
+            return false;
 
+        // 同时检查整个观察窗口内的最大活动离距，避免低速往返回到原点时漏判真实活动。
         var path = 0f;
+        var maxExcursion = displacement;
         for (var i = 0; i < samples; i++)
-            path += _distances[(_head - samples + i + capacity) % capacity];
+        {
+            var idx = (_head - samples + i + capacity) % capacity;
+            path += _distances[idx];
+            var excursion = MarbleVec.Distance(_positions[idx], origin);
+            if (excursion > maxExcursion)
+                maxExcursion = excursion;
+        }
 
-        return displacement <= displacementTolerance && path <= pathTolerance;
+        return maxExcursion <= displacementTolerance && path <= pathTolerance;
     }
 }

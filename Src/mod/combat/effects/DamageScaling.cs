@@ -124,6 +124,7 @@ internal static class DamageScaling
     /// </remarks>
     public static int ResolveAttackCount(
         CombatSimulation simulation,
+        CombatTargetRef source,
         IReadOnlyDictionary<string, object> parameters)
     {
         ArgumentNullException.ThrowIfNull(simulation);
@@ -134,7 +135,7 @@ internal static class DamageScaling
         if (declared <= 0)
             return 0;
 
-        return (int)Math.Clamp((long)declared + ResolvePhysicalCardBonus(simulation), 1, DamageExecution.MaxAttackCount);
+        return (int)Math.Clamp((long)declared + ResolvePhysicalCardBonus(simulation, source), 1, DamageExecution.MaxAttackCount);
     }
 
     /// <summary>卡牌自身声明的总次数（不含物理卡牌加成）；未声明任何参数时基准 1。</summary>
@@ -160,20 +161,23 @@ internal static class DamageScaling
     }
 
     /// <summary>
-    /// 物理卡牌加成：仅当"当前结算卡是物理卡"且来源角色带有
+    /// 物理卡牌加成：仅当"当前结算卡是物理卡"且执行来源即当前出牌者本人、并带有
     /// <see cref="AttributeIds.PhysicalCardAttackCount"/> 时返回其非负整数值，否则 0。
     /// </summary>
-    public static int ResolvePhysicalCardBonus(CombatSimulation simulation)
+    public static int ResolvePhysicalCardBonus(CombatSimulation simulation, CombatTargetRef source)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
-        if (simulation.CurrentCardType != ECardType.Physics)
+        if (simulation.CurrentCardType != ECardType.Physics ||
+            source.Side != ECombatSide.Player ||
+            source.Index < 0 ||
+            source.Index != simulation.CurrentCardSourceIndex)
+        {
             return 0;
+        }
 
-        var source = CombatGasBridge.ResolveSourceAsc(
-            simulation,
-            new CombatTargetRef(ECombatSide.Player, simulation.CurrentCardSourceIndex));
-        var raw = source?.GetCurrentValue(AttributeIds.PhysicalCardAttackCount) ?? 0f;
+        var sourceAsc = CombatGasBridge.ResolveSourceAsc(simulation, source);
+        var raw = sourceAsc?.GetCurrentValue(AttributeIds.PhysicalCardAttackCount) ?? 0f;
         return float.IsFinite(raw) && raw > 0f
             ? (int)MathF.Floor(Math.Min(raw, DamageExecution.MaxAttackCount)) : 0;
     }
@@ -187,15 +191,16 @@ internal static class DamageScaling
     /// </remarks>
     public static void ApplyAttackCountOverride(
         CombatSimulation simulation,
+        CombatTargetRef source,
         IReadOnlyDictionary<string, object> parameters,
         IDictionary<string, object> setByCaller)
     {
         ArgumentNullException.ThrowIfNull(parameters);
         ArgumentNullException.ThrowIfNull(setByCaller);
-        if (!HasAttackCountParam(parameters) && ResolvePhysicalCardBonus(simulation) <= 0)
+        if (!HasAttackCountParam(parameters) && ResolvePhysicalCardBonus(simulation, source) <= 0)
             return;
 
-        setByCaller[DamageExecution.SetByCallerAttackCount] = ResolveAttackCount(simulation, parameters);
+        setByCaller[DamageExecution.SetByCallerAttackCount] = ResolveAttackCount(simulation, source, parameters);
     }
 
     /// <summary>是否声明了任意一个攻击次数参数（内容只应声明一个，这里只做"有没有"判断）。</summary>

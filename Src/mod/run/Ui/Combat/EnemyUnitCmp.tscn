@@ -4,8 +4,9 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/CharacterPresenter.tscn" id="2_presenter"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/HpBarCmp.tscn" id="3_hp"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/BuffListCmp.tscn" id="4_buffs"]
+[ext_resource type="Texture2D" uid="uid://cj3lseqeqbcvx" path="res://Resource/Asset/Icon/crosshair.svg" id="5_crosshair"]
 
-[node name="EnemyUnitCmp" type="Control" node_paths=PackedStringArray("_presenter", "_lblName", "_lblIntent", "_hp", "_buffs", "_highlight", "_marbleMark")]
+[node name="EnemyUnitCmp" type="Control" node_paths=PackedStringArray("_presenter", "_lblName", "_lblIntent", "_hp", "_buffs", "_highlight", "_marbleMark", "_crosshair")]
 custom_minimum_size = Vector2(128, 212)
 layout_mode = 3
 anchors_preset = 0
@@ -19,6 +20,7 @@ _hp = NodePath("Hp")
 _buffs = NodePath("Buffs")
 _highlight = NodePath("Highlight")
 _marbleMark = NodePath("MarbleMark")
+_crosshair = NodePath("Crosshair")
 
 [node name="Highlight" type="Panel" parent="."]
 visible = false
@@ -130,3 +132,17 @@ mouse_filter = 2
 theme_override_font_sizes/font_size = 16
 horizontal_alignment = 2
 text = "◎"
+
+[node name="Crosshair" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 28.0
+offset_bottom = 28.0
+mouse_filter = 2
+self_modulate = Color(0.545, 0.18, 0.227, 1)
+texture = ExtResource("5_crosshair")
+expand_mode = 1
+stretch_mode = 5

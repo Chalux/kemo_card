@@ -156,26 +156,42 @@ internal static class SharedHpSettlement
             return 0f;
         }
 
-        var before = asc.GetCurrentValue(AttributeIds.Health);
-        apply();
-        var delta = before - asc.GetCurrentValue(AttributeIds.Health);
-        if (delta < 0f)
+        var restoreBase = asc.GetBaseValue(AttributeIds.Health);
+        var restoreCurrent = asc.GetCurrentValue(AttributeIds.Health);
+        float delta;
+        try
         {
-            if (target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count &&
-                simulation.EnemyTeam.Enemies[target.Index].IsAwaitingLifeBar)
-            {
-                asc.Attributes.SetCurrentValue(AttributeIds.Health, before);
-                return 0f;
-            }
-            // GE 把目标写成回血：补一条治疗表现事件，与其它治疗通道口径一致。
-            PresentationEmitter.EmitHeal(simulation, source, target, -delta);
-            return 0f;
+            apply();
+            delta = restoreCurrent - asc.GetCurrentValue(AttributeIds.Health);
+        }
+        finally
+        {
+            asc.Attributes.SetBaseValue(AttributeIds.Health, restoreBase);
+            asc.Attributes.SetCurrentValue(AttributeIds.Health, restoreCurrent);
         }
 
         if (delta == 0f)
             return 0f;
 
-        asc.Attributes.SetCurrentValue(AttributeIds.Health, before);
+        if (delta < 0f)
+        {
+            if (target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count)
+            {
+                var enemy = simulation.EnemyTeam.Enemies[target.Index];
+                var healed = enemy.HealExact(-delta);
+                PresentationEmitter.EmitHeal(simulation, source, target, healed);
+                return 0f;
+            }
+
+            var maxHealth = MathF.Max(0f, asc.GetCurrentValue(AttributeIds.MaxHealth));
+            var updated = Math.Clamp(restoreCurrent - delta, 0f, maxHealth);
+            var healDelta = updated - restoreCurrent;
+            asc.SetBaseValue(AttributeIds.Health, asc.GetBaseValue(AttributeIds.Health) + healDelta);
+            asc.Attributes.SetCurrentValue(AttributeIds.Health, updated);
+            PresentationEmitter.EmitHeal(simulation, source, target, MathF.Max(0f, healDelta));
+            return 0f;
+        }
+
         return DamagePipeline.Settle(simulation, source, target, delta, effectId, kind, element).HealthLoss;
     }
 

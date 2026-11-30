@@ -1,6 +1,7 @@
 {
   "displayNameId": "skill.alpha_centauri_centaur_alpha.name",
   "descId": "skill.alpha_centauri_centaur_alpha.desc",
+  "cardPhaseOnly": true,
   "targetOverride": {
     "side": "Self",
     "scope": "Self"

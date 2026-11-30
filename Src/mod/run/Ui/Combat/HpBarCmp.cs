@@ -82,8 +82,14 @@ public partial class HpBarCmp : BaseCmp
 
     public void SetMarbleForecast(float remainingHealth)
     {
-        if (_lblValue != null)
-            _lblValue.Text = $"{_current} → {remainingHealth:0.##} / {_max}";
+        if (_lblValue == null)
+            return;
+
+        // 与 EnemyUnit.CurrentHp（Ceiling 整型）同口径，避免出现 "15 → 14.8 / 15" 混用取整与浮点。
+        var predicted = float.IsFinite(remainingHealth)
+            ? Math.Max(0, (int)MathF.Ceiling(MathF.Max(0f, remainingHealth)))
+            : 0;
+        _lblValue.Text = $"{_current} → {predicted} / {_max}";
     }
 
     /// <summary>清除弹珠预计伤害预览，恢复为「当前 / 最大」。</summary>

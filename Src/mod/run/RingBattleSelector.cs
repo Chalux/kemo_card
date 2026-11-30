@@ -7,7 +7,12 @@ namespace KemoCard.Mod.Run;
 /// <summary>按故事与环派生固定随机流；同种子读档/重试不会重抽战斗。</summary>
 public static class RingBattleSelector
 {
-    public static BattleDto Select(GameDefinitionRegistry definitions, string storyId, int ring, int runSeed)
+    public static BattleDto Select(
+        GameDefinitionRegistry definitions,
+        string storyId,
+        int ring,
+        int runSeed,
+        IReadOnlySet<string>? experiencedBattleIds = null)
     {
         if (!definitions.Store.TryGetStory(storyId, out var story) || story.RingBattlePools.Count == 0)
             throw new InvalidOperationException($"故事 '{storyId}' 尚未配置环战斗池。");
@@ -15,6 +20,12 @@ public static class RingBattleSelector
         if (pool is null || pool.Battles.Count == 0)
             throw new InvalidOperationException($"故事 '{storyId}' 的第 {ring} 环没有战斗池。");
         var entries = pool.Battles.OrderBy(entry => entry.BattleId, StringComparer.Ordinal).ToArray();
+        if (experiencedBattleIds is { Count: > 0 })
+        {
+            var fresh = entries.Where(entry => !experiencedBattleIds.Contains(entry.BattleId)).ToArray();
+            if (fresh.Length > 0)
+                entries = fresh;
+        }
         var total = entries.Aggregate(0, (sum, entry) => checked(sum + entry.Weight));
         if (entries.Any(entry => entry.Weight < 1))
             throw new InvalidOperationException("战斗池权重必须大于零。");

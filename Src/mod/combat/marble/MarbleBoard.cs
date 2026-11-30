@@ -1,17 +1,21 @@
 namespace KemoCard.Mod.Combat.Marble;
 
 /// <summary>
-/// 弹珠盘面：四枚固定钉 + 场上活跃球 + 本轮累计点数。
+/// 弹珠盘面：固定/动态撞钉 + 场上活跃球 + 本轮累计点数 + 撞钉膨胀与连锁合并（规格 §12.4–§12.5）。
 /// 盘面本身跨回合 / 跨波保留（<see cref="ResetRound"/> 只清本轮球与点数，不动撞钉）；
 /// 模拟固定 60Hz 步进，不读取渲染帧、不依赖 Godot、不消耗随机数。
 /// </summary>
 public sealed class MarbleBoard
 {
+    private const float OverlapEpsilon = 1e-4f;
+
     private readonly List<MarbleBall> _balls = [];
-    private readonly MarblePeg[] _pegs;
+    private readonly List<MarblePeg> _pegs = [];
     private readonly MarbleAdvanceResult _stepResult = new();
     private readonly List<string> _detachScratch = [];
     private int _nextBallId;
+    private int _nextPegSpawnOrder;
+    private int _nextMergedPegId;
 
     public MarbleBoard(MarblePhysicsConfig? config = null, IEnumerable<MarblePegDefinition>? pegs = null)
     {
@@ -19,7 +23,8 @@ public sealed class MarbleBoard
         Config.Validate();
 
         var definitions = pegs?.ToList() ?? MarbleBoardLayout.CreateDefaultPegs(Config).ToList();
-        _pegs = definitions.Select((definition, index) => new MarblePeg(definition, index)).ToArray();
+        foreach (var definition in definitions)
+            _pegs.Add(new MarblePeg(definition, _nextPegSpawnOrder++));
         ValidatePegs();
     }
 
@@ -44,15 +49,28 @@ public sealed class MarbleBoard
         Count = 0;
     }
 
+    /// <summary>重置盘面撞钉（预留供 Boss 出场/切条技能 <c>ResetMarbleBoard</c> 调用）。</summary>
+    public void ResetBoard(IEnumerable<MarblePegDefinition>? pegs = null)
+    {
+        RecallBalls();
+        _pegs.Clear();
+        _nextPegSpawnOrder = 0;
+        var definitions = pegs?.ToList() ?? MarbleBoardLayout.CreateDefaultPegs(Config).ToList();
+        foreach (var definition in definitions)
+            _pegs.Add(new MarblePeg(definition, _nextPegSpawnOrder++));
+        ValidatePegs();
+    }
+
     internal void RecallBalls() => _balls.Clear();
 
     /// <summary>
     /// 场上直接生成一颗活跃弹珠（分裂 / 命中效果）。属性无效、半径超过盘面上限
     /// 或达到活跃上限时返回 false，抑制生成。
     /// 生成位置会按该球实际半径做墙壁裁剪（底部开放，允许生成在底界之外），
-    /// 并把重叠 / 贴合的撞钉预先记入 <c>ContactedPegIds</c>，避免第 0 帧原地重复计分。
+    /// 并把触发分裂钉（<paramref name="ignorePegId"/>）及重叠/贴合的撞钉预先记入 <c>ContactedPegIds</c>，
+    /// 避免第 0 帧原地重复计分。
     /// </summary>
-    public bool TrySpawnActive(MarbleBallSpec spec, MarbleVec position, MarbleVec velocity)
+    public bool TrySpawnActive(MarbleBallSpec spec, MarbleVec position, MarbleVec velocity, string? ignorePegId = null)
     {
         if (!spec.IsValid || spec.Radius > Config.MaxBallRadius)
             return false;
@@ -63,6 +81,8 @@ public sealed class MarbleBoard
             throw new ArgumentOutOfRangeException(nameof(position), "生成位置与速度必须为有限值。");
 
         var ball = new MarbleBall(_nextBallId++, spec, position, velocity, Config);
+        if (!string.IsNullOrWhiteSpace(ignorePegId))
+            ball.TryRegisterContact(ignorePegId);
         LegalizeSpawn(ball);
         _balls.Add(ball);
         return true;
@@ -98,7 +118,9 @@ public sealed class MarbleBoard
                 if (distance >= limit + Config.ContactEpsilon)
                     continue;
 
-                var normal = distance > 1e-4f ? delta * (1f / distance) : new MarbleVec(0f, -1f);
+                var normal = distance > 1e-4f
+                    ? delta * (1f / distance)
+                    : ResolveFreeSpaceNormal(peg.Position);
                 ball.Position = peg.Position + normal * (limit + Config.ContactEpsilon);
                 moved = true;
             }
@@ -121,6 +143,282 @@ public sealed class MarbleBoard
             MathF.Max(radius, position.Y));
     }
 
+    /// <summary>球心与钉心重合时的退化推出方向：优先朝向远离最近墙壁的自由空间。</summary>
+    private MarbleVec ResolveFreeSpaceNormal(MarbleVec center)
+    {
+        var leftSpace = center.X;
+        var rightSpace = Config.Width - center.X;
+        var topSpace = center.Y;
+        var bottomSpace = Config.Height - center.Y;
+        var best = bottomSpace;
+        var dir = new MarbleVec(0f, 1f);
+        if (topSpace > best)
+        {
+            best = topSpace;
+            dir = new MarbleVec(0f, -1f);
+        }
+
+        if (rightSpace > best)
+        {
+            best = rightSpace;
+            dir = new MarbleVec(1f, 0f);
+        }
+
+        if (leftSpace > best)
+            dir = new MarbleVec(-1f, 0f);
+
+        return dir;
+    }
+
+    #endregion
+
+    #region 撞钉膨胀、增钉与连锁合并（规格 §12.5）
+
+    /// <summary>向盘面动态新增一枚撞钉；与既有钉严格重叠时立即连锁合并并合法化受影响活跃球。</summary>
+    public bool TryAddPeg(MarblePegDefinition definition, List<MarbleEvent>? events = null)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        if (definition.Radius > Config.MaxPegRadius || _pegs.Any(p => string.Equals(p.Id, definition.Id, StringComparison.Ordinal)))
+            return false;
+
+        var clamped = ClampPegGeometry(definition.Position, definition.Radius);
+        var peg = new MarblePeg(definition.Id, clamped, definition.Radius, definition.Points, _nextPegSpawnOrder++, definition.Effect);
+        _pegs.Add(peg);
+        ResolvePegMergesAndDepenetrate(events);
+        return true;
+    }
+
+    /// <summary>膨胀指定撞钉半径（受 <see cref="MarblePhysicsConfig.MaxPegRadius"/> 约束），必要时触发连锁合并与球位推出。</summary>
+    public bool TryExpandPeg(string pegId, float deltaRadius, List<MarbleEvent>? events = null)
+    {
+        if (string.IsNullOrWhiteSpace(pegId) || !float.IsFinite(deltaRadius) || deltaRadius <= 0f)
+            return false;
+
+        var peg = _pegs.FirstOrDefault(p => string.Equals(p.Id, pegId, StringComparison.Ordinal));
+        if (peg is null)
+            return false;
+
+        var nextRadius = MathF.Min(Config.MaxPegRadius, peg.Radius + deltaRadius);
+        if (nextRadius <= peg.Radius)
+            return false;
+
+        peg.Radius = nextRadius;
+        peg.Position = ClampPegGeometry(peg.Position, peg.Radius);
+        ResolvePegMergesAndDepenetrate(events);
+        return true;
+    }
+
+    /// <summary>为指定撞钉设置或替换唯一附加效果（单钉至多 1 份）。</summary>
+    public bool TrySetPegEffect(string pegId, MarblePegEffect? effect)
+    {
+        if (string.IsNullOrWhiteSpace(pegId))
+            return false;
+
+        var peg = _pegs.FirstOrDefault(p => string.Equals(p.Id, pegId, StringComparison.Ordinal));
+        if (peg is null)
+            return false;
+
+        peg.AttachedEffect = effect;
+        return true;
+    }
+
+    /// <summary>
+    /// 连锁合并全部严格重叠（dist &lt; r1 + r2，相切保留）的撞钉直至盘面几何稳定，
+    /// 随后把落入新钉内的活跃球沿自由空间推出并将新钉登记进 <c>ContactedPegIds</c>（不计分）。
+    /// </summary>
+    private void ResolvePegMergesAndDepenetrate(List<MarbleEvent>? events)
+    {
+        var mergedPegIds = new HashSet<string>(StringComparer.Ordinal);
+        var safety = 0;
+        while (safety++ < 64)
+        {
+            var components = FindOverlappingComponents();
+            var anyMerged = false;
+            var nextPegs = new List<MarblePeg>(_pegs.Count);
+
+            foreach (var component in components)
+            {
+                if (component.Count == 1)
+                {
+                    nextPegs.Add(component[0]);
+                    continue;
+                }
+
+                anyMerged = true;
+                var merged = MergeComponent(component);
+                nextPegs.Add(merged);
+                mergedPegIds.Add(merged.Id);
+                events?.Add(new MarblePegMergedEvent(
+                    component.Select(p => p.Id).ToArray(),
+                    merged.Id,
+                    merged.Position,
+                    merged.Radius,
+                    merged.Points));
+            }
+
+            if (!anyMerged)
+                break;
+
+            _pegs.Clear();
+            _pegs.AddRange(nextPegs);
+        }
+
+        if (mergedPegIds.Count > 0)
+            DepenetrateBallsAfterMerge(mergedPegIds);
+    }
+
+    private List<List<MarblePeg>> FindOverlappingComponents()
+    {
+        var count = _pegs.Count;
+        var visited = new bool[count];
+        var components = new List<List<MarblePeg>>(count);
+
+        for (var i = 0; i < count; i++)
+        {
+            if (visited[i])
+                continue;
+
+            var component = new List<MarblePeg>();
+            var queue = new Queue<int>();
+            visited[i] = true;
+            queue.Enqueue(i);
+
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                var a = _pegs[current];
+                component.Add(a);
+                for (var j = 0; j < count; j++)
+                {
+                    if (visited[j])
+                        continue;
+                    var b = _pegs[j];
+                    // 严格重叠才合并；恰好相切（dist >= r1 + r2 - eps）保留。
+                    if (MarbleVec.Distance(a.Position, b.Position) < a.Radius + b.Radius - OverlapEpsilon)
+                    {
+                        visited[j] = true;
+                        queue.Enqueue(j);
+                    }
+                }
+            }
+
+            components.Add(component);
+        }
+
+        return components;
+    }
+
+    private MarblePeg MergeComponent(List<MarblePeg> component)
+    {
+        // 主钉优先级：半径最大 → 点数较高 → 生成序号最早（§12.5）。
+        var ordered = component
+            .OrderByDescending(p => p.Radius)
+            .ThenByDescending(p => p.Points)
+            .ThenBy(p => p.SpawnOrder)
+            .ToArray();
+        var primary = ordered[0];
+
+        long totalPoints = 0;
+        double sumArea = 0d;
+        double weightedX = 0d;
+        double weightedY = 0d;
+        foreach (var peg in component)
+        {
+            totalPoints += peg.Points;
+            var area = (double)peg.Radius * peg.Radius;
+            sumArea += area;
+            weightedX += peg.Position.X * area;
+            weightedY += peg.Position.Y * area;
+        }
+
+        var mergedRadius = MathF.Min(Config.MaxPegRadius, (float)Math.Sqrt(sumArea));
+        var mergedCenter = sumArea > 0d
+            ? new MarbleVec((float)(weightedX / sumArea), (float)(weightedY / sumArea))
+            : primary.Position;
+        mergedCenter = ClampPegGeometry(mergedCenter, mergedRadius);
+
+        // 附加效果至多保留 1 份：优先主钉；主钉无效果时按同优先级从其它被合并钉选 1 份。
+        MarblePegEffect? retainedEffect = null;
+        foreach (var peg in ordered)
+        {
+            if (peg.AttachedEffect is not null)
+            {
+                retainedEffect = peg.AttachedEffect;
+                break;
+            }
+        }
+
+        var mergedId = $"merged-{++_nextMergedPegId}";
+        return new MarblePeg(
+            mergedId,
+            mergedCenter,
+            mergedRadius,
+            SaturateToInt(totalPoints),
+            primary.SpawnOrder,
+            retainedEffect);
+    }
+
+    private MarbleVec ClampPegGeometry(MarbleVec center, float radius)
+    {
+        var minX = radius;
+        var maxX = MathF.Max(minX, Config.Width - radius);
+        var minY = radius;
+        var maxY = MathF.Max(minY, Config.Height - radius);
+        var clamped = new MarbleVec(
+            Math.Clamp(center.X, minX, maxX),
+            Math.Clamp(center.Y, minY, maxY));
+
+        // 保护发射口区域：避免合并或膨胀覆盖发射口。
+        var minOriginDistance = radius + Config.MaxBallRadius + Config.LaunchClearance + OverlapEpsilon;
+        var fromOrigin = clamped - Config.LaunchOrigin;
+        var dist = fromOrigin.Length;
+        if (dist < minOriginDistance)
+        {
+            var pushDir = dist > 1e-4f ? fromOrigin * (1f / dist) : new MarbleVec(0f, 1f);
+            clamped = Config.LaunchOrigin + pushDir * minOriginDistance;
+            clamped = new MarbleVec(
+                Math.Clamp(clamped.X, minX, maxX),
+                Math.Clamp(clamped.Y, minY, maxY));
+        }
+
+        return clamped;
+    }
+
+    private void DepenetrateBallsAfterMerge(HashSet<string> mergedPegIds)
+    {
+        foreach (var ball in _balls)
+        {
+            for (var iteration = 0; iteration < 8; iteration++)
+            {
+                var moved = false;
+                foreach (var peg in _pegs)
+                {
+                    var delta = ball.Position - peg.Position;
+                    var limit = ball.Radius + peg.Radius;
+                    var distance = delta.Length;
+                    if (distance >= limit)
+                    {
+                        if (mergedPegIds.Contains(peg.Id) && distance <= limit + Config.ContactEpsilon)
+                            ball.TryRegisterContact(peg.Id);
+                        continue;
+                    }
+
+                    // 合并把球包入新钉内：沿最近且优先朝向自由空间的法线推出，并记入接触集合不计分。
+                    var normal = distance > 1e-4f
+                        ? delta * (1f / distance)
+                        : ResolveFreeSpaceNormal(peg.Position);
+                    ball.Position = peg.Position + normal * (limit + Config.ContactSkin);
+                    ball.Position = ClampToBoard(ball.Position, ball.Radius);
+                    ball.TryRegisterContact(peg.Id);
+                    moved = true;
+                }
+
+                if (!moved)
+                    break;
+            }
+        }
+    }
+
     #endregion
 
     #region 物理步进
@@ -128,21 +426,43 @@ public sealed class MarbleBoard
     /// <summary>推进一个固定 <c>1/60s</c> 物理步，返回本步事件与最新累计点数。</summary>
     public MarbleStepResult Step()
     {
-        StepIndex++;
         var events = new List<MarbleEvent>();
+        AdvanceStep(events, collectPath: true);
+        return new MarbleStepResult(events, Count, _balls.Count);
+    }
 
-        foreach (var ball in _balls.ToArray())
+    /// <summary>
+    /// 固定步进的轻量版本：与 <see cref="Step"/> 共用同一推进与合并逻辑，只跳过事件与折线路径分配。
+    /// </summary>
+    internal void StepPhysics() => AdvanceStep(events: null, collectPath: false);
+
+    private void AdvanceStep(List<MarbleEvent>? events, bool collectPath)
+    {
+        StepIndex++;
+        var stepContacts = new List<MarblePegContact>();
+        var removedBalls = new List<MarbleBall>();
+
+        // 1. 按确定性正序推进所有活跃球并结清全部同时命中计分（规格 §12.4）。
+        foreach (var ball in _balls)
         {
             var advance = MarblePhysics.Advance(
-                Config, _pegs, ball, MarblePhysicsConfig.FixedDelta, scoreContacts: true);
+                Config,
+                _pegs,
+                ball,
+                MarblePhysicsConfig.FixedDelta,
+                scoreContacts: true,
+                collectPath: collectPath,
+                scratch: _stepResult,
+                detachScratch: _detachScratch);
 
             foreach (var contact in advance.PegContacts)
             {
+                stepContacts.Add(contact);
                 // 先以 long 计算乘积与总和，再按 int 上限饱和：避免 int 乘法先溢出。
                 var gained64 = (long)ball.Points * contact.Peg.Points;
                 var gained = SaturateToInt(gained64);
                 Count = SaturateToInt((long)Count + gained64);
-                events.Add(new MarblePegHitEvent(
+                events?.Add(new MarblePegHitEvent(
                     ball.Id,
                     contact.Peg.Id,
                     ball.Points,
@@ -154,8 +474,8 @@ public sealed class MarbleBoard
 
             if (advance.LeftBoard)
             {
-                _balls.Remove(ball);
-                events.Add(new MarbleBallLeftEvent(ball.Id, Count));
+                removedBalls.Add(ball);
+                events?.Add(new MarbleBallLeftEvent(ball.Id, Count));
                 continue;
             }
 
@@ -168,61 +488,47 @@ public sealed class MarbleBoard
                 Config.StuckDisplacementTolerance,
                 Config.StuckPathTolerance))
             {
-                _balls.Remove(ball);
-                events.Add(new MarbleBallStuckEvent(ball.Id, Count));
+                removedBalls.Add(ball);
+                events?.Add(new MarbleBallStuckEvent(ball.Id, Count));
             }
         }
 
-        return new MarbleStepResult(events, Count, _balls.Count);
+        foreach (var ball in removedBalls)
+            _balls.Remove(ball);
+
+        // 2. 同一步全部命中计分结清后，统一处理撞钉附加效果（膨胀/加点）与连锁合并（规格 §12.4/§12.5）。
+        if (stepContacts.Count > 0)
+            ApplyStepPegEffectsAndMerge(stepContacts, events);
     }
 
-    /// <summary>
-    /// 固定步进的轻量版本：只更新盘面状态与点数，不生成表现事件、不收集折线路径。
-    /// 供战斗模拟器按帧推进使用（当前无人消费逐步事件）；需要撞钉 / 离盘事件的调用方走
-    /// <see cref="Step"/>。复用结果对象与接触集合临时列表，避免每球每步的小对象分配。
-    /// </summary>
-    internal void StepPhysics()
+    private void ApplyStepPegEffectsAndMerge(List<MarblePegContact> contacts, List<MarbleEvent>? events)
     {
-        StepIndex++;
-        // 倒序删除避免 ToArray 快照；各球互不碰撞，倒序不影响物理结果。
-        for (var i = _balls.Count - 1; i >= 0; i--)
+        var geometryChanged = false;
+        foreach (var contact in contacts)
         {
-            var ball = _balls[i];
-            var advance = MarblePhysics.Advance(
-                Config,
-                _pegs,
-                ball,
-                MarblePhysicsConfig.FixedDelta,
-                scoreContacts: true,
-                collectPath: false,
-                scratch: _stepResult,
-                detachScratch: _detachScratch);
-
-            foreach (var contact in advance.PegContacts)
-            {
-                // 先以 long 计算乘积与总和，再按 int 上限饱和：避免 int 乘法先溢出。
-                var gained64 = (long)ball.Points * contact.Peg.Points;
-                Count = SaturateToInt((long)Count + gained64);
-            }
-
-            if (advance.LeftBoard)
-            {
-                _balls.RemoveAt(i);
+            var peg = contact.Peg;
+            if (!_pegs.Contains(peg) || peg.AttachedEffect is not { } effect)
                 continue;
+
+            if (effect.BonusPointsOnHit > 0)
+                peg.Points = SaturateToInt((long)peg.Points + effect.BonusPointsOnHit);
+
+            if (effect.ExpandRadiusOnHit > 0f && peg.Radius < Config.MaxPegRadius)
+            {
+                peg.Radius = MathF.Min(Config.MaxPegRadius, peg.Radius + effect.ExpandRadiusOnHit);
+                peg.Position = ClampPegGeometry(peg.Position, peg.Radius);
+                geometryChanged = true;
             }
 
-            ball.IsStuckWarning = ball.Motion.IsNearlyStill(
-                Config.StuckWarningSamples,
-                Config.StuckWarningDisplacementTolerance,
-                Config.StuckWarningPathTolerance);
-            if (ball.Motion.IsNearlyStill(
-                Config.StuckSamples,
-                Config.StuckDisplacementTolerance,
-                Config.StuckPathTolerance))
+            if (effect.RemainingTriggers is { } triggers)
             {
-                _balls.RemoveAt(i);
+                var next = triggers - 1;
+                peg.AttachedEffect = next > 0 ? effect with { RemainingTriggers = next } : null;
             }
         }
+
+        if (geometryChanged)
+            ResolvePegMergesAndDepenetrate(events);
     }
 
     /// <summary>把 long 口径的累计值按 int 上下限饱和，作为点数 / 事件增量的统一口径。</summary>
@@ -236,8 +542,9 @@ public sealed class MarbleBoard
     private void ValidatePegs()
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var peg in _pegs)
+        for (var i = 0; i < _pegs.Count; i++)
         {
+            var peg = _pegs[i];
             if (!ids.Add(peg.Id))
                 throw new ArgumentException($"撞钉 id 重复：{peg.Id}", nameof(_pegs));
             if (peg.Radius > Config.MaxPegRadius)
@@ -253,6 +560,13 @@ public sealed class MarbleBoard
                 peg.Radius + Config.MaxBallRadius + Config.LaunchClearance)
             {
                 throw new ArgumentException($"撞钉 {peg.Id} 覆盖了发射口保护区。", nameof(_pegs));
+            }
+
+            for (var j = i + 1; j < _pegs.Count; j++)
+            {
+                var other = _pegs[j];
+                if (MarbleVec.Distance(peg.Position, other.Position) < peg.Radius + other.Radius - OverlapEpsilon)
+                    throw new ArgumentException($"初始撞钉 {peg.Id} 与 {other.Id} 重叠。", nameof(_pegs));
             }
         }
     }

@@ -6,7 +6,7 @@ namespace KemoCard.Mod.Combat.Marble;
 /// </summary>
 public sealed record MarblePegDefinition
 {
-    public MarblePegDefinition(string id, MarbleVec position, float radius, int points)
+    public MarblePegDefinition(string id, MarbleVec position, float radius, int points, MarblePegEffect? effect = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         if (!position.IsFinite)
@@ -20,6 +20,7 @@ public sealed record MarblePegDefinition
         Position = position;
         Radius = radius;
         Points = points;
+        Effect = effect;
     }
 
     public string Id { get; }
@@ -30,4 +31,7 @@ public sealed record MarblePegDefinition
 
     /// <summary>撞钉点数：每次有效接触增加 <c>弹珠点数 × 本值</c>。</summary>
     public int Points { get; }
+
+    /// <summary>可选的初始附加效果（单钉至多 1 份，规格 §12.5）。</summary>
+    public MarblePegEffect? Effect { get; }
 }

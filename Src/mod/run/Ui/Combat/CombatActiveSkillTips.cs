@@ -128,20 +128,18 @@ public static class CombatActiveSkillTips
     /// 宿主组件（队友卡 / 操控角色面板）的悬停展示入口：解析技能定义 → 组正文 → 经
     /// <see cref="KeywordTipService"/> 出提示（标题固定「主动技」）。无主动技 / 未初始化时不出提示。
     /// </summary>
-    public static bool TryShow(Control anchor, CharacterBattleInstance character, TipSide preferSide)
+    public static bool TryShow(
+        Control anchor,
+        CharacterBattleInstance character,
+        TipSide preferSide,
+        GameDefinitionStore? definitionStore = null)
     {
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(character);
 
-        GameDefinitionStore store;
-        try
-        {
-            store = AppRoot.Services.ContentModPipeline.Registry.Store;
-        }
-        catch (InvalidOperationException)
-        {
+        var store = definitionStore ?? RunRuntime.Current?.Simulation?.Definitions.Store;
+        if (store is null)
             return false;
-        }
 
         var body = BuildTip(
             character,

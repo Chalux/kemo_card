@@ -5,19 +5,51 @@ using KemoCard.Mod.Combat.Buffs;
 
 namespace KemoCard.Mod.Combat.Runtime;
 
-public sealed class TeamDomainManager
+public sealed class TeamDomainManager : IDisposable
 {
     private readonly CombatSimulation _sim;
 
-    /// <summary>带时长的玩家领域剩余回合数（<c>null</c> = 不自动收起）；回合结束时递减，归零收起。</summary>
+    /// <summary>带时长的玩家/敌方领域剩余回合数（<c>null</c> = 不自动收起）；回合结束时递减，归零收起。</summary>
     private int? _playerDomainTurnsLeft;
+    private int? _enemyDomainTurnsLeft;
     private readonly Dictionary<Guid, List<OwnedDomainBuff>> _domainBuffs = [];
+    private bool _disposed;
 
     public TeamDomainManager(CombatSimulation simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         _sim = simulation;
+        _sim.PlayerTeam.Asc.ActiveEffectRemoved += OnPlayerEffectRemoved;
+        _sim.EnemyTeam.Asc.ActiveEffectRemoved += OnEnemyEffectRemoved;
+    }
 
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _sim.PlayerTeam.Asc.ActiveEffectRemoved -= OnPlayerEffectRemoved;
+        _sim.EnemyTeam.Asc.ActiveEffectRemoved -= OnEnemyEffectRemoved;
+    }
+
+    private void OnPlayerEffectRemoved(ActiveGameplayEffect effect)
+    {
+        if (_sim.PlayerTeam.ActiveDomain?.ActiveEffectHandle != effect.Handle)
+            return;
+
+        _sim.PlayerTeam.ActiveDomain = null;
+        _playerDomainTurnsLeft = null;
+        RemoveDomainBuffs(effect.Handle);
+    }
+
+    private void OnEnemyEffectRemoved(ActiveGameplayEffect effect)
+    {
+        if (_sim.EnemyTeam.ActiveDomain?.ActiveEffectHandle != effect.Handle)
+            return;
+
+        _sim.EnemyTeam.ActiveDomain = null;
+        _enemyDomainTurnsLeft = null;
+        RemoveDomainBuffs(effect.Handle);
     }
 
     public bool TrySetPlayerDomain(string gameplayEffectId, IReadOnlyDictionary<string, object>? parameters = null)
@@ -37,9 +69,12 @@ public sealed class TeamDomainManager
         return success;
     }
 
-    public bool TrySetEnemyDomain(string gameplayEffectId, IReadOnlyDictionary<string, object>? parameters = null)
+    public bool TrySetEnemyDomain(
+        string gameplayEffectId,
+        IReadOnlyDictionary<string, object>? parameters = null,
+        int? turns = null)
     {
-        var success = TrySetDomain(_sim.EnemyTeam, gameplayEffectId, parameters);
+        var success = TrySetDomain(_sim.EnemyTeam, gameplayEffectId, parameters, turns);
         RefreshDomainBuffs();
         return success;
     }
@@ -48,11 +83,15 @@ public sealed class TeamDomainManager
 
     public void FireTurnEndHooks()
     {
-        var handle = _sim.PlayerTeam.ActiveDomain?.ActiveEffectHandle;
+        var playerHandle = _sim.PlayerTeam.ActiveDomain?.ActiveEffectHandle;
+        var enemyHandle = _sim.EnemyTeam.ActiveDomain?.ActiveEffectHandle;
         _sim.EffectLifecycle.TurnEnd();
-        if (_sim.PlayerTeam.ActiveDomain?.ActiveEffectHandle == handle)
+        if (_sim.PlayerTeam.ActiveDomain?.ActiveEffectHandle == playerHandle)
             TickPlayerDomainDuration();
+        if (_sim.EnemyTeam.ActiveDomain?.ActiveEffectHandle == enemyHandle)
+            TickEnemyDomainDuration();
     }
+
     /// <summary>
     /// 带时长的领域在回合结束时递减，归零则收起（移除 GE + 清空领域槽）。
     /// 无时长的领域（<c>turns</c> 缺省）不受影响，直到被新领域顶替。
@@ -70,6 +109,19 @@ public sealed class TeamDomainManager
         ClearPlayerDomain();
     }
 
+    private void TickEnemyDomainDuration()
+    {
+        if (_enemyDomainTurnsLeft is not > 0 || _sim.EnemyTeam.ActiveDomain is null)
+            return;
+
+        _enemyDomainTurnsLeft--;
+        if (_enemyDomainTurnsLeft > 0)
+            return;
+
+        _enemyDomainTurnsLeft = null;
+        ClearEnemyDomain();
+    }
+
     /// <summary>收起当前玩家领域（移除队伍 ASC 上的域 GE 并清空领域槽）。</summary>
     public void ClearPlayerDomain()
     {
@@ -81,6 +133,19 @@ public sealed class TeamDomainManager
         _playerDomainTurnsLeft = null;
         RemoveDomainBuffs(domain.ActiveEffectHandle);
         _sim.PlayerTeam.Asc.RemoveActiveEffect(domain.ActiveEffectHandle);
+    }
+
+    /// <summary>收起当前敌方领域（移除敌方队伍 ASC 上的域 GE 并清空领域槽）。</summary>
+    public void ClearEnemyDomain()
+    {
+        var domain = _sim.EnemyTeam.ActiveDomain;
+        if (domain is null)
+            return;
+
+        _sim.EnemyTeam.ActiveDomain = null;
+        _enemyDomainTurnsLeft = null;
+        RemoveDomainBuffs(domain.ActiveEffectHandle);
+        _sim.EnemyTeam.Asc.RemoveActiveEffect(domain.ActiveEffectHandle);
     }
 
     #region domain replacement
@@ -112,7 +177,8 @@ public sealed class TeamDomainManager
     private bool TrySetDomain(
         EnemyTeamState team,
         string gameplayEffectId,
-        IReadOnlyDictionary<string, object>? parameters)
+        IReadOnlyDictionary<string, object>? parameters,
+        int? turns)
     {
         return TrySetDomain(
             team.Asc,
@@ -121,6 +187,7 @@ public sealed class TeamDomainManager
             {
                 var previous = team.ActiveDomain;
                 team.ActiveDomain = newDomain;
+                _enemyDomainTurnsLeft = newDomain is not null && turns is > 0 ? turns : null;
                 if (previous is not null && previous.ActiveEffectHandle != newDomain?.ActiveEffectHandle)
                 {
                     RemoveDomainBuffs(previous.ActiveEffectHandle);
@@ -143,17 +210,23 @@ public sealed class TeamDomainManager
         if (!_sim.Definitions.Store.TryGetGameplayEffect(gameplayEffectId, out var gameplayEffectDef))
             return false;
 
+        var infiniteDef = BuildInfiniteDomainEffect(gameplayEffectDef);
+        var spec = new GameplayEffectSpec(
+            infiniteDef,
+            sourceAsc: teamAsc,
+            targetAsc: teamAsc,
+            setByCaller: ContentParameters.ToSetByCaller(parameters),
+            activeEffectRegistered: active => setDomain(new CombatDomain(gameplayEffectId, active.Handle,
+                parameters is null ? null : ContentParameters.Merge(null, parameters))));
+
+        // 先验证新领域 GE 满足标签准入再拆除旧领域，避免新领域失败却误拆旧领域。
+        if (!teamAsc.CanApplyGameplayEffect(spec))
+            return false;
+
         if (oldDomain is not null)
             setDomain(null);
 
-        var result = teamAsc.ApplyGameplayEffect(
-            new GameplayEffectSpec(
-                BuildInfiniteDomainEffect(gameplayEffectDef),
-                sourceAsc: teamAsc,
-                targetAsc: teamAsc,
-                setByCaller: ContentParameters.ToSetByCaller(parameters),
-                activeEffectRegistered: active => setDomain(new CombatDomain(gameplayEffectId, active.Handle,
-                    parameters is null ? null : ContentParameters.Merge(null, parameters)))));
+        var result = teamAsc.ApplyGameplayEffect(spec);
         if (!result.Success || result.Handle is null)
         {
             setDomain(null);
@@ -174,6 +247,8 @@ public sealed class TeamDomainManager
             PeriodTurns = source.PeriodTurns,
             StackingPolicy = source.StackingPolicy,
             MaxStacks = source.MaxStacks,
+            LifestealScale = source.LifestealScale,
+            PersistAcrossLifeBars = source.PersistAcrossLifeBars,
             Modifiers = [.. source.Modifiers],
             Executions = [.. source.Executions],
             GrantedTags = [.. source.GrantedTags],
@@ -201,7 +276,7 @@ public sealed class TeamDomainManager
                 continue;
             if (!_domainBuffs.TryGetValue(domain.ActiveEffectHandle, out var owned))
                 _domainBuffs[domain.ActiveEffectHandle] = owned = [];
-            foreach (var (holder, container) in EnumerateCombatants())
+            foreach (var (holder, container, enemy) in EnumerateCombatants())
             {
                 if (!IsDomainActive(domain.ActiveEffectHandle))
                     break;
@@ -211,16 +286,26 @@ public sealed class TeamDomainManager
                         break;
                     if (owned.Any(entry => ReferenceEquals(entry.Container, container) && entry.Instance.Def.Id == reference.BuffId && container.All.Contains(entry.Instance)))
                         continue;
-                    var instance = _sim.Buffs.AddDomainBuff(_sim, holder, reference);
+                    // 先将新实例记入 owned 再触发 OnApply，确保 OnApply 顶替领域时也能完整回收。
+                    OwnedDomainBuff? registered = null;
+                    var instance = _sim.Buffs.AddDomainBuff(
+                        _sim,
+                        holder,
+                        reference,
+                        beforeOnApply: created =>
+                        {
+                            registered = new OwnedDomainBuff(holder, container, created, enemy);
+                            owned.Add(registered);
+                        });
                     if (instance is null)
                         continue;
-                    // onApply 可顶替领域：撤销刚创建的实例，避免旧领域留下孤立加成。
                     if (!IsDomainActive(domain.ActiveEffectHandle))
                     {
+                        if (registered is not null)
+                            owned.Remove(registered);
                         _sim.Buffs.RemoveDomainBuff(_sim, holder, container, instance);
                         break;
                     }
-                    owned.Add(new(holder, container, instance));
                 }
             }
         }
@@ -229,13 +314,16 @@ public sealed class TeamDomainManager
     private bool IsDomainActive(Guid handle) =>
         _sim.PlayerTeam.ActiveDomain?.ActiveEffectHandle == handle || _sim.EnemyTeam.ActiveDomain?.ActiveEffectHandle == handle;
 
-    private IEnumerable<(CombatTargetRef Holder, BuffContainer Container)> EnumerateCombatants()
+    private IEnumerable<(CombatTargetRef Holder, BuffContainer Container, EnemyUnit? Enemy)> EnumerateCombatants()
     {
         for (var i = 0; i < _sim.PlayerTeam.Characters.Count; i++)
-            yield return (new(ECombatSide.Player, i), _sim.PlayerTeam.Characters[i].Buffs);
+            yield return (new(ECombatSide.Player, i), _sim.PlayerTeam.Characters[i].Buffs, null);
         for (var i = 0; i < _sim.EnemyTeam.Enemies.Count; i++)
-            if (_sim.EnemyTeam.Enemies[i].IsAlive)
-                yield return (new(ECombatSide.Enemy, i), _sim.EnemyTeam.Enemies[i].Buffs);
+        {
+            var enemy = _sim.EnemyTeam.Enemies[i];
+            if (enemy.IsAlive)
+                yield return (new(ECombatSide.Enemy, i), enemy.Buffs, enemy);
+        }
     }
 
     private void RemoveDomainBuffs(Guid handle)
@@ -243,10 +331,37 @@ public sealed class TeamDomainManager
         if (!_domainBuffs.Remove(handle, out var owned))
             return;
         foreach (var entry in owned)
+        {
+            if (entry.Enemy is not null)
+            {
+                var currentIndex = FindLivingEnemyIndex(entry.Enemy);
+                if (currentIndex < 0)
+                {
+                    // 来源敌人已阵亡或来自上一波：静默卸除，不向新波同槽位敌人发移除事件或钩子。
+                    entry.Container.Remove(entry.Instance);
+                    continue;
+                }
+
+                _sim.Buffs.RemoveDomainBuff(_sim, new CombatTargetRef(ECombatSide.Enemy, currentIndex), entry.Container, entry.Instance);
+                continue;
+            }
+
             _sim.Buffs.RemoveDomainBuff(_sim, entry.Holder, entry.Container, entry.Instance);
+        }
     }
 
-    private sealed record OwnedDomainBuff(CombatTargetRef Holder, BuffContainer Container, BuffInstance Instance);
+    private int FindLivingEnemyIndex(EnemyUnit enemy)
+    {
+        for (var i = 0; i < _sim.EnemyTeam.Enemies.Count; i++)
+        {
+            if (ReferenceEquals(_sim.EnemyTeam.Enemies[i], enemy))
+                return enemy.IsAlive ? i : -1;
+        }
+
+        return -1;
+    }
+
+    private sealed record OwnedDomainBuff(CombatTargetRef Holder, BuffContainer Container, BuffInstance Instance, EnemyUnit? Enemy);
 
     #endregion
 }

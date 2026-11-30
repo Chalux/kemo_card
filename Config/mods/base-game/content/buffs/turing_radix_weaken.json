@@ -8,5 +8,5 @@
     { "attributeId": "PhysicalAttack", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": -30 } },
     { "attributeId": "MagicAttack", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": -30 } }
   ],
-  "tags": ["buff.debuff"]
+  "tags": ["debuff"]
 }

@@ -105,7 +105,7 @@ public partial class CombatWin
         _dropSurface?.Hide();
         if (returnToHand)
             drag.Hand.EndDrag();
-        _ui?.ClearPending();
+        ClearPendingState();
     }
 
     private void CancelCardDrag()
