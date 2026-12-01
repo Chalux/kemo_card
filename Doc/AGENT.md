@@ -4,7 +4,7 @@
 > 维护：显式或架构变更时使用 skill `maintain-agent-doc`（见文末）。  
 > **新增或修改项目约定：直接改本文**，不要再往 `.cursor/rules/` 堆叠重复规则。
 
-**最后修订**：2026-11-25（新增事件装饰器订阅）
+**最后修订**：2026-12-01（新增 UI 工程规范：动态预制体池化、数据驱动兼容与存盘预制体约束）
 
 ---
 
@@ -39,6 +39,10 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike，玩家指挥三名出战角�
 
 - **语言**：游戏本体只写 **C#**，不写 GDScript。布局用 Godot 场景编辑器，代码只写逻辑。
 - **组合优先于继承**：持有并委托（节点组合、小服务/接口），避免深继承。
+- **UI 预制体与动态列表（禁止静态重复铺设与纯代码拼 UI）**：
+  - 同一类列表/网格/槽位/行项/地图分支等重复元素，**严禁**在 `.tscn` 中手动摆放多个相同预制体或编号节点（如 `Slot0..N`、`Hand0..9`、`Branch0/1`）；一律导出 `[Export] PackedScene` 模板并用 `UiNodePool<T>`（常规动态列表，池内节点留在容器树内以 `Visible = false` 复用，防 ObjectDB 泄漏）或 `VirtualList`（长列表）按需实例化。
+  - 业务 UI 节点树与层（含 Toast/提示层）必须使用存盘 `.tscn` 预制体并通过 `[Export] PackedScene` 引用，**禁止**在业务 C# 中 `new Control/VBoxContainer/Label` 等拼装界面，禁止 `[editable path]` + `index="N"` 破坏预制体封装。
+  - UI 内容必须**数据驱动并兼顾扩展性**：按运行时数据/服务/注册表驱动数量与选项，**不得**写死队伍人数、手牌数、消耗品槽位、充能球容量、地图分支/步数、费用上限或与页签顺序耦合的数组索引；`TabContainer` 标题统一用 `TabContainerLocalization.ApplyTitles`；样式/状态切色优先用 `kemo_theme.tres` 主题变体与 `KemoPalette`，避免在 C# 中调用 `AddTheme*Override` 覆写场景配置（细则见 UI 与运行时规格 §18）。
 - **界面订阅一律经 `BindingScope`**：Godot 信号 / 事件总线 / 静态门面事件都必须用 `Binder.OnXxx(...)` 或 `Binder.Bind(...)` 登记，**不得裸写 `+=`**，也不得自写 `_eventsBound` 之类守卫。框架在离场时统一解绑（见 UI 与运行时规格「界面归属与统一订阅生命周期」，即原 ui-mod-binding 规格 §4）。
 - **事件订阅可用装饰器**：方法标注 `[EventSubscribe(事件枚举成员)]` 后，UI 家族（`BaseWin` / `BaseMask` / `BaseCmp`）由框架在每次 `InitEvent` 后自动按作用域绑定：默认 `Bus = EventBusScope.Owner` → 归属功能总线，`Bus = EventBusScope.Global` → `GlobalEvents.Bus`；都登记进 `BindingScope`，离场 / 重开自动解绑。载荷类型取枚举成员上的 `[EventPayload]`。非 UI 实例显式调用 `EventDispatcher.BindDecorated(this)` 并持有返回的 `EventBinding`，用完 `Off()`。
 - **UI 节点不得 override `_ExitTree`**：`BaseUI` / `BaseMask` 已把它收敛为 `sealed`，请改 override 框架级生命周期 `OnExitTree()`；无法继承 `BaseUI` 的节点（`Button` / `CanvasLayer` 等）按 UI 与运行时规格的 6 行模式（原 ui-mod-binding 规格 §4.3）组合 `BindingScope`。
@@ -94,7 +98,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike，玩家指挥三名出战角�
 | 内容管道 | `Src/frame/content/` | 发现、加载、合并、校验（含同步触发引用环）；`ContentParameters` 统一数值与覆盖解析；`GameDefinitionStore` 为定义权威，`Registry` 管版本/owner/`Contains` |
 | 条件判断 | `Src/frame/condition/` + `Src/mod/global/Condition/` | 引擎在 frame；Persistent CondType 与 `GlobalPersistentCondContext`（`HasFlag` → 全局 `Unlocks`）在 mod；权威见 UI 与运行时规格「条件系统」 |
 | GAS | `Src/frame/gas/`（含 `AttributeAggregator.cs`）+ `Src/mod/combat/gas/` | 属性聚合、资源消耗、GE 与战斗桥接 |
-| UI 框架 | `Src/frame/ui/` | `UiManager`、Base*、生命周期状态机 |
+| UI 框架 | `Src/frame/ui/` | `UiManager`、Base*、生命周期状态机、`UiNodePool<T>`、`TabContainerLocalization` |
 | 事件 | `Src/frame/mvc/` | `EventDispatcher`、源生成器 |
 | UI 订阅生命周期 | `Src/frame/ui/BindingScope.cs`，`BindingScopeSignals.cs` | 订阅登记簿 + 信号糖；框架级 `OnExitTree` 统一解绑（权威见 UI 与运行时规格） |
 | 界面归属 | `Src/mod/FeatureModCatalog.cs`，`Src/frame/ui/IUiFacadeProvider.cs` | 功能 Mod 界面声明与门面解析（唯一登记处；权威见 UI 与运行时规格） |
@@ -109,6 +113,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike，玩家指挥三名出战角�
 ## 6. 不要做
 
 - 不在 `Src/frame/` 引用 `KemoCard.Mod.*` 或业务场景路径。
+- 不在 `.tscn` 中手动摆放多个重复预制体充当列表，不在业务代码中用 `new Control/Container/Label` 拼装 UI，不按当前数值写死槽位/人数/分支/上限。
 - 不把通用运行时塞进 `Src/fixed/`（fixed 仅引擎补丁）。
 - 不硬编码面向用户的可见文案。
 - 不把玩法权威写进 AGENT 长文；改规则先改规格再改代码。

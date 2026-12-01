@@ -46,6 +46,9 @@ public partial class BaseKemoButton : Button
     /// <summary>订阅登记簿：任何订阅都必须经此登记，离场统一解绑（见 ui-mod-binding 规格 §4.3）。</summary>
     private readonly BindingScope _binder = new();
 
+    /// <summary>供子类复用统一订阅账本，禁止子类裸写 <c>+=</c>。</summary>
+    protected BindingScope Binder => _binder;
+
     /// <summary>
     /// 订阅登记挂在 <c>_EnterTree</c>：Godot 的 <c>_Ready</c> 每个节点只调用一次，
     /// 界面进缓存走 <c>RemoveChild</c>，重开时 <c>AddChild</c> 不会再触发 <c>_Ready</c>，
@@ -79,19 +82,22 @@ public partial class BaseKemoButton : Button
         {
             Modulate = new Color(1f, 1f, 1f, DisabledAlpha);
         }
+
+        // Disabled 变更会触发 Godot 重绘（NotificationDraw），无需每帧 _Process 轮询。
+        SetProcess(false);
     }
 
-    /// <summary>
-    /// 禁用态没有变更信号，用每帧一次的布尔比较兜底（开销可忽略）；
-    /// 恢复启用时交还悬停/按压动效。
-    /// </summary>
-    public override void _Process(double delta)
+    public override void _Notification(int what)
     {
-        if (Disabled == _disabledVisual)
+        base._Notification(what);
+        if (what == NotificationDraw && Disabled != _disabledVisual)
         {
-            return;
+            SyncDisabledVisual();
         }
+    }
 
+    private void SyncDisabledVisual()
+    {
         _disabledVisual = Disabled;
         if (Disabled)
         {

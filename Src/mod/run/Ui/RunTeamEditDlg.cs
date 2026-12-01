@@ -49,6 +49,7 @@ public partial class RunTeamEditDlg : BaseDlg
 
     private RunTeamEditService? _service;
     private int _slotIndex;
+    private bool _rebuildingTabs;
     private string? _previewInstanceId;
     private IReadOnlyList<TeamPoolEntryView> _pool = [];
 
@@ -80,6 +81,11 @@ public partial class RunTeamEditDlg : BaseDlg
             _currentCharacter.ClickAction = ECharacterClickAction.Emit;
             _currentCharacter.Hovered = OnCurrentCharacterHovered;
             _currentCharacter.Clicked = (_, _) => OpenDeckEditor(CurrentSlotInstanceId());
+            Binder.Add(() =>
+            {
+                _currentCharacter.Hovered = null;
+                _currentCharacter.Clicked = null;
+            });
         }
     }
 
@@ -177,22 +183,30 @@ public partial class RunTeamEditDlg : BaseDlg
         }
 
         var slots = _service.GetSlots();
-        _slotTabs.ClearTabs();
-        foreach (var slot in slots)
+        _rebuildingTabs = true;
+        try
         {
-            var label = string.Format(Localization.Tr("UI_TEAM_SLOT_FORMAT"), slot.SlotIndex + 1);
-            if (!string.IsNullOrWhiteSpace(slot.DisplayNameId))
+            _slotTabs.ClearTabs();
+            foreach (var slot in slots)
             {
-                label += $" · {Localization.Tr(slot.DisplayNameId!)}";
+                var label = string.Format(Localization.Tr("UI_TEAM_SLOT_FORMAT"), slot.SlotIndex + 1);
+                if (!string.IsNullOrWhiteSpace(slot.DisplayNameId))
+                {
+                    label += $" · {Localization.Tr(slot.DisplayNameId!)}";
+                }
+
+                _slotTabs.AddTab(label);
             }
 
-            _slotTabs.AddTab(label);
+            if (_slotTabs.TabCount > 0)
+            {
+                _slotIndex = Math.Clamp(_slotIndex, 0, _slotTabs.TabCount - 1);
+                _slotTabs.CurrentTab = _slotIndex;
+            }
         }
-
-        if (_slotTabs.TabCount > 0)
+        finally
         {
-            _slotIndex = Math.Clamp(_slotIndex, 0, _slotTabs.TabCount - 1);
-            _slotTabs.CurrentTab = _slotIndex;
+            _rebuildingTabs = false;
         }
     }
 
@@ -268,6 +282,8 @@ public partial class RunTeamEditDlg : BaseDlg
         if (index < 0 || index >= _pool.Count)
         {
             characterItem.SetData(null);
+            characterItem.Hovered = null;
+            characterItem.Clicked = null;
             return;
         }
 
@@ -466,6 +482,11 @@ public partial class RunTeamEditDlg : BaseDlg
 
     private void OnSlotTabChanged(long tab)
     {
+        if (_rebuildingTabs)
+        {
+            return;
+        }
+
         _slotIndex = (int)tab;
         RefreshCurrentSlot();
         RefreshPreview();
@@ -505,9 +526,7 @@ public partial class RunTeamEditDlg : BaseDlg
         }
 
         _lblStatus.Text = message;
-        _lblStatus.AddThemeColorOverride(
-            "font_color",
-            ok ? KemoPalette.TextSecondary : KemoPalette.TextDanger);
+        _lblStatus.ThemeTypeVariation = ok ? KemoTheme.CaptionVariation : KemoTheme.DangerTextVariation;
     }
 
     #endregion

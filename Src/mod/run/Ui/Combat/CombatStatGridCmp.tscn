@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/CombatStatGridCmp.cs" id="1_script"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/CombatStatCellCmp.tscn" id="2_cell"]
+
+[node name="CombatStatGridCmp" type="GridContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 2
+columns = 2
+script = ExtResource("1_script")
+_cellScene = ExtResource("2_cell")

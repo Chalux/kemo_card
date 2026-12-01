@@ -1,21 +1,26 @@
 using Godot;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
+using KemoCard.Mod.Global.Ui.Themes;
 
 namespace KemoCard.Mod.Run.Ui;
 
+/// <summary>
+/// 冒险地图路线连线层：由 <see cref="RunAdventureCmp"/> 注入起点、BOSS、路线容器与当前活跃的
+/// <see cref="RunMapBranchCmp"/> 列表，按实际分支数与每条分支内的全部活跃节点动态计算连线与边框，
+/// 不再硬编码 <c>Branch0/Branch1</c> 或 <c>Node0/Node2</c> 节点路径。
+/// </summary>
 public partial class RunMapLinesCmp : BaseCmp
 {
-    /// <summary>会改变路线按钮位置/宽度的容器；它们重排时必须跟着重绘。</summary>
-    private static readonly string[] LayoutSources =
-    [
-        "Routes",
-        "Routes/Lanes",
-        "Routes/Lanes/Branch0",
-        "Routes/Lanes/Branch1",
-    ];
+    private const int GridSize = 32;
+    private const float FramePadding = 8f;
 
-    private static readonly Color LineColor = new(0.65f, 0.55f, 0.4f, 0.7f);
+    private readonly BindingScope _layoutBinder = new();
+    private Control? _start;
+    private Control? _boss;
+    private Container? _routes;
+    private Container? _lanes;
+    private IReadOnlyList<RunMapBranchCmp> _branches = [];
 
     /// <summary>重绘请求次数，供回归测试断言「容器重排确实带动了重绘」。</summary>
     internal int RedrawRequests { get; private set; }
@@ -23,19 +28,45 @@ public partial class RunMapLinesCmp : BaseCmp
     protected override void InitEvent()
     {
         Binder.OnResized(this, RequestRedraw);
-        // 节点按钮的宽度要等 RunAdventureCmp.Bind() 写入真实文本、容器重排之后才撑开。
-        // 只听自身 resized 会让连线停在首次布局的旧坐标上：canvas_items 拉伸下改窗口
-        // 不会改变控件尺寸，也就不会再触发任何 resized。故必须订阅容器的重排。
-        var map = GetParent();
-        foreach (var path in LayoutSources)
-        {
-            if (map?.GetNodeOrNull<Container>(path) is { } source)
-            {
-                Binder.OnSortChildren(source, RequestRedraw);
-            }
-        }
-
+        RebindLayoutSources();
         RequestRedraw();
+    }
+
+    protected override void OnExitTree()
+    {
+        _layoutBinder.UnbindAll();
+    }
+
+    public void Bind(
+        Control? start,
+        Control? boss,
+        Container? routes,
+        Container? lanes,
+        IReadOnlyList<RunMapBranchCmp> branches)
+    {
+        _start = start;
+        _boss = boss;
+        _routes = routes;
+        _lanes = lanes;
+        _branches = branches;
+        if (IsInsideTree())
+            RebindLayoutSources();
+        RequestRedraw();
+    }
+
+    private void RebindLayoutSources()
+    {
+        _layoutBinder.UnbindAll();
+        if (_routes is not null)
+            _layoutBinder.OnSortChildren(_routes, RequestRedraw);
+        if (_lanes is not null)
+            _layoutBinder.OnSortChildren(_lanes, RequestRedraw);
+        foreach (var branch in _branches)
+        {
+            _layoutBinder.OnSortChildren(branch, RequestRedraw);
+            if (branch.NodesContainer is not null)
+                _layoutBinder.OnSortChildren(branch.NodesContainer, RequestRedraw);
+        }
     }
 
     private void RequestRedraw()
@@ -46,19 +77,23 @@ public partial class RunMapLinesCmp : BaseCmp
 
     public override void _Draw()
     {
-        if (GetParent() is not Control map)
-        {
-            return;
-        }
+        var gridColor = new Color(KemoPalette.PanelBorder, 0.13f);
+        for (var x = GridSize; x < Size.X; x += GridSize)
+            DrawLine(new Vector2(x, 0), new Vector2(x, Size.Y), gridColor);
+        for (var y = GridSize; y < Size.Y; y += GridSize)
+            DrawLine(new Vector2(0, y), new Vector2(Size.X, y), gridColor);
 
-        for (var branch = 0; branch < 2; branch++)
+        var lineColor = KemoPalette.TextSecondary;
+        foreach (var branch in _branches)
         {
-            var wiring = ComputeWiring(branch, map);
-            DrawLine(wiring.Start, wiring.Select, LineColor, 2f, true);
+            if (!TryComputeWiring(branch, out var wiring))
+                continue;
+
+            DrawDashedLine(wiring.Start, wiring.Select, lineColor, 3f, 6f);
             // 节点属于同一路线，可自由选择；不在节点之间画顺序连线。
-            DrawRect(wiring.Frame, LineColor, false, 2f);
-            DrawLine(wiring.Select, wiring.FrameLeft, LineColor, 2f, true);
-            DrawLine(wiring.FrameRight, wiring.Boss, LineColor, 2f, true);
+            DrawRect(wiring.Frame, KemoPalette.PanelBorder, false, 2f);
+            DrawDashedLine(wiring.Select, wiring.FrameLeft, lineColor, 3f, 6f);
+            DrawDashedLine(wiring.FrameRight, wiring.Boss, lineColor, 3f, 6f);
         }
     }
 
@@ -71,29 +106,67 @@ public partial class RunMapLinesCmp : BaseCmp
         Vector2 FrameRight,
         Vector2 Boss);
 
-    /// <summary>按当前布局算出连线几何；<see cref="_Draw"/> 与回归测试共用同一份来源。</summary>
-    internal Wiring ComputeWiring(int branch, Control map)
+    /// <summary>按当前布局算出指定分支的连线几何；<see cref="_Draw"/> 与回归测试共用同一份来源。</summary>
+    internal Wiring ComputeWiring(int branchIndex, Control? _ = null)
     {
-        var inverse = GetGlobalTransform().AffineInverse();
-        Vector2 Center(string path)
+        foreach (var branch in _branches)
         {
-            var control = map.GetNode<Control>(path);
-            return inverse * (control.GetGlobalTransform() * (control.Size / 2f));
+            if (branch.BranchIndex == branchIndex && TryComputeWiring(branch, out var wiring))
+                return wiring;
         }
 
-        var select = Center($"Routes/Lanes/Branch{branch}/Select");
-        var first = map.GetNode<Control>($"Routes/Lanes/Branch{branch}/Node0");
-        var last = map.GetNode<Control>($"Routes/Lanes/Branch{branch}/Node2");
-        var topLeft = inverse * first.GlobalPosition - new Vector2(8, 8);
-        var bottomRight = inverse * (last.GetGlobalTransform() * last.Size) + new Vector2(8, 8);
+        return default;
+    }
+
+    private bool TryComputeWiring(RunMapBranchCmp branch, out Wiring wiring)
+    {
+        wiring = default;
+        if (_start is null || _boss is null || branch.SelectButton is not { } selectButton || branch.ActiveNodeCount == 0)
+            return false;
+
+        var inverse = GetGlobalTransform().AffineInverse();
+        Vector2 Center(Control control) =>
+            inverse * (control.GetGlobalTransform() * (control.Size / 2f));
+
+        var hasBounds = false;
+        var min = Vector2.Zero;
+        var max = Vector2.Zero;
+        for (var i = 0; i < branch.ActiveNodeCount; i++)
+        {
+            var node = branch.GetActiveNodeAt(i);
+            if (node is null)
+                continue;
+
+            var nodeTopLeft = inverse * node.GlobalPosition;
+            var nodeBottomRight = inverse * (node.GetGlobalTransform() * node.Size);
+            if (!hasBounds)
+            {
+                min = nodeTopLeft;
+                max = nodeBottomRight;
+                hasBounds = true;
+            }
+            else
+            {
+                min = new Vector2(Mathf.Min(min.X, nodeTopLeft.X), Mathf.Min(min.Y, nodeTopLeft.Y));
+                max = new Vector2(Mathf.Max(max.X, nodeBottomRight.X), Mathf.Max(max.Y, nodeBottomRight.Y));
+            }
+        }
+
+        if (!hasBounds)
+            return false;
+
+        var padding = new Vector2(FramePadding, FramePadding);
+        var topLeft = min - padding;
+        var bottomRight = max + padding;
         var frame = new Rect2(topLeft, bottomRight - topLeft);
 
-        return new Wiring(
-            Center("Routes/Start"),
-            select,
+        wiring = new Wiring(
+            Center(_start),
+            Center(selectButton),
             frame,
             new Vector2(frame.Position.X, frame.GetCenter().Y),
             new Vector2(frame.End.X, frame.GetCenter().Y),
-            Center("Routes/Boss"));
+            Center(_boss));
+        return true;
     }
 }

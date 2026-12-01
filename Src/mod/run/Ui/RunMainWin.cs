@@ -64,8 +64,12 @@ public partial class RunMainWin : BaseWin
         }
 
         BindPhaseChanges();
-        if (_items is not null) _items.ConsumableRequested = slot => _ = RunUiController.OpenConsumableAsync(new Items.RunConsumableDlgPayload
-        { Slot = slot, CanUse = false, Changed = UpdateView });
+        if (_items is not null)
+        {
+            _items.ConsumableRequested = slot => _ = RunUiController.OpenConsumableAsync(new Items.RunConsumableDlgPayload
+            { Slot = slot, CanUse = false, Changed = UpdateView });
+            Binder.Add(() => _items.ConsumableRequested = null);
+        }
         var state = RunRuntime.Current?.State;
         if (state is not null) Binder.Add(state.OnRunAdventureChanged((_, _) => UpdateView(), this).Off);
     }

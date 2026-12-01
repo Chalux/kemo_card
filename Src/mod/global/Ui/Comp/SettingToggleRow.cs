@@ -134,13 +134,19 @@ public partial class SettingToggleRow : BaseCmp
 
     private float GetOnKnobX()
     {
-        var trackWidth = Track?.Size.X ?? Track?.CustomMinimumSize.X ?? 56f;
+        var trackWidth = Track?.Size.X ?? 0f;
         if (trackWidth <= 0f)
-        {
+            trackWidth = Track?.CustomMinimumSize.X ?? 56f;
+        if (trackWidth <= 0f)
             trackWidth = 56f;
-        }
 
-        return trackWidth - KnobSize - KnobPad;
+        var knobWidth = Knob?.Size.X ?? 0f;
+        if (knobWidth <= 0f)
+            knobWidth = Knob?.CustomMinimumSize.X ?? KnobSize;
+        if (knobWidth <= 0f)
+            knobWidth = KnobSize;
+
+        return trackWidth - knobWidth - KnobPad;
     }
 
     #endregion

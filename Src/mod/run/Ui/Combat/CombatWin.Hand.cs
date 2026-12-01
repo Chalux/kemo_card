@@ -71,12 +71,18 @@ public partial class CombatWin
         if (!drag.Aimed)
             return true;
 
-        foreach (var ally in _allies)
+        for (var i = 0; i < _allyPool.ActiveCount; i++)
+        {
+            var ally = _allyPool.Items[i];
             if (ContainsPoint(ally, canvasPoint))
                 target = new CombatTargetRef(ECombatSide.Player, ally.SlotIndex);
-        foreach (var enemy in _enemies)
+        }
+        for (var i = 0; i < _enemyPool.ActiveCount; i++)
+        {
+            var enemy = _enemyPool.Items[i];
             if (ContainsPoint(enemy, canvasPoint))
                 target = new CombatTargetRef(ECombatSide.Enemy, enemy.EnemyIndex);
+        }
         return target is { } unit && CombatTargeting.IsLegalTarget(simulation, drag.Card, owner, unit);
     }
 

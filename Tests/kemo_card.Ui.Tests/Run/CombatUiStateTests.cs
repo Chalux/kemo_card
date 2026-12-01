@@ -103,7 +103,7 @@ public sealed class CombatUiStateTests
     [Test]
     public void Local_player_controls_all_party_slots()
     {
-        var state = CombatUiState.CreateLocal();
+        var state = CombatUiState.CreateLocal(RunConstants.SlotCount);
 
         for (var i = 0; i < RunConstants.SlotCount; i++)
             Assert.That(state.CanControl(i), Is.True);
@@ -115,7 +115,7 @@ public sealed class CombatUiStateTests
     [Test]
     public void Sealed_allies_hand_cards_are_selectable_for_discard_only_in_the_target_pool()
     {
-        var state = CombatUiState.CreateLocal();
+        var state = CombatUiState.CreateLocal(RunConstants.SlotCount);
         Assert.That(state.CanSelectHandCard(ownerSealed: true, inDiscardPool: true), Is.False);
         state.BeginDiscard(2, 2);
         Assert.That(state.CanSelectHandCard(ownerSealed: true, inDiscardPool: true), Is.True);

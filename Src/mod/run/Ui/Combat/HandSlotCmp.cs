@@ -216,8 +216,6 @@ public partial class HandSlotCmp : BaseCmp
 
     private static void OnCardLongPressed(BaseCardItem item, CardDto card)
     {
-        _ = UIManager.Instance?.OpenAsync(
-            new UiId<CardDetailsDlgPayload>(GlobalUiIds.CardDetails),
-            new CardDetailsDlgPayload { CardId = card.Id });
+        _ = Global.GlobalModController.OpenCardDetailsAsync(card.Id);
     }
 }

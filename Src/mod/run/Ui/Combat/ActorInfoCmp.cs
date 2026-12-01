@@ -11,7 +11,7 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 
 /// <summary>
 /// 底栏最左：当前操控角色的信息——名字、元素·定位、能量（可用 / 当前 / 上限）、技能计数 S / Cap
-/// （+ 主动技状态行：可用 / 最大）、常驻技能按钮与多档充能、攻防、回复量、护盾、buff 列表。
+/// （+ 主动技状态行：可用 / 最大）、常驻技能按钮与多档充能、属性网格、buff 列表。
 /// 悬停面板显示该角色的主动技（每一档 + 当前可释放档高亮，见 <see cref="CombatActiveSkillTips"/>）。
 /// </summary>
 public partial class ActorInfoCmp : BaseCmp
@@ -21,19 +21,15 @@ public partial class ActorInfoCmp : BaseCmp
     [Export] private Label? _lblEnergy;
     [Export] private Label? _lblSkill;
     [Export] private Label? _lblSkillHint;
-    [Export] private Label? _lblCharges;
-    [Export] private Button? _btnRelease;
-    [Export] private Label? _lblAttack;
-    [Export] private Label? _lblMagicAttack;
-    [Export] private Label? _lblDefense;
-    [Export] private Label? _lblMagicDefense;
-    [Export] private Label? _lblHeal;
-    [Export] private Label? _lblShield;
+    [Export] private ActiveSkillReleaseCmp? _release;
+    [Export] private CombatStatGridCmp? _statGrid;
     [Export] private Label? _lblState;
     [Export] private Label? _lblMark;
     [Export] private BuffListCmp? _buffs;
 
     public BuffListCmp? BuffList => _buffs;
+
+    public string? GetStatValue(string labelKey) => _statGrid?.GetStatValue(labelKey);
 
     /// <summary>「释放主动技」回调（按钮常驻，未准备好时禁用）。</summary>
     public Action? ReleaseRequested { get; set; }
@@ -42,8 +38,11 @@ public partial class ActorInfoCmp : BaseCmp
 
     protected override void InitEvent()
     {
-        if (_btnRelease != null)
-            OnClicks(_btnRelease, () => ReleaseRequested?.Invoke());
+        if (_release != null)
+        {
+            _release.ReleaseRequested = () => ReleaseRequested?.Invoke();
+            Binder.Add(() => _release.ReleaseRequested = null);
+        }
 
         Binder.OnMouseEnterExit(this, OnHoverEntered, OnHoverExited);
     }
@@ -65,11 +64,7 @@ public partial class ActorInfoCmp : BaseCmp
         }
 
         SetEnergy(character.CurrentEnergy, character.AvailableEnergy, character.MaxEnergy);
-        if (_lblCharges != null)
-        {
-            _lblCharges.Text = CombatActiveSkillTips.ChargeDots(character);
-            _lblCharges.Visible = _lblCharges.Text.Length > 0;
-        }
+        _release?.BindCharges(character);
 
         if (_lblSkill != null)
         {
@@ -87,18 +82,7 @@ public partial class ActorInfoCmp : BaseCmp
             _lblSkillHint.Text = CombatActiveSkillTips.ResolveProgressSuffix(character, Localization.Tr) ?? "";
         }
 
-        if (_lblAttack != null)
-            _lblAttack.Text = CombatUnitFormat.PhysicalAttack(character.Asc);
-        if (_lblMagicAttack != null)
-            _lblMagicAttack.Text = CombatUnitFormat.MagicAttack(character.Asc);
-        if (_lblDefense != null)
-            _lblDefense.Text = CombatUnitFormat.PhysicalDefense(character.Asc);
-        if (_lblMagicDefense != null)
-            _lblMagicDefense.Text = CombatUnitFormat.MagicDefense(character.Asc);
-        if (_lblHeal != null)
-            _lblHeal.Text = CombatUnitFormat.Heal(character.Asc);
-        if (_lblShield != null)
-            _lblShield.Text = CombatUnitFormat.Shield(character.Asc);
+        _statGrid?.Bind(character.Asc);
 
         if (_lblState != null)
         {
@@ -128,12 +112,5 @@ public partial class ActorInfoCmp : BaseCmp
     private void OnHoverExited() => KeywordTipService.Current?.HideTips(this);
 
     /// <summary>按钮常驻；未准备好、无权控制或结算中灰显。</summary>
-    public void SetSkillRelease(bool enabled)
-    {
-        if (_btnRelease != null)
-        {
-            _btnRelease.Visible = true;
-            _btnRelease.Disabled = !enabled;
-        }
-    }
+    public void SetSkillRelease(bool enabled) => _release?.SetEnabled(enabled);
 }

@@ -13,15 +13,15 @@ public partial class KeywordTipService : CanvasLayer
 {
     public const string PanelScenePath = "res://Src/mod/global/Ui/Tip/KeywordTipPanel.tscn";
 
-    private const float Gap = 8f;
-    private const float StackSeparation = 6f;
-
     public static KeywordTipService? Current { get; private set; }
 
     [Export] private Control? _tipRoot;
     [Export] private VBoxContainer? _tipStack;
     [Export] private PackedScene? _panelScene;
+    [Export] private float _gap = 8f;
+    [Export] private Vector2 _fallbackViewportSize = new(1280f, 720f);
 
+    private readonly UiNodePool<KeywordTipPanel> _panelPool = new();
     private Control? _currentAnchor;
 
     /// <summary>按锚点动态订阅的独立账本：换锚点时只拆这一条，不影响其它订阅（见 ui-mod-binding 规格 §4.3）。</summary>
@@ -32,8 +32,8 @@ public partial class KeywordTipService : CanvasLayer
     {
         base._EnterTree();
         Current = this;
-        Layer = 100;
         EnsurePanelScene();
+        _panelPool.Configure(_tipStack, _panelScene);
     }
 
     /// <summary>框架唯一离场入口。sealed：子类不得 override —— 请改 override OnExitTree。</summary>
@@ -162,23 +162,16 @@ public partial class KeywordTipService : CanvasLayer
             () => { if (GodotObject.IsInstanceValid(anchor)) anchor.TreeExited += OnAnchorTreeExited; },
             () => { if (GodotObject.IsInstanceValid(anchor)) anchor.TreeExited -= OnAnchorTreeExited; });
 
-        ClearPanels();
+        _panelPool.Configure(_tipStack, _panelScene);
+        _panelPool.Sync(panels, (panel, content, _) => panel.SetContent(content.Title, content.Desc));
 
-        foreach (var panelContent in panels)
-        {
-            var panel = _panelScene.Instantiate<KeywordTipPanel>();
-            panel.SetContent(panelContent.Title, panelContent.Desc);
-            _tipStack.AddChild(panel);
-        }
-
-        if (_tipStack.GetChildCount() == 0)
+        if (_panelPool.ActiveCount == 0)
         {
             HideTips();
             return;
         }
 
         _tipRoot.Visible = true;
-        _tipStack.AddThemeConstantOverride("separation", (int)StackSeparation);
         _pendingPreferSide = preferSide;
         CallDeferred(MethodName.DeferredPositionStack);
     }
@@ -225,7 +218,7 @@ public partial class KeywordTipService : CanvasLayer
             tipSize = _tipStack.Size;
         }
 
-        var viewport = GetViewport()?.GetVisibleRect() ?? new Rect2(Vector2.Zero, new Vector2(1920, 1080));
+        var viewport = GetViewport()?.GetVisibleRect() ?? new Rect2(Vector2.Zero, _fallbackViewportSize);
         var anchorRect = _currentAnchor.GetGlobalRect();
 
         var side = preferSide;
@@ -246,19 +239,19 @@ public partial class KeywordTipService : CanvasLayer
         _tipRoot.Size = tipSize;
     }
 
-    private static bool FitsHorizontally(TipSide side, Rect2 anchorRect, Vector2 tipSize, Rect2 viewport)
+    private bool FitsHorizontally(TipSide side, Rect2 anchorRect, Vector2 tipSize, Rect2 viewport)
     {
         var x = side == TipSide.Right
-            ? anchorRect.End.X + Gap
-            : anchorRect.Position.X - tipSize.X - Gap;
+            ? anchorRect.End.X + _gap
+            : anchorRect.Position.X - tipSize.X - _gap;
         return x >= viewport.Position.X && x + tipSize.X <= viewport.End.X;
     }
 
-    private static Vector2 ComputePosition(TipSide side, Rect2 anchorRect, Vector2 tipSize)
+    private Vector2 ComputePosition(TipSide side, Rect2 anchorRect, Vector2 tipSize)
     {
         var x = side == TipSide.Right
-            ? anchorRect.End.X + Gap
-            : anchorRect.Position.X - tipSize.X - Gap;
+            ? anchorRect.End.X + _gap
+            : anchorRect.Position.X - tipSize.X - _gap;
         var y = anchorRect.Position.Y;
         return new Vector2(x, y);
     }
@@ -280,18 +273,7 @@ public partial class KeywordTipService : CanvasLayer
         }
     }
 
-    private void ClearPanels()
-    {
-        if (_tipStack == null)
-        {
-            return;
-        }
-
-        foreach (var child in _tipStack.GetChildren())
-        {
-            child.QueueFree();
-        }
-    }
+    private void ClearPanels() => _panelPool.HideAll();
 
     private void DetachAnchorWatcher()
     {

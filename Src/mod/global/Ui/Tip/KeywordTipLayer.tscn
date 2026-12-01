@@ -1,12 +1,14 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Tip/KeywordTipService.cs" id="1_svc"]
+[ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Tip/KeywordTipPanel.tscn" id="2_panel"]
 
 [node name="KeywordTipLayer" type="CanvasLayer" node_paths=PackedStringArray("_tipRoot", "_tipStack")]
 layer = 100
 script = ExtResource("1_svc")
 _tipRoot = NodePath("TipRoot")
 _tipStack = NodePath("TipRoot/TipStack")
+_panelScene = ExtResource("2_panel")
 
 [node name="TipRoot" type="Control" parent="."]
 visible = false

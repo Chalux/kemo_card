@@ -64,6 +64,10 @@ public partial class UiFrameworkHeadlessTests
             lifecycle.InvokeOpen();
             await NextFramesAsync();
 
+            var backdrop = window.GetNode<TextureRect>("FitScale/Root/Middle/Arena/Backdrop");
+            Require(backdrop.MouseFilter == Control.MouseFilterEnum.Ignore
+                && backdrop.Texture?.ResourcePath.EndsWith("/battle-ruins.png") == true,
+                "the real battle scene must bind its fallback texture on a non-interactive layer");
             var panel = window.GetNode<MarblePanelCmp>("FitScale/Root/Middle/RightRail/Marble");
             var stats = panel.GetNode<Label>("Margin/VBox/Stats");
             var queue = panel.GetNode<Label>("Margin/VBox/QueueScroll/Queue");
@@ -188,9 +192,9 @@ public partial class UiFrameworkHeadlessTests
             await NextFramesAsync();
 
             var hand = window.GetNode<Control>("FitScale/Root/BottomBar/Hand");
-            var main = window.GetNode<MarblePanelCmp>("FitScale/Root/Middle/Stage/MarbleMain");
+            var main = window.GetNode<MarblePanelCmp>("FitScale/Root/Middle/Arena/Stage/MarbleMain");
             var endTurn = window.GetNode<Button>("FitScale/Root/BottomBar/Actions/BtnConfirm");
-            var pause = window.GetNode<Button>("FitScale/Root/Middle/RightRail/BtnPause");
+            var pause = window.GetNode<Button>("FitScale/Root/Header/Row/BtnPause");
             Require(!main.Visible && hand.Visible, "marble main board must stay hidden during card play");
             Require(!main.GetNode<Button>("Margin/VBox/Header/BtnToggle").Visible,
                 "main board must not offer the enlarge toggle");

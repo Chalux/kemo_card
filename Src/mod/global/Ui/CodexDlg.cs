@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using KemoCard.Fixed.Godot;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
-using KemoCard.Mod;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui.Comp;
 using KemoCard.Mod.Global.Ui.Tip;
@@ -27,6 +27,7 @@ public partial class CodexDlg : BaseDlg
     }
 
     [Export] private TabContainer? _tabContainer;
+    [Export] private Control? _tabCard;
     [Export] private OptionButton? _obField;
     [Export] private OptionButton? _obOp;
     [Export] private OptionButton? _obVal;
@@ -35,8 +36,10 @@ public partial class CodexDlg : BaseDlg
     [Export] private Button? _btnSearch;
     [Export] private LineEdit? _iptTxtFilter;
     [Export] private GridContainer? _gridCardList;
+    [Export] private PackedScene? _cardItemScene;
     [Export] private BasePager? _pager;
 
+    [Export] private Control? _tabCharacter;
     [Export] private OptionButton? _obCharField;
     [Export] private OptionButton? _obCharOp;
     [Export] private OptionButton? _obCharVal;
@@ -45,12 +48,14 @@ public partial class CodexDlg : BaseDlg
     [Export] private Button? _btnCharSearch;
     [Export] private LineEdit? _iptCharTxtFilter;
     [Export] private GridContainer? _gridCharList;
+    [Export] private PackedScene? _charItemScene;
     [Export] private BasePager? _charPager;
 
     [Export] private HBoxContainer? _tabBattle;
     [Export] private LineEdit? _iptBattleTxtFilter;
     [Export] private ItemList? _listBattles;
     [Export] private RichTextLabel? _rtBattleDetail;
+    [Export] private int _pageSize = CardCodexQuery.PageSize;
 
     private CodexTab _tab;
     private readonly List<CardFilterCondition> _conditions = [];
@@ -59,8 +64,13 @@ public partial class CodexDlg : BaseDlg
     private IReadOnlyList<CharacterDto> _filteredCharacters = [];
     private IReadOnlyList<BattleDto> _filteredBattles = [];
     private string? _selectedBattleId;
-    private List<BaseCardItem> _cardSlots = [];
-    private List<BaseCharacterItem> _charSlots = [];
+    private readonly UiNodePool<BaseCardItem> _cardSlotPool = new();
+    private readonly UiNodePool<BaseCharacterItem> _charSlotPool = new();
+
+    private int EffectivePageSize => Math.Max(1, _pageSize);
+
+    /// <summary>内容定义仓库经所属 Global 门面获取，不跨功能直接访问 AppRoot.Services。</summary>
+    private GameDefinitionStore ContentStore => Facade<GlobalModController>().Store;
 
     public override string UIId => GlobalUiIds.Codex;
     public override string UIDir => "Src/mod/global/Ui";
@@ -170,13 +180,14 @@ public partial class CodexDlg : BaseDlg
             _iptBattleTxtFilter.Text = "";
         }
 
-        CacheCardSlots();
-        CacheCharSlots();
+        ConfigureSlotPools();
 
         _tab = CodexTab.Card;
-        if (_tabContainer != null)
+        if (_tabContainer != null && _tabCard != null)
         {
-            _tabContainer.CurrentTab = 0;
+            var cardIdx = _tabContainer.GetTabIdxFromControl(_tabCard);
+            if (cardIdx >= 0)
+                _tabContainer.CurrentTab = cardIdx;
         }
 
         PopulateFieldOptions();
@@ -224,41 +235,38 @@ public partial class CodexDlg : BaseDlg
         RefreshFilteredList(resetPage: true);
     }
 
-    /// <summary>
-    /// 页索引 → 页签。页签隐藏（<c>SetTabHidden</c>）<b>不改变</b>索引，只是移除了非调试构建下到达
-    /// 索引 2 的入口；这里仍按可用性兜底，越界或页签不可用时一律回落卡牌页。
-    /// </summary>
-    private CodexTab ResolveTab(long tabIndex) => tabIndex switch
+    private CodexTab ResolveTab(long tabIndex)
     {
-        (long)CodexTab.Character => CodexTab.Character,
-        (long)CodexTab.Battle when IsBattleTabEnabled => CodexTab.Battle,
-        _ => CodexTab.Card,
-    };
+        if (_tabContainer != null && tabIndex >= 0 && tabIndex < _tabContainer.GetTabCount())
+        {
+            var control = _tabContainer.GetTabControl((int)tabIndex);
+            if (control == _tabCharacter)
+                return CodexTab.Character;
+            if (control == _tabBattle && IsBattleTabEnabled)
+                return CodexTab.Battle;
+            if (control == _tabCard)
+                return CodexTab.Card;
+        }
+
+        return CodexTab.Card;
+    }
 
     #endregion
 
     #region 卡牌图鉴过滤 UI
 
-    private void CacheCardSlots()
+    private void ConfigureSlotPools()
     {
-        _cardSlots = [];
-        if (_gridCardList == null)
-        {
-            return;
-        }
-
-        foreach (var child in _gridCardList.GetChildren())
-        {
-            if (child is BaseCardItem item)
-            {
-                _cardSlots.Add(item);
-            }
-        }
-
-        foreach (var item in _cardSlots)
-        {
-            item.EnableHoverTip = true;
-        }
+        _cardSlotPool.Configure(
+            _gridCardList,
+            _cardItemScene,
+            onCreated: item => item.EnableHoverTip = true,
+            onReset: item => item.SetData(null));
+        _charSlotPool.Configure(
+            _gridCharList,
+            _charItemScene,
+            onCreated: item => item.EnableHoverTip = true,
+            onReset: item => item.SetData(null));
     }
 
     private void PopulateFieldOptions()
@@ -343,7 +351,14 @@ public partial class CodexDlg : BaseDlg
                 }
                 break;
             case ECardFilterField.Cost:
-                for (var i = 0; i <= CardCodexQuery.MaxCostOption; i++)
+                var costStore = ContentStore;
+                var maxCost = CardCodexQuery.MaxCostOption;
+                foreach (var card in costStore.Cards.Values)
+                {
+                    if (!card.HideInDex && card.Cost > maxCost)
+                        maxCost = card.Cost;
+                }
+                for (var i = 0; i <= maxCost; i++)
                 {
                     _obVal.AddItem(i.ToString());
                     _obVal.SetItemMetadata(_obVal.ItemCount - 1, i.ToString());
@@ -382,7 +397,7 @@ public partial class CodexDlg : BaseDlg
                 }
                 break;
             case ECardFilterField.Tag:
-                var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+                var store = ContentStore;
                 foreach (var tag in CardCodexQuery.CollectTags(store.Cards.Values))
                 {
                     _obVal.AddItem(tag);
@@ -439,7 +454,7 @@ public partial class CodexDlg : BaseDlg
 
     private void RefreshCardFilteredList(bool resetPage)
     {
-        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        var store = ContentStore;
         var text = _iptTxtFilter?.Text ?? "";
         _filteredCards = CardCodexQuery.Filter(
             store.Cards.Values,
@@ -450,7 +465,7 @@ public partial class CodexDlg : BaseDlg
 
         if (_pager != null)
         {
-            var pages = CardCodexQuery.TotalPages(_filteredCards.Count, CardCodexQuery.PageSize);
+            var pages = CardCodexQuery.TotalPages(_filteredCards.Count, EffectivePageSize);
             _pager.TotalPages = pages;
             if (resetPage)
             {
@@ -464,46 +479,13 @@ public partial class CodexDlg : BaseDlg
     private void FillCardCurrentPage()
     {
         var page = _pager?.CurrentPage ?? 0;
-        var slice = CardCodexQuery.SlicePage(_filteredCards, page, CardCodexQuery.PageSize);
-        for (var i = 0; i < _cardSlots.Count; i++)
-        {
-            if (i >= slice.Count)
-            {
-                _cardSlots[i].SetData(null);
-                _cardSlots[i].Visible = false;
-                continue;
-            }
-
-            _cardSlots[i].SetData(slice[i]);
-            _cardSlots[i].Visible = true;
-        }
+        var slice = CardCodexQuery.SlicePage(_filteredCards, page, EffectivePageSize);
+        _cardSlotPool.Sync(slice, (slot, card, _) => slot.SetData(card));
     }
 
     #endregion
 
     #region 角色图鉴过滤 UI
-
-    private void CacheCharSlots()
-    {
-        _charSlots = [];
-        if (_gridCharList == null)
-        {
-            return;
-        }
-
-        foreach (var child in _gridCharList.GetChildren())
-        {
-            if (child is BaseCharacterItem item)
-            {
-                _charSlots.Add(item);
-            }
-        }
-
-        foreach (var item in _charSlots)
-        {
-            item.EnableHoverTip = true;
-        }
-    }
 
     private void PopulateCharFieldOptions()
     {
@@ -611,7 +593,7 @@ public partial class CodexDlg : BaseDlg
                 }
                 break;
             case ECharFilterField.Tag:
-                var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+                var store = ContentStore;
                 foreach (var tag in CharacterCodexQuery.CollectTags(store.Characters.Values))
                 {
                     _obCharVal.AddItem(tag);
@@ -669,7 +651,7 @@ public partial class CodexDlg : BaseDlg
 
     private void RefreshCharacterFilteredList(bool resetPage)
     {
-        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        var store = ContentStore;
         var text = _iptCharTxtFilter?.Text ?? "";
         _filteredCharacters = CharacterCodexQuery.Filter(
             store.Characters.Values,
@@ -680,7 +662,7 @@ public partial class CodexDlg : BaseDlg
 
         if (_charPager != null)
         {
-            var pages = CharacterCodexQuery.TotalPages(_filteredCharacters.Count, CharacterCodexQuery.PageSize);
+            var pages = CharacterCodexQuery.TotalPages(_filteredCharacters.Count, EffectivePageSize);
             _charPager.TotalPages = pages;
             if (resetPage)
             {
@@ -694,19 +676,8 @@ public partial class CodexDlg : BaseDlg
     private void FillCharacterCurrentPage()
     {
         var page = _charPager?.CurrentPage ?? 0;
-        var slice = CharacterCodexQuery.SlicePage(_filteredCharacters, page, CharacterCodexQuery.PageSize);
-        for (var i = 0; i < _charSlots.Count; i++)
-        {
-            if (i >= slice.Count)
-            {
-                _charSlots[i].SetData(null);
-                _charSlots[i].Visible = false;
-                continue;
-            }
-
-            _charSlots[i].SetData(slice[i]);
-            _charSlots[i].Visible = true;
-        }
+        var slice = CharacterCodexQuery.SlicePage(_filteredCharacters, page, EffectivePageSize);
+        _charSlotPool.Sync(slice, (slot, character, _) => slot.SetData(character));
     }
 
     #endregion
@@ -719,43 +690,27 @@ public partial class CodexDlg : BaseDlg
     /// <summary>
     /// 按调试构建收起 / 放出战斗页签。<b>不能用子节点 <c>Visible</c></b>：<c>TabContainer</c> 自己管理
     /// 子节点可见性、且隐藏子节点不会收起页签按钮（2026-10-11 用 headless 探针实测）；
-    /// <c>SetTabHidden</c> 才是收起页签的 API，且<b>不改变</b>页索引。
+    /// <c>SetTabHidden</c> 才是收起页签的 API，按控件反查索引避免页签重排错位。
     /// </summary>
     private void ApplyBattleTabVisibility()
     {
-        if (_tabContainer is null || _tabContainer.GetTabCount() <= (int)CodexTab.Battle)
+        if (_tabContainer is null || _tabBattle is null)
         {
             return;
         }
 
-        _tabContainer.SetTabHidden((int)CodexTab.Battle, !IsBattleTabEnabled);
+        var battleIdx = _tabContainer.GetTabIdxFromControl(_tabBattle);
+        if (battleIdx >= 0)
+        {
+            _tabContainer.SetTabHidden(battleIdx, !IsBattleTabEnabled);
+        }
     }
 
     /// <summary>
-    /// 页签标题显式本地化：<c>TabContainer</c> 拿<b>子节点名</b>当标题且<b>不做</b>自动翻译
-    /// （2026-10-11 用 headless 探针实测：翻译表里已有 <c>UI_CARD</c> → 「卡牌」，页签仍显示原始键名），
-    /// 所以必须在打开时写入译文。节点名保留键名，与场景里的节点路径保持一致。
+    /// 页签标题显式本地化：<c>TabContainer</c> 拿子节点名当标题且不做自动翻译，
+    /// 统一交由 <see cref="TabContainerLocalization.ApplyTitles"/> 按节点名/元数据翻译。
     /// </summary>
-    private void ApplyTabTitles()
-    {
-        if (_tabContainer is null)
-        {
-            return;
-        }
-
-        string[] keys =
-        [
-            "UI_CARD",
-            "UI_CHARACTER",
-            "UI_BATTLE",
-        ];
-
-        var count = Math.Min(keys.Length, _tabContainer.GetTabCount());
-        for (var i = 0; i < count; i++)
-        {
-            _tabContainer.SetTabTitle(i, Localization.Tr(keys[i]));
-        }
-    }
+    private void ApplyTabTitles() => TabContainerLocalization.ApplyTitles(_tabContainer, Localization.Tr);
 
     private void OnBattleSelected(long index)
     {
@@ -782,7 +737,7 @@ public partial class CodexDlg : BaseDlg
             return;
         }
 
-        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        var store = ContentStore;
         _filteredBattles = BattleCodexBuilder.Collect(store, _iptBattleTxtFilter?.Text ?? "", Localization.Tr);
 
         if (_listBattles != null)
@@ -855,7 +810,7 @@ public partial class CodexDlg : BaseDlg
             return;
         }
 
-        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        var store = ContentStore;
         _rtBattleDetail.Text = BattleCodexText.Render(
             BattleCodexBuilder.BuildDetail(battle, store, Localization.Tr),
             Localization.Tr);

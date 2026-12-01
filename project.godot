@@ -15,10 +15,6 @@ run/main_scene="uid://j1ysiytagpcj"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 
-[audio]
-
-buses/default_bus_layout="res://default_bus_layout.tres"
-
 [autoload]
 
 DialogueManager="*uid://c3rodes2l3gxb"
@@ -59,4 +55,4 @@ locale/fallback="zh_CN"
 [rendering]
 
 rendering_device/driver.windows="d3d12"
-environment/defaults/default_clear_color=Color(0.945, 0.906, 0.827, 1)
+environment/defaults/default_clear_color=Color(0.0824, 0.0667, 0.149, 1)

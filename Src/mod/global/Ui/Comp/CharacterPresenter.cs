@@ -27,9 +27,11 @@ public partial class CharacterPresenter : Control
 
     [Export] private TextureRect? _portrait;
     [Export] private AnimatedSprite2D? _animSprite;
+    [Export] public Texture2D? FallbackPortrait { get; set; }
 
     private CharacterDto? _character;
     private CharacterPresentationDto? _presentation;
+    private EContentCategory _contentCategory = EContentCategory.Character;
     private SpriteFrames? _frames;
     private Vector2 _frameCanvasSize;
     private IReadOnlyList<string> _animNames = Array.Empty<string>();
@@ -48,11 +50,24 @@ public partial class CharacterPresenter : Control
         }
     }
 
-    public void Bind(CharacterDto character)
+    public void Bind(
+        string id,
+        string artPath,
+        CharacterPresentationDto? presentation,
+        EContentCategory category = EContentCategory.Character) =>
+        Bind(new CharacterDto
+        {
+            Id = id,
+            ArtPath = artPath,
+            Presentation = presentation,
+        }, category);
+
+    public void Bind(CharacterDto character, EContentCategory category = EContentCategory.Character)
     {
         ArgumentNullException.ThrowIfNull(character);
 
         _character = character;
+        _contentCategory = category;
         _presentation = character.Presentation;
         ClearPresentation();
 
@@ -68,7 +83,7 @@ public partial class CharacterPresenter : Control
         if (_presentation is { Kind: EPresentationKind.SpriteFrames }
             && !string.IsNullOrWhiteSpace(_presentation.Path))
         {
-            var frames = CharacterArtLoader.TryLoadSpriteFrames(_presentation.Path, character.Id);
+            var frames = CharacterArtLoader.TryLoadSpriteFrames(_presentation.Path, character.Id, _contentCategory);
             if (frames != null)
             {
                 BindSpriteFrames(character, frames, _presentation);
@@ -210,32 +225,25 @@ public partial class CharacterPresenter : Control
         var path = PortraitResolver.ResolveByKey(
             character,
             nameof(EPortraitKey.Neutral),
-            relative => CharacterArtLoader.PathExists(relative, character.Id));
+            relative => CharacterArtLoader.PathExists(relative, character.Id, _contentCategory));
 
+        var texture = string.IsNullOrEmpty(path)
+            ? null
+            : CharacterArtLoader.TryLoadTexture(path, character.Id, _contentCategory);
         if (string.IsNullOrEmpty(path))
-        {
             WarnMissingPortraitOnce(character.Id);
-            if (_portrait != null)
-            {
-                _portrait.Texture = null;
-                _portrait.Visible = false;
-            }
-
-            return;
-        }
-
-        var texture = CharacterArtLoader.TryLoadTexture(path, character.Id);
-        if (_portrait != null)
-        {
-            _portrait.Texture = texture;
-            _portrait.Visible = texture != null;
-        }
-
-        if (texture == null)
+        else if (texture == null)
         {
             AppLog.Warning(
                 $"CharacterPresenter: portrait texture load failed. id={character.Id} path={path}",
                 "CharacterPresenter");
+        }
+
+        if (_portrait != null)
+        {
+            _portrait.Texture = texture ?? FallbackPortrait;
+            _portrait.Visible = _portrait.Texture != null;
+            _portrait.TextureFilter = texture is null ? TextureFilterEnum.Nearest : TextureFilterEnum.Linear;
         }
     }
 

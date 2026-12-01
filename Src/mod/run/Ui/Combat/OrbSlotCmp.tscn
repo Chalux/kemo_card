@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/OrbSlotCmp.cs" id="1_script"]
+
+[node name="OrbSlotCmp" type="ColorRect"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 0
+color = Color(0.11, 0.09, 0.204, 1)
+script = ExtResource("1_script")

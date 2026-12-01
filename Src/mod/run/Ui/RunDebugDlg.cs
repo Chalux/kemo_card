@@ -2,6 +2,7 @@ using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
+using KemoCard.Mod.Global.Ui.Themes;
 using KemoCard.Mod.Run.Debug;
 
 namespace KemoCard.Mod.Run.Ui;
@@ -17,9 +18,8 @@ namespace KemoCard.Mod.Run.Ui;
 /// </remarks>
 public partial class RunDebugDlg : BaseDlg
 {
-    private static readonly Color OwnedColor = new(0.55f, 0.85f, 0.55f);
-    private static readonly Color ErrorColor = new(1f, 0.45f, 0.45f, 1f);
-    private static readonly Color OkColor = new(0.75f, 0.85f, 0.95f);
+    private static Color OwnedColor => KemoPalette.Accent;
+    private static Color ErrorColor => KemoPalette.TextDanger;
 
     [Export] private TabContainer? _tabs;
     [Export] private Button? _btnClose;
@@ -215,7 +215,12 @@ public partial class RunDebugDlg : BaseDlg
         FillSlotOptions();
         FillPhaseOptions();
         FillOrbOptions();
-        _phaseOption?.Select((int)_service.State.Phase);
+        if (_phaseOption is not null)
+        {
+            var phaseIndex = _phaseOption.GetItemIndex((int)_service.State.Phase);
+            if (phaseIndex >= 0)
+                _phaseOption.Select(phaseIndex);
+        }
         ClearLog();
         WriteLog(true, $"Run {_service.State.RunId} / story {_service.State.StoryId}");
 
@@ -413,28 +418,7 @@ public partial class RunDebugDlg : BaseDlg
     private static bool Matches(RunDebugOption option, string filter) =>
         filter.Length == 0 || option.Id.Contains(filter, StringComparison.OrdinalIgnoreCase);
 
-    private void ApplyTabTitles()
-    {
-        if (_tabs is null)
-        {
-            return;
-        }
-
-        // TabContainer 的页签标题取子节点名（英文），这里换成翻译键文案。
-        string[] keys =
-        [
-            "UI_DEBUG_TAB_CARDS",
-            "UI_DEBUG_TAB_CHARACTERS",
-            "UI_DEBUG_TAB_BATTLES",
-            "UI_DEBUG_TAB_EVENTS",
-            "UI_DEBUG_TAB_TOOLS",
-        ];
-
-        for (var i = 0; i < keys.Length && i < _tabs.GetTabCount(); i++)
-        {
-            _tabs.SetTabTitle(i, Localization.Tr(keys[i]));
-        }
-    }
+    private void ApplyTabTitles() => TabContainerLocalization.ApplyTitles(_tabs, Localization.Tr);
 
     private void FillSlotOptions()
     {
@@ -444,7 +428,8 @@ public partial class RunDebugDlg : BaseDlg
         }
 
         _slotOption.Clear();
-        for (var i = 0; i < RunConstants.SlotCount; i++)
+        var slotCount = Math.Max(1, _service?.State.ActiveParty.Length ?? RunConstants.SlotCount);
+        for (var i = 0; i < slotCount; i++)
         {
             _slotOption.AddItem(string.Format(Localization.Tr("UI_DEBUG_SLOT_FORMAT"), i + 1));
         }
@@ -462,7 +447,9 @@ public partial class RunDebugDlg : BaseDlg
         _phaseOption.Clear();
         foreach (var phase in Enum.GetValues<ERunPhase>())
         {
-            _phaseOption.AddItem(Localization.Tr($"UI_RUN_PHASE_{phase.ToString().ToUpperInvariant()}"));
+            _phaseOption.AddItem(
+                Localization.Tr($"UI_RUN_PHASE_{phase.ToString().ToUpperInvariant()}"),
+                (int)phase);
         }
     }
 
@@ -643,15 +630,20 @@ public partial class RunDebugDlg : BaseDlg
 
     private void OnSetPhase()
     {
-        var phases = Enum.GetValues<ERunPhase>();
-        var index = _phaseOption?.Selected ?? -1;
-        if (index < 0 || index >= phases.Length)
+        if (_phaseOption is null || _phaseOption.Selected < 0)
         {
             SetStatus(false, Localization.Tr("UI_DEBUG_NO_SELECTION"));
             return;
         }
 
-        Run(service => service.SetPhase(phases[index]));
+        var phase = (ERunPhase)_phaseOption.GetSelectedId();
+        if (!Enum.IsDefined(phase))
+        {
+            SetStatus(false, Localization.Tr("UI_DEBUG_NO_SELECTION"));
+            return;
+        }
+
+        Run(service => service.SetPhase(phase));
     }
 
     #region 战斗检查
@@ -815,7 +807,7 @@ public partial class RunDebugDlg : BaseDlg
         }
 
         _statusLabel.Text = message;
-        _statusLabel.AddThemeColorOverride("font_color", ok ? OkColor : ErrorColor);
+        _statusLabel.ThemeTypeVariation = ok ? KemoTheme.CaptionVariation : KemoTheme.DangerTextVariation;
     }
 
     private void ClearLog() => _log?.Clear();

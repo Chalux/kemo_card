@@ -1,25 +1,23 @@
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content.Definitions;
-using KemoCard.Frame.Content.Keywords;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat.Orbs;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui.Themes;
-using KemoCard.Mod.Global.Ui.Tip;
 using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
 /// <summary>
-/// 充能球指示器（战斗规格 §11.6）：7 个球位按 FIFO 顺序上色（元素球取元素色，物理球墨色、魔法球墨绿）
-/// + <c>n/7</c> + 提示 + 触发按钮（不足 3 个时禁用）。
-/// 悬停球位显示球名 + 触发效果（词典同一正文键）+ 产球者（<see cref="CombatOrbTips"/>）。
+/// 充能球指示器（战斗规格 §11.6）：按队列实例容量动态池化 <see cref="OrbSlotCmp"/>，
+/// 按 FIFO 顺序上色 + <c>n / capacity</c> + 提示 + 触发按钮。
 /// </summary>
 public partial class OrbQueueCmp : BaseCmp
 {
     [Export] private Container? _slots;
+    [Export] private PackedScene? _orbSlotScene;
     [Export] private Label? _lblCount;
     [Export] private Label? _lblHint;
     [Export] private Button? _btnTrigger;
@@ -28,11 +26,9 @@ public partial class OrbQueueCmp : BaseCmp
     /// <summary>触发按钮回调。</summary>
     public Action? TriggerRequested { get; set; }
 
-    private readonly List<ColorRect> _orbRects = [];
-
-    /// <summary>与 <see cref="_orbRects"/> 对齐的悬停文案（空位为 default，悬停不出提示）。</summary>
-    private readonly List<(string Title, string Body)> _slotTips = [];
-
+    private readonly UiNodePool<OrbSlotCmp> _slotPool = new();
+    private int _capacity = OrbQueue.Capacity;
+    private int _triggerThreshold = OrbQueue.ManualTriggerThreshold;
     private bool _inputLocked;
 
     /// <summary>
@@ -41,67 +37,45 @@ public partial class OrbQueueCmp : BaseCmp
     /// </summary>
     public override Vector2 _GetMinimumSize() => _margin?.GetCombinedMinimumSize() ?? base._GetMinimumSize();
 
+    protected override void OnReady()
+    {
+        _slotPool.Configure(_slots, _orbSlotScene, onReset: slot => slot.Clear());
+        RefreshHint();
+    }
+
     protected override void InitEvent()
     {
-        // 每次进树都重建：球位悬停订阅与 _slotTips 都按当前场景子节点对齐（离场时 Binder 已解绑）。
-        _orbRects.Clear();
-        _slotTips.Clear();
-        if (_slots != null)
-        {
-            foreach (var child in _slots.GetChildren())
-            {
-                if (child is not ColorRect rect)
-                    continue;
-
-                var index = _orbRects.Count;
-                _orbRects.Add(rect);
-                _slotTips.Add(default);
-                Binder.OnMouseEnterExit(
-                    rect,
-                    () => ShowSlotTip(index),
-                    () => KeywordTipService.Current?.HideTips(rect));
-            }
-        }
-
         if (_btnTrigger != null)
             OnClicks(_btnTrigger, () => TriggerRequested?.Invoke());
     }
-
-    protected override void OnReady()
-    {
-        if (_lblHint != null)
-        {
-            _lblHint.Text = string.Format(
-                Localization.Tr("UI_ORB_HINT"),
-                OrbQueue.Capacity,
-                OrbQueue.ManualTriggerThreshold);
-        }
-    }
-
-    protected override void OnExitTree() => KeywordTipService.Current?.HideTips();
 
     public void Bind(
         OrbQueue queue,
         Func<string, OrbTypeDto?> resolveOrbType,
         Func<int, string> resolveProducerName)
     {
-        for (var i = 0; i < _orbRects.Count; i++)
+        var capacityChanged = _capacity != queue.MaxCapacity || _triggerThreshold != queue.TriggerThreshold;
+        _capacity = Math.Max(queue.MaxCapacity, queue.Count);
+        _triggerThreshold = queue.TriggerThreshold;
+        if (capacityChanged)
+            RefreshHint();
+
+        _slotPool.Configure(_slots, _orbSlotScene, onReset: slot => slot.Clear());
+        _slotPool.SyncCount(_capacity, (slot, i) =>
         {
             if (i < queue.Count)
             {
                 var orb = queue.Orbs[i];
-                ApplyOrb(i, orb.OrbTypeId, orb.ProducerIndex, resolveOrbType, resolveProducerName);
+                ApplyOrb(slot, orb.OrbTypeId, orb.ProducerIndex, resolveOrbType, resolveProducerName);
             }
             else
             {
-                _orbRects[i].Color = KemoPalette.SurfaceSunken;
-                _orbRects[i].TooltipText = "";
-                _slotTips[i] = default;
+                slot.Clear();
             }
-        }
+        });
 
         if (_lblCount != null)
-            _lblCount.Text = $"{queue.Count} / {OrbQueue.Capacity}";
+            _lblCount.Text = $"{queue.Count} / {_capacity}";
 
         if (_btnTrigger != null)
             _btnTrigger.Disabled = _inputLocked || !queue.CanTriggerManually;
@@ -127,27 +101,38 @@ public partial class OrbQueueCmp : BaseCmp
         Func<string, OrbTypeDto?> resolveOrbType,
         Func<int, string> resolveProducerName)
     {
-        if (index >= 0 && index < _orbRects.Count)
+        var neededCapacity = Math.Max(_capacity, Math.Max(index + 1, count));
+        if (neededCapacity > _slotPool.ActiveCount)
         {
-            ApplyOrb(index, orbTypeId, producerIndex, resolveOrbType, resolveProducerName);
+            var capacityChanged = neededCapacity != _capacity;
+            _capacity = neededCapacity;
+            _slotPool.Configure(_slots, _orbSlotScene, onReset: slot => slot.Clear());
+            var previousActive = _slotPool.ActiveCount;
+            // 通过 SyncCount 扩容以同步 ActiveCount；只清空新增槽位，保留已有球的颜色。
+            _slotPool.SyncCount(_capacity, (slot, i) =>
+            {
+                if (i >= previousActive)
+                    slot.Clear();
+            });
+            if (capacityChanged)
+                RefreshHint();
         }
 
+        if (index >= 0 && index < _slotPool.PoolCount)
+            ApplyOrb(_slotPool.Items[index], orbTypeId, producerIndex, resolveOrbType, resolveProducerName);
+
         if (_lblCount != null)
-            _lblCount.Text = $"{count} / {OrbQueue.Capacity}";
+            _lblCount.Text = $"{count} / {_capacity}";
     }
 
     /// <summary>清空全部球位显示（<c>OrbsTriggeredEvent</c> 动画专用，不读模拟终态）。</summary>
     public void Clear()
     {
-        for (var i = 0; i < _orbRects.Count; i++)
-        {
-            _orbRects[i].Color = KemoPalette.SurfaceSunken;
-            _orbRects[i].TooltipText = "";
-            _slotTips[i] = default;
-        }
+        for (var i = 0; i < _slotPool.ActiveCount; i++)
+            _slotPool.Items[i].Clear();
 
         if (_lblCount != null)
-            _lblCount.Text = $"0 / {OrbQueue.Capacity}";
+            _lblCount.Text = $"0 / {_capacity}";
         if (_btnTrigger != null)
             _btnTrigger.Disabled = true;
     }
@@ -155,10 +140,10 @@ public partial class OrbQueueCmp : BaseCmp
     /// <summary>第 <paramref name="index"/> 个球位亮起（入队）。</summary>
     public Task FlashSlotAsync(int index, float duration)
     {
-        if (index < 0 || index >= _orbRects.Count)
+        if (index < 0 || index >= _slotPool.PoolCount)
             return Task.CompletedTask;
 
-        return UnitTweens.FlashAsync(_orbRects[index], Colors.White, duration);
+        return _slotPool.Items[index].FlashAsync(duration);
     }
 
     /// <summary>整排闪光（触发）。</summary>
@@ -170,31 +155,27 @@ public partial class OrbQueueCmp : BaseCmp
         return UnitTweens.FlashAsync(_slots, Colors.White, duration);
     }
 
-    private void ApplyOrb(
-        int index,
+    private void RefreshHint()
+    {
+        if (_lblHint != null)
+        {
+            _lblHint.Text = string.Format(
+                Localization.Tr("UI_ORB_HINT"),
+                _capacity,
+                _triggerThreshold);
+        }
+    }
+
+    private static void ApplyOrb(
+        OrbSlotCmp slot,
         string orbTypeId,
         int producerIndex,
         Func<string, OrbTypeDto?> resolveOrbType,
         Func<int, string> resolveProducerName)
     {
         var orbType = resolveOrbType(orbTypeId);
-        _orbRects[index].Color = ResolveColor(orbType);
-        // 悬停走 KeywordTipService 的自定义提示：关掉 Godot 内置 tooltip，避免两个提示叠加。
-        _orbRects[index].TooltipText = "";
-        _slotTips[index] = CombatOrbTips.Build(orbType, orbTypeId, producerIndex, resolveProducerName, Localization.Tr);
-    }
-
-    private void ShowSlotTip(int index)
-    {
-        if (index < 0 || index >= _slotTips.Count)
-            return;
-
-        var (title, body) = _slotTips[index];
-        if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(body))
-            return;
-
-        // 球位在右栏：提示一律往左弹，避免顶出屏幕。
-        KeywordTipService.Current?.ShowCustomTips(_orbRects[index], [(title, body)], TipSide.Left);
+        var tip = CombatOrbTips.Build(orbType, orbTypeId, producerIndex, resolveProducerName, Localization.Tr);
+        slot.Bind(ResolveColor(orbType), tip);
     }
 
     private static Color ResolveColor(OrbTypeDto? orbType)

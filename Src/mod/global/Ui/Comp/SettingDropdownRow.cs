@@ -41,6 +41,21 @@ public partial class SettingDropdownRow : BaseCmp
         }
     }
 
+    /// <summary>
+    /// 确保某个选项存在；用于展示不在注册表中的历史 / 自定义存档值
+    /// （例如旧版提供的 244 FPS），避免下拉框回落到第一项而显示值与实际生效值不一致。
+    /// </summary>
+    public void EnsureOption(string id, string label)
+    {
+        if (_ids.Contains(id))
+        {
+            return;
+        }
+
+        _ids.Add(id);
+        OptionButton?.AddItem(label);
+    }
+
     public void SetNameKey(string key)
     {
         if (NameLabel != null)

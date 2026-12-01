@@ -5,7 +5,7 @@
 > 本文是 `Src/frame/` **跨域基础**（UI 框架、订阅生命周期、事件分发、条件引擎、脚本宿主）的**唯一权威文档**。四份已实装的下级规格已整篇并入本文 **§14–§17**，原文文件归档（见下表），此后只在本文维护。
 
 **日期**：2026-05-15（原「UI 管理器与 BaseUI」规格首次定稿）  
-**最后修订**：2026-11-25（新增 `[EventSubscribe]` 装饰器事件订阅与 UI 生命周期联动）
+**最后修订**：2026-12-01（新增 §18 UI 工程与场景预制体规范：`UiNodePool<T>`、数据驱动扩展与存盘预制体约束）
 **状态**：活规格（框架域基础的唯一权威）
 - **§1–§13**（原「UI 管理器与 BaseUI」，2026-05-15）：原状态「已定稿待实现评审」；现已实现并与代码对齐，见 §12 实现备注。
 - **§14**（原 ui-mod-binding，2026-09-15）：原状态「活规格（2026-09-15 起）」；迁移步骤 1–9 已落地，自检见 §14.12。
@@ -2042,3 +2042,51 @@ PuerTS 3.0 无法在 JS 全局彻底移除 `CS.*`。工程级隔离策略：仅�
 - 与 `2026-05-11-kemo-card-design.md` 宿主/Mod 分界、可复现 RNG、脚本只提议/宿主校验一致。
 - 与 `2026-06-16-content-definition-dto-design.md` 中 `ExecuteScript` / `IContentEffectScriptHost` 一致。
 - 无 TBD。
+
+---
+
+## 18. UI 工程与场景预制体规范
+
+> 2026-12-01 新增：针对全仓 UI 审计暴露的三类高频反模式（静态铺设重复预制体、按现有设计写死 UI 内容与容量、纯代码拼装 UI 与覆写主题），固化为长期工程约束；项目级摘要同步收录于 `Doc/AGENT.md` §3 / §6。
+
+### 18.1 动态列表与对象池（禁止静态铺设重复预制体）
+
+- **唯一允许做法**：凡同类型列表、网格、槽位、配置行、地图分支/节点等重复元素，宿主 `.tscn` 只保留空容器节点（`HBoxContainer` / `VBoxContainer` / `GridContainer` / `HFlowContainer` / `Container`），通过 `[Export] PackedScene` 引用独立的存盘子项预制体，并在运行时动态实例化与复用：
+  - **常规动态列表 / 槽位 / 网格**：统一使用框架工具 `Src/frame/ui/UiNodePool.cs`（`UiNodePool<T>`），按需实例化并复用节点（参考实现：`CombatWin`、`OrbQueueCmp`、`RunItemBannerCmp`、`RunAdventureCmp`、`CodexDlg`、`BuffListCmp`、`CombatStatGridCmp`）。
+  - **大数据量可滚动列表**：使用 `VirtualList`（配置场景内 `ItemTemplate`）。
+- **禁止项**：
+  - 禁止在 `.tscn` 中手动摆放多个相同预制体或编号节点（如 `Hand0..9`、`Ally0..2`、`Member0..1`、`Slot0..4`、`Orb0..6`、`BaseCardItem2..8`、`Branch0/1`、`WindowModeRow..LanguageRow`）。
+  - 禁止每次刷新反复 `RemoveChild` + `QueueFree` 再重新 `Instantiate`（优先用 `UiNodePool<T>.Sync` 复用）。
+  - 禁止把回收的 Godot 节点 `RemoveChild` 离树后存进静态池（离树孤儿节点在退出树时不会被自动释放，会造成 ObjectDB 泄漏）；`UiNodePool<T>` 约定节点留在父容器树内，以 `Visible = false` + `onReset` 隐藏复用。
+- **委托清理**：池内子控件挂有 `Action` 属性回调时，宿主必须在 `OnExitTree()` 调用 `pool.ForEach(...)`（或于 `InitEvent()` 登记 `Binder.Add(...)`）置空，避免闭包滞留。
+
+### 18.2 数据驱动与扩展兼容性（禁止按当前设计写死 UI 内容）
+
+- **数量与上限一律读运行态/服务/注册表**：
+  - 队伍/替补/友方数量读 `simulation.PlayerTeam.Characters.Count`（`CombatUiState.CreateLocal(count)`、`ICombatStageView.AllyCount`），不写死 `RunConstants.SlotCount` / `CombatConstants.SlotCount`。
+  - 消耗品槽位读 `inventory.Consumables.Count`，不写死 `CombatItemInventory.ConsumableCapacity`。
+  - 充能球容量与阈值读 `queue.MaxCapacity` / `queue.TriggerThreshold`，不写死 `7` / `3`。
+  - 冒险地图按 `map.Nodes` 实际 `Branch` 与 `Step` 分组动态构建分支和步骤按钮，`RunMapLinesCmp` 按注入的分支组件列表计算连线与边框，不硬编码 `Branch0/1` 或 `Node0..2` 路径。
+  - 图鉴筛选值（如费用上限、标签列表）、设置页选项（`WindowModeRegistry`、`ResolutionRegistry`、`MaxFpsRegistry`、`LocaleRegistry`）、业务规则禁用态（如 `RunTeamEditService.CanCreateDeck`）一律从内容库、服务或注册表获取，禁止在 UI 脚本里写死枚举选项表或复制业务上限判断。
+- **页签与下拉框抗重排**：
+  - `TabContainer` 本地化标题一律调用 `Src/frame/ui/TabContainerLocalization.cs`（`TabContainerLocalization.ApplyTitles`），读取页签节点的 `metadata/tab_title_key` 或节点名；判断当前页签或隐藏页签使用控件引用与 `GetTabIdxFromControl(control)`，禁止维护与场景顺序强耦合的 `string[]` 数组或整数索引枚举强转。
+  - `OptionButton` 映射枚举值时必须通过 `AddItem(label, (int)value)` + `GetItemIndex` / `GetSelectedId()`（或 `SetItemMetadata`），禁止假设枚举值与下拉索引 1:1 对应。
+- **跨界面复用抽离独立预制体**：多个场景共用的结构必须提取为独立 `.tscn` + `.cs` 预制体组合复用（例如 `CombatStatGridCmp` + `CombatStatCellCmp`、`ActiveSkillReleaseCmp`、`DlgCloseButton`），禁止整段复制粘贴节点树，也不得为了借用关闭按钮而实例化整个 `BaseDlgComp` 再靠 `StyleBoxEmpty` 覆写隐藏背景。
+
+### 18.3 存盘预制体与主题优先（禁止纯代码生成 UI 与散落样式覆盖）
+
+- **场景存盘优先**：除 `Src/frame/ui/` 内部通用层管理基础设施（如 `UIManager` / `UILayerManager` / `VirtualList`）外，业务 UI（含顶层提示层如 `ToastLayer.tscn`、`KeywordTipLayer.tscn`、单项预制体如 `OrbSlotCmp.tscn`、`RunMapBranchCmp.tscn`）必须以 `.tscn` 存盘并通过 `[Export] PackedScene` 引用，**禁止**在业务 C# 中用 `new VBoxContainer()` / `new Label()` / `new Button()` 手动构建节点树，也避免在 C# 中硬编码 `res://...tscn` 字符串路径（导致场景改名/移动时脱离 Godot UID 依赖追踪）。
+- **禁止破坏预制体封装**：父场景不得使用 `[editable path]` + `index="N"` 覆写子预制体内部节点；子预制体应通过脚本 `[Export]` 属性或公开方法（如 `MenuCardProp.SetEmblem`）暴露配置点。
+- **主题变体与色板收口**：
+  - 动态切换提示/错误/高亮文字样式一律切换 `ThemeTypeVariation`（`KemoTheme.CaptionVariation` / `KemoTheme.DangerTextVariation` / `KemoTheme.SelectedVariation` 等）或使用 `SelfModulate`，禁止在业务 C# 中调用 `AddThemeColorOverride` / `AddThemeConstantOverride` 覆写场景与全局主题 `kemo_theme.tres`。
+  - 运行时确需使用的颜色统一收口至 `KemoPalette`，禁止在各界面散落写死 `new Color(...)` 魔数。
+- **避免无意义的每帧 `_Process` 轮询**：按钮禁用态、容器连线重排等视觉同步必须依赖 Godot 引擎通知或信号（如 `NotificationDraw`、`SortChildren`、`Resized`），禁止为 UI 控件开启每帧 `_Process` 空转检查。
+
+### 18.4 新增 / 修改 UI 评审自检清单
+
+1. `.tscn` 中是否存在 2 个及以上同类型重复预制体/编号节点（如 `*0`, `*1`, `*2`）？若有，是否已改为 `[Export] PackedScene` + `UiNodePool<T>` / `VirtualList`？
+2. 若队伍人数、槽位数、容量上限、分支/步数或 Mod 内容翻倍，该 UI 会不会越界、截断、报错或丢失交互？
+3. 是否存在业务代码 `new Control/Container/Label/Button` 拼界面、硬编码 `res://...tscn` 字符串路径，或 `.tscn` 中 `[editable path]` + `index="N"` 覆写？
+4. `TabContainer` / `OptionButton` 是否抗重排且全部本地化？
+5. 是否存在不必要的 `AddTheme*Override`、散落 `new Color(...)` 或每帧 `_Process` 状态轮询？
+6. 新增/复用池化节点的所有事件订阅是否全部经 `BindingScope` 登记、且委托回调在 `OnExitTree` 配对清空？

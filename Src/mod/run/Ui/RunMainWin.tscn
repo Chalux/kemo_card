@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://crv6nx7yteksb" path="res://Src/mod/run/Ui/RunMainWin.cs" id="1_runmain"]
 [ext_resource type="Script" uid="uid://dy6h20orv3a5a" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
-
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Items/RunItemBannerCmp.tscn" id="3_items"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/RunAdventureCmp.tscn" id="4_adventure"]
 
@@ -14,19 +13,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_runmain")
-_items = NodePath("Layout/Content/VBox/Items")
-_adventure = NodePath("Layout/Content/VBox/Adventure")
-_lblStory = NodePath("Layout/Rail/Margin/VBox/StoryLabel")
-_lblPhase = NodePath("Layout/Rail/Margin/VBox/Ledger/Grid/PhaseValue")
-_lblRing = NodePath("Layout/Rail/Margin/VBox/Ledger/Grid/RingValue")
-_lblSeed = NodePath("Layout/Rail/Margin/VBox/Ledger/Grid/SeedValue")
-_lblGold = NodePath("Layout/Rail/Margin/VBox/Ledger/Grid/GoldValue")
-_btnSave = NodePath("Layout/Rail/Margin/VBox/BtnSave")
-_btnSaveExit = NodePath("Layout/Rail/Margin/VBox/BtnSaveExit")
-_btnQuickLoad = NodePath("Layout/Rail/Margin/VBox/BtnQuickLoad")
-_btnAbandon = NodePath("Layout/Rail/Margin/VBox/BtnAbandon")
-_btnDebug = NodePath("Layout/Rail/Margin/VBox/BtnDebug")
-_btnTeam = NodePath("Layout/Rail/Margin/VBox/BtnTeam")
+_items = NodePath("Margin/Body/Items")
+_adventure = NodePath("Margin/Body/Adventure")
+_lblStory = NodePath("Margin/Body/Header/Bar/Story")
+_lblPhase = NodePath("Margin/Body/Header/Bar/Phase/Value")
+_lblRing = NodePath("Margin/Body/Header/Bar/Ring/Value")
+_lblSeed = NodePath("Margin/Body/Header/Bar/Seed/Value")
+_lblGold = NodePath("Margin/Body/Header/Bar/Gold/Value")
+_btnSave = NodePath("Margin/Body/Header/Bar/BtnSave")
+_btnSaveExit = NodePath("Margin/Body/Footer/BtnSaveExit")
+_btnQuickLoad = NodePath("Margin/Body/Footer/BtnQuickLoad")
+_btnAbandon = NodePath("Margin/Body/Footer/BtnAbandon")
+_btnDebug = NodePath("Margin/Body/Footer/BtnDebug")
+_btnTeam = NodePath("Margin/Body/Header/Bar/BtnTeam")
 
 [node name="Bg" type="Panel" parent="."]
 layout_mode = 1
@@ -38,158 +37,146 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"PageBg"
 
-[node name="Layout" type="HBoxContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 0
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 14
 
-[node name="Rail" type="PanelContainer" parent="Layout"]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-theme_type_variation = &"Rail"
-
-[node name="Margin" type="MarginContainer" parent="Layout/Rail"]
-layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
-
-[node name="VBox" type="VBoxContainer" parent="Layout/Rail/Margin"]
+[node name="Body" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="StoryLabel" type="Label" parent="Layout/Rail/Margin/VBox"]
-custom_minimum_size = Vector2(240, 0)
-layout_mode = 2
-theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 26
-autowrap_mode = 3
-
-[node name="Rule" type="HSeparator" parent="Layout/Rail/Margin/VBox"]
-layout_mode = 2
-
-[node name="Ledger" type="PanelContainer" parent="Layout/Rail/Margin/VBox"]
+[node name="Header" type="PanelContainer" parent="Margin/Body"]
 layout_mode = 2
 theme_type_variation = &"SunkenContainer"
 
-[node name="Grid" type="GridContainer" parent="Layout/Rail/Margin/VBox/Ledger"]
+[node name="Bar" type="HFlowContainer" parent="Margin/Body/Header"]
 layout_mode = 2
-theme_override_constants/h_separation = 12
+theme_override_constants/h_separation = 18
 theme_override_constants/v_separation = 6
-columns = 2
 
-[node name="PhaseLabel" type="Label" parent="Layout/Rail/Margin/VBox/Ledger/Grid"]
-layout_mode = 2
-theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
-text = "UI_RUN_PHASE_LABEL"
-
-[node name="PhaseValue" type="Label" parent="Layout/Rail/Margin/VBox/Ledger/Grid"]
+[node name="Story" type="Label" parent="Margin/Body/Header/Bar"]
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-horizontal_alignment = 2
+theme_type_variation = &"Title"
+text_overrun_behavior = 3
 
-[node name="RingLabel" type="Label" parent="Layout/Rail/Margin/VBox/Ledger/Grid"]
+[node name="Ring" type="VBoxContainer" parent="Margin/Body/Header/Bar"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Caption" type="Label" parent="Margin/Body/Header/Bar/Ring"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
 text = "UI_RUN_RING_LABEL"
 
-[node name="RingValue" type="Label" parent="Layout/Rail/Margin/VBox/Ledger/Grid"]
+[node name="Value" type="Label" parent="Margin/Body/Header/Bar/Ring"]
 layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 2
 
-[node name="SeedLabel" type="Label" parent="Layout/Rail/Margin/VBox/Ledger/Grid"]
+[node name="Phase" type="VBoxContainer" parent="Margin/Body/Header/Bar"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Caption" type="Label" parent="Margin/Body/Header/Bar/Phase"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
-text = "UI_RUN_SEED_VALUE"
+text = "UI_RUN_PHASE_LABEL"
 
-[node name="SeedValue" type="Label" parent="Layout/Rail/Margin/VBox/Ledger/Grid"]
+[node name="Value" type="Label" parent="Margin/Body/Header/Bar/Phase"]
 layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 2
 
-[node name="GoldLabel" type="Label" parent="Layout/Rail/Margin/VBox/Ledger/Grid"]
+[node name="Gold" type="VBoxContainer" parent="Margin/Body/Header/Bar"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Caption" type="Label" parent="Margin/Body/Header/Bar/Gold"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
 text = "UI_RUN_GOLD_LABEL"
 
-[node name="GoldValue" type="Label" parent="Layout/Rail/Margin/VBox/Ledger/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 2
-
-[node name="ActionGap" type="Control" parent="Layout/Rail/Margin/VBox"]
-custom_minimum_size = Vector2(0, 8)
+[node name="Value" type="Label" parent="Margin/Body/Header/Bar/Gold"]
 layout_mode = 2
 
-[node name="BtnTeam" type="Button" parent="Layout/Rail/Margin/VBox"]
-custom_minimum_size = Vector2(0, 50)
+[node name="Seed" type="VBoxContainer" parent="Margin/Body/Header/Bar"]
+custom_minimum_size = Vector2(128, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_constants/separation = 1
+
+[node name="Caption" type="Label" parent="Margin/Body/Header/Bar/Seed"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UI_RUN_SEED_VALUE"
+
+[node name="Value" type="Label" parent="Margin/Body/Header/Bar/Seed"]
+layout_mode = 2
+
+[node name="BtnTeam" type="Button" parent="Margin/Body/Header/Bar"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_type_variation = &"Primary"
 text = "UI_RUN_TEAM_EDIT"
-script = ExtResource("2_kbtn")
-Primary = true
-
-[node name="BtnSave" type="Button" parent="Layout/Rail/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "UI_RUN_SAVE"
-script = ExtResource("2_kbtn")
-
-[node name="BtnSaveExit" type="Button" parent="Layout/Rail/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "UI_RUN_SAVE_AND_EXIT"
-script = ExtResource("2_kbtn")
-
-[node name="BtnQuickLoad" type="Button" parent="Layout/Rail/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "UI_RUN_QUICK_LOAD"
-script = ExtResource("2_kbtn")
-
-[node name="Spacer" type="Control" parent="Layout/Rail/Margin/VBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="BtnDebug" type="Button" parent="Layout/Rail/Margin/VBox"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-theme_type_variation = &"Ghost"
-text = "UI_DEBUG_OPEN"
-alignment = 0
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
 
-[node name="BtnAbandon" type="Button" parent="Layout/Rail/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="BtnSave" type="Button" parent="Margin/Body/Header/Bar"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "UI_RUN_SAVE"
+script = ExtResource("2_kbtn")
+EnableHoverScale = false
+
+[node name="Items" parent="Margin/Body" instance=ExtResource("3_items")]
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="Adventure" parent="Margin/Body" instance=ExtResource("4_adventure")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Footer" type="HFlowContainer" parent="Margin/Body"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/h_separation = 10
+
+[node name="BtnQuickLoad" type="Button" parent="Margin/Body/Footer"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_type_variation = &"Ghost"
+text = "UI_RUN_QUICK_LOAD"
+script = ExtResource("2_kbtn")
+EnableHoverScale = false
+
+[node name="BtnSaveExit" type="Button" parent="Margin/Body/Footer"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_type_variation = &"Ghost"
+text = "UI_RUN_SAVE_AND_EXIT"
+script = ExtResource("2_kbtn")
+EnableHoverScale = false
+
+[node name="BtnDebug" type="Button" parent="Margin/Body/Footer"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_type_variation = &"Ghost"
+text = "UI_DEBUG_OPEN"
+script = ExtResource("2_kbtn")
+EnableHoverScale = false
+
+[node name="BtnAbandon" type="Button" parent="Margin/Body/Footer"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 theme_type_variation = &"Danger"
 text = "UI_RUN_ABANDON"
 script = ExtResource("2_kbtn")
-
-[node name="Content" type="MarginContainer" parent="Layout"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
-
-[node name="VBox" type="VBoxContainer" parent="Layout/Content"]
-layout_mode = 2
-theme_override_constants/separation = 18
-[node name="Items" parent="Layout/Content/VBox" instance=ExtResource("3_items")]
-layout_mode = 2
-[node name="Adventure" parent="Layout/Content/VBox" instance=ExtResource("4_adventure")]
-layout_mode = 2
-size_flags_vertical = 3
+EnableHoverScale = false

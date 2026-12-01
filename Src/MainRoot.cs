@@ -17,7 +17,8 @@ namespace MainRoot;
 
 public partial class MainRoot : Control
 {
-    private const string KeywordTipLayerPath = "res://Src/mod/global/Ui/Tip/KeywordTipLayer.tscn";
+    [Export] private PackedScene? _keywordTipLayerScene;
+    [Export] private PackedScene? _toastLayerScene;
 
     public override void _Ready()
     {
@@ -103,19 +104,18 @@ public partial class MainRoot : Control
             ],
         });
 
-        ToastService.Configure(UIManager.Instance?.GetLayer(EUILayer.Notice));
+        ToastService.Configure(UIManager.Instance?.GetLayer(EUILayer.Notice), _toastLayerScene);
     }
 
     private void EnsureKeywordTipLayer()
     {
-        if (!ResourceLoader.Exists(KeywordTipLayerPath))
+        if (_keywordTipLayerScene == null)
         {
-            AppLog.Warning($"未找到词条提示层场景 {KeywordTipLayerPath}", "MainRoot");
+            AppLog.Warning("MainRoot: 未绑定词条提示层预制体 _keywordTipLayerScene。", "MainRoot");
             return;
         }
 
-        var packed = ResourceLoader.Load<PackedScene>(KeywordTipLayerPath);
-        var layer = packed.Instantiate();
+        var layer = _keywordTipLayerScene.Instantiate();
         AddChild(layer);
     }
 

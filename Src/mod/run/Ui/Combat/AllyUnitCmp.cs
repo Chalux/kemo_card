@@ -11,7 +11,7 @@ using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
 /// <summary>
-/// 战场上的友方角色：边框 + <see cref="CharacterPresenter"/>（有 <c>presentation</c> 则播序列帧，否则立绘 / 空白）
+/// 战场上的友方角色：<see cref="CharacterPresenter"/> 播放可用的序列帧，或显示立绘、占位图标，
 /// + 名字 + 当前操控 / 已确认 / 可选目标高亮。位移动画由 <see cref="CombatAnimator"/> 驱动。
 /// </summary>
 public partial class AllyUnitCmp : BaseCmp
@@ -27,6 +27,9 @@ public partial class AllyUnitCmp : BaseCmp
     public Action<int>? Clicked { get; set; }
 
     public int SlotIndex { get; private set; } = -1;
+
+    /// <summary>视觉中心锚点（供弹道/受击动画定位，不依赖外部硬编码子节点名）。</summary>
+    public Control VisualAnchor => (Control?)_presenter ?? this;
 
     private bool _targetable;
     private CharacterBattleInstance? _boundCharacter;
@@ -82,7 +85,7 @@ public partial class AllyUnitCmp : BaseCmp
         }
     }
 
-    /// <summary>当前操控 / 可选目标的高亮：操控用强调色描边，目标用酒红。</summary>
+    /// <summary>当前操控和可选目标分别使用强调色和警示色描边。</summary>
     public void SetHighlight(bool controlled, bool targetable)
     {
         _targetable = targetable;

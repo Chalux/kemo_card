@@ -11,7 +11,10 @@ namespace KemoCard.Mod.Global.Ui;
 /// </summary>
 public static class CharacterArtLoader
 {
-    public static bool PathExists(string relativePath, string? characterId = null)
+    public static bool PathExists(
+        string relativePath,
+        string? characterId = null,
+        EContentCategory category = EContentCategory.Character)
     {
         if (string.IsNullOrWhiteSpace(relativePath))
         {
@@ -19,7 +22,7 @@ public static class CharacterArtLoader
         }
 
         if (!string.IsNullOrWhiteSpace(characterId)
-            && TryResolveModFile(characterId, relativePath, out var modFile)
+            && TryResolveModFile(category, characterId, relativePath, out var modFile)
             && File.Exists(modFile))
         {
             return true;
@@ -29,7 +32,10 @@ public static class CharacterArtLoader
         return ResourceLoader.Exists(resPath);
     }
 
-    public static Texture2D? TryLoadTexture(string relativePath, string? characterId = null)
+    public static Texture2D? TryLoadTexture(
+        string relativePath,
+        string? characterId = null,
+        EContentCategory category = EContentCategory.Character)
     {
         if (string.IsNullOrWhiteSpace(relativePath))
         {
@@ -39,7 +45,7 @@ public static class CharacterArtLoader
         try
         {
             if (!string.IsNullOrWhiteSpace(characterId)
-                && TryResolveModFile(characterId, relativePath, out var modFile)
+                && TryResolveModFile(category, characterId, relativePath, out var modFile)
                 && File.Exists(modFile))
             {
                 var image = Image.LoadFromFile(modFile);
@@ -70,7 +76,10 @@ public static class CharacterArtLoader
         return null;
     }
 
-    public static SpriteFrames? TryLoadSpriteFrames(string relativePath, string? characterId = null)
+    public static SpriteFrames? TryLoadSpriteFrames(
+        string relativePath,
+        string? characterId = null,
+        EContentCategory category = EContentCategory.Character)
     {
         if (string.IsNullOrWhiteSpace(relativePath))
         {
@@ -93,7 +102,7 @@ public static class CharacterArtLoader
         try
         {
             if (!string.IsNullOrWhiteSpace(characterId)
-                && TryResolveModFile(characterId, relativePath, out var modFile)
+                && TryResolveModFile(category, characterId, relativePath, out var modFile)
                 && File.Exists(modFile))
             {
                 return ResourceLoader.Load<SpriteFrames>(modFile);
@@ -131,9 +140,6 @@ public static class CharacterArtLoader
 
     private static string ToResPath(string relativePath) =>
         $"res://Resource/Assets/{relativePath.Replace('\\', '/')}";
-
-    private static bool TryResolveModFile(string characterId, string relativePath, out string fullPath) =>
-        TryResolveModFile(EContentCategory.Character, characterId, relativePath, out fullPath);
 
     private static bool TryResolveModFile(EContentCategory category, string definitionId, string relativePath, out string fullPath)
     {

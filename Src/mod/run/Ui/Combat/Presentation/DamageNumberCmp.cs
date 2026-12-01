@@ -13,7 +13,7 @@ public partial class DamageNumberCmp : BaseCmp
         if (_label != null)
         {
             _label.Text = text;
-            _label.AddThemeColorOverride("font_color", color);
+            _label.SelfModulate = color;
         }
 
         // 先让 Label 按文字算出尺寸，再居中到目标点。

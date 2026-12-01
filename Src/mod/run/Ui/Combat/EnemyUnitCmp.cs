@@ -1,5 +1,6 @@
 using Godot;
 using KemoCard.Fixed.Godot;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Content.Keywords;
 using KemoCard.Frame.UI;
@@ -14,7 +15,7 @@ using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
 /// <summary>
-/// 战场上的敌人：边框占位（<c>EnemyDto</c> 尚无序列帧字段，<see cref="BindPresentation"/> 预留接口）
+/// 战场上的敌人：立绘或占位图标（<see cref="BindPresentation"/> 支持序列帧）
 /// + 常驻血条 + buff 列表；悬停显示属性摘要；选目标态可点击。
 /// </summary>
 public partial class EnemyUnitCmp : BaseCmp
@@ -35,6 +36,9 @@ public partial class EnemyUnitCmp : BaseCmp
     public string? BoundRuntimeId => _unit?.RuntimeId;
     public HpBarCmp? HpBar => _hp;
     public BuffListCmp? BuffList => _buffs;
+
+    /// <summary>视觉中心锚点（供弹道/受击动画定位，不依赖外部硬编码子节点名）。</summary>
+    public Control VisualAnchor => (Control?)_presenter ?? this;
 
     private EnemyUnit? _unit;
     private EnemyDto? _definition;
@@ -74,7 +78,6 @@ public partial class EnemyUnitCmp : BaseCmp
         if (_lblName != null)
             _lblName.Text = CombatUnitFormat.DisplayName(definition?.DisplayNameId, unit.DefinitionId);
 
-        // 敌人侧尚无序列帧配置：这里恒为 null，保持空白边框。字段落地后由调用方传入。
         BindPresentation(null);
         Refresh();
     }
@@ -100,21 +103,21 @@ public partial class EnemyUnitCmp : BaseCmp
 
     /// <summary>
     /// 序列帧接口预留：传入 <see cref="CharacterPresentationDto"/> 即可播放（复用角色的 <see cref="CharacterPresenter"/>）。
-    /// 当前内容侧 <c>EnemyDto</c> 无该字段，传 null 时只显示边框占位。
+    /// 没有序列帧时沿用敌人定义的立绘，缺失立绘时由呈现组件处理占位图。
     /// </summary>
     public void BindPresentation(CharacterPresentationDto? presentation)
     {
         if (_presenter == null)
             return;
 
-        if (presentation is null || _unit is null)
+        if (_unit is null)
         {
             _presenter.Visible = false;
             return;
         }
 
         _presenter.Visible = true;
-        _presenter.Bind(new CharacterDto { Id = _unit.DefinitionId, Presentation = presentation });
+        _presenter.Bind(_unit.DefinitionId, _definition?.ArtPath ?? string.Empty, presentation, EContentCategory.Enemy);
     }
 
     public void SetTargetable(bool targetable)

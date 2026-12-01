@@ -3,6 +3,7 @@ using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
@@ -18,8 +19,8 @@ using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
 /// <summary>
-/// 战斗界面（Run 规格 §14）：顶部道具横幅（预留）/ 左栏队伍总血 + 非操控角色 / 中间友方与敌方舞台 /
-/// 右上暂停 + 充能球 / 底栏当前角色 · 卡组 · 5 手牌 · 墓地 · 确认。
+/// 战斗界面（Run 规格 §14）：顶部队伍总血、道具与暂停，左侧非操控角色，
+/// 中间友方与敌方舞台，右侧充能球与弹珠预览，底部当前角色、牌堆、手牌与出牌操作。
 /// 所有玩法指令只走 <see cref="CombatSimulation.TryApply"/>；表现事件经 <see cref="CombatPresentationDirector"/>
 /// 播放，播完 <see cref="SyncFromState"/> 对账（战斗规格 §16）。
 /// </summary>
@@ -28,7 +29,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private Items.RunItemBannerCmp? _itemSlots;
     [Export] private HpBarCmp? _sharedHp;
     [Export] private Container? _bench;
+    [Export] private PackedScene? _memberScene;
     [Export] private Container? _allyStage;
+    [Export] private PackedScene? _allyScene;
     [Export] private Container? _enemyStage;
     [Export] private PackedScene? _enemyScene;
     [Export] private Button? _btnPause;
@@ -36,6 +39,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private ActorInfoCmp? _actor;
     [Export] private CardPileCmp? _deck;
     [Export] private Container? _hand;
+    [Export] private PackedScene? _handSlotScene;
     [Export] private Control? _battlefield;
     [Export] private Control? _dropSurface;
     [Export] private CardPileCmp? _grave;
@@ -44,6 +48,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private Label? _lblHint;
     [Export] private Control? _fxLayer;
     [Export] private PackedScene? _damageNumberScene;
+    [Export] private PackedScene? _waterBubbleScene;
     [Export] private Label? _phaseBanner;
     [Export] private CombatAnimator? _animator;
     [Export] private MarblePanelCmp? _marble;
@@ -51,12 +56,14 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private Control? _combatLayout;
     [Export] private Control? _marblePreview;
     [Export] private MarblePanelCmp? _marblePreviewPanel;
+    [Export] private TextureRect? _stageBackground;
+    [Export] private RunBackdropSet? _backdrops;
 
     private readonly CombatPresentationDirector _director = new();
-    private readonly List<PartyMemberCmp> _members = [];
-    private readonly List<AllyUnitCmp> _allies = [];
-    private readonly List<HandSlotCmp> _hands = [];
-    private readonly List<EnemyUnitCmp> _enemies = [];
+    private readonly UiNodePool<PartyMemberCmp> _memberPool = new();
+    private readonly UiNodePool<AllyUnitCmp> _allyPool = new();
+    private readonly UiNodePool<HandSlotCmp> _handPool = new();
+    private readonly UiNodePool<EnemyUnitCmp> _enemyPool = new();
 
     private CombatUiState? _ui;
     private bool _endHandled;
@@ -80,9 +87,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     protected override void OnReady()
     {
-        CollectChildren(_bench, _members);
-        CollectChildren(_allyStage, _allies);
-        CollectChildren(_hand, _hands);
+        ConfigurePools();
         if (_phaseBanner != null)
             _phaseBanner.Visible = false;
         if (_marbleMain != null)
@@ -94,21 +99,56 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
     }
 
-    private static void CollectChildren<T>(Node? parent, List<T> into) where T : Node
+    private void ConfigurePools()
     {
-        into.Clear();
-        if (parent is null)
-            return;
+        _memberPool.Configure(
+            _bench,
+            _memberScene,
+            onCreated: WireMemberCallbacks,
+            onReset: member => member.SetTauntMark(false));
+        _allyPool.Configure(
+            _allyStage,
+            _allyScene,
+            onCreated: ally => ally.Clicked = OnAllyTargetClicked,
+            onReset: ally =>
+            {
+                ally.SetHighlight(controlled: false, targetable: false);
+                ally.SetTauntMark(false);
+            });
+        _handPool.Configure(
+            _hand,
+            _handSlotScene,
+            onCreated: WireHandCallbacks,
+            onReset: hand => hand.Clear());
+        _enemyPool.Configure(
+            _enemyStage,
+            _enemyScene,
+            onCreated: enemy => enemy.Clicked = OnEnemyTargetClicked,
+            onReset: enemy =>
+            {
+                enemy.SetTargetable(false);
+                enemy.SetMarbleMarked(false);
+                enemy.SetTauntMark(false);
+                enemy.HpBar?.ClearMarbleForecast();
+            });
+    }
 
-        foreach (var child in parent.GetChildren())
-        {
-            if (child is T typed)
-                into.Add(typed);
-        }
+    private void WireMemberCallbacks(PartyMemberCmp member)
+    {
+        member.Clicked = OnMemberClicked;
+        member.ReleaseRequested = OnReleaseSkillRequested;
+    }
+
+    private void WireHandCallbacks(HandSlotCmp hand)
+    {
+        hand.Clicked = slot => OnHandClicked(hand.CharacterIndex, slot);
+        if (hand.Card is { } face)
+            face.DragRequested = card => BeginCardDrag(hand, hand.CharacterIndex, card);
     }
 
     protected override void InitEvent()
     {
+        ConfigurePools();
         if (_btnPause != null)
             OnClicks(_btnPause, () => _ = RunUiController.TogglePauseMenuAsync());
         if (_btnPlayConfirm != null)
@@ -130,21 +170,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
             marbleBoard.LaunchRequested = OnMarbleLaunchRequested;
             marbleBoard.AimCancelled = OnMarbleAimCancelled;
         }
-        foreach (var member in _members)
-        {
-            member.Clicked = OnMemberClicked;
-            member.ReleaseRequested = OnReleaseSkillRequested;
-        }
+        _memberPool.ForEach(WireMemberCallbacks);
         if (_actor != null)
             _actor.ReleaseRequested = () => OnReleaseSkillRequested(_ui?.ControlledSlot ?? -1);
-        foreach (var ally in _allies)
-            ally.Clicked = OnAllyTargetClicked;
-        foreach (var hand in _hands)
-        {
-            hand.Clicked = slot => OnHandClicked(hand.CharacterIndex, slot);
-            if (hand.Card is { } face)
-                face.DragRequested = card => BeginCardDrag(hand, hand.CharacterIndex, card);
-        }
+        _allyPool.ForEach(ally => ally.Clicked = OnAllyTargetClicked);
+        _handPool.ForEach(WireHandCallbacks);
+        _enemyPool.ForEach(enemy => enemy.Clicked = OnEnemyTargetClicked);
         if (_dropSurface is { } surface)
         {
             surface.SetDragForwarding(default, Callable.From<Vector2, Variant, bool>(PreviewDrop),
@@ -175,23 +206,21 @@ public partial class CombatWin : BaseWin, ICombatStageView
             marbleBoard.LaunchRequested = null;
             marbleBoard.AimCancelled = null;
         }
-        foreach (var member in _members)
+        _memberPool.ForEach(member =>
         {
             member.Clicked = null;
             member.ReleaseRequested = null;
-        }
+        });
         if (_actor != null)
             _actor.ReleaseRequested = null;
-        foreach (var ally in _allies)
-            ally.Clicked = null;
-        foreach (var hand in _hands)
+        _allyPool.ForEach(ally => ally.Clicked = null);
+        _handPool.ForEach(hand =>
         {
             hand.Clicked = null;
             if (hand.Card is { } face)
                 face.DragRequested = null;
-        }
-        foreach (var enemy in _enemies)
-            enemy.Clicked = null;
+        });
+        _enemyPool.ForEach(enemy => enemy.Clicked = null);
         _director.Clear();
     }
 
@@ -206,7 +235,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
 
         _endHandled = false;
-        _ui = CombatUiState.CreateLocal();
+        if (_stageBackground is not null)
+            _stageBackground.Texture = _backdrops?.GetBattle(simulation.Battle?.Id);
+        _ui = CombatUiState.CreateLocal(simulation.PlayerTeam.Characters.Count);
         _animator?.Bind(this);
         _marbleAccumulator = 0;
         _marbleLayoutActive = false;
@@ -395,8 +426,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
         else
         {
             // 离开弹珠阶段时立刻清掉敌人 ◎ 标记与血条 → 预测。
-            foreach (var enemy in _enemies)
+            for (var i = 0; i < _enemyPool.ActiveCount; i++)
             {
+                var enemy = _enemyPool.Items[i];
                 enemy.SetMarbleMarked(false);
                 enemy.HpBar?.ClearMarbleForecast();
             }
@@ -429,11 +461,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var locked = _ui.InputLocked;
         // 先清掉上一轮分配的预计伤害：Count 变化后分配可能转移到别的敌人，
         // 未重置的旧目标会把过时的「当前 → 预计剩余」一直留在血条上。
-        foreach (var enemy in _enemies)
-            enemy.HpBar?.ClearMarbleForecast();
+        for (var i = 0; i < _enemyPool.ActiveCount; i++)
+            _enemyPool.Items[i].HpBar?.ClearMarbleForecast();
         var forecast = simulation.NormalAttacks.PreviewMarbles(simulation, simulation.Marble.Count, simulation.MarbleMarkedEnemyIndex);
         foreach (var allocation in forecast.Allocations)
-            _enemies.ElementAtOrDefault(allocation.EnemyIndex)?.HpBar?.SetMarbleForecast(allocation.RemainingHealth);
+            GetEnemyUnit(allocation.EnemyIndex)?.HpBar?.SetMarbleForecast(allocation.RemainingHealth);
         // 选主动技目标期间不能继续发射弹珠：否则弹珠会与待提交的技能目标状态互相干扰。
         _marbleMain?.SetInteractive(!_ui.HasPending);
         _marbleMain?.SetInputLocked(locked);
@@ -817,18 +849,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
     {
         var store = simulation.Definitions.Store;
         var characters = simulation.PlayerTeam.Characters;
-        for (var i = 0; i < _allies.Count; i++)
-        {
-            var ally = _allies[i];
-            if (i >= characters.Count)
-            {
-                ally.Visible = false;
-                continue;
-            }
-
-            ally.Visible = true;
-            ally.Bind(i, characters[i], ResolveCharacter(store, characters[i].DefinitionId));
-        }
+        _allyPool.Sync(characters, (ally, character, i) =>
+            ally.Bind(i, character, ResolveCharacter(store, character.DefinitionId)));
     }
 
     /// <summary>全量按模拟器状态重绘；播放期间也会调用一次（锁输入后的禁用态）。</summary>
@@ -855,74 +877,79 @@ public partial class CombatWin : BaseWin, ICombatStageView
         // 嘲讽标识（Run 规格 §14.2）：全队当前嘲讽值里最高的一组打 Crosshair（判定见 CombatTauntMarks）。
         var tauntMarks = CombatTauntMarks.Resolve(simulation);
 
-        // 左栏：非当前操控的角色。
-        var benchIndex = 0;
-        for (var i = 0; i < characters.Count && benchIndex < _members.Count; i++)
+        // 左栏：非当前操控的角色（按实际队伍规模动态池化，不写死 2 个替补位）。
+        var benchSlots = new List<int>(Math.Max(0, characters.Count - 1));
+        for (var i = 0; i < characters.Count; i++)
         {
-            if (i == controlled)
-                continue;
+            if (i != controlled)
+                benchSlots.Add(i);
+        }
 
-            var member = _members[benchIndex];
-            benchIndex++;
-
+        _memberPool.Sync(benchSlots, (member, slotIndex, _) =>
+        {
+            var character = characters[slotIndex];
             // 释放按钮常驻：出牌 / 弹珠阶段、未锁输入、有权控制、未封印且有可释放档才可用。
             var canRelease = inActionPhase
                 && !_ui.InputLocked
-                && _ui.CanControl(i)
-                && !characters[i].IsSealed
-                && CanReleaseSkill(simulation, characters[i]);
+                && _ui.CanControl(slotIndex)
+                && !character.IsSealed
+                && CanReleaseSkill(simulation, character);
 
-            member.Visible = true;
             member.Bind(
-                i,
-                characters[i],
-                ResolveCharacter(store, characters[i].DefinitionId),
-                _ui.CanControl(i),
+                slotIndex,
+                character,
+                ResolveCharacter(store, character.DefinitionId),
+                _ui.CanControl(slotIndex),
                 !_ui.InputLocked,
-                CombatActionMarks.Resolve(simulation, i));
-            member.SetTauntMark(i < tauntMarks.Length && tauntMarks[i]);
+                CombatActionMarks.Resolve(simulation, slotIndex));
+            member.SetTauntMark(slotIndex < tauntMarks.Length && tauntMarks[slotIndex]);
             member.SetSkillRelease(canRelease);
-        }
+        });
 
-        for (; benchIndex < _members.Count; benchIndex++)
+        // 友方舞台：按实际队伍人数动态池化 + 高亮 + 嘲讽标识。
+        _allyPool.Sync(characters, (ally, character, i) =>
         {
-            _members[benchIndex].Visible = false;
-            _members[benchIndex].SetTauntMark(false);
-        }
-
-        // 友方舞台：状态文本 + 高亮 + 嘲讽标识。
-        for (var i = 0; i < _allies.Count && i < characters.Count; i++)
-        {
-            _allies[i].Bind(i, characters[i], ResolveCharacter(store, characters[i].DefinitionId));
+            ally.Bind(i, character, ResolveCharacter(store, character.DefinitionId));
             var targetable = pendingCard is not null &&
                 CombatTargeting.IsLegalTarget(simulation, pendingCard, controlled, new CombatTargetRef(ECombatSide.Player, i));
             targetable |= PendingActiveTargetIsLegal(simulation, new CombatTargetRef(ECombatSide.Player, i));
-            _allies[i].SetHighlight(i == controlled, targetable);
-            _allies[i].SetTauntMark(i < tauntMarks.Length && tauntMarks[i]);
-        }
+            ally.SetHighlight(i == controlled, targetable);
+            ally.SetTauntMark(i < tauntMarks.Length && tauntMarks[i]);
+        });
 
-        // 敌方舞台：除数量外同时核对每个槽位绑定的 RuntimeId，确保 1→1 换波也能立即重建节点。
-        if (_enemies.Count != simulation.EnemyTeam.Enemies.Count ||
-            Enumerable.Range(0, _enemies.Count).Any(i =>
-                !string.Equals(_enemies[i].BoundRuntimeId, simulation.EnemyTeam.Enemies[i].RuntimeId, StringComparison.Ordinal)))
+        // 敌方舞台：除数量外同时核对每个槽位绑定的 RuntimeId，确保 1→1 换波也能立即重绑节点。
+        var enemies = simulation.EnemyTeam.Enemies;
+        var enemiesMismatch = _enemyPool.ActiveCount != enemies.Count;
+        if (!enemiesMismatch)
         {
-            RebuildEnemies();
+            for (var i = 0; i < _enemyPool.ActiveCount; i++)
+            {
+                if (!string.Equals(_enemyPool.Items[i].BoundRuntimeId, enemies[i].RuntimeId, StringComparison.Ordinal))
+                {
+                    enemiesMismatch = true;
+                    break;
+                }
+            }
         }
+        if (enemiesMismatch)
+            RebuildEnemies();
+
         var enemyTauntMarks = CombatTauntMarks.ResolveEnemies(simulation);
         IReadOnlyList<int> legalMarks = inMarblePhase ? simulation.LegalMarbleMarks() : [];
         var pickingActiveTarget = _ui.PendingMode == ECombatPendingMode.PickActiveTarget;
-        for (var i = 0; i < _enemies.Count; i++)
+        for (var i = 0; i < _enemyPool.ActiveCount; i++)
         {
-            _enemies[i].Refresh();
+            var enemy = _enemyPool.Items[i];
+            enemy.Refresh();
             var targetable = pendingCard is not null &&
                 CombatTargeting.IsLegalTarget(simulation, pendingCard, controlled, new CombatTargetRef(ECombatSide.Enemy, i));
             targetable |= PendingActiveTargetIsLegal(simulation, new CombatTargetRef(ECombatSide.Enemy, i));
             // 弹珠阶段：未在选主动技目标时，仅符合嘲讽 / 免疫约束的敌人才可点击切换标记；选主动技目标期间不高亮非法敌人。
             if (inMarblePhase && !pickingActiveTarget)
                 targetable = legalMarks.Contains(i);
-            _enemies[i].SetTargetable(targetable && !_ui.InputLocked);
-            _enemies[i].SetMarbleMarked(inMarblePhase && i == simulation.MarbleMarkedEnemyIndex);
-            _enemies[i].SetTauntMark(i < enemyTauntMarks.Length && enemyTauntMarks[i]);
+            enemy.SetTargetable(targetable && !_ui.InputLocked);
+            enemy.SetMarbleMarked(inMarblePhase && i == simulation.MarbleMarkedEnemyIndex);
+            enemy.SetTauntMark(i < enemyTauntMarks.Length && enemyTauntMarks[i]);
         }
 
         // 右栏：充能球。
@@ -932,33 +959,37 @@ public partial class CombatWin : BaseWin, ICombatStageView
             id => store.TryGetOrbType(id, out var orb) ? orb : null,
             characterIndex => ResolveCharacterName(simulation, store, characterIndex));
 
-        // 右栏常驻缩略盘面 + 大盘预览 + 弹珠阶段主盘：盘面 / 队列只读模拟器状态。
-        _marble?.Bind(simulation.Marble);
-        _marblePreviewPanel?.Bind(simulation.Marble);
-        _marbleMain?.Bind(simulation.Marble);
+        // 弹珠盘面只刷新当前可见面板，避免对隐藏面板做冗余格式化与重绘。
+        if (_marble?.Visible == true)
+            _marble.Bind(simulation.Marble);
+        if (_marblePreview?.Visible == true)
+            _marblePreviewPanel?.Bind(simulation.Marble);
+        if (_marbleMain?.Visible == true)
+            _marbleMain.Bind(simulation.Marble);
 
-        var visibleHands = 0;
+        // 队伍手牌：按实际非空手牌总数动态池化，兼容任意手牌上限扩展。
+        var handEntries = new List<(int OwnerIndex, int SlotIndex, string? RuntimeId, CardDto? Card, bool Pending, bool Interactable, string OwnerName)>();
+        var discarding = _ui.PendingMode == ECombatPendingMode.PickDiscard;
         for (var i = 0; i < characters.Count; i++)
         {
             var owner = characters[i];
             var ownerName = ResolveCharacterName(simulation, store, i);
+            var interactable = inPlayerPhase && _ui.CanSelectHandCard(owner.IsSealed, _discardPlan?.Owners.Contains(i) == true);
             for (var j = 0; j < owner.HandSlots.Count; j++)
             {
                 var slot = owner.HandSlots[j];
                 if (slot.IsEmpty)
                     continue;
-                var hand = _hands[visibleHands++];
+
                 var card = slot.CardId is not null && store.TryGetCard(slot.CardId, out var definition) ? definition : null;
-                var discarding = _ui.PendingMode == ECombatPendingMode.PickDiscard;
                 var choice = new HandCardChoice(i, slot.RuntimeInstanceId ?? "");
-                var pending = !slot.IsEmpty && (discarding ? _ui.DiscardCards.Contains(choice) : _ui.PendingCard == choice);
-                var interactable = inPlayerPhase && _ui.CanSelectHandCard(owner.IsSealed, _discardPlan?.Owners.Contains(i) == true);
-                hand.Bind(i, j, slot.RuntimeInstanceId, card, pending, interactable, ownerName);
+                var pending = discarding ? _ui.DiscardCards.Contains(choice) : _ui.PendingCard == choice;
+                handEntries.Add((i, j, slot.RuntimeInstanceId, card, pending, interactable, ownerName));
             }
         }
 
-        for (var i = visibleHands; i < _hands.Count; i++)
-            _hands[i].Clear();
+        _handPool.Sync(handEntries, (hand, entry, _) =>
+            hand.Bind(entry.OwnerIndex, entry.SlotIndex, entry.RuntimeId, entry.Card, entry.Pending, entry.Interactable, entry.OwnerName));
 
         // 底栏。
         _deck?.SetCount(simulation.PlayerTeam.CardPiles.DrawPile.Count);
@@ -971,7 +1002,6 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
             if (_btnPlayConfirm != null)
             {
-                var discarding = _ui.PendingMode == ECombatPendingMode.PickDiscard;
                 _btnPlayConfirm.Visible = discarding && !inMarblePhase;
                 _btnPlayConfirm.Text = Localization.Tr("UI_COMBAT_DISCARD_CONFIRM");
                 _btnPlayConfirm.Disabled = !canAct || !CanConfirmDiscard();
@@ -1024,14 +1054,15 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var locked = _ui.InputLocked;
         _itemSlots?.SetEnabled(!locked && simulation.Phase is ECombatPhase.Player or ECombatPhase.Marble);
         _marbleMain?.SetInputLocked(locked);
-        foreach (var hand in _hands)
-            hand.SetPending(false);
-        foreach (var enemy in _enemies)
-            enemy.SetTargetable(false);
-        for (var i = 0; i < _allies.Count; i++)
-            _allies[i].SetHighlight(i == _ui.ControlledSlot, targetable: false);
-        foreach (var member in _members)
+        for (var i = 0; i < _handPool.ActiveCount; i++)
+            _handPool.Items[i].SetPending(false);
+        for (var i = 0; i < _enemyPool.ActiveCount; i++)
+            _enemyPool.Items[i].SetTargetable(false);
+        for (var i = 0; i < _allyPool.ActiveCount; i++)
+            _allyPool.Items[i].SetHighlight(i == _ui.ControlledSlot, targetable: false);
+        for (var i = 0; i < _memberPool.ActiveCount; i++)
         {
+            var member = _memberPool.Items[i];
             member.Modulate = member.Modulate with { A = locked ? 0.6f : 1f };
             if (locked)
                 member.SetSkillRelease(false);
@@ -1073,16 +1104,16 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     int ICombatStageView.ControlledSlot => _ui?.ControlledSlot ?? 0;
 
-    public AllyUnitCmp? GetAllyUnit(int slotIndex) =>
-        slotIndex >= 0 && slotIndex < _allies.Count ? _allies[slotIndex] : null;
+    int ICombatStageView.AllyCount => _allyPool.ActiveCount;
 
-    public EnemyUnitCmp? GetEnemyUnit(int enemyIndex) =>
-        enemyIndex >= 0 && enemyIndex < _enemies.Count ? _enemies[enemyIndex] : null;
+    public AllyUnitCmp? GetAllyUnit(int slotIndex) => _allyPool.GetActive(slotIndex);
+
+    public EnemyUnitCmp? GetEnemyUnit(int enemyIndex) => _enemyPool.GetActive(enemyIndex);
 
     HpBarCmp? ICombatStageView.SharedHpBar => _sharedHp;
 
     public HandSlotCmp? GetHandSlot(int characterIndex, int slotIndex) =>
-        _hands.Find(hand => hand.HasCard && hand.CharacterIndex == characterIndex && hand.SlotIndex == slotIndex);
+        _handPool.FindActive(hand => hand.HasCard && hand.CharacterIndex == characterIndex && hand.SlotIndex == slotIndex);
 
     ActorInfoCmp? ICombatStageView.ActorInfo => _actor;
 
@@ -1113,6 +1144,15 @@ public partial class CombatWin : BaseWin, ICombatStageView
         return number;
     }
 
+    public WaterBubbleCmp? SpawnWaterBubble()
+    {
+        if (_waterBubbleScene?.Instantiate() is not WaterBubbleCmp bubble)
+            return null;
+
+        (_fxLayer ?? this).AddChild(bubble);
+        return bubble;
+    }
+
     public async Task ShowPhaseBannerAsync(string text, float duration)
     {
         if (_phaseBanner is null)
@@ -1131,29 +1171,13 @@ public partial class CombatWin : BaseWin, ICombatStageView
     public void RebuildEnemies()
     {
         var simulation = Simulation;
-        if (_enemyStage is null || _enemyScene is null || simulation is null)
+        if (simulation is null)
             return;
-
-        foreach (var enemy in _enemies)
-        {
-            enemy.Clicked = null;
-            enemy.QueueFree();
-        }
-
-        _enemies.Clear();
 
         var store = simulation.Definitions.Store;
         var units = simulation.EnemyTeam.Enemies;
-        for (var i = 0; i < units.Count; i++)
-        {
-            if (_enemyScene.Instantiate() is not EnemyUnitCmp cmp)
-                continue;
-
-            _enemyStage.AddChild(cmp);
-            cmp.Bind(i, units[i], store.TryGetEnemy(units[i].DefinitionId, out var def) ? def : null);
-            cmp.Clicked = OnEnemyTargetClicked;
-            _enemies.Add(cmp);
-        }
+        _enemyPool.Sync(units, (cmp, unit, i) =>
+            cmp.Bind(i, unit, store.TryGetEnemy(unit.DefinitionId, out var def) ? def : null));
     }
 
     public void RefreshEnemy(int enemyIndex) => GetEnemyUnit(enemyIndex)?.Refresh();
@@ -1161,18 +1185,35 @@ public partial class CombatWin : BaseWin, ICombatStageView
     public void AddSummonedEnemy(int enemyIndex)
     {
         var simulation = Simulation;
-        if (_enemyStage is null || _enemyScene is null || simulation is null)
+        if (simulation is null)
             return;
-        for (var index = _enemies.Count; index <= enemyIndex && index < simulation.EnemyTeam.Enemies.Count; index++)
+
+        var units = simulation.EnemyTeam.Enemies;
+        var targetCount = Math.Min(enemyIndex + 1, units.Count);
+        if (targetCount <= _enemyPool.ActiveCount)
+            return;
+
+        var startIndex = _enemyPool.ActiveCount;
+        var store = simulation.Definitions.Store;
+        var wasVisible = new bool[startIndex];
+        for (var i = 0; i < startIndex; i++)
+            wasVisible[i] = _enemyPool.Items[i].Visible;
+
+        _enemyPool.SyncCount(targetCount, (cmp, index) =>
         {
-            if (_enemyScene.Instantiate() is not EnemyUnitCmp cmp)
-                return;
-            var unit = simulation.EnemyTeam.Enemies[index];
-            _enemyStage.AddChild(cmp);
-            cmp.Bind(index, unit, simulation.Definitions.Store.TryGetEnemy(unit.DefinitionId, out var def) ? def : null);
-            cmp.Clicked = OnEnemyTargetClicked;
-            _enemies.Add(cmp);
-        }
+            if (index >= startIndex)
+            {
+                var unit = units[index];
+                cmp.Bind(index, unit, store.TryGetEnemy(unit.DefinitionId, out var def) ? def : null);
+            }
+            else if (!wasVisible[index])
+            {
+                // SyncCount 会把活跃项统一置为可见；这里只恢复阵亡敌人原有的隐藏态。
+                // 不能调用 Refresh：召唤事件之后可能还有针对既有敌人的展示事件，
+                // 提前把数值刷成终态会吞掉那些事件的动画。
+                cmp.Visible = false;
+            }
+        });
     }
 
     public void RefreshOrbs()
@@ -1393,12 +1434,15 @@ public partial class CombatWin : BaseWin, ICombatStageView
     public void ShowDrawnCard(int characterIndex, DrawnCard drawn)
     {
         var simulation = Simulation;
-        var hand = GetHandSlot(characterIndex, drawn.SlotIndex) ?? _hands.Find(candidate => !candidate.HasCard);
-        if (simulation is null || hand is null)
+        if (simulation is null)
             return;
 
         var characters = simulation.PlayerTeam.Characters;
         if (characterIndex < 0 || characterIndex >= characters.Count)
+            return;
+
+        var hand = GetHandSlot(characterIndex, drawn.SlotIndex) ?? _handPool.Acquire(candidate => !candidate.HasCard);
+        if (hand is null)
             return;
 
         simulation.Definitions.Store.TryGetCard(drawn.CardId, out var card);

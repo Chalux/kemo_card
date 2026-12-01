@@ -6,21 +6,36 @@ namespace KemoCard.Mod.Combat.Orbs;
 /// </summary>
 public sealed class OrbQueue
 {
-    /// <summary>队列长度上限；达到上限时"获得即触发"（自动触发）。</summary>
+    /// <summary>队列默认长度上限；达到上限时"获得即触发"（自动触发）。</summary>
     public const int Capacity = 7;
 
-    /// <summary>出牌阶段可主动触发的最小球数。</summary>
+    /// <summary>出牌阶段可主动触发的默认最小球数。</summary>
     public const int ManualTriggerThreshold = 3;
 
     private readonly List<OrbInstance> _orbs = [];
+
+    public OrbQueue(int maxCapacity = Capacity, int triggerThreshold = ManualTriggerThreshold)
+    {
+        if (maxCapacity <= 0)
+            throw new ArgumentOutOfRangeException(nameof(maxCapacity));
+        if (triggerThreshold <= 0)
+            throw new ArgumentOutOfRangeException(nameof(triggerThreshold));
+
+        MaxCapacity = maxCapacity;
+        TriggerThreshold = Math.Min(triggerThreshold, maxCapacity);
+    }
+
+    public int MaxCapacity { get; }
+
+    public int TriggerThreshold { get; }
 
     public int Count => _orbs.Count;
 
     public bool IsEmpty => _orbs.Count == 0;
 
-    public bool IsFull => _orbs.Count >= Capacity;
+    public bool IsFull => _orbs.Count >= MaxCapacity;
 
-    public bool CanTriggerManually => _orbs.Count >= ManualTriggerThreshold;
+    public bool CanTriggerManually => _orbs.Count >= TriggerThreshold;
 
     /// <summary>按入队顺序的只读视图（UI / 调试输出用）。</summary>
     public IReadOnlyList<OrbInstance> Orbs => _orbs;

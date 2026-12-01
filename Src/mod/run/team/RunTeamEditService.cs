@@ -284,6 +284,12 @@ public sealed class RunTeamEditService
 
     #region 卡组
 
+    /// <summary>该角色当前是否允许新建卡组（统一收口业务上限，避免 UI 硬编码上限常量）。</summary>
+    public bool CanCreateDeck(string instanceId) =>
+        CanEdit
+        && FindCharacter(instanceId) is { IsDeckLocked: false } character
+        && character.Decks.Count < CombatConstants.MaxDecksPerCharacter;
+
     /// <summary>新建一套卡组（用角色定义卡初始化），并切为当前卡组。</summary>
     public TeamEditResult CreateDeck(string instanceId)
     {

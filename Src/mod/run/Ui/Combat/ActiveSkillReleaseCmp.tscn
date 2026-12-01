@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/ActiveSkillReleaseCmp.cs" id="1_script"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
+
+[node name="ActiveSkillReleaseCmp" type="VBoxContainer" node_paths=PackedStringArray("_lblCharges", "_btnRelease")]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+script = ExtResource("1_script")
+_lblCharges = NodePath("Charges")
+_btnRelease = NodePath("BtnRelease")
+
+[node name="Charges" type="Label" parent="."]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="BtnRelease" type="Button" parent="."]
+custom_minimum_size = Vector2(52, 22)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Compact"
+theme_override_font_sizes/font_size = 12
+disabled = true
+text = "UI_COMBAT_ACTIVE_SKILL_RELEASE"
+script = ExtResource("2_kbtn")

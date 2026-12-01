@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/RunMapBranchCmp.cs" id="1_script"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/RunMapNodeBtn.tscn" id="3_node"]
+
+[node name="RunMapBranchCmp" type="HBoxContainer" node_paths=PackedStringArray("_select", "_nodes")]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+script = ExtResource("1_script")
+_select = NodePath("Select")
+_nodes = NodePath("Nodes")
+_nodeScene = ExtResource("3_node")
+
+[node name="Select" type="Button" parent="."]
+custom_minimum_size = Vector2(100, 68)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MapNode"
+text = "UI_MAP_SELECT_ROUTE"
+script = ExtResource("2_kbtn")
+EnableHoverScale = false
+
+[node name="Nodes" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 24

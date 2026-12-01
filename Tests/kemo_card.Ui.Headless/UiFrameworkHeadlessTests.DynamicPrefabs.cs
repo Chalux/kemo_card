@@ -1,0 +1,237 @@
+using System.Reflection;
+using Godot;
+using KemoCard.Frame.Content;
+using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Gas;
+using KemoCard.Frame.UI.Base;
+using KemoCard.Mod.Combat;
+using KemoCard.Mod.Combat.Orbs;
+using KemoCard.Mod.Combat.Rules;
+using KemoCard.Mod.Combat.Runtime;
+using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Global.Ui.Comp;
+using KemoCard.Mod.Global.Ui.Tip;
+using KemoCard.Mod.Global.Ui.Toast;
+using KemoCard.Mod.Run;
+using KemoCard.Mod.Run.Adventure;
+using KemoCard.Mod.Run.Ui;
+using KemoCard.Mod.Run.Ui.CombatUi;
+using KemoCard.Mod.Run.Ui.Items;
+
+namespace KemoCard.Ui.Headless;
+
+public partial class UiFrameworkHeadlessTests
+{
+    /// <summary>
+    /// 动态预制体扩展性回归：战斗界面在非默认规模下（4 名出战角色、12 张手牌、9 容量充能球、
+    /// 动态消耗品槽位）应全部通过池化预制体正常渲染，不越界也不截断。
+    /// </summary>
+    private async Task DynamicCombatExtensibleCountsAsync()
+    {
+        var definitions = new GameDefinitionRegistry();
+        definitions.Store.CardsMutable["strike"] = new CardDto
+        {
+            Id = "strike",
+            TargetSide = ETargetSide.Enemy,
+            TargetScope = ETargetScope.Single,
+            CostType = ECostType.Energy,
+            Cost = 1,
+        };
+        var attributes = new Dictionary<string, float>
+        {
+            [AttributeIds.MaxHealth] = 20,
+            [AttributeIds.MaxEnergy] = 5,
+            [AttributeIds.InitialEnergy] = 5,
+        };
+
+        // 4 名角色，每人抽 3 张手牌 = 共 12 张手牌（突破原静态 3 人 / 2 替补 / 10 手牌硬编码）。
+        var party = Enumerable.Range(0, 4).Select(i =>
+        {
+            var character = CharacterBattleInstance.CreateForTests($"hero{i}", attributes,
+                Enumerable.Range(0, 4).Select(j => new CardRuntimeEntry("strike", $"{i}-{j}")));
+            character.DrawCards(3);
+            character.RefillAvailableEnergy();
+            return character;
+        }).ToArray();
+
+        using var run = new RunController(new RunMod());
+        var simulation = new CombatSimulation(
+            new PlayerTeamState(party, 80),
+            new EnemyTeamState([new EnemyUnit("e0", "enemy", 30)]),
+            new CombatRuleEngine([]),
+            definitions,
+            initialPhase: ECombatPhase.Player);
+
+        var current = typeof(RunRuntime).GetField("_current", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var previous = current.GetValue(null);
+        typeof(RunController).GetField("_simulation", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(run, simulation);
+
+        var window = GD.Load<PackedScene>("res://Src/mod/run/Ui/Combat/CombatWin.tscn").Instantiate<CombatWin>();
+        var orbQueueCmp = GD.Load<PackedScene>("res://Src/mod/run/Ui/Combat/OrbQueueCmp.tscn").Instantiate<OrbQueueCmp>();
+        var viewport = new SubViewport { Size = new Vector2I(1280, 720) };
+        AddChild(viewport);
+        try
+        {
+            current.SetValue(null, run);
+            viewport.AddChild(window);
+            viewport.AddChild(orbQueueCmp);
+            var lifecycle = (IUILifecycleInvoker)window;
+            lifecycle.InvokeInitEvent();
+            lifecycle.InvokeOpen();
+            await NextFramesAsync();
+
+            for (var i = 0; i < 4; i++)
+                Require(window.GetAllyUnit(i) is { Visible: true }, $"ally {i} must be dynamically instantiated");
+            var bench = window.GetNode<Container>("FitScale/Root/Middle/PartyRail/BenchScroll/Bench");
+            var activeBench = bench.GetChildren().OfType<PartyMemberCmp>().Count(m => m.Visible);
+            Require(activeBench == 3, $"4-member party must show 3 bench cards, got {activeBench}");
+
+            var handContainer = window.GetNode<Container>("FitScale/Root/BottomBar/Hand");
+            var openingHands = handContainer.GetChildren().OfType<HandSlotCmp>().Count(h => h.Visible && h.HasCard);
+            Require(openingHands == 10, $"opening team hand must dynamically instantiate 10 cards, got {openingHands}");
+
+            // 突破原静态 Hand0..Hand9 上限：再动态展示 2 张新抽牌，验证手牌池可无上限平滑扩容至 12。
+            window.ShowDrawnCard(3, new KemoCard.Mod.Combat.Presentation.DrawnCard(4, "strike", "extra-1"));
+            window.ShowDrawnCard(3, new KemoCard.Mod.Combat.Presentation.DrawnCard(5, "strike", "extra-2"));
+            var expandedHands = handContainer.GetChildren().OfType<HandSlotCmp>().Count(h => h.Visible && h.HasCard);
+            Require(expandedHands == 12, $"hand pool must dynamically grow past 10 to 12 cards, got {expandedHands}");
+            Require(window.GetHandSlot(3, 5) is { Visible: true }, "12th dynamically pooled hand card must be reachable");
+
+            // 9 容量充能球队列（突破原 Orb0..Orb6 静态 7 槽）。
+            var expandedOrbs = new OrbQueue(maxCapacity: 9, triggerThreshold: 4);
+            orbQueueCmp.Bind(expandedOrbs, _ => null, _ => "Hero");
+            var visibleOrbs = orbQueueCmp.GetNode<Container>("Margin/VBox/Slots")
+                .GetChildren().OfType<OrbSlotCmp>().Count(s => s.Visible);
+            Require(visibleOrbs == 9, $"expanded OrbQueue must instantiate 9 OrbSlotCmp nodes, got {visibleOrbs}");
+        }
+        finally
+        {
+            viewport.QueueFree();
+            await NextFramesAsync();
+            current.SetValue(null, previous);
+        }
+    }
+
+    /// <summary>
+    /// 冒险地图任意拓扑扩展性回归：3 分支 × 4 节点应完整实例化分支与节点预制体并完成连线计算。
+    /// </summary>
+    private async Task DynamicMapArbitraryTopologyAsync()
+    {
+        var registry = new GameDefinitionRegistry();
+        var map = ResourceLoader.Load<PackedScene>("res://Src/mod/run/Ui/RunAdventureCmp.tscn").Instantiate<RunAdventureCmp>();
+        _stage.AddChild(map);
+        try
+        {
+            var nodes = Enumerable.Range(0, 3).SelectMany(branch => Enumerable.Range(0, 4).Select(step => new RunMapNode
+            {
+                Branch = branch,
+                Step = step,
+                Kind = step == 1 ? ERunNodeKind.Shop : ERunNodeKind.Event,
+            })).ToList();
+            var controller = new RunController(new RunMod { Map = new() { Ring = 1, Nodes = nodes } });
+            var service = new RunAdventureService(controller, registry);
+            map.Size = new Vector2(1000, 520);
+            map.Bind(service);
+            await NextFramesAsync();
+
+            for (var b = 0; b < 3; b++)
+            {
+                var branch = map.GetBranch(b);
+                Require(branch is { Visible: true } && branch.ActiveNodeCount == 4,
+                    $"branch {b} must dynamically create 4 step buttons");
+                for (var s = 0; s < 4; s++)
+                    Require(map.GetNodeButton(b, s) is { Visible: true }, $"node ({b},{s}) missing");
+            }
+
+            var lines = map.GetNode<RunMapLinesCmp>("Map/Lines");
+            var wiring2 = lines.ComputeWiring(2);
+            Require(wiring2.Frame.Size.X > 0f && wiring2.Frame.Size.Y > 0f,
+                "3rd branch must have valid computed wiring frame");
+
+            // 任意拓扑（3 分支 × 4 步）也必须能被服务接受：旧实现把分支边界与
+            // Boss 解锁条件写死为 2×3（branch <= 1、恰好 2 个完成节点）。
+            Require(service.SelectBranch(2), "third branch must be selectable");
+            foreach (var step in new[] { 0, 2, 3 })
+            {
+                Require(service.OpenNode(2, step), $"third branch step {step} must open");
+                Require(service.LeaveNode(), $"third branch step {step} must complete");
+            }
+            Require(service.CanStartBoss,
+                "boss must unlock after all non-shop nodes of the selected branch complete");
+        }
+        finally
+        {
+            map.QueueFree();
+            await NextFramesAsync();
+        }
+    }
+
+    /// <summary>
+    /// Global 动态预制体回归：ToastLayer 存盘预制体池化、KeywordTipLayer 池化、MenuCardDisplay 任意数量徽章、
+    /// SettingDlg 预制体动态生成与 CodexDlg 零静态格子验证。
+    /// </summary>
+    private async Task DynamicGlobalPrefabsAsync()
+    {
+        var toastLayer = ResourceLoader.Load<PackedScene>("res://Src/mod/global/Ui/Toast/ToastLayer.tscn").Instantiate<ToastLayer>();
+        var tipLayer = ResourceLoader.Load<PackedScene>("res://Src/mod/global/Ui/Tip/KeywordTipLayer.tscn").Instantiate<KeywordTipService>();
+        var display = ResourceLoader.Load<PackedScene>("res://Src/mod/global/Ui/Comp/MenuCardDisplay.tscn").Instantiate<MenuCardDisplay>();
+        var codexScene = ResourceLoader.Load<PackedScene>("res://Src/mod/global/Ui/CodexDlg.tscn");
+        var codex = codexScene.Instantiate();
+        var settingScene = ResourceLoader.Load<PackedScene>("res://Src/mod/global/Ui/SettingDlg.tscn");
+        var setting = settingScene.Instantiate();
+        _stage.AddChild(toastLayer);
+        _stage.AddChild(tipLayer);
+        _stage.AddChild(display);
+        _stage.AddChild(codex);
+        _stage.AddChild(setting);
+        try
+        {
+            await NextFramesAsync();
+
+            // CodexDlg 场景内不得预摆静态格子。
+            var cardGrid = codex.GetNode<Container>("Margin/VBox/TabContainer/UI_CARD/Results/Scroll/Center/GridContainerCardList");
+            var charGrid = codex.GetNode<Container>("Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll/Center/GridContainerCharList");
+            Require(cardGrid.GetChildCount() == 0 && charGrid.GetChildCount() == 0,
+                "CodexDlg scene must not contain pre-placed static item slots");
+
+            // SettingDlg 场景内不得预摆静态设置行。
+            var settingBox = setting.GetNode<Container>("Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Center/Sheet/SettingVBoxContainer");
+            Require(settingBox.GetChildCount() == 0,
+                "SettingDlg scene must start empty and instantiate rows dynamically in InitEvent/OnOpen");
+
+            // MenuCardDisplay 按配置动态生成 3 张展示牌，且可动态改成 5 张。
+            var initialProps = display.GetChildren().OfType<MenuCardProp>().Count(p => p.Visible);
+            Require(initialProps == 3, $"MenuCardDisplay default emblems should spawn 3 props, got {initialProps}");
+            var tex = ResourceLoader.Load<Texture2D>("res://Resource/Asset/Ui/Arcade/CardEmblems/sword.png");
+            display.SetEmblems([tex, tex, tex, tex, tex]);
+            var expandedProps = display.GetChildren().OfType<MenuCardProp>().Count(p => p.Visible);
+            Require(expandedProps == 5, $"MenuCardDisplay should scale dynamically to 5 props, got {expandedProps}");
+
+            // ToastLayer 通过存盘预制体池化显示，且节点留在容器树内不离树泄漏。
+            toastLayer.ShowFormatted("Hello Toast 1");
+            toastLayer.ShowFormatted("Hello Toast 2");
+            var toastContainer = toastLayer.GetNode<VBoxContainer>("ToastContainer");
+            Require(toastContainer.GetChildren().OfType<ToastItem>().Count(t => t.Visible) == 2,
+                "ToastLayer must pool and show 2 active ToastItem prefabs");
+
+            // KeywordTipLayer 复用池化 KeywordTipPanel。
+            tipLayer.ShowCustomTips(display, [("A", "Desc A"), ("B", "Desc B")]);
+            var tipStack = tipLayer.GetNode<VBoxContainer>("TipRoot/TipStack");
+            Require(tipStack.GetChildren().OfType<KeywordTipPanel>().Count(p => p.Visible) == 2,
+                "KeywordTipLayer must pool and show 2 active tip panels");
+            tipLayer.HideTips();
+            Require(tipStack.GetChildren().OfType<KeywordTipPanel>().Count(p => p.Visible) == 0
+                && tipStack.GetChildCount() == 2,
+                "HideTips must keep pooled KeywordTipPanel nodes parented and hidden");
+        }
+        finally
+        {
+            toastLayer.QueueFree();
+            tipLayer.QueueFree();
+            display.QueueFree();
+            codex.QueueFree();
+            setting.QueueFree();
+            await NextFramesAsync();
+        }
+    }
+}

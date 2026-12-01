@@ -78,7 +78,7 @@ public abstract partial class BaseWin : BaseUI, IUILifecycleInvoker
     protected virtual void OnCreate() { }
     protected virtual void InitEvent() { }
     protected abstract void OnOpen();
-    protected abstract void UpdateView();
+    protected virtual void UpdateView() { }
 
     protected virtual Action? OnOpenAnim(Action done)
     {

@@ -2,25 +2,10 @@
 
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Tip/KeywordTipPanel.cs" id="1_panel"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tip"]
-bg_color = Color(0.227, 0.18, 0.145, 0.97)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.659, 0.588, 0.502, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-shadow_color = Color(0.227, 0.18, 0.145, 0.25)
-shadow_size = 6
-shadow_offset = Vector2(0, 3)
-
 [node name="KeywordTipPanel" type="PanelContainer" node_paths=PackedStringArray("_txtTitle", "_txtDesc")]
 custom_minimum_size = Vector2(200, 0)
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_tip")
+theme_type_variation = &"TipSurface"
 script = ExtResource("1_panel")
 _txtTitle = NodePath("Margin/VBox/Title")
 _txtDesc = NodePath("Margin/VBox/Desc")
@@ -41,7 +26,6 @@ theme_override_constants/separation = 4
 [node name="Title" type="Label" parent="Margin/VBox"]
 custom_minimum_size = Vector2(176, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.945, 0.906, 0.827, 1)
 theme_override_font_sizes/font_size = 16
 text = "Title"
 autowrap_mode = 3
@@ -50,7 +34,7 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(176, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.804, 0.749, 0.651, 1)
+theme_type_variation = &"QuietText"
 theme_override_font_sizes/normal_font_size = 13
 theme_override_font_sizes/bold_font_size = 13
 theme_override_font_sizes/italics_font_size = 13

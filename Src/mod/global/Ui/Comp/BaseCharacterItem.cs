@@ -40,6 +40,7 @@ public partial class BaseCharacterItem : Control
 
     /// <summary>订阅登记簿：任何订阅都必须经此登记，离场统一解绑（见 ui-mod-binding 规格 §4.3）。</summary>
     private readonly BindingScope _binder = new();
+    private bool _pressed;
 
     #region 点击交互
 
@@ -99,19 +100,29 @@ public partial class BaseCharacterItem : Control
             return;
         }
 
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } mb
-            && !mb.IsEcho())
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } mb && !mb.IsEcho())
         {
-            switch (ClickAction)
+            if (mb.Pressed)
             {
-                case ECharacterClickAction.OpenDetails:
-                    TryOpenDetails();
-                    AcceptEvent();
-                    break;
-                case ECharacterClickAction.Emit:
-                    Clicked?.Invoke(this, _character);
-                    AcceptEvent();
-                    break;
+                _pressed = true;
+                AcceptEvent();
+                return;
+            }
+
+            if (_pressed)
+            {
+                _pressed = false;
+                switch (ClickAction)
+                {
+                    case ECharacterClickAction.OpenDetails:
+                        TryOpenDetails();
+                        AcceptEvent();
+                        break;
+                    case ECharacterClickAction.Emit:
+                        Clicked?.Invoke(this, _character);
+                        AcceptEvent();
+                        break;
+                }
             }
         }
     }

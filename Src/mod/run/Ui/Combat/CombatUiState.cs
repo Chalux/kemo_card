@@ -144,5 +144,6 @@ public sealed class CombatUiState
 
     #endregion
 
-    public static CombatUiState CreateLocal() => new(RunConstants.SlotCount, _ => true);
+    public static CombatUiState CreateLocal(int slotCount) =>
+        new(Math.Max(1, slotCount), _ => true);
 }

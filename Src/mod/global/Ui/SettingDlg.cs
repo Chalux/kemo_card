@@ -1,33 +1,38 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Audio;
 using KemoCard.Frame.Display;
 using KemoCard.Frame.Locale;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
-using KemoCard.Mod;
-using KemoCard.Mod.Global;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui.Comp;
 
 namespace KemoCard.Mod.Global.Ui;
 
+/// <summary>
+/// 设置界面：按声明式配置表由三种行预制体（<see cref="SettingDropdownRow"/> / <see cref="SettingToggleRow"/> /
+/// <see cref="SettingSliderRow"/>）动态实例化并绑定，不再在场景里手摆 11 行重复预制体或三份重复音频代码。
+/// </summary>
 public partial class SettingDlg : BaseDlg
 {
-    [Export] public SettingDropdownRow? WindowModeRow { get; set; }
-    [Export] public SettingDropdownRow? ResolutionRow { get; set; }
-    [Export] public SettingToggleRow? VSyncRow { get; set; }
-    [Export] public SettingDropdownRow? MaxFpsRow { get; set; }
-    [Export] public SettingToggleRow? MasterMuteRow { get; set; }
-    [Export] public SettingSliderRow? MasterVolumeRow { get; set; }
-    [Export] public SettingToggleRow? MusicMuteRow { get; set; }
-    [Export] public SettingSliderRow? MusicVolumeRow { get; set; }
-    [Export] public SettingToggleRow? SfxMuteRow { get; set; }
-    [Export] public SettingSliderRow? SfxVolumeRow { get; set; }
-    [Export] public SettingDropdownRow? LanguageRow { get; set; }
+    [Export] private TabContainer? _tabs;
+    [Export] private Container? _rowContainer;
+    [Export] private PackedScene? _dropdownRowScene;
+    [Export] private PackedScene? _toggleRowScene;
+    [Export] private PackedScene? _sliderRowScene;
 
+    private SettingDropdownRow? _windowModeRow;
+    private SettingDropdownRow? _resolutionRow;
+    private SettingToggleRow? _vsyncRow;
+    private SettingDropdownRow? _maxFpsRow;
+    private SettingDropdownRow? _languageRow;
+    private readonly Dictionary<int, (SettingToggleRow Mute, SettingSliderRow Volume)> _audioRows = [];
+    private readonly Dictionary<int, int> _pendingBusVolumes = [];
+    private bool _rowsBuilt;
 
     private bool _suppressApply;
 
@@ -42,9 +47,6 @@ public partial class SettingDlg : BaseDlg
 
     private bool _pendingVSync = DisplaySettingKeys.DefaultVSync;
     private int _pendingMaxFps = DisplaySettingKeys.DefaultMaxFps;
-    private int _pendingMasterVolume = AudioSettingKeys.DefaultVolumePercent;
-    private int _pendingMusicVolume = AudioSettingKeys.DefaultVolumePercent;
-    private int _pendingSfxVolume = AudioSettingKeys.DefaultVolumePercent;
     private int _pendingMuteFlag = AudioSettingKeys.DefaultMuteFlag;
     private string _pendingLanguage = LocaleSettingKeys.DefaultLanguage;
 
@@ -55,110 +57,89 @@ public partial class SettingDlg : BaseDlg
 
     protected override void InitEvent()
     {
-        if (WindowModeRow != null)
+        EnsureRowsBuilt();
+
+        if (_windowModeRow != null)
         {
             Action<string> handler = _ => OnDisplayRowChanged();
-            Binder.Bind(() => WindowModeRow.ValueChanged += handler, () => WindowModeRow.ValueChanged -= handler);
+            Binder.Bind(() => _windowModeRow.ValueChanged += handler, () => _windowModeRow.ValueChanged -= handler);
         }
 
-        if (ResolutionRow != null)
+        if (_resolutionRow != null)
         {
             Action<string> handler = _ => OnDisplayRowChanged();
-            Binder.Bind(() => ResolutionRow.ValueChanged += handler, () => ResolutionRow.ValueChanged -= handler);
+            Binder.Bind(() => _resolutionRow.ValueChanged += handler, () => _resolutionRow.ValueChanged -= handler);
         }
 
-        if (VSyncRow != null)
+        if (_vsyncRow != null)
         {
-            Binder.Bind(() => VSyncRow.ValueChanged += OnVSyncChanged, () => VSyncRow.ValueChanged -= OnVSyncChanged);
+            Binder.Bind(() => _vsyncRow.ValueChanged += OnVSyncChanged, () => _vsyncRow.ValueChanged -= OnVSyncChanged);
         }
 
-        if (MaxFpsRow != null)
+        if (_maxFpsRow != null)
         {
-            Binder.Bind(() => MaxFpsRow.ValueChanged += OnMaxFpsChanged, () => MaxFpsRow.ValueChanged -= OnMaxFpsChanged);
+            Binder.Bind(() => _maxFpsRow.ValueChanged += OnMaxFpsChanged, () => _maxFpsRow.ValueChanged -= OnMaxFpsChanged);
         }
 
-        if (MasterMuteRow != null)
+        foreach (var bus in AudioBusRegistry.All)
         {
-            Action<bool> handler = muted => OnMuteChanged(SoundBus.Master, muted);
-            Binder.Bind(() => MasterMuteRow.ValueChanged += handler, () => MasterMuteRow.ValueChanged -= handler);
+            if (!_audioRows.TryGetValue(bus.BusIndex, out var pair))
+                continue;
+
+            var busIndex = bus.BusIndex;
+            Action<bool> muteHandler = muted => OnMuteChanged(busIndex, muted);
+            Binder.Bind(() => pair.Mute.ValueChanged += muteHandler, () => pair.Mute.ValueChanged -= muteHandler);
+
+            Action<double> volHandler = value => OnVolumeChanged(busIndex, value);
+            Binder.Bind(() => pair.Volume.ValueChanged += volHandler, () => pair.Volume.ValueChanged -= volHandler);
         }
 
-        if (MasterVolumeRow != null)
+        if (_languageRow != null)
         {
-            Action<double> handler = value => OnVolumeChanged(SoundBus.Master, value);
-            Binder.Bind(() => MasterVolumeRow.ValueChanged += handler, () => MasterVolumeRow.ValueChanged -= handler);
-        }
-
-        if (MusicMuteRow != null)
-        {
-            Action<bool> handler = muted => OnMuteChanged(SoundBus.Sound, muted);
-            Binder.Bind(() => MusicMuteRow.ValueChanged += handler, () => MusicMuteRow.ValueChanged -= handler);
-        }
-
-        if (MusicVolumeRow != null)
-        {
-            Action<double> handler = value => OnVolumeChanged(SoundBus.Sound, value);
-            Binder.Bind(() => MusicVolumeRow.ValueChanged += handler, () => MusicVolumeRow.ValueChanged -= handler);
-        }
-
-        if (SfxMuteRow != null)
-        {
-            Action<bool> handler = muted => OnMuteChanged(SoundBus.Sfx, muted);
-            Binder.Bind(() => SfxMuteRow.ValueChanged += handler, () => SfxMuteRow.ValueChanged -= handler);
-        }
-
-        if (SfxVolumeRow != null)
-        {
-            Action<double> handler = value => OnVolumeChanged(SoundBus.Sfx, value);
-            Binder.Bind(() => SfxVolumeRow.ValueChanged += handler, () => SfxVolumeRow.ValueChanged -= handler);
-        }
-
-        if (LanguageRow != null)
-        {
-            Binder.Bind(() => LanguageRow.ValueChanged += OnLanguageChanged, () => LanguageRow.ValueChanged -= OnLanguageChanged);
+            Binder.Bind(() => _languageRow.ValueChanged += OnLanguageChanged, () => _languageRow.ValueChanged -= OnLanguageChanged);
         }
     }
 
     protected override void OnOpen()
     {
+        EnsureRowsBuilt();
+        TabContainerLocalization.ApplyTitles(_tabs, Localization.Tr);
+
         var settings = Facade<GlobalModController>().Snapshot.Settings;
         var display = DisplaySettingsParser.Parse(settings);
-        var masterVolume = ReadIntSetting(settings, AudioSettingKeys.MasterVolume, AudioSettingKeys.DefaultVolumePercent);
-        var musicVolume = ReadIntSetting(settings, AudioSettingKeys.SoundVolume, AudioSettingKeys.DefaultVolumePercent);
-        var sfxVolume = ReadIntSetting(settings, AudioSettingKeys.SfxVolume, AudioSettingKeys.DefaultVolumePercent);
         var muteFlag = ReadIntSetting(settings, AudioSettingKeys.MuteFlag, AudioSettingKeys.DefaultMuteFlag);
 
         PopulateOptions();
-        ApplyNameKeys();
+
+        // 历史存档可能保存了不在注册表中的上限（如旧版提供的 244）：补一项，
+        // 保证下拉框显示的就是当前实际生效的限帧值，关闭时也不会把另一个档位写回。
+        _maxFpsRow?.EnsureOption(display.MaxFps.ToString(), display.MaxFps.ToString());
 
         _suppressApply = true;
-        WindowModeRow?.SetSelectedId(display.WindowMode, notify: false);
-        ResolutionRow?.SetSelectedId(display.ResolutionId, notify: false);
-        VSyncRow?.SetValue(display.VSync, animate: false, notify: false);
-        MaxFpsRow?.SetSelectedId(display.MaxFps.ToString(), notify: false);
-        MasterMuteRow?.SetValue(MuteFlagBits.IsMuted(muteFlag, SoundBus.Master), animate: false, notify: false);
-        MasterVolumeRow?.SetValue(masterVolume, notify: false);
-        MusicMuteRow?.SetValue(MuteFlagBits.IsMuted(muteFlag, SoundBus.Sound), animate: false, notify: false);
-        MusicVolumeRow?.SetValue(musicVolume, notify: false);
-        SfxMuteRow?.SetValue(MuteFlagBits.IsMuted(muteFlag, SoundBus.Sfx), animate: false, notify: false);
-        SfxVolumeRow?.SetValue(sfxVolume, notify: false);
-        LanguageRow?.SetSelectedId(display.LanguageCode, notify: false);
+        _windowModeRow?.SetSelectedId(display.WindowMode, notify: false);
+        _resolutionRow?.SetSelectedId(display.ResolutionId, notify: false);
+        _vsyncRow?.SetValue(display.VSync, animate: false, notify: false);
+        _maxFpsRow?.SetSelectedId(display.MaxFps.ToString(), notify: false);
+        foreach (var bus in AudioBusRegistry.All)
+        {
+            var volume = ReadIntSetting(settings, bus.SettingKey, AudioSettingKeys.DefaultVolumePercent);
+            _pendingBusVolumes[bus.BusIndex] = volume;
+            if (_audioRows.TryGetValue(bus.BusIndex, out var pair))
+            {
+                pair.Mute.SetValue(MuteFlagBits.IsMuted(muteFlag, bus.BusIndex), animate: false, notify: false);
+                pair.Volume.SetValue(volume, notify: false);
+            }
+        }
+        _languageRow?.SetSelectedId(display.LanguageCode, notify: false);
         _suppressApply = false;
 
         _confirmedWindowMode = display.WindowMode;
         _confirmedResolution = display.ResolutionId;
         _pendingVSync = display.VSync;
         _pendingMaxFps = display.MaxFps;
-        _pendingMasterVolume = masterVolume;
-        _pendingMusicVolume = musicVolume;
-        _pendingSfxVolume = sfxVolume;
         _pendingMuteFlag = muteFlag;
         _pendingLanguage = display.LanguageCode;
         _displayConfirmBusy = false;
-    }
-
-    protected override void UpdateView()
-    {
     }
 
     protected override void OnClose()
@@ -169,67 +150,125 @@ public partial class SettingDlg : BaseDlg
 
     #endregion
 
-    #region 打开灌值
+    #region 动态行构建与灌值
+
+    private void EnsureRowsBuilt()
+    {
+        if (_rowsBuilt || _rowContainer == null)
+            return;
+
+        var created = new List<Control>(4 + AudioBusRegistry.All.Count * 2);
+        var windowModeRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_WINDOW_MODE", created);
+        var resolutionRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_RESOLUTION", created);
+        var vsyncRow = CreateRow<SettingToggleRow>(_toggleRowScene, "UI_SETTING_VSYNC", created);
+        var maxFpsRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_MAX_FPS", created);
+
+        var audioRows = new List<(int BusIndex, SettingToggleRow Mute, SettingSliderRow Volume)>(AudioBusRegistry.All.Count);
+        foreach (var bus in AudioBusRegistry.All)
+        {
+            var muteRow = CreateRow<SettingToggleRow>(_toggleRowScene, bus.MuteLabelKey, created);
+            var volumeRow = CreateRow<SettingSliderRow>(_sliderRowScene, bus.VolumeLabelKey, created);
+            if (muteRow is not null && volumeRow is not null)
+                audioRows.Add((bus.BusIndex, muteRow, volumeRow));
+        }
+
+        var languageRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_LANGUAGE", created);
+
+        if (windowModeRow is null || resolutionRow is null || vsyncRow is null || maxFpsRow is null
+            || languageRow is null || audioRows.Count != AudioBusRegistry.All.Count)
+        {
+            // 任一行创建失败时不留下孤儿节点，也不锁存 _rowsBuilt：下次打开设置会重试。
+            foreach (var row in created)
+            {
+                if (GodotObject.IsInstanceValid(row))
+                    row.Free();
+            }
+
+            return;
+        }
+
+        foreach (var row in created)
+            _rowContainer.AddChild(row);
+
+        _windowModeRow = windowModeRow;
+        _resolutionRow = resolutionRow;
+        _vsyncRow = vsyncRow;
+        _maxFpsRow = maxFpsRow;
+        foreach (var (busIndex, muteRow, volumeRow) in audioRows)
+            _audioRows[busIndex] = (muteRow, volumeRow);
+        _languageRow = languageRow;
+        _rowsBuilt = true;
+    }
+
+    private TRow? CreateRow<TRow>(PackedScene? template, string labelKey, List<Control> created)
+        where TRow : Control
+    {
+        var node = template?.Instantiate();
+        if (node is not TRow row)
+        {
+            if (node is not null)
+            {
+                AppLog.Warning(
+                    $"SettingDlg 设置行预制体根类型不匹配：期望 {typeof(TRow).Name}，实际 {node.GetType().Name}（{labelKey}）。",
+                    nameof(SettingDlg));
+                node.Free();
+            }
+            else if (template is null)
+            {
+                AppLog.Warning($"SettingDlg 设置行预制体未配置（{labelKey}）。", nameof(SettingDlg));
+            }
+            else
+            {
+                AppLog.Warning($"SettingDlg 设置行预制体无法实例化（{labelKey}）。", nameof(SettingDlg));
+            }
+
+            return null;
+        }
+
+        switch (row)
+        {
+            case SettingDropdownRow dropdown:
+                dropdown.SetNameKey(labelKey);
+                break;
+            case SettingToggleRow toggle:
+                toggle.SetNameKey(labelKey);
+                break;
+            case SettingSliderRow slider:
+                slider.SetNameKey(labelKey);
+                break;
+        }
+
+        created.Add(row);
+        return row;
+    }
 
     private void PopulateOptions()
     {
-        WindowModeRow?.SetOptions(
-        [
-            (WindowModeIds.Windowed, "UI_SETTING_WINDOW_MODE_WINDOWED"),
-            (WindowModeIds.BorderlessWindow, "UI_SETTING_WINDOW_MODE_BORDERLESS_WINDOW"),
-            (WindowModeIds.BorderlessFullscreen, "UI_SETTING_WINDOW_MODE_BORDERLESS_FULLSCREEN"),
-            (WindowModeIds.Fullscreen, "UI_SETTING_WINDOW_MODE_FULLSCREEN"),
-        ]);
+        var windowModes = new List<(string id, string label)>(WindowModeRegistry.All.Count);
+        foreach (var entry in WindowModeRegistry.All)
+            windowModes.Add((entry.Id, entry.LabelKey));
+        _windowModeRow?.SetOptions(windowModes);
 
-        var resolutions = new List<(string id, string label)>();
+        var resolutions = new List<(string id, string label)>(ResolutionRegistry.All.Count);
         foreach (var entry in ResolutionRegistry.All)
-        {
             resolutions.Add((entry.Id, entry.DisplayLabel));
-        }
+        _resolutionRow?.SetOptions(resolutions);
 
-        ResolutionRow?.SetOptions(resolutions);
+        var maxFpsOptions = new List<(string id, string label)>(MaxFpsRegistry.All.Count);
+        foreach (var entry in MaxFpsRegistry.All)
+            maxFpsOptions.Add((entry.Id, entry.LabelKey ?? entry.FallbackLabel));
+        _maxFpsRow?.SetOptions(maxFpsOptions);
 
-        MaxFpsRow?.SetOptions(
-        [
-            ("30", "30"),
-            ("60", "60"),
-            ("120", "120"),
-            ("144", "144"),
-            ("165", "165"),
-            ("244", "244"),
-            ("0", "UI_SETTING_FPS_UNLIMITED"),
-        ]);
-
-        var locales = new List<(string id, string label)>();
+        var locales = new List<(string id, string label)>(LocaleRegistry.All.Count);
         foreach (var entry in LocaleRegistry.All)
-        {
             locales.Add((entry.Code, entry.DisplayNameKey));
-        }
-
-        LanguageRow?.SetOptions(locales);
-    }
-
-    private void ApplyNameKeys()
-    {
-        WindowModeRow?.SetNameKey("UI_SETTING_WINDOW_MODE");
-        ResolutionRow?.SetNameKey("UI_SETTING_RESOLUTION");
-        VSyncRow?.SetNameKey("UI_SETTING_VSYNC");
-        MaxFpsRow?.SetNameKey("UI_SETTING_MAX_FPS");
-        MasterMuteRow?.SetNameKey("UI_SETTING_MASTER_MUTE");
-        MasterVolumeRow?.SetNameKey("UI_SETTING_MASTER_VOLUME");
-        MusicMuteRow?.SetNameKey("UI_SETTING_MUSIC_MUTE");
-        MusicVolumeRow?.SetNameKey("UI_SETTING_MUSIC_VOLUME");
-        SfxMuteRow?.SetNameKey("UI_SETTING_SFX_MUTE");
-        SfxVolumeRow?.SetNameKey("UI_SETTING_SFX_VOLUME");
-        LanguageRow?.SetNameKey("UI_SETTING_LANGUAGE");
+        _languageRow?.SetOptions(locales);
     }
 
     private static int ReadIntSetting(IReadOnlyDictionary<string, string> settings, string key, int defaultValue)
     {
         if (!settings.TryGetValue(key, out var raw) || string.IsNullOrWhiteSpace(raw))
-        {
             return defaultValue;
-        }
 
         return int.TryParse(raw, out var value) ? value : defaultValue;
     }
@@ -241,9 +280,7 @@ public partial class SettingDlg : BaseDlg
     private void OnVSyncChanged(bool enabled)
     {
         if (_suppressApply)
-        {
             return;
-        }
 
         _pendingVSync = enabled;
         DisplayServer.WindowSetVsyncMode(
@@ -253,9 +290,7 @@ public partial class SettingDlg : BaseDlg
     private void OnMaxFpsChanged(string id)
     {
         if (_suppressApply)
-        {
             return;
-        }
 
         if (!int.TryParse(id, out var fps) || fps < 0)
         {
@@ -270,33 +305,17 @@ public partial class SettingDlg : BaseDlg
     private void OnVolumeChanged(int busIndex, double value)
     {
         if (_suppressApply)
-        {
             return;
-        }
 
         var percent = (int)Math.Round(value);
-        switch (busIndex)
-        {
-            case SoundBus.Master:
-                _pendingMasterVolume = percent;
-                break;
-            case SoundBus.Sound:
-                _pendingMusicVolume = percent;
-                break;
-            case SoundBus.Sfx:
-                _pendingSfxVolume = percent;
-                break;
-        }
-
+        _pendingBusVolumes[busIndex] = percent;
         Sound.SetBusVolumePercent(busIndex, percent);
     }
 
     private void OnMuteChanged(int busIndex, bool muted)
     {
         if (_suppressApply)
-        {
             return;
-        }
 
         _pendingMuteFlag = MuteFlagBits.WithMuted(_pendingMuteFlag, busIndex, muted);
         Sound.SetMuteFlag(_pendingMuteFlag);
@@ -305,12 +324,11 @@ public partial class SettingDlg : BaseDlg
     private void OnLanguageChanged(string code)
     {
         if (_suppressApply)
-        {
             return;
-        }
 
         _pendingLanguage = code;
         LocaleSettingsApplier.Apply(code);
+        TabContainerLocalization.ApplyTitles(_tabs, Localization.Tr);
     }
 
     #endregion
@@ -320,17 +338,13 @@ public partial class SettingDlg : BaseDlg
     private void OnDisplayRowChanged()
     {
         if (_suppressApply)
-        {
             return;
-        }
 
-        var intendedMode = WindowModeRow?.SelectedId ?? _confirmedWindowMode;
-        var intendedResolution = ResolutionRow?.SelectedId ?? _confirmedResolution;
+        var intendedMode = _windowModeRow?.SelectedId ?? _confirmedWindowMode;
+        var intendedResolution = _resolutionRow?.SelectedId ?? _confirmedResolution;
 
         if (_displayConfirmBusy)
-        {
             AbortDisplayConfirm(restoreDropdowns: false);
-        }
 
         BeginDisplayConfirm(intendedMode, intendedResolution);
     }
@@ -342,8 +356,8 @@ public partial class SettingDlg : BaseDlg
         _trialWindowMode = trialMode;
         _trialResolution = trialResolution;
 
-        WindowModeRow?.SetSelectedId(trialMode, notify: false);
-        ResolutionRow?.SetSelectedId(trialResolution, notify: false);
+        _windowModeRow?.SetSelectedId(trialMode, notify: false);
+        _resolutionRow?.SetSelectedId(trialResolution, notify: false);
 
         var window = GetWindow();
         DisplaySettingsApplier.ApplyWindowMode(window, _trialWindowMode);
@@ -355,7 +369,7 @@ public partial class SettingDlg : BaseDlg
         {
             TitleKey = "UI_ALERT_DISPLAY_TITLE",
             DescKey = "UI_ALERT_DISPLAY_DESC",
-            Time = 10,
+            Time = DisplaySettingKeys.ConfirmTimeoutSeconds,
             CallbackWhenClose = AlertClosePolicy.Cancel,
             OkCallback = () => OnDisplayConfirmOk(epoch),
             CancelCallback = () => OnDisplayConfirmCancel(epoch),
@@ -365,9 +379,7 @@ public partial class SettingDlg : BaseDlg
     private void OnDisplayConfirmOk(int epoch)
     {
         if (epoch != _displayConfirmEpoch || !_displayConfirmBusy)
-        {
             return;
-        }
 
         _displayConfirmBusy = false;
         _confirmedWindowMode = _trialWindowMode;
@@ -383,25 +395,18 @@ public partial class SettingDlg : BaseDlg
     private void OnDisplayConfirmCancel(int epoch)
     {
         if (epoch != _displayConfirmEpoch || !_displayConfirmBusy)
-        {
             return;
-        }
 
         _displayConfirmBusy = false;
         RevertDisplayTrial(restoreDropdowns: true);
     }
 
-    private void CancelDisplayConfirmIfNeeded()
-    {
-        AbortDisplayConfirm(restoreDropdowns: true);
-    }
+    private void CancelDisplayConfirmIfNeeded() => AbortDisplayConfirm(restoreDropdowns: true);
 
     private void AbortDisplayConfirm(bool restoreDropdowns)
     {
         if (!_displayConfirmBusy)
-        {
             return;
-        }
 
         _displayConfirmBusy = false;
         _displayConfirmEpoch++;
@@ -416,12 +421,10 @@ public partial class SettingDlg : BaseDlg
         DisplaySettingsApplier.ApplyResolution(window, _revertResolution);
 
         if (!restoreDropdowns)
-        {
             return;
-        }
 
-        WindowModeRow?.SetSelectedId(_revertWindowMode, notify: false);
-        ResolutionRow?.SetSelectedId(_revertResolution, notify: false);
+        _windowModeRow?.SetSelectedId(_revertWindowMode, notify: false);
+        _resolutionRow?.SetSelectedId(_revertResolution, notify: false);
     }
 
     #endregion
@@ -434,9 +437,11 @@ public partial class SettingDlg : BaseDlg
         var changes = new List<string>();
         SetSettingLogged(gc, DisplaySettingKeys.VSync, _pendingVSync ? "1" : "0", changes);
         SetSettingLogged(gc, DisplaySettingKeys.MaxFps, _pendingMaxFps.ToString(), changes);
-        SetSettingLogged(gc, AudioSettingKeys.MasterVolume, _pendingMasterVolume.ToString(), changes);
-        SetSettingLogged(gc, AudioSettingKeys.SoundVolume, _pendingMusicVolume.ToString(), changes);
-        SetSettingLogged(gc, AudioSettingKeys.SfxVolume, _pendingSfxVolume.ToString(), changes);
+        foreach (var bus in AudioBusRegistry.All)
+        {
+            var volume = _pendingBusVolumes.GetValueOrDefault(bus.BusIndex, AudioSettingKeys.DefaultVolumePercent);
+            SetSettingLogged(gc, bus.SettingKey, volume.ToString(), changes);
+        }
         SetSettingLogged(gc, AudioSettingKeys.MuteFlag, _pendingMuteFlag.ToString(), changes);
         SetSettingLogged(gc, LocaleSettingKeys.Language, _pendingLanguage, changes);
         SaveSettingsLogged(gc, changes);
@@ -451,9 +456,7 @@ public partial class SettingDlg : BaseDlg
         gc.Snapshot.Settings.TryGetValue(key, out var previous);
         previous ??= string.Empty;
         if (!string.Equals(previous, value, StringComparison.Ordinal))
-        {
             changes.Add($"{key}: '{previous}' -> '{value}'");
-        }
 
         gc.SetSetting(key, value);
     }
@@ -461,13 +464,9 @@ public partial class SettingDlg : BaseDlg
     private static void SaveSettingsLogged(GlobalModController gc, List<string> changes)
     {
         if (changes.Count > 0)
-        {
             AppLog.Info($"设置写盘变更 ({changes.Count}): {string.Join("; ", changes)}", nameof(SettingDlg));
-        }
         else
-        {
             AppLog.Info("设置写盘（无键值变更）", nameof(SettingDlg));
-        }
 
         gc.SaveToDisk();
     }

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/DlgCloseButton.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://c81usfhfj7cxw" path="res://Resource/Asset/Icon/cancel.svg" id="2_icon"]
+
+[node name="DlgCloseButton" type="Button"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"IconClose"
+icon = ExtResource("2_icon")
+expand_icon = true
+script = ExtResource("1_script")
+HoverScale = 1.1

@@ -17,11 +17,16 @@ public partial class BaseCardItem : Control
     [Export] private TextureRect? _trArt;
     [Export] private TextureRect? _trCardFrame;
     [Export] private Label? _txtCardCost;
+    [Export] private Label? _txtCardName;
     [Export] private Label? _txtCardType;
     [Export] private Label? _txtCardVal;
     [Export] private ColorRect? _crAttr;
     [Export] private ColorRect? _overlayMask;
     [Export] private Label? _overlayLabel;
+    [Export] private Texture2D? _attackEmblem;
+    [Export] private Texture2D? _defenseEmblem;
+    [Export] private Texture2D? _skillEmblem;
+    [Export] private Texture2D? _supportEmblem;
     [Export] public ECardClickAction ClickAction { get; set; } = ECardClickAction.OpenDetails;
     [Export] public bool EnableHoverTip { get; set; }
     [Export] public float TipDelaySec { get; set; } = 0.15f;
@@ -253,11 +258,21 @@ public partial class BaseCardItem : Control
             return;
         }
 
+        if (_txtCardName != null)
+            _txtCardName.Text = Localization.Tr(card.DisplayNameId);
         ApplyCost(card.CostType, card.Cost);
         SetCardType(card.CardType);
         RefreshValueLabel();
         SetElement(card.Element);
-        SetArtFromPath(card.ArtPath, card.Id);
+        var art = string.IsNullOrWhiteSpace(card.ArtPath) ? null : CardArtLoader.TryLoadTexture(card.ArtPath, card.Id);
+        var emblem = card.CardType switch
+        {
+            ECardType.Physics or ECardType.Counter => _attackEmblem,
+            ECardType.Guard or ECardType.Resist => _defenseEmblem,
+            ECardType.Support or ECardType.Healing => _supportEmblem,
+            _ => _skillEmblem,
+        };
+        ApplyArt(art ?? emblem, art is null ? TextureFilterEnum.Nearest : TextureFilterEnum.Linear);
         SetCardFrameFromRarity(card.Rarity);
     }
 
@@ -473,7 +488,9 @@ public partial class BaseCardItem : Control
         _crAttr.Visible = true;
     }
 
-    public void SetArt(Texture2D? texture)
+    public void SetArt(Texture2D? texture) => ApplyArt(texture, TextureFilterEnum.Linear);
+
+    private void ApplyArt(Texture2D? texture, TextureFilterEnum filter)
     {
         if (_trArt == null)
         {
@@ -482,6 +499,7 @@ public partial class BaseCardItem : Control
 
         _trArt.Texture = texture;
         _trArt.Visible = texture != null;
+        _trArt.TextureFilter = filter;
     }
 
     public void SetArtFromPath(string artPath, string? cardId = null)
@@ -531,6 +549,9 @@ public partial class BaseCardItem : Control
 
     private void ClearVisuals()
     {
+        if (_txtCardName != null)
+            _txtCardName.Text = "";
+
         if (_txtCardCost != null)
         {
             _txtCardCost.Text = "";

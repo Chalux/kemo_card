@@ -235,13 +235,9 @@ public partial class RunCharacterDeckDlg : BaseDlg
             _rebuildingTabs = false;
         }
 
-        var character = _service.FindCharacter(_instanceId);
         if (_btnNewDeck != null)
         {
-            _btnNewDeck.Disabled = !_service.CanEdit ||
-                character is null ||
-                character.IsDeckLocked ||
-                character.Decks.Count >= Combat.CombatConstants.MaxDecksPerCharacter;
+            _btnNewDeck.Disabled = !_service.CanCreateDeck(_instanceId);
         }
     }
 
@@ -438,9 +434,7 @@ public partial class RunCharacterDeckDlg : BaseDlg
         }
 
         _lblStatus.Text = message;
-        _lblStatus.AddThemeColorOverride(
-            "font_color",
-            ok ? KemoPalette.TextSecondary : KemoPalette.TextDanger);
+        _lblStatus.ThemeTypeVariation = ok ? KemoTheme.CaptionVariation : KemoTheme.DangerTextVariation;
     }
 
     #endregion

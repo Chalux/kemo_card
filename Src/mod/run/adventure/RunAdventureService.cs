@@ -72,7 +72,7 @@ public sealed class RunAdventureService(
     {
         var map = State.Map;
         if (!CanNavigate || map is null || map.Ring != State.CurrentRing || map.NodeOpen
-            || map.SelectedBranch != -1 || branch is < 0 or > 1)
+            || map.SelectedBranch != -1 || branch < 0 || !HasBranch(map, branch))
             return false;
         map.SelectedBranch = branch;
         run.NotifyAdventureChanged();
@@ -83,7 +83,7 @@ public sealed class RunAdventureService(
     {
         var map = State.Map;
         if (!CanNavigate || map is null || map.Ring != State.CurrentRing || map.NodeOpen
-            || branch is < 0 or > 1 || map.SelectedBranch != branch
+            || branch < 0 || map.SelectedBranch != branch
             || !map.Nodes.Any(node => node.Branch == branch && node.Step == step
                 && (node.Kind == ERunNodeKind.Shop || !node.Completed)))
             return false;
@@ -121,7 +121,29 @@ public sealed class RunAdventureService(
 
     public bool CanStartBoss => CanNavigate && State.Map is { NodeOpen: false, SelectedBranch: >= 0 } map
         && map.Ring == State.CurrentRing
-        && map.Nodes.Count(node => node.Branch == map.SelectedBranch && node.Kind != ERunNodeKind.Shop && node.Completed) == 2;
+        && AllBranchNodesCompleted(map);
+
+    /// <summary>分支号必须存在于当前地图（拓扑从 map.Nodes 推导，不写死分支数）。</summary>
+    private static bool HasBranch(RunMapState map, int branch) =>
+        map.Nodes.Any(node => node.Branch == branch);
+
+    /// <summary>所选分支的非商店节点必须全部完成；商店可选，不阻塞 Boss。</summary>
+    private static bool AllBranchNodesCompleted(RunMapState map)
+    {
+        var total = 0;
+        var completed = 0;
+        foreach (var node in map.Nodes)
+        {
+            if (node.Branch != map.SelectedBranch || node.Kind == ERunNodeKind.Shop)
+                continue;
+
+            total++;
+            if (node.Completed)
+                completed++;
+        }
+
+        return total > 0 && completed == total;
+    }
 
     public bool StartBoss(out string? error)
     {

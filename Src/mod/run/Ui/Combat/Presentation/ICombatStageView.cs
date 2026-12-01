@@ -12,6 +12,9 @@ public interface ICombatStageView
     /// <summary>当前角色信息面板显示的角色索引。</summary>
     int ControlledSlot { get; }
 
+    /// <summary>当前战场友方单位总数（由实现按运行期队伍人数提供，不写死槽位数）。</summary>
+    int AllyCount { get; }
+
     AllyUnitCmp? GetAllyUnit(int slotIndex);
 
     EnemyUnitCmp? GetEnemyUnit(int enemyIndex);
@@ -36,6 +39,9 @@ public interface ICombatStageView
 
     /// <summary>生成一枚飘字节点（已挂到 <see cref="FxLayer"/>）；场景缺失返回 null。</summary>
     DamageNumberCmp? SpawnDamageNumber();
+
+    /// <summary>生成一枚敌人攻击弹道节点（已挂到 <see cref="FxLayer"/>）；未配置预制体时返回 null。</summary>
+    WaterBubbleCmp? SpawnWaterBubble() => null;
 
     /// <summary>顶部相位横幅短暂显示。</summary>
     Task ShowPhaseBannerAsync(string text, float duration);

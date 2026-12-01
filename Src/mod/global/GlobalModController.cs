@@ -1,4 +1,5 @@
 using Godot;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Mvc;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Def;
@@ -13,6 +14,12 @@ public sealed class GlobalModController(GlobalMod model, GlobalSaveService saveS
     private readonly GlobalSaveService _saveService = saveService ?? throw new ArgumentNullException(nameof(saveService));
 
     public GlobalSaveDto Snapshot => Model.Current;
+
+    /// <summary>
+    /// 内容定义仓库：Global 界面经本门面取数，避免 UI 跨功能直接访问 <c>AppRoot.Services</c>
+    /// （UI 与运行时规格：界面只取自家门面）。
+    /// </summary>
+    public GameDefinitionStore Store => AppRoot.Services.ContentModPipeline.Registry.Store;
 
     public void LoadFromDisk()
     {

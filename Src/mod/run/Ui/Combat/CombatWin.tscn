@@ -13,12 +13,13 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/HandSlotCmp.tscn" id="11_hand"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/DamageNumberCmp.tscn" id="12_number"]
 [ext_resource type="Script" path="res://Src/frame/ui/FitScaleBox.cs" id="13_fitscale"]
-
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/HandFan.cs" id="14_fan"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Items/RunItemBannerCmp.tscn" id="15_items"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/MarblePanelCmp.tscn" id="16_marble"]
+[ext_resource type="Resource" path="res://Resource/Asset/Ui/Arcade/run_backdrops.tres" id="17_backdrops"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/WaterBubbleCmp.tscn" id="18_bubble"]
 
-[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_orbs", "_actor", "_deck", "_hand", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel")]
+[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_orbs", "_actor", "_deck", "_hand", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -26,18 +27,21 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
-_itemSlots = NodePath("FitScale/Root/ItemBanner")
-_sharedHp = NodePath("FitScale/Root/Middle/PartyRail/SharedHp")
-_bench = NodePath("FitScale/Root/Middle/PartyRail/Bench")
-_allyStage = NodePath("FitScale/Root/Middle/Stage/AllyStage")
-_enemyStage = NodePath("FitScale/Root/Middle/Stage/EnemyStage")
+_itemSlots = NodePath("FitScale/Root/Header/Row/ItemBanner")
+_sharedHp = NodePath("FitScale/Root/Header/Row/Health/SharedHp")
+_bench = NodePath("FitScale/Root/Middle/PartyRail/BenchScroll/Bench")
+_memberScene = ExtResource("5_member")
+_allyStage = NodePath("FitScale/Root/Middle/Arena/Stage/AllyStage")
+_allyScene = ExtResource("6_ally")
+_enemyStage = NodePath("FitScale/Root/Middle/Arena/Stage/EnemyStage")
 _enemyScene = ExtResource("7_enemy")
-_btnPause = NodePath("FitScale/Root/Middle/RightRail/BtnPause")
+_btnPause = NodePath("FitScale/Root/Header/Row/BtnPause")
 _orbs = NodePath("FitScale/Root/Middle/RightRail/Orbs")
 _actor = NodePath("FitScale/Root/BottomBar/Actor")
 _deck = NodePath("FitScale/Root/BottomBar/Deck")
 _hand = NodePath("FitScale/Root/BottomBar/Hand")
-_battlefield = NodePath("FitScale/Root/Middle/Stage")
+_handSlotScene = ExtResource("11_hand")
+_battlefield = NodePath("FitScale/Root/Middle/Arena/Stage")
 _dropSurface = NodePath("DropSurface")
 _grave = NodePath("FitScale/Root/BottomBar/Grave")
 _btnPlayConfirm = NodePath("FitScale/Root/BottomBar/Actions/BtnPlayConfirm")
@@ -45,13 +49,16 @@ _btnConfirm = NodePath("FitScale/Root/BottomBar/Actions/BtnConfirm")
 _lblHint = NodePath("FitScale/Root/BottomBar/Actions/Hint")
 _fxLayer = NodePath("FxLayer")
 _damageNumberScene = ExtResource("12_number")
+_waterBubbleScene = ExtResource("18_bubble")
 _phaseBanner = NodePath("PhaseBanner")
 _animator = NodePath("Animator")
 _combatLayout = NodePath("FitScale/Root")
 _marble = NodePath("FitScale/Root/Middle/RightRail/Marble")
-_marbleMain = NodePath("FitScale/Root/Middle/Stage/MarbleMain")
+_marbleMain = NodePath("FitScale/Root/Middle/Arena/Stage/MarbleMain")
 _marblePreview = NodePath("MarblePreview")
 _marblePreviewPanel = NodePath("MarblePreview/Center/Panel")
+_stageBackground = NodePath("FitScale/Root/Middle/Arena/Backdrop")
+_backdrops = ExtResource("17_backdrops")
 
 [node name="Bg" type="Panel" parent="."]
 layout_mode = 1
@@ -86,8 +93,50 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 10
 
-[node name="ItemBanner" parent="FitScale/Root" instance=ExtResource("15_items")]
+[node name="Header" type="PanelContainer" parent="FitScale/Root"]
 layout_mode = 2
+theme_type_variation = &"SunkenContainer"
+
+[node name="Row" type="HBoxContainer" parent="FitScale/Root/Header"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Health" type="VBoxContainer" parent="FitScale/Root/Header/Row"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="SharedHpLabel" type="Label" parent="FitScale/Root/Header/Row/Health"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 13
+text = "UI_COMBAT_SHARED_HP"
+
+[node name="SharedHp" parent="FitScale/Root/Header/Row/Health" instance=ExtResource("4_hp")]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+
+[node name="HeaderSpaceLeft" type="Control" parent="FitScale/Root/Header/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="ItemBanner" parent="FitScale/Root/Header/Row" instance=ExtResource("15_items")]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="HeaderSpaceRight" type="Control" parent="FitScale/Root/Header/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="BtnPause" type="Button" parent="FitScale/Root/Header/Row"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "UI_COMBAT_PAUSE"
+script = ExtResource("2_kbtn")
+EnableHoverScale = false
 
 [node name="Middle" type="HBoxContainer" parent="FitScale/Root"]
 layout_mode = 2
@@ -95,56 +144,46 @@ size_flags_vertical = 3
 theme_override_constants/separation = 12
 
 [node name="PartyRail" type="VBoxContainer" parent="FitScale/Root/Middle"]
-custom_minimum_size = Vector2(230, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="SharedHpLabel" type="Label" parent="FitScale/Root/Middle/PartyRail"]
-layout_mode = 2
-theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 13
-text = "UI_COMBAT_SHARED_HP"
-
-[node name="SharedHp" parent="FitScale/Root/Middle/PartyRail" instance=ExtResource("4_hp")]
-custom_minimum_size = Vector2(0, 26)
-layout_mode = 2
-
-[node name="Rule" type="HSeparator" parent="FitScale/Root/Middle/PartyRail"]
-layout_mode = 2
-
-[node name="Bench" type="VBoxContainer" parent="FitScale/Root/Middle/PartyRail"]
+[node name="BenchScroll" type="ScrollContainer" parent="FitScale/Root/Middle/PartyRail"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 8
+horizontal_scroll_mode = 0
 
-[node name="Member0" parent="FitScale/Root/Middle/PartyRail/Bench" instance=ExtResource("5_member")]
-layout_mode = 2
-
-[node name="Member1" parent="FitScale/Root/Middle/PartyRail/Bench" instance=ExtResource("5_member")]
-layout_mode = 2
-
-[node name="Stage" type="HBoxContainer" parent="FitScale/Root/Middle"]
+[node name="Bench" type="VBoxContainer" parent="FitScale/Root/Middle/PartyRail/BenchScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 40
+theme_override_constants/separation = 8
 
-[node name="AllyStage" type="HBoxContainer" parent="FitScale/Root/Middle/Stage"]
+[node name="Arena" type="PanelContainer" parent="FitScale/Root/Middle"]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ArenaFrame"
+
+[node name="Backdrop" type="TextureRect" parent="FitScale/Root/Middle/Arena"]
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Stage" type="HBoxContainer" parent="FitScale/Root/Middle/Arena"]
+layout_mode = 2
+theme_override_constants/separation = 26
+
+[node name="AllyStage" type="HBoxContainer" parent="FitScale/Root/Middle/Arena/Stage"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_constants/separation = 12
 alignment = 0
 
-[node name="Ally0" parent="FitScale/Root/Middle/Stage/AllyStage" instance=ExtResource("6_ally")]
-layout_mode = 2
-
-[node name="Ally1" parent="FitScale/Root/Middle/Stage/AllyStage" instance=ExtResource("6_ally")]
-layout_mode = 2
-
-[node name="Ally2" parent="FitScale/Root/Middle/Stage/AllyStage" instance=ExtResource("6_ally")]
-layout_mode = 2
-
-[node name="MarbleMain" parent="FitScale/Root/Middle/Stage" instance=ExtResource("16_marble")]
+[node name="MarbleMain" parent="FitScale/Root/Middle/Arena/Stage" instance=ExtResource("16_marble")]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
@@ -152,7 +191,7 @@ size_flags_vertical = 3
 Compact = false
 TitleKey = "UI_MARBLE_PHASE_TITLE"
 
-[node name="EnemyStage" type="HBoxContainer" parent="FitScale/Root/Middle/Stage"]
+[node name="EnemyStage" type="HBoxContainer" parent="FitScale/Root/Middle/Arena/Stage"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -163,14 +202,6 @@ alignment = 2
 custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
-
-[node name="BtnPause" type="Button" parent="FitScale/Root/Middle/RightRail"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-theme_type_variation = &"Ghost"
-text = "UI_COMBAT_PAUSE"
-script = ExtResource("2_kbtn")
-EnableHoverScale = false
 
 [node name="Orbs" parent="FitScale/Root/Middle/RightRail" instance=ExtResource("8_orbs")]
 layout_mode = 2
@@ -197,46 +228,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("14_fan")
-
-[node name="Hand0" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
-
-[node name="Hand1" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
-
-[node name="Hand2" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
-
-[node name="Hand3" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
-
-[node name="Hand4" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
-
-[node name="Hand5" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
-
-[node name="Hand6" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
-
-[node name="Hand7" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
-
-[node name="Hand8" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
-
-[node name="Hand9" parent="FitScale/Root/BottomBar/Hand" instance=ExtResource("11_hand")]
-visible = false
-layout_mode = 2
 
 [node name="Grave" parent="FitScale/Root/BottomBar" instance=ExtResource("10_pile")]
 layout_mode = 2
@@ -265,12 +256,13 @@ text = "UI_COMBAT_PLAY_CONFIRM"
 script = ExtResource("2_kbtn")
 
 [node name="BtnConfirm" type="Button" parent="FitScale/Root/BottomBar/Actions"]
+texture_filter = 1
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
+theme_type_variation = &"Action"
 text = "UI_COMBAT_END_TURN"
 script = ExtResource("2_kbtn")
-Primary = true
 
 [node name="FxLayer" type="Control" parent="."]
 layout_mode = 1
@@ -323,7 +315,7 @@ grow_vertical = 2
 z_index = 10
 mouse_filter = 0
 
-[node name="Dim" type="ColorRect" parent="MarblePreview"]
+[node name="Dim" type="Panel" parent="MarblePreview"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -331,7 +323,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.05, 0.04, 0.03, 0.62)
+theme_type_variation = &"ModalScrim"
 
 [node name="Center" type="CenterContainer" parent="MarblePreview"]
 layout_mode = 1

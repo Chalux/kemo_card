@@ -1,5 +1,6 @@
 using Godot;
 using KemoCard.Frame.UI.Base;
+using KemoCard.Mod.Global.Ui.Themes;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
@@ -9,6 +10,8 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 /// </summary>
 public partial class HpBarCmp : BaseCmp
 {
+    private static readonly StyleBoxEmpty TransparentBackground = new();
+
     [Export] private ProgressBar? _bar;
     [Export] private Label? _lblValue;
 
@@ -31,41 +34,40 @@ public partial class HpBarCmp : BaseCmp
             return;
 
         _underlayColor = underlayColor;
-        StyleBox background;
-        if (underlayColor.A == 0f)
-            background = new StyleBoxEmpty();
-        else
-        {
-            // 底层与当前管共用形状，各自复制样式，受伤时露出下一管的颜色。
-            var fill = _bar.GetThemeStylebox("fill").Duplicate() as StyleBoxFlat ?? new StyleBoxFlat();
-            fill.BgColor = underlayColor;
-            background = fill;
-        }
+        StyleBox background = underlayColor.A == 0f
+            ? TransparentBackground
+            : CreateColoredFill(_bar, underlayColor);
         _bar.AddThemeStyleboxOverride("background", background);
     }
 
-    /// <summary>复制主题样式后改色，避免影响共用此血条的队伍和其他敌人。</summary>
+    /// <summary>基于主题样式改色，避免影响共用此血条的队伍和其他敌人。</summary>
     public void SetFillColor(Color color)
     {
         if (_bar is null || _fillColor == color)
             return;
+
         _fillColor = color;
-        var fill = _bar.GetThemeStylebox("fill").Duplicate() as StyleBoxFlat ?? new StyleBoxFlat();
-        fill.BgColor = color;
-        _bar.AddThemeStyleboxOverride("fill", fill);
-        _lblValue?.AddThemeColorOverride("font_color", Colors.White);
-        _lblValue?.AddThemeColorOverride("font_outline_color", Colors.Black);
-        _lblValue?.AddThemeConstantOverride("outline_size", 3);
+        _bar.AddThemeStyleboxOverride("fill", CreateColoredFill(_bar, color));
     }
 
-    public static Color LifeBarColor(int index, int count) => Math.Clamp(count - index - 1, 0, 4) switch
+    /// <summary>多层血条色阶：最后一管为白色，其余从 <see cref="KemoPalette.LifeBarTiers"/> 依次映射。</summary>
+    public static Color LifeBarColor(int index, int count)
     {
-        0 => Colors.White,
-        1 => new Color("56c779"),
-        2 => new Color("f2a33a"),
-        3 => new Color("b878e0"),
-        _ => new Color("e85a5a"),
-    };
+        var remainingBelow = Math.Max(0, count - index - 1);
+        if (remainingBelow == 0)
+            return Colors.White;
+
+        var tiers = KemoPalette.LifeBarTiers;
+        var tierIndex = Math.Min(remainingBelow - 1, tiers.Length - 1);
+        return tiers[tierIndex];
+    }
+
+    private static StyleBox CreateColoredFill(ProgressBar bar, Color color)
+    {
+        var fill = bar.GetThemeStylebox("fill").Duplicate() as StyleBoxFlat ?? new StyleBoxFlat();
+        fill.BgColor = color;
+        return fill;
+    }
 
     public void SetValue(int current, int max)
     {

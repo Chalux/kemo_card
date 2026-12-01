@@ -17,14 +17,14 @@ _lblDesc = NodePath("BaseDlgComp/LblDesc")
 _btnOk = NodePath("BaseDlgComp/BtnRow/BtnOk")
 _btnCancel = NodePath("BaseDlgComp/BtnRow/BtnCancel")
 
-[node name="Scrim" type="ColorRect" parent="."]
+[node name="Scrim" type="Panel" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.227, 0.18, 0.145, 0.38)
+theme_type_variation = &"ModalScrim"
 
 [node name="BaseDlgComp" parent="." instance=ExtResource("2_basedlg")]
 layout_mode = 1

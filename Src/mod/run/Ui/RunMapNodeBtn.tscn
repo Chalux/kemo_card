@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="1_kbtn"]
+
+[node name="RunMapNodeBtn" type="Button"]
+custom_minimum_size = Vector2(95, 68)
+layout_mode = 2
+size_flags_horizontal = 6
+size_flags_vertical = 4
+theme_type_variation = &"MapNode"
+script = ExtResource("1_kbtn")
+EnableHoverScale = false

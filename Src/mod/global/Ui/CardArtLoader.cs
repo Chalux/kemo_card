@@ -76,6 +76,8 @@ public static class CardArtLoader
             var relative = relativePath.Replace('/', Path.DirectorySeparatorChar);
             fullPath = Path.GetFullPath(Path.Combine(contentRoot, relative));
             var rootFull = Path.GetFullPath(contentRoot);
+            if (!rootFull.EndsWith(Path.DirectorySeparatorChar))
+                rootFull += Path.DirectorySeparatorChar;
             if (!fullPath.StartsWith(rootFull, OperatingSystem.IsWindows()
                     ? StringComparison.OrdinalIgnoreCase
                     : StringComparison.Ordinal))

@@ -9,4 +9,5 @@ public static class DisplaySettingKeys
     public const string DefaultResolutionId = "1920x1080";
     public const int DefaultMaxFps = 60;
     public const bool DefaultVSync = true;
+    public const int ConfirmTimeoutSeconds = 10;
 }

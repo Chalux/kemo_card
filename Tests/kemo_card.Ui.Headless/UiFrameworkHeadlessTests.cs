@@ -18,6 +18,7 @@ using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 using KemoCard.Mod.Run;
 using KemoCard.Mod.Run.Adventure;
+using KemoCard.Mod.Run.Ui;
 
 namespace KemoCard.Ui.Headless;
 
@@ -89,9 +90,13 @@ public partial class UiFrameworkHeadlessTests : Node
             (nameof(EnemyIntentColorsAndSharedDamageAsync), EnemyIntentColorsAndSharedDamageAsync),
             (nameof(SkillButtonsChargesAndShieldsAsync), SkillButtonsChargesAndShieldsAsync),
             (nameof(EnemyWaterBubbleAsync), EnemyWaterBubbleAsync),
+            (nameof(ArcadeBackdropResources), () => Run(ArcadeBackdropResources)),
             (nameof(ItemsAndBranchMapAsync), ItemsAndBranchMapAsync),
             (nameof(VisibleRewardsOnMapAsync), VisibleRewardsOnMapAsync),
             (nameof(MapWiringFollowsLayoutAsync), MapWiringFollowsLayoutAsync),
+            (nameof(DynamicCombatExtensibleCountsAsync), DynamicCombatExtensibleCountsAsync),
+            (nameof(DynamicMapArbitraryTopologyAsync), DynamicMapArbitraryTopologyAsync),
+            (nameof(DynamicGlobalPrefabsAsync), DynamicGlobalPrefabsAsync),
         ];
         foreach (var test in cases)
         {
@@ -232,17 +237,17 @@ public partial class UiFrameworkHeadlessTests : Node
             Require(actorButton.Disabled && actorDots.Text == "○ ○ ○ ○", "casting did not refresh charges");
             using var sim = new CombatSimulation(new PlayerTeamState([character], 200),
                 new EnemyTeamState([new EnemyUnit("test-enemy", "enemy", 400)]), new CombatRuleEngine([]), new GameDefinitionRegistry());
-            Require(actor.GetNode<Label>("Margin/VBox/Grid/ShieldValue").Text == "25"
-                && member.GetNode<Label>("Margin/VBox/Grid/ShieldValue").Text == "25" && ally.GetNode<Label>("Shield").Visible,
+            Require(actor.GetStatValue("UI_COMBAT_STAT_SHIELD") == "25"
+                && member.GetStatValue("UI_COMBAT_STAT_SHIELD") == "25" && ally.GetNode<Label>("Shield").Visible,
                 "shield not shown in character panels and battlefield");
             DamagePipeline.Settle(sim, new(ECombatSide.Enemy, 0), new(ECombatSide.Player, 0), 10);
             Sync();
-            Require(sim.PlayerTeam.SharedHp == 200 && actor.GetNode<Label>("Margin/VBox/Grid/ShieldValue").Text == "15"
-                && member.GetNode<Label>("Margin/VBox/Grid/ShieldValue").Text == "15" && ally.GetNode<Label>("Shield").Text.Contains("15"),
+            Require(sim.PlayerTeam.SharedHp == 200 && actor.GetStatValue("UI_COMBAT_STAT_SHIELD") == "15"
+                && member.GetStatValue("UI_COMBAT_STAT_SHIELD") == "15" && ally.GetNode<Label>("Shield").Text.Contains("15"),
                 "partial absorption did not refresh shield values");
             DamagePipeline.Settle(sim, new(ECombatSide.Enemy, 0), new(ECombatSide.Player, 0), 20);
             Sync();
-            Require(sim.PlayerTeam.SharedHp == 195 && actor.GetNode<Label>("Margin/VBox/Grid/ShieldValue").Text == "0"
+            Require(sim.PlayerTeam.SharedHp == 195 && actor.GetStatValue("UI_COMBAT_STAT_SHIELD") == "0"
                 && !ally.GetNode<Label>("Shield").Visible, "depleted shield must show zero and hide battlefield badge");
             var noSkill = CharacterBattleInstance.CreateForTests("no-skill", new Dictionary<string, float>());
             actor.Bind(noSkill, null, ECombatActionMark.None);
@@ -337,6 +342,22 @@ public partial class UiFrameworkHeadlessTests : Node
         }
     }
 
+    private static void ArcadeBackdropResources()
+    {
+        var backdrops = GD.Load<RunBackdropSet>("res://Resource/Asset/Ui/Arcade/run_backdrops.tres");
+        var map = backdrops.GetMap(1);
+        var marsh = backdrops.GetMap(2);
+        var battle = backdrops.GetBattle(null);
+        var canyon = backdrops.GetBattle("undead_discovery");
+
+        Require(map?.ResourcePath.EndsWith("/map-ruins.png") == true
+            && marsh?.ResourcePath.EndsWith("/map-marsh.png") == true, "map scenery did not switch by ring");
+        Require(battle?.ResourcePath.EndsWith("/battle-ruins.png") == true
+            && canyon?.ResourcePath.EndsWith("/battle-canyon.png") == true, "battle scenery did not switch by battle id");
+        Require(backdrops.GetMap(99) == map && backdrops.GetBattle("unconfigured") == battle,
+            "unconfigured content must use its own screen's default backdrop");
+    }
+
     private async Task ItemsAndBranchMapAsync()
     {
         var banner = ResourceLoader.Load<PackedScene>("res://Src/mod/run/Ui/Items/RunItemBannerCmp.tscn")
@@ -392,13 +413,19 @@ public partial class UiFrameworkHeadlessTests : Node
                 "consumed potion must reveal the fixed empty slot dot");
 
             map.Bind(service);
+            var backdrop = map.GetNode<TextureRect>("Map/Backdrop");
+            Require(backdrop.MouseFilter == Control.MouseFilterEnum.Ignore
+                && backdrop.Texture?.ResourcePath.EndsWith("/map-ruins.png") == true,
+                "the real map scene must bind its texture on a non-interactive layer");
             var visibleIndex = controller.State.Map!.Nodes.FindIndex(node => node.Branch == 0 && node.Step == 2);
             controller.State.Map.Nodes[visibleIndex] = controller.State.Map.Nodes[visibleIndex] with
             { VisibleReward = new KemoCard.Mod.Run.Adventure.RunVisibleReward { Kind = KemoCard.Mod.Run.Adventure.EVisibleEventKind.Gold } };
             map.Bind(service);
             await NextFramesAsync();
-            Button Node(int b, int s) => map.GetNode<Button>($"Map/Routes/Lanes/Branch{b}/Node{s}");
-            Button Select(int b) => map.GetNode<Button>($"Map/Routes/Lanes/Branch{b}/Select");
+            Button Node(int b, int s) => map.GetNodeButton(b, s)!;
+            Button Select(int b) => map.GetBranch(b)!.SelectButton!;
+            KemoCard.Mod.Run.Ui.Items.RunOptionCmp[] ActiveOptions() =>
+                map.GetNode<Container>("Scroll/Options").GetChildren().OfType<KemoCard.Mod.Run.Ui.Items.RunOptionCmp>().Where(o => o.Visible).ToArray();
             Require(!Select(0).Disabled && !Select(1).Disabled && Node(0, 0).Disabled && Node(0, 1).Disabled
                 && map.GetNode<Button>("Map/Routes/Boss").Disabled, "map must require an explicit route selection first");
             Require(Node(0, 2).Text.Contains("150"), "visible reward must be written on the route before selection");
@@ -409,7 +436,7 @@ public partial class UiFrameworkHeadlessTests : Node
             Node(0, 2).EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
             Require(!map.GetNode<Button>("Leave").Visible, "available visible reward must be claimed rather than silently skipped");
-            var claimRow = map.GetNode<Container>("Scroll/Options").GetChildren().OfType<KemoCard.Mod.Run.Ui.Items.RunOptionCmp>().Single();
+            var claimRow = ActiveOptions().Single();
             claimRow.GetNode<Button>("Button").EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
             Require(controller.State.SharedGold == 150, "visible gold reward must be granted exactly once");
@@ -418,12 +445,12 @@ public partial class UiFrameworkHeadlessTests : Node
             controller.State.SharedGold = 0;
             Node(0, 0).EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
-            var row = map.GetNode<Container>("Scroll/Options").GetChildren().OfType<KemoCard.Mod.Run.Ui.Items.RunOptionCmp>().Single();
+            var row = ActiveOptions().Single();
             Require(row.GetNode<Button>("Button").Disabled && row.GetNode<Label>("Details").Visible
                 && row.GetNode<Label>("Details").Text.Contains("100"), "unmet event option must be grey with visible requirements");
             controller.State.SharedGold = 100;
             map.Bind(service);
-            row = map.GetNode<Container>("Scroll/Options").GetChildren().OfType<KemoCard.Mod.Run.Ui.Items.RunOptionCmp>().Single();
+            row = ActiveOptions().Single();
             Require(!row.GetNode<Button>("Button").Disabled, "event option did not unlock when requirements became satisfied");
             row.GetNode<Button>("Button").EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
@@ -432,7 +459,7 @@ public partial class UiFrameworkHeadlessTests : Node
             Require(!map.GetNode<Button>("Map/Routes/Boss").Disabled, "both events should unlock the boss without a shop visit");
             Node(0, 1).EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
-            Require(map.GetNode<Button>("Leave").Visible && map.GetNode<Container>("Scroll/Options").GetChildCount() == 0,
+            Require(map.GetNode<Button>("Leave").Visible && ActiveOptions().Length == 0,
                 "empty shop framework must have a working leave action");
             map.GetNode<Button>("Leave").EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
@@ -477,7 +504,7 @@ public partial class UiFrameworkHeadlessTests : Node
                 map.Size = new Vector2(1000, 500);
                 map.Bind(service);
                 await NextFramesAsync();
-                var visible = map.GetNode<Button>("Map/Routes/Lanes/Branch0/Node2");
+                var visible = map.GetNodeButton(0, 2)!;
                 var label = visible.Text;
                 if (kind == EVisibleEventKind.RolePack)
                     Require(label.Contains("5") && label.Contains(KemoCard.Mod.Global.Ui.CharacterIdentityLabels.Role(ERole.Attack, KemoCard.Fixed.Godot.Localization.Tr)),
@@ -486,11 +513,11 @@ public partial class UiFrameworkHeadlessTests : Node
                     Require(label == string.Format(KemoCard.Fixed.Godot.Localization.Tr("UI_VISIBLE_ALL_PACK"), service.AllRolesPackSize),
                         "all-role pack must reveal its configured count on the route");
                 else Require(label == KemoCard.Fixed.Godot.Localization.Tr("UI_VISIBLE_GOLD"), "legacy relic choice must show its gold replacement");
-                map.GetNode<Button>("Map/Routes/Lanes/Branch0/Select").EmitSignal(BaseButton.SignalName.Pressed);
+                map.GetBranch(0)!.SelectButton!.EmitSignal(BaseButton.SignalName.Pressed);
                 map.Bind(service);
                 visible.EmitSignal(BaseButton.SignalName.Pressed);
                 map.Bind(service);
-                var options = map.GetNode<Container>("Scroll/Options").GetChildren().OfType<KemoCard.Mod.Run.Ui.Items.RunOptionCmp>().ToArray();
+                var options = map.GetNode<Container>("Scroll/Options").GetChildren().OfType<KemoCard.Mod.Run.Ui.Items.RunOptionCmp>().Where(o => o.Visible).ToArray();
                 Require(options.Length == 1, "each available reward has one claim button");
                 Require(options.All(option => !option.GetNode<Button>("Button").Disabled), "valid reward options should be enabled");
                 if (kind != EVisibleEventKind.RelicChoice)
@@ -537,7 +564,7 @@ public partial class UiFrameworkHeadlessTests : Node
             await NextFramesAsync();
             var lines = map.GetNode<KemoCard.Mod.Run.Ui.RunMapLinesCmp>("Map/Lines");
             var surface = map.GetNode<Control>("Map");
-            var select = map.GetNode<Button>("Map/Routes/Lanes/Branch0/Select");
+            var select = map.GetBranch(0)!.SelectButton!;
             var inverse = lines.GetGlobalTransform().AffineInverse();
             Rect2 LocalRect(Control control)
             {
@@ -546,28 +573,25 @@ public partial class UiFrameworkHeadlessTests : Node
             }
             Require(lines.RedrawRequests > 0, "map wiring never requested a redraw");
             var frame = lines.ComputeWiring(0, surface).Frame;
-            Require(frame.Encloses(LocalRect(map.GetNode<Button>("Map/Routes/Lanes/Branch0/Node0")))
-                && frame.Encloses(LocalRect(map.GetNode<Button>("Map/Routes/Lanes/Branch0/Node2"))),
+            Require(frame.Encloses(LocalRect(map.GetNodeButton(0, 0)!))
+                && frame.Encloses(LocalRect(map.GetNodeButton(0, 2)!)),
                 "route frame must enclose the route's own node buttons");
             Require(frame.Position.X >= LocalRect(select).End.X - 0.5f,
                 "route frame must start after the select button instead of covering it");
 
-            // 节点文字变长会撑开最小宽度、让分支容器重排，而连线层自身尺寸不变；
-            // 此时必须重新请求重绘，否则连线会停在重排前的旧坐标上。
+            // 节点最小尺寸变化会让分支容器重排，而连线层自身尺寸不变；
+            // 只有订阅了容器的 sort_children 才会重新请求重绘，否则连线会停在旧坐标。
+            // 这里直接改按钮的最小尺寸，不能调用 map.Bind——Bind 自身会 RequestRedraw，掩盖订阅缺失。
             var before = lines.RedrawRequests;
-            var nodes = controller.State.Map!.Nodes;
-            var index = nodes.FindIndex(node => node.Branch == 0 && node.Step == 0);
-            nodes[index] = nodes[index] with
-            {
-                Kind = ERunNodeKind.VisibleEvent,
-                VisibleReward = new RunVisibleReward { Kind = EVisibleEventKind.AllRolesPack },
-            };
-            map.Bind(service);
+            var resizedButton = map.GetNodeButton(0, 0)!;
+            resizedButton.CustomMinimumSize = new Vector2(
+                resizedButton.GetCombinedMinimumSize().X + 120f,
+                resizedButton.CustomMinimumSize.Y);
             await NextFramesAsync();
             Require(lines.RedrawRequests > before, "container re-sort did not request a map wiring redraw");
             var resorted = lines.ComputeWiring(0, surface).Frame;
-            Require(resorted.Encloses(LocalRect(map.GetNode<Button>("Map/Routes/Lanes/Branch0/Node0")))
-                && resorted.Encloses(LocalRect(map.GetNode<Button>("Map/Routes/Lanes/Branch0/Node2")))
+            Require(resorted.Encloses(LocalRect(map.GetNodeButton(0, 0)!))
+                && resorted.Encloses(LocalRect(map.GetNodeButton(0, 2)!))
                 && resorted.Position.X >= LocalRect(select).End.X - 0.5f,
                 "route frame did not follow the re-sorted buttons");
         }
@@ -645,6 +669,7 @@ public partial class UiFrameworkHeadlessTests : Node
     private sealed class CombatProbeView(EnemyUnitCmp enemy, HpBarCmp hp, Control stage, AllyUnitCmp? ally = null) : ICombatStageView
     {
         public int ControlledSlot => 0;
+        public int AllyCount => ally is null ? 0 : 1;
         public HpBarCmp? SharedHpBar => hp;
         public Control FxLayer => stage;
         public Vector2 GraveyardGlobalCenter => Vector2.Zero;
@@ -655,6 +680,13 @@ public partial class UiFrameworkHeadlessTests : Node
         public HandSlotCmp? GetHandSlot(int characterIndex, int slotIndex) => null;
         public BuffListCmp? GetBuffList(BuffHolderRef holder) => null;
         public DamageNumberCmp? SpawnDamageNumber() => null;
+        public WaterBubbleCmp? SpawnWaterBubble()
+        {
+            var bubble = ResourceLoader.Load<PackedScene>("res://Src/mod/run/Ui/Combat/Presentation/WaterBubbleCmp.tscn")
+                .Instantiate<WaterBubbleCmp>();
+            stage.AddChild(bubble);
+            return bubble;
+        }
         public Task ShowPhaseBannerAsync(string text, float duration) => Task.CompletedTask;
         public void RebuildEnemies() { }
         public void AddSummonedEnemy(int enemyIndex) { }

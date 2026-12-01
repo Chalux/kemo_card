@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/HpBarCmp.tscn" id="3_hp"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/BuffListCmp.tscn" id="4_buffs"]
 [ext_resource type="Texture2D" uid="uid://cj3lseqeqbcvx" path="res://Resource/Asset/Icon/crosshair.svg" id="5_crosshair"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/enemy-token.png" id="6_fallback"]
 
 [node name="EnemyUnitCmp" type="Control" node_paths=PackedStringArray("_presenter", "_lblName", "_lblIntent", "_hp", "_buffs", "_highlight", "_marbleMark", "_crosshair")]
 custom_minimum_size = Vector2(128, 212)
@@ -35,6 +36,7 @@ offset_bottom = -56.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_type_variation = &"ActorHighlight"
 
 [node name="Frame" type="Panel" parent="."]
 layout_mode = 1
@@ -45,7 +47,7 @@ offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_type_variation = &"Sunken"
+theme_type_variation = &"ActorSlot"
 
 [node name="Presenter" parent="." instance=ExtResource("2_presenter")]
 visible = false
@@ -54,11 +56,12 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 4.0
-offset_top = 4.0
+offset_top = 24.0
 offset_right = -4.0
 offset_bottom = -64.0
 grow_horizontal = 2
 grow_vertical = 2
+FallbackPortrait = ExtResource("6_fallback")
 mouse_filter = 2
 
 [node name="Name" type="Label" parent="."]
@@ -72,6 +75,7 @@ offset_bottom = 24.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 14
+theme_type_variation = &"StageCaption"
 horizontal_alignment = 1
 clip_text = true
 
@@ -89,6 +93,7 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 1
 theme_override_font_sizes/font_size = 12
+theme_type_variation = &"StageCaption"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3

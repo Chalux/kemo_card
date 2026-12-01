@@ -300,9 +300,10 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             return _view!.GetAllyUnit(target.Index)?.PlayOnceAsync(animation, returnToIdle) ?? Task.CompletedTask;
 
         var actions = new List<Task>();
-        for (var slot = 0; slot < CombatConstants.SlotCount; slot++)
+        var allyCount = _view!.AllyCount;
+        for (var slot = 0; slot < allyCount; slot++)
         {
-            var ally = _view!.GetAllyUnit(slot);
+            var ally = _view.GetAllyUnit(slot);
             if (ally is not null)
                 actions.Add(ally.PlayOnceAsync(animation, returnToIdle));
         }
@@ -352,12 +353,11 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (enemy is null || ally is null || !enemy.IsInsideTree() || !ally.IsInsideTree())
             return Task.CompletedTask;
 
-        var bubble = ResourceLoader.Load<PackedScene>("res://Src/mod/run/Ui/Combat/Presentation/WaterBubbleCmp.tscn")
-            .Instantiate<WaterBubbleCmp>();
-        _view.FxLayer.AddChild(bubble);
-        return bubble.PlayAsync(
-            CenterOf(enemy.GetNodeOrNull<Control>("Presenter") ?? enemy),
-            CenterOf(ally.GetNodeOrNull<Control>("Presenter") ?? ally));
+        var bubble = _view.SpawnWaterBubble();
+        if (bubble is null)
+            return Task.CompletedTask;
+
+        return bubble.PlayAsync(CenterOf(enemy.VisualAnchor), CenterOf(ally.VisualAnchor));
     }
 
     private Task PlayEnemyActionEndedAsync(EnemyActionEndedEvent evt) =>
