@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseCardItem.tscn" id="2_card"]
 
 [node name="HandSlotCmp" type="Control" node_paths=PackedStringArray("_card", "_owner", "_pendingFrame")]
+texture_filter = 1
 custom_minimum_size = Vector2(128, 214)
 layout_mode = 3
 anchors_preset = 0
@@ -19,11 +20,14 @@ _owner = NodePath("Owner")
 _pendingFrame = NodePath("PendingFrame")
 
 [node name="Owner" type="Label" parent="."]
+modulate = Color(0.86, 0.8, 0.96, 0.9)
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 grow_horizontal = 2
 mouse_filter = 2
+theme_type_variation = &"StageCaption"
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 text_overrun_behavior = 3
 
@@ -40,6 +44,7 @@ offset_bottom = -28.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_type_variation = &"ActorHighlight"
 
 [node name="Card" parent="." instance=ExtResource("2_card")]
 visible = false

@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/OrbSlotCmp.tscn" id="3_slot"]
 
 [node name="OrbQueueCmp" type="Control" node_paths=PackedStringArray("_slots", "_lblCount", "_lblHint", "_btnTrigger", "_margin")]
+texture_filter = 1
 custom_minimum_size = Vector2(184, 0)
 layout_mode = 3
 anchors_preset = 0

@@ -70,6 +70,7 @@ public partial class MenuCardDisplay : Control
 
         var width = Size.X > 0f ? Size.X : CustomMinimumSize.X;
         var half = (count - 1) * 0.5f;
+        var drawOrder = new List<(int Index, float Distance)>(count);
         for (var i = 0; i < count; i++)
         {
             var prop = _pool.Items[i];
@@ -79,8 +80,18 @@ public partial class MenuCardDisplay : Control
             var y = _topOffset + normalized * normalized * _arcDropY;
             prop.Position = new Vector2(x, y);
             prop.Rotation = normalized * _maxAngleRad;
-            // 居中牌层级最高，两侧依次靠后。
-            prop.ZIndex = count - Math.Abs(i - (count / 2));
+            // 保持 ZIndex = 0，避免主菜单饰牌穿透覆盖后续打开的弹窗或全屏页面。
+            prop.ZIndex = 0;
+            drawOrder.Add((i, MathF.Abs(i - half)));
+        }
+
+        // 按距中心由远到近排布子节点顺序，使居中牌自然绘制在最上层。
+        drawOrder.Sort(static (a, b) => b.Distance.CompareTo(a.Distance));
+        for (var slot = 0; slot < drawOrder.Count; slot++)
+        {
+            var prop = _pool.Items[drawOrder[slot].Index];
+            if (prop.GetIndex() != slot)
+                MoveChild(prop, slot);
         }
     }
 }

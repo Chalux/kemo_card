@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/RunMapNodeBtn.tscn" id="3_node"]
 
 [node name="RunMapBranchCmp" type="HBoxContainer" node_paths=PackedStringArray("_select", "_nodes")]
+texture_filter = 1
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 24
@@ -14,7 +15,7 @@ _nodes = NodePath("Nodes")
 _nodeScene = ExtResource("3_node")
 
 [node name="Select" type="Button" parent="."]
-custom_minimum_size = Vector2(100, 68)
+custom_minimum_size = Vector2(100, 54)
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"MapNode"

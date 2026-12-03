@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/SettingDropdownRow.cs" id="1_dropdown"]
 
 [node name="SettingDropdownRow" type="PanelContainer" node_paths=PackedStringArray("NameLabel", "OptionButton")]
+texture_filter = 1
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_type_variation = &"SettingRow"

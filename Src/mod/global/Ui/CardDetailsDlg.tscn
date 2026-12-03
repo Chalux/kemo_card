@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://c4e8o1dsbyc7e" path="res://Src/mod/global/Ui/Comp/BaseCardItem.tscn" id="2_xn1gd"]
 
 [node name="CardDetailsDlg" type="Control" node_paths=PackedStringArray("_cardItem", "_txtCardName", "_txtModName", "_txtArtistName", "_rtCardDesc", "_lblAttrsCaption", "_lblAttrs")]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -47,9 +48,9 @@ grow_vertical = 2
 layout_mode = 1
 anchors_preset = 0
 offset_left = 40.0
-offset_top = 82.0
+offset_top = 78.0
 offset_right = 360.0
-offset_bottom = 498.0
+offset_bottom = 494.0
 ClickAction = 0
 
 [node name="TxtCardName" type="Label" parent="BaseDlgComp"]
@@ -57,9 +58,9 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 400.0
-offset_top = 60.0
+offset_top = 56.0
 offset_right = -84.0
-offset_bottom = 104.0
+offset_bottom = 100.0
 grow_horizontal = 2
 theme_type_variation = &"Title"
 theme_override_font_sizes/font_size = 30

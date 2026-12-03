@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/MarbleSettlementFxCmp.tscn" id="19_settle_fx"]
 
 [node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_orbs", "_actor", "_deck", "_hand", "_handSpacer", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground")]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -98,7 +99,7 @@ theme_override_constants/separation = 10
 
 [node name="Header" type="PanelContainer" parent="FitScale/Root"]
 layout_mode = 2
-theme_type_variation = &"SunkenContainer"
+theme_type_variation = &"HudStrip"
 
 [node name="Row" type="HBoxContainer" parent="FitScale/Root/Header"]
 layout_mode = 2
@@ -135,8 +136,10 @@ size_flags_horizontal = 3
 mouse_filter = 2
 
 [node name="BtnPause" type="Button" parent="FitScale/Root/Header/Row"]
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(72, 36)
 layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Ghost"
 text = "UI_COMBAT_PAUSE"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
@@ -182,14 +185,14 @@ theme_override_constants/separation = 26
 [node name="AllyStage" type="HBoxContainer" parent="FitScale/Root/Middle/Arena/Stage"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
+size_flags_vertical = 8
 theme_override_constants/separation = 12
 alignment = 0
 
 [node name="EnemyStage" type="HBoxContainer" parent="FitScale/Root/Middle/Arena/Stage"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
+size_flags_vertical = 8
 theme_override_constants/separation = 16
 alignment = 2
 

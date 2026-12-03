@@ -6,12 +6,14 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/CombatStatGridCmp.tscn" id="4_stats"]
 
 [node name="ActorInfoCmp" type="PanelContainer" node_paths=PackedStringArray("_lblName", "_lblMeta", "_lblEnergy", "_lblSkill", "_lblSkillHint", "_release", "_statGrid", "_lblState", "_lblMark", "_buffs")]
+texture_filter = 1
 custom_minimum_size = Vector2(210, 0)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 210.0
 offset_bottom = 210.0
 mouse_filter = 0
+theme_type_variation = &"ActorHud"
 script = ExtResource("1_script")
 _lblName = NodePath("Margin/VBox/Header/Name")
 _lblMeta = NodePath("Margin/VBox/Meta")

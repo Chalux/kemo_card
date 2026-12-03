@@ -2,8 +2,10 @@
 
 [ext_resource type="Script" path="res://Src/mod/run/Ui/StorySelectDlg.cs" id="1_storyselect"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/map-ruins.png" id="3_bg"]
 
 [node name="StorySelectDlg" type="Control" node_paths=PackedStringArray("_storyList", "_lblName", "_lblAuthor", "_lblMod", "_lblMode", "_lblDesc", "_lblUnlockHint", "_seedInput", "_btnConfirm", "_btnCancel")]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,6 +33,20 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"PageBg"
+
+[node name="Backdrop" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0.16)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_bg")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Layout" type="HBoxContainer" parent="."]
 layout_mode = 1
@@ -77,6 +93,7 @@ size_flags_vertical = 3
 [node name="BtnCancel" type="Button" parent="Layout/Rail/Margin/VBox"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+theme_type_variation = &"Ghost"
 text = "UI_COMMON_BACK"
 script = ExtResource("2_kbtn")
 
@@ -95,6 +112,7 @@ theme_override_constants/separation = 14
 [node name="StoryCard" type="PanelContainer" parent="Layout/Content/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_type_variation = &"SunkenContainer"
 
 [node name="VBox" type="VBoxContainer" parent="Layout/Content/VBox/StoryCard"]
 layout_mode = 2

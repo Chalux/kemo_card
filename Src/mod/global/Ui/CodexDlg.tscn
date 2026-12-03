@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://c6tqm743fyjtl" path="res://Src/mod/global/Ui/Comp/BasePager.tscn" id="4_egqms"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseCharacterItem.tscn" id="5_charitem"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="6_kbtn"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/menu-ruins.png" id="7_bg"]
 
 [node name="CodexDlg" type="Control" node_paths=PackedStringArray("_tabContainer", "_tabCard", "_obField", "_obOp", "_obVal", "_itemListConditions", "_btnAdd", "_btnSearch", "_iptTxtFilter", "_gridCardList", "_pager", "_tabCharacter", "_obCharField", "_obCharOp", "_obCharVal", "_itemListCharConditions", "_btnCharAdd", "_btnCharSearch", "_iptCharTxtFilter", "_gridCharList", "_charPager", "_tabBattle", "_iptBattleTxtFilter", "_listBattles", "_rtBattleDetail")]
 texture_filter = 1
@@ -53,6 +54,20 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"PageBg"
+
+[node name="Backdrop" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0.14)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_bg")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -160,8 +175,8 @@ alignment = 1
 
 [node name="GridContainerCardList" type="GridContainer" parent="Margin/VBox/TabContainer/UI_CARD/Results/Scroll/Center"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 16
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 18
 columns = 4
 
 [node name="BasePager" parent="Margin/VBox/TabContainer/UI_CARD/Results" instance=ExtResource("4_egqms")]
@@ -237,8 +252,8 @@ alignment = 1
 
 [node name="GridContainerCharList" type="GridContainer" parent="Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll/Center"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 16
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 18
 columns = 4
 
 [node name="BasePager" parent="Margin/VBox/TabContainer/UI_CHARACTER/Results" instance=ExtResource("4_egqms")]

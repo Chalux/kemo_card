@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/BuffIconCmp.cs" id="1_script"]
 
 [node name="BuffIconCmp" type="Control" node_paths=PackedStringArray("_icon", "_lblShort", "_lblStacks", "_lblTurns")]
+texture_filter = 1
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 3
 anchors_preset = 0

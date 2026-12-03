@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/MarbleBoardCmp.cs" id="3_board"]
 
 [node name="MarblePanelCmp" type="Control" node_paths=PackedStringArray("_board", "_lblTitle", "_lblStats", "_lblQueue", "_queueScroll", "_btnToggle", "_face", "_margin", "_sfx")]
+texture_filter = 1
 custom_minimum_size = Vector2(184, 0)
 layout_mode = 3
 anchors_preset = 0

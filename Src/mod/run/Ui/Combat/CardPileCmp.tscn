@@ -3,17 +3,20 @@
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/CardPileCmp.cs" id="1_script"]
 
 [node name="CardPileCmp" type="Control" node_paths=PackedStringArray("_lblTitle", "_lblCount")]
-custom_minimum_size = Vector2(92, 126)
+texture_filter = 1
+custom_minimum_size = Vector2(84, 114)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 92.0
-offset_bottom = 126.0
+offset_right = 84.0
+offset_bottom = 114.0
 mouse_filter = 2
 script = ExtResource("1_script")
 _lblTitle = NodePath("VBox/Title")
 _lblCount = NodePath("VBox/Count")
 
 [node name="Face" type="Panel" parent="."]
+self_modulate = Color(0.76, 0.72, 0.9, 0.88)
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,7 +24,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_type_variation = &"Sunken"
+theme_type_variation = &"CardShell"
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -39,6 +42,7 @@ theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Title" type="Label" parent="VBox"]
+custom_minimum_size = Vector2(68, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Caption"

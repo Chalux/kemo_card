@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 
 [node name="RunDebugDlg" type="Control" node_paths=PackedStringArray("_tabs", "_btnClose", "_slotOption", "_cardFilter", "_cardList", "_btnGrantCard", "_btnCardToDeck", "_btnRevokeCard", "_charFilter", "_charList", "_btnGrantCharacter", "_btnDeployCharacter", "_btnFillParty", "_battleList", "_battleSeedInput", "_battleRandomSeedCheck", "_btnStartBattle", "_btnEndWin", "_btnEndLose", "_eventList", "_btnTriggerEvent", "_goldInput", "_btnAddGold", "_ringInput", "_btnSetRing", "_phaseOption", "_btnSetPhase", "_statusLabel", "_log", "_btnInspectBattle", "_orbOption", "_orbCountInput", "_btnGrantOrb", "_btnTriggerOrbs")]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -46,6 +47,15 @@ _orbCountInput = NodePath("Panel/Margin/VBox/Tabs/Tools/OrbRow/OrbCountInput")
 _btnGrantOrb = NodePath("Panel/Margin/VBox/Tabs/Tools/OrbRow/BtnGrantOrb")
 _btnTriggerOrbs = NodePath("Panel/Margin/VBox/Tabs/Tools/OrbRow/BtnTriggerOrbs")
 
+[node name="Scrim" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ModalScrim"
+
 [node name="Panel" type="Panel" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -57,6 +67,7 @@ offset_right = -120.0
 offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_type_variation = &"DialogSurface"
 
 [node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 1

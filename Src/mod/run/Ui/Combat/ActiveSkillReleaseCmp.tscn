@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 
 [node name="ActiveSkillReleaseCmp" type="VBoxContainer" node_paths=PackedStringArray("_lblCharges", "_btnRelease")]
+texture_filter = 1
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2

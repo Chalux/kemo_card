@@ -16,6 +16,7 @@ shader_parameter/rotation = 0.0
 shader_parameter/radius = 0.5
 
 [node name="BaseCardItem" type="Control" unique_id=1277819813 node_paths=PackedStringArray("_trArt", "_trCardFrame", "_txtCardCost", "_txtCardName", "_txtCardType", "_txtCardVal", "_crAttr", "_overlayMask", "_overlayLabel")]
+texture_filter = 1
 custom_minimum_size = Vector2(160, 208)
 layout_mode = 3
 anchors_preset = 0

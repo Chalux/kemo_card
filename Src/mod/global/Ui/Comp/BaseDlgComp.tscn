@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="3_kbtn"]
 
 [node name="BaseDlgComp" type="Control" node_paths=PackedStringArray("_btnClose")]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,16 +23,15 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_type_variation = &"DialogSurface"
 
 [node name="Ribbon" type="Panel" parent="DlgBg"]
 layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 8.0
-offset_top = 2.0
-offset_right = -8.0
-offset_bottom = 8.0
-grow_horizontal = 2
+anchors_preset = 0
+offset_left = 40.0
+offset_top = 20.0
+offset_right = 88.0
+offset_bottom = 24.0
 mouse_filter = 2
 theme_type_variation = &"DialogAccent"
 
@@ -40,10 +40,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -58.0
+offset_left = -52.0
 offset_top = 14.0
 offset_right = -14.0
-offset_bottom = 58.0
+offset_bottom = 52.0
 grow_horizontal = 0
 theme_type_variation = &"IconClose"
 icon = ExtResource("2_gvkcd")

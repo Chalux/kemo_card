@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/MenuCardDisplay.tscn" id="4_cards"]
 
 [node name="MenuDlg" type="Control" node_paths=PackedStringArray("StartBtn", "LoadBtn", "SettingsBtn", "CodexBtn", "QuitBtn")]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -42,20 +43,20 @@ grow_vertical = 2
 theme_override_constants/separation = 0
 
 [node name="Rail" type="PanelContainer" parent="Layout"]
-custom_minimum_size = Vector2(388, 0)
+custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 theme_type_variation = &"MenuVeil"
 
 [node name="Margin" type="MarginContainer" parent="Layout/Rail"]
 layout_mode = 2
-theme_override_constants/margin_left = 36
-theme_override_constants/margin_top = 36
-theme_override_constants/margin_right = 36
-theme_override_constants/margin_bottom = 36
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 48
 
 [node name="Nav" type="VBoxContainer" parent="Layout/Rail/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Brand" type="Label" parent="Layout/Rail/Margin/Nav"]
@@ -64,14 +65,14 @@ theme_type_variation = &"Brand"
 text = "UI_MENU_BRAND"
 
 [node name="TitleGap" type="Control" parent="Layout/Rail/Margin/Nav"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 
 [node name="StartBtn" type="Button" parent="Layout/Rail/Margin/Nav"]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "UI_MENU_NEW_GAME"
 script = ExtResource("2_kbtn")
 Primary = true
@@ -79,63 +80,53 @@ EnableHoverScale = false
 
 [node name="LoadBtn" type="Button" parent="Layout/Rail/Margin/Nav"]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_type_variation = &"RailNav"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 19
 text = "UI_MENU_CONTINUE"
+alignment = 0
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
 
 [node name="SettingsBtn" type="Button" parent="Layout/Rail/Margin/Nav"]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_type_variation = &"RailNav"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 19
 text = "UI_MENU_SETTINGS"
+alignment = 0
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
 
 [node name="CodexBtn" type="Button" parent="Layout/Rail/Margin/Nav"]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_type_variation = &"RailNav"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 19
 text = "UI_CODEX_TITLE"
+alignment = 0
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
 
 [node name="QuitBtn" type="Button" parent="Layout/Rail/Margin/Nav"]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_type_variation = &"RailNav"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 19
 text = "UI_MENU_QUIT"
+alignment = 0
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
 
 [node name="Artwork" type="CenterContainer" parent="Layout"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 mouse_filter = 2
 
 [node name="Cards" parent="Layout/Artwork" instance=ExtResource("4_cards")]
 layout_mode = 2
-
-[node name="Frame" type="Panel" parent="."]
-texture_filter = 1
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = 6.0
-offset_right = -6.0
-offset_bottom = -6.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_type_variation = &"ArcadeFrame"

@@ -92,7 +92,16 @@ public partial class StorySelectDlg : BaseDlg
             _entries.Add(new StoryEntry(id, story, playable, modId));
         }
 
-        _selectedIndex = -1;
+        if (_entries.Count > 0)
+        {
+            var firstPlayable = _entries.FindIndex(entry => entry.Playable);
+            _selectedIndex = firstPlayable >= 0 ? firstPlayable : 0;
+            _storyList?.Select(_selectedIndex);
+        }
+        else
+        {
+            _selectedIndex = -1;
+        }
         UpdateDetail();
     }
 

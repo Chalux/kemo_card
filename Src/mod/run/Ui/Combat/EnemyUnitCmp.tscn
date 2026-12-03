@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/enemy-token.png" id="6_fallback"]
 
 [node name="EnemyUnitCmp" type="Control" node_paths=PackedStringArray("_presenter", "_lblName", "_lblIntent", "_hp", "_buffs", "_highlight", "_marbleMark", "_crosshair")]
+texture_filter = 1
 custom_minimum_size = Vector2(128, 212)
 layout_mode = 3
 anchors_preset = 0

@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/RunMapBranchCmp.tscn" id="6_branch"]
 
 [node name="RunAdventureCmp" type="VBoxContainer" node_paths=PackedStringArray("_routes", "_start", "_lanes", "_lines", "_nodeTitle", "_text", "_options", "_leave", "_boss", "_next", "_mapBackground", "_optionScroll")]
+texture_filter = 1
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -47,17 +48,6 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Frame" type="Panel" parent="Map"]
-texture_filter = 1
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_type_variation = &"ArcadeFrame"
-
 [node name="Lines" type="Control" parent="Map"]
 layout_mode = 1
 anchors_preset = 15
@@ -73,9 +63,9 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
+offset_left = 36.0
 offset_top = 28.0
-offset_right = -20.0
+offset_right = -36.0
 offset_bottom = -28.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -84,6 +74,7 @@ theme_override_constants/separation = 24
 [node name="Start" type="Label" parent="Map/Routes"]
 custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
+theme_type_variation = &"StageCaption"
 text = "UI_MAP_START"
 vertical_alignment = 1
 horizontal_alignment = 1
@@ -94,7 +85,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 36
 
 [node name="Boss" type="Button" parent="Map/Routes"]
-custom_minimum_size = Vector2(90, 78)
+custom_minimum_size = Vector2(90, 60)
 layout_mode = 2
 size_flags_vertical = 4
 text = "UI_MAP_BOSS"
@@ -111,6 +102,7 @@ theme_type_variation = &"Title"
 theme_override_font_sizes/font_size = 23
 
 [node name="Text" type="Label" parent="."]
+custom_minimum_size = Vector2(480, 0)
 layout_mode = 2
 autowrap_mode = 3
 

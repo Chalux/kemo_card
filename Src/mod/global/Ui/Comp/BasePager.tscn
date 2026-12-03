@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 
 [node name="BasePager" type="Control" node_paths=PackedStringArray("_btnFirst", "_btnPrevious", "_txtCurrent", "_btnNext", "_btnFinal", "_iptPage", "_btnGoto")]
+texture_filter = 1
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 3
 anchors_preset = 15
@@ -27,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 alignment = 2
 
 [node name="BtnFirst" type="Button" parent="HBoxContainer"]

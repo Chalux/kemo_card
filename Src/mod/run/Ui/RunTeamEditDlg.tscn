@@ -6,8 +6,11 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/CharacterPresenter.tscn" id="4_presenter"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseCharacterItem.tscn" id="5_charitem"]
 [ext_resource type="PackedScene" uid="uid://c4e8o1dsbyc7e" path="res://Src/mod/global/Ui/Comp/BaseCardItem.tscn" id="6_carditem"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/map-ruins.png" id="7_bg"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/ally-token.png" id="8_fallback"]
 
 [node name="RunTeamEditDlg" type="Control" unique_id=328732083 node_paths=PackedStringArray("_lblTitle", "_btnClose", "_slotTabs", "_lblCurrentCaption", "_currentHolder", "_currentCharacter", "_btnUnassign", "_lblPoolCaption", "_poolList", "_presenter", "_lblName", "_lblInfo", "_lblAttrs", "_activeSkillBox", "_rtActiveSkill", "_passiveBox", "_rtPassives", "_lblDeckCaption", "_deckStrip", "_lblStatus")]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -45,6 +48,20 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"PageBg"
+
+[node name="Backdrop" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0.12)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_bg")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Layout" type="HBoxContainer" parent="." unique_id=1685084383]
 layout_mode = 1
@@ -118,6 +135,7 @@ autowrap_mode = 3
 [node name="BtnClose" type="Button" parent="Layout/Rail/Margin/VBox" unique_id=1676939387]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+theme_type_variation = &"Ghost"
 text = "UI_TEAM_CLOSE"
 script = ExtResource("2_kbtn")
 
@@ -172,6 +190,7 @@ grow_vertical = 2
 [node name="Right" type="PanelContainer" parent="Layout/Content/VBox/Body" unique_id=1688110307]
 custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
+theme_type_variation = &"SunkenContainer"
 
 [node name="VBox" type="VBoxContainer" parent="Layout/Content/VBox/Body/Right" unique_id=1109565138]
 layout_mode = 2
@@ -185,6 +204,7 @@ theme_override_constants/separation = 6
 [node name="Presenter" parent="Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=162115224 instance=ExtResource("4_presenter")]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
+FallbackPortrait = ExtResource("8_fallback")
 
 [node name="LblName" type="Label" parent="Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=566190417]
 layout_mode = 2

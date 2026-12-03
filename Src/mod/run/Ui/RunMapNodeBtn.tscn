@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="1_kbtn"]
 
 [node name="RunMapNodeBtn" type="Button"]
-custom_minimum_size = Vector2(95, 68)
+texture_filter = 1
+custom_minimum_size = Vector2(95, 54)
 layout_mode = 2
 size_flags_horizontal = 6
 size_flags_vertical = 4

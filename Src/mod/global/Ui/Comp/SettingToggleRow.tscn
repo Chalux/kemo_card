@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/SettingToggleRow.cs" id="1_toggle"]
 
 [node name="SettingToggleRow" type="PanelContainer" node_paths=PackedStringArray("NameLabel", "Track", "Knob")]
+texture_filter = 1
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_type_variation = &"SettingRow"
@@ -22,16 +23,17 @@ size_flags_vertical = 4
 text = "SETTING_NAME"
 
 [node name="Track" type="ColorRect" parent="HBox"]
-custom_minimum_size = Vector2(56, 28)
+custom_minimum_size = Vector2(46, 24)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 0
-color = Color(0.32, 0.32, 0.36, 1)
+color = Color(0.11, 0.09, 0.204, 1)
 
 [node name="Knob" type="ColorRect" parent="HBox/Track"]
+custom_minimum_size = Vector2(18, 18)
 offset_left = 3.0
 offset_top = 3.0
-offset_right = 25.0
-offset_bottom = 25.0
+offset_right = 21.0
+offset_bottom = 21.0
 mouse_filter = 2
 color = Color(0.98, 0.953, 0.89, 1)

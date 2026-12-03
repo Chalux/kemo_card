@@ -12,7 +12,6 @@ namespace KemoCard.Mod.Run.Ui;
 /// </summary>
 public partial class RunMapLinesCmp : BaseCmp
 {
-    private const int GridSize = 32;
     private const float FramePadding = 8f;
 
     private readonly BindingScope _layoutBinder = new();
@@ -77,23 +76,37 @@ public partial class RunMapLinesCmp : BaseCmp
 
     public override void _Draw()
     {
-        var gridColor = new Color(KemoPalette.PanelBorder, 0.13f);
-        for (var x = GridSize; x < Size.X; x += GridSize)
-            DrawLine(new Vector2(x, 0), new Vector2(x, Size.Y), gridColor);
-        for (var y = GridSize; y < Size.Y; y += GridSize)
-            DrawLine(new Vector2(0, y), new Vector2(Size.X, y), gridColor);
+        var fogColor = new Color(0.06f, 0.045f, 0.12f, 0.28f);
+        var lineColor = new Color(KemoPalette.TextSecondary, 0.65f);
+        var dotColor = new Color(KemoPalette.Accent, 0.75f);
+        var inverse = GetGlobalTransform().AffineInverse();
 
-        var lineColor = KemoPalette.TextSecondary;
         foreach (var branch in _branches)
         {
             if (!TryComputeWiring(branch, out var wiring))
                 continue;
 
-            DrawDashedLine(wiring.Start, wiring.Select, lineColor, 3f, 6f);
-            // 节点属于同一路线，可自由选择；不在节点之间画顺序连线。
-            DrawRect(wiring.Frame, KemoPalette.PanelBorder, false, 2f);
-            DrawDashedLine(wiring.Select, wiring.FrameLeft, lineColor, 3f, 6f);
-            DrawDashedLine(wiring.FrameRight, wiring.Boss, lineColor, 3f, 6f);
+            // 用柔和暗色底衬代替硬边方框，保持像素风景通透。
+            DrawRect(wiring.Frame, fogColor, true);
+            DrawDashedLine(wiring.Start, wiring.Select, lineColor, 2f, 5f);
+            DrawDashedLine(wiring.Select, wiring.FrameLeft, lineColor, 2f, 5f);
+
+            Vector2? lastCenter = null;
+            for (var i = 0; i < branch.ActiveNodeCount; i++)
+            {
+                var node = branch.GetActiveNodeAt(i);
+                if (node is null)
+                    continue;
+                var center = inverse * (node.GetGlobalTransform() * (node.Size * 0.5f));
+                if (lastCenter is { } prev)
+                    DrawDashedLine(prev, center, lineColor, 2f, 5f);
+                lastCenter = center;
+            }
+
+            DrawDashedLine(lastCenter ?? wiring.FrameRight, wiring.Boss, lineColor, 2f, 5f);
+            DrawCircle(wiring.Start, 3f, dotColor);
+            DrawCircle(wiring.FrameLeft, 3f, dotColor);
+            DrawCircle(wiring.FrameRight, 3f, dotColor);
         }
     }
 

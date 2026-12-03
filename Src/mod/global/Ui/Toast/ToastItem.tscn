@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Toast/ToastItem.cs" id="1_toastitem"]
 
 [node name="ToastItem" type="Control" node_paths=PackedStringArray("_visual", "_lblText")]
+texture_filter = 1
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 mouse_filter = 2
@@ -20,7 +21,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(520, 48)
+custom_minimum_size = Vector2(360, 42)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"ToastSurface"

@@ -277,11 +277,20 @@ public partial class MarbleBoardCmp : BaseCmp
         var bottomRight = rect.End;
 
         var neon = LerpColor(KemoPalette.PanelBorder, TierColor(_fx.ComboTier), Compact ? 0f : _fx.HeatLevel * 0.7f);
-        var coreWidth = Compact ? 1.5f : 2.0f;
-        DrawNeonLine(topLeft, topRight, neon, coreWidth);
-        DrawNeonLine(topLeft, bottomLeft, neon, coreWidth);
-        DrawNeonLine(topRight, bottomRight, neon, coreWidth);
-        DrawDashedLine(bottomLeft, bottomRight, WithAlpha(KemoPalette.AccentDim, 0.65f), Compact ? 1f : 1.4f, 6f, true, true);
+        if (Compact)
+        {
+            var subtle = WithAlpha(neon, 0.35f);
+            DrawLine(topLeft, topRight, subtle, 1.2f);
+            DrawLine(topLeft, bottomLeft, subtle, 1.2f);
+            DrawLine(topRight, bottomRight, subtle, 1.2f);
+        }
+        else
+        {
+            DrawNeonLine(topLeft, topRight, neon, 2.0f);
+            DrawNeonLine(topLeft, bottomLeft, neon, 2.0f);
+            DrawNeonLine(topRight, bottomRight, neon, 2.0f);
+        }
+        DrawDashedLine(bottomLeft, bottomRight, WithAlpha(KemoPalette.AccentDim, Compact ? 0.38f : 0.65f), Compact ? 1f : 1.4f, 6f, true, true);
 
         if (_fx.BottomGatePulse > 0.02f)
         {

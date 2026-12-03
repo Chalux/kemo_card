@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Tip/KeywordTipPanel.cs" id="1_panel"]
 
 [node name="KeywordTipPanel" type="PanelContainer" node_paths=PackedStringArray("_txtTitle", "_txtDesc")]
+texture_filter = 1
 custom_minimum_size = Vector2(200, 0)
 mouse_filter = 2
 theme_type_variation = &"TipSurface"

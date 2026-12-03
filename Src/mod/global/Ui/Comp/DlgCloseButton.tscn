@@ -4,7 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://c81usfhfj7cxw" path="res://Resource/Asset/Icon/cancel.svg" id="2_icon"]
 
 [node name="DlgCloseButton" type="Button"]
-custom_minimum_size = Vector2(44, 44)
+texture_filter = 1
+custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"IconClose"

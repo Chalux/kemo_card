@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Items/RunOptionCmp.tscn" id="3"]
 [node name="RunConsumableDlg" type="Control" node_paths=PackedStringArray("_title", "_description", "_use", "_discard", "_cancel", "_options")]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -38,6 +39,7 @@ offset_right = 270.0
 offset_bottom = 270.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_type_variation = &"DialogContainer"
 [node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 24
@@ -68,6 +70,7 @@ custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "UI_ITEM_USE"
 script = ExtResource("2")
+Primary = true
 
 [node name="Discard" type="Button" parent="Panel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 42)
@@ -78,5 +81,6 @@ script = ExtResource("2")
 [node name="Cancel" type="Button" parent="Panel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
+theme_type_variation = &"Ghost"
 text = "UI_ALERT_CANCEL"
 script = ExtResource("2")

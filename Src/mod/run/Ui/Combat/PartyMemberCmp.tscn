@@ -6,11 +6,12 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/CombatStatGridCmp.tscn" id="4_stats"]
 
 [node name="PartyMemberCmp" type="Control" node_paths=PackedStringArray("_lblName", "_statGrid", "_lblState", "_lblMark", "_crosshair", "_release")]
-custom_minimum_size = Vector2(0, 124)
+texture_filter = 1
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 240.0
-offset_bottom = 124.0
+offset_bottom = 96.0
 script = ExtResource("1_script")
 _lblName = NodePath("Margin/VBox/Header/Name")
 _statGrid = NodePath("Margin/VBox/Grid")

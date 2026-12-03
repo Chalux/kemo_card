@@ -7,8 +7,9 @@
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/flame.png" id="5_flame"]
 
 [node name="MenuCardDisplay" type="Control"]
-custom_minimum_size = Vector2(430, 260)
+custom_minimum_size = Vector2(430, 280)
 mouse_filter = 2
 script = ExtResource("1_script")
 _propScene = ExtResource("2_prop")
 _emblems = Array[Texture2D]([ExtResource("3_shield"), ExtResource("4_sword"), ExtResource("5_flame")])
+_topOffset = 36.0
