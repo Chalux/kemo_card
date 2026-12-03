@@ -4,10 +4,8 @@
   "maxHp": 800,
   "baseAttributes": {
     "MaxHealth": 800,
-    "PhysicalAttack": 0,
-    "MagicAttack": 20,
-    "PhysicalDefense": 0,
-    "MagicDefense": 0
+    "Attack": 20,
+    "Defense": 0
   },
   "element": "Blue",
   "race": "Undead, Unknown",

@@ -12,21 +12,13 @@ public static class CombatUnitFormat
     private static int Read(AbilitySystemComponent asc, string attributeId) =>
         (int)MathF.Round(asc.GetCurrentValue(attributeId));
 
-    /// <summary>物理攻击值文本。</summary>
-    public static string PhysicalAttack(AbilitySystemComponent asc) =>
-        Read(asc, AttributeIds.PhysicalAttack).ToString();
+    /// <summary>攻击值文本。</summary>
+    public static string Attack(AbilitySystemComponent asc) =>
+        Read(asc, AttributeIds.Attack).ToString();
 
-    /// <summary>魔法攻击值文本。</summary>
-    public static string MagicAttack(AbilitySystemComponent asc) =>
-        Read(asc, AttributeIds.MagicAttack).ToString();
-
-    /// <summary>物理防御值文本。</summary>
-    public static string PhysicalDefense(AbilitySystemComponent asc) =>
-        Read(asc, AttributeIds.PhysicalDefense).ToString();
-
-    /// <summary>魔法防御值文本。</summary>
-    public static string MagicDefense(AbilitySystemComponent asc) =>
-        Read(asc, AttributeIds.MagicDefense).ToString();
+    /// <summary>防御值文本。</summary>
+    public static string Defense(AbilitySystemComponent asc) =>
+        Read(asc, AttributeIds.Defense).ToString();
 
     /// <summary>回复量。</summary>
     public static string Heal(AbilitySystemComponent asc) => Read(asc, AttributeIds.HealPower).ToString();

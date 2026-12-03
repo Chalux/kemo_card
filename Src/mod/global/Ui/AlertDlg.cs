@@ -10,6 +10,7 @@ public partial class AlertDlg : BaseDlg
     [Export] private Label? _lblDesc;
     [Export] private Button? _btnOk;
     [Export] private Button? _btnCancel;
+    [Export] private CheckBox? _chkDontRemind;
 
     private AlertDlgPayload _payload = new();
     private bool _handled;
@@ -55,6 +56,14 @@ public partial class AlertDlg : BaseDlg
         if (_btnCancel != null)
         {
             _btnCancel.Text = _payload.CancelTextKey;
+        }
+
+        if (_chkDontRemind != null)
+        {
+            var hasCheckbox = !string.IsNullOrWhiteSpace(_payload.CheckboxTextKey);
+            _chkDontRemind.Visible = hasCheckbox;
+            _chkDontRemind.Text = hasCheckbox ? _payload.CheckboxTextKey : "";
+            _chkDontRemind.ButtonPressed = hasCheckbox && _payload.CheckboxDefaultChecked;
         }
 
         RefreshDesc(force: true);
@@ -124,7 +133,10 @@ public partial class AlertDlg : BaseDlg
         {
             if (ok)
             {
-                _payload.OkCallback?.Invoke();
+                if (_payload.OkCallbackWithCheckbox is { } withCheckbox)
+                    withCheckbox(_chkDontRemind?.ButtonPressed ?? false);
+                else
+                    _payload.OkCallback?.Invoke();
             }
             else
             {

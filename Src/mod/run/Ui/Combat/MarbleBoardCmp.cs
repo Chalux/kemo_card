@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using KemoCard.Fixed.Godot;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Global.Ui.Themes;
@@ -7,25 +8,64 @@ using KemoCard.Mod.Global.Ui.Themes;
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
 /// <summary>
-/// 弹珠盘面视图：把逻辑坐标等比映射到控件矩形，绘制墙壁、开放底口、四枚撞钉、
-/// 发射口与场上活跃球。出牌阶段与大盘预览共用同一视图。
+/// 弹珠盘面视图：把逻辑坐标等比映射到控件矩形，绘制霓虹街机盘面（参考《哥布林弹珠》《超级卷心菜轰击》的爽感）：
+/// 渐变底板 + 连击热度光晕描边、流动点阵瞄准线 + 落点幽灵球、彩色发光弹珠与彩色拖尾、
+/// 命中点亮并持续发光的撞钉、白色闪光核 + 冲击波环、拖影火花与旋转星芒、
+/// 描边加分飘字、单发伤害滚动累加器（落袋定格砸落）以及连击角标。出牌缩略与大盘主界面共用同一视图。
 /// </summary>
 /// <remarks>
-/// 只读模拟器状态，不重算任何战斗结果。飞行期间按帧轮询球位置重绘（与
-/// 「界面每帧读取球位置」的表现边界一致）；静止时由 <see cref="Bind"/> 驱动重绘。
+/// 只读模拟器状态并消费步进事件，不重算任何战斗结果。所有抖动与形变仅作用于绘制层，
+/// 不影响 <see cref="TryResolveLaunchAngle"/> 的指针命中精度与物理确定性。
+/// 文字缩放统一用绘制变换实现（固定字号），避免逐帧变字号撑爆字体缓存。
 /// </remarks>
 public partial class MarbleBoardCmp : BaseCmp
 {
+    private static readonly Color TierEmerald = new("5cf29a");
+    private static readonly Color TierGold = new("ffd166");
+    private static readonly Color TierRose = new("ff6b9d");
+    private static readonly Color DeepBoardBg = new("141026");
+    private static readonly Color BoardTopColor = new("251c46");
+    private static readonly Color BoardBottomColor = new("0c0a1a");
+    private static readonly Color OutlineColor = new(0.04f, 0.02f, 0.10f, 0.92f);
+    private static readonly Color GridDotColor = new(0.55f, 0.45f, 0.78f, 0.12f);
+
+    private readonly MarbleBoardFx _fx = new();
+    private readonly Vector2[] _quad = new Vector2[4];
+    private readonly Color[] _quadColors = new Color[4];
     private MarbleRuntime? _runtime;
     private Vector2? _aimPointer;
 
     public MarbleRuntime? Runtime => _runtime;
+
+    /// <summary>纯视觉状态机（供单测检查）。</summary>
+    public MarbleBoardFx Fx => _fx;
 
     /// <summary>
     /// 弹珠阶段主盘面为 true：左键按指针方向发射、右键取消瞄准。
     /// 缩略盘面与大屏预览保持 false，只显示轨迹预览，不产生任何指令。
     /// </summary>
     public bool Interactive { get; set; }
+
+    /// <summary>缩略模式标记：关闭连击角标、累加器与飘字，减少光晕层，保持小尺寸下的清晰可读。</summary>
+    public bool Compact { get; set; }
+
+    private bool _renderEnabled = true;
+
+    /// <summary>是否推进表现动画并重绘。缩略盘在弹珠阶段被主盘遮住时由宿主关闭，避免隐形盘面空转。</summary>
+    public bool RenderEnabled
+    {
+        get => _renderEnabled;
+        set
+        {
+            if (_renderEnabled == value)
+                return;
+
+            _renderEnabled = value;
+            if (!value)
+                _aimPointer = null;
+            QueueRedraw();
+        }
+    }
 
     /// <summary>玩家在主盘面按下左键：参数为发射角度（弧度）。只在 <see cref="Interactive"/> 且可发射时触发。</summary>
     public Action<float>? LaunchRequested { get; set; }
@@ -63,7 +103,7 @@ public partial class MarbleBoardCmp : BaseCmp
         }
     }
 
-    /// <summary>清空指针瞄准（轨迹预览随之隐藏，下一颗球需要重新移动指针瞄准）。</summary>
+    /// <summary>清空指针瞄准（轨迹预览随之淡出，下一颗球需要重新移动指针瞄准）。</summary>
     public void CancelAim()
     {
         if (_aimPointer is null)
@@ -76,97 +116,801 @@ public partial class MarbleBoardCmp : BaseCmp
 
     public void Bind(MarbleRuntime? runtime)
     {
+        if (!ReferenceEquals(_runtime, runtime))
+            _fx.Reset();
         _runtime = runtime;
+        QueueRedraw();
+    }
+
+    /// <summary>清空全部残余特效（进入新弹珠阶段或关闭战斗界面时调用）。</summary>
+    public void ResetFx()
+    {
+        _fx.Reset();
+        QueueRedraw();
+    }
+
+    /// <summary>触发发射瞬间视效（炮口后坐力与出膛微光）。</summary>
+    public void TriggerLaunchFx(float angleRadians)
+    {
+        var config = _runtime?.Config ?? MarblePhysicsConfig.Default;
+        var ballRadius = _runtime is { ActiveBalls.Count: > 0 }
+            ? _runtime.ActiveBalls[^1].Radius
+            : config.BallRadius;
+        _fx.TriggerLaunch(config.LaunchOrigin, angleRadians, ballRadius);
+        QueueRedraw();
+    }
+
+    /// <summary>消费物理步产出的表现事件（撞钉 / 撞墙 / 合并 / 离盘 / 困球）。</summary>
+    public void ConsumeStepEvents(IReadOnlyList<MarbleEvent> events)
+    {
+        if (events.Count == 0)
+            return;
+
+        _fx.ConsumeEvents(events, _runtime);
         QueueRedraw();
     }
 
     public override void _Process(double delta)
     {
-        // 有活跃球时保持逐帧刷新；没有活跃球时布局只随状态同步变化，无需空转重绘。
-        if (_runtime is { ActiveBalls.Count: > 0 } && IsVisibleInTree())
+        if (!_renderEnabled || !IsVisibleInTree())
+            return;
+
+        var runtime = _runtime;
+        var canAim = MouseFilter != MouseFilterEnum.Ignore && runtime?.CanLaunch == true && _aimPointer is not null;
+        float? aimAngle = null;
+        if (canAim && _aimPointer is { } pointer && TryResolveLaunchAngle(pointer, out var resolved))
+            aimAngle = resolved;
+
+        _fx.Update((float)delta, runtime, canAim, aimAngle);
+
+        // 主盘面可发射时持续重绘：发射环旋转、待发球呼吸与流动瞄准点需要逐帧动画。
+        var idleAnimating = !Compact && runtime?.CanLaunch == true;
+        if (runtime is { ActiveBalls.Count: > 0 } || idleAnimating || _fx.HasActiveEffects || _fx.AimAlpha > 0.005f)
             QueueRedraw();
     }
 
     public override void _Draw()
     {
+        if (!_renderEnabled)
+            return;
+
         var runtime = _runtime;
         var config = runtime?.Config ?? MarblePhysicsConfig.Default;
-        var (scale, origin) = ComputeTransform(config);
+        var (scale, baseOrigin) = ComputeTransform(config);
+        var shake = Compact ? Vector2.Zero : new Vector2(_fx.ShakeOffsetX, _fx.ShakeOffsetY) * 0.85f;
+        var origin = baseOrigin + shake;
 
         Vector2 Map(MarbleVec point) => origin + new Vector2(point.X * scale, point.Y * scale);
 
-        var topLeft = Map(MarbleVec.Zero);
-        var topRight = Map(new MarbleVec(config.Width, 0f));
-        var bottomLeft = Map(new MarbleVec(0f, config.Height));
-        var bottomRight = Map(new MarbleVec(config.Width, config.Height));
+        var boardSize = new Vector2(config.Width * scale, config.Height * scale);
+        var boardRect = new Rect2(origin, boardSize);
 
-        // 盘面底色 + 三面墙；底部用虚线表示开放离盘出口。
-        DrawRect(new Rect2(topLeft, new Vector2(config.Width * scale, config.Height * scale)), WithAlpha(KemoPalette.SurfaceSunken, 0.32f));
-        DrawLine(topLeft, topRight, KemoPalette.PanelBorder, 2f, true);
-        DrawLine(topLeft, bottomLeft, KemoPalette.PanelBorder, 2f, true);
-        DrawLine(topRight, bottomRight, KemoPalette.PanelBorder, 2f, true);
-        DrawDashedLine(bottomLeft, bottomRight, WithAlpha(KemoPalette.AccentDim, 0.9f), 1f, 5f, true, true);
+        DrawBoardBackdrop(boardRect, scale);
+        if (!Compact)
+            DrawHeatAura(boardRect);
+        DrawBoardWalls(boardRect, scale);
+        DrawWallPulses(Map, scale);
 
-        // 悬空发射口。
-        var launch = Map(config.LaunchOrigin);
-        if (MouseFilter != MouseFilterEnum.Ignore && runtime?.CanLaunch == true && _aimPointer is { } pointer)
-        {
-            var direction = pointer - launch;
-            if (!direction.IsZeroApprox() && runtime.PredictNextLaunch(direction.Angle(), config.Height) is { } path)
-            {
-                if (path.PathPoints.Count > 1)
-                    DrawPolyline(path.PathPoints.Select(Map).ToArray(), WithAlpha(KemoPalette.Accent, 0.7f), 1.5f, true);
-                if (path.FirstCollisionPoint is { } hit)
-                    DrawArc(Map(hit), runtime.Queue[0].Radius * scale, 0f, Mathf.Tau, 24, KemoPalette.Accent, 2f, true);
-            }
-        }
+        string? aimedPegId = null;
+        if (MouseFilter != MouseFilterEnum.Ignore && runtime?.CanLaunch == true && _aimPointer is { } pointer && _fx.AimAlpha > 0.02f)
+            aimedPegId = DrawAimPreview(runtime, config, pointer, Map, scale);
 
-        var launchRadius = MathF.Max(2f, config.BallRadius * scale);
-        DrawCircle(launch, launchRadius, WithAlpha(KemoPalette.Accent, 0.9f), true, -1f, true);
-        DrawArc(launch, launchRadius + 2f, 0f, Mathf.Tau, 24, WithAlpha(KemoPalette.AccentDim, 0.9f), 1f, true);
+        DrawLauncher(runtime, config, Map, scale);
 
         var font = GetThemeDefaultFont();
         if (runtime is not null)
         {
-            foreach (var peg in runtime.Pegs)
+            DrawPegs(runtime, aimedPegId, Map, scale, font);
+            DrawShockwaves(Map, scale);
+            DrawActiveBalls(runtime, Map, scale, font);
+            DrawSparks(Map, scale);
+        }
+
+        DrawScreenFlash(boardRect);
+
+        if (runtime is not null)
+            DrawPopups(Map, font);
+
+        if (!Compact)
+        {
+            DrawTally(boardRect, font);
+            DrawComboBadge(boardRect, font);
+        }
+    }
+
+    #region 盘面背景与墙壁
+
+    private void DrawBoardBackdrop(Rect2 rect, float scale)
+    {
+        // 纵向渐变底板：底部随连击热度渗入档位色，越打越「热」。
+        var heat = Compact ? 0f : _fx.HeatLevel;
+        var heatColor = TierColor(_fx.ComboTier);
+        var top = WithAlpha(BoardTopColor, 0.94f);
+        var bottom = WithAlpha(LerpColor(BoardBottomColor, heatColor.Darkened(0.55f), heat * 0.4f), 0.96f);
+        FillGradientRect(rect, top, bottom);
+
+        // 低对比度点阵底纹，便于目测角度与距离；热度高时轻微呼吸。
+        var spacing = Compact ? MathF.Max(16f, 40f * scale) : MathF.Max(18f, 32f * scale);
+        var dotAlpha = GridDotColor.A * (1f + heat * 0.8f * (0.6f + 0.4f * MathF.Sin(_fx.Clock * 3f)));
+        var dotColor = WithAlpha(LerpColor(GridDotColor, heatColor, heat * 0.5f), dotAlpha);
+        for (var y = rect.Position.Y + spacing * 0.6f; y < rect.End.Y - 6f; y += spacing)
+        {
+            for (var x = rect.Position.X + spacing * 0.6f; x < rect.End.X - 6f; x += spacing)
+                DrawCircle(new Vector2(x, y), 1.1f, dotColor, true);
+        }
+
+        // 底部出口暖光带。
+        var bandHeight = MathF.Min(rect.Size.Y * 0.14f, 56f);
+        var bandRect = new Rect2(rect.Position.X, rect.End.Y - bandHeight, rect.Size.X, bandHeight);
+        FillGradientRect(bandRect, WithAlpha(KemoPalette.Accent, 0f), WithAlpha(KemoPalette.Accent, 0.10f + heat * 0.08f));
+    }
+
+    private void DrawHeatAura(Rect2 rect)
+    {
+        var heat = _fx.HeatLevel;
+        if (heat < 0.03f)
+            return;
+
+        var color = TierColor(_fx.ComboTier);
+        var pulse = 0.82f + 0.18f * MathF.Sin(_fx.Clock * 7f);
+        for (var i = 0; i < 4; i++)
+        {
+            var inset = 2f + i * 4f;
+            var alpha = heat * pulse * (0.32f - i * 0.07f);
+            if (alpha <= 0.01f)
+                continue;
+            DrawRect(rect.Grow(-inset), WithAlpha(color, alpha), filled: false, width: 4f);
+        }
+    }
+
+    private void DrawBoardWalls(Rect2 rect, float scale)
+    {
+        var topLeft = rect.Position;
+        var topRight = new Vector2(rect.End.X, rect.Position.Y);
+        var bottomLeft = new Vector2(rect.Position.X, rect.End.Y);
+        var bottomRight = rect.End;
+
+        var neon = LerpColor(KemoPalette.PanelBorder, TierColor(_fx.ComboTier), Compact ? 0f : _fx.HeatLevel * 0.7f);
+        var coreWidth = Compact ? 1.5f : 2.0f;
+        DrawNeonLine(topLeft, topRight, neon, coreWidth);
+        DrawNeonLine(topLeft, bottomLeft, neon, coreWidth);
+        DrawNeonLine(topRight, bottomRight, neon, coreWidth);
+        DrawDashedLine(bottomLeft, bottomRight, WithAlpha(KemoPalette.AccentDim, 0.65f), Compact ? 1f : 1.4f, 6f, true, true);
+
+        if (_fx.BottomGatePulse > 0.02f)
+        {
+            var exitX = bottomLeft.X + rect.Size.X * _fx.BottomGateX;
+            var t = 1f - _fx.BottomGatePulse;
+            var spread = (14f + t * 46f) * MathF.Max(0.45f, scale);
+            var left = MathF.Max(bottomLeft.X, exitX - spread);
+            var right = MathF.Min(bottomRight.X, exitX + spread);
+            var pulse = _fx.BottomGatePulse;
+
+            // 出口光柱：从底边向上的渐隐光幕。
+            var columnHeight = (46f + t * 30f) * MathF.Max(0.45f, scale);
+            var column = new Rect2(left, bottomLeft.Y - columnHeight, right - left, columnHeight);
+            FillGradientRect(column, WithAlpha(KemoPalette.Accent, 0f), WithAlpha(LerpColor(KemoPalette.Accent, Colors.White, 0.4f), pulse * 0.38f));
+            DrawLine(new Vector2(left, bottomLeft.Y), new Vector2(right, bottomLeft.Y), WithAlpha(Colors.White, pulse * 0.9f), 3f, true);
+        }
+    }
+
+    private void DrawWallPulses(Func<MarbleVec, Vector2> map, float scale)
+    {
+        var pulses = _fx.WallPulses;
+        for (var i = 0; i < pulses.Count; i++)
+        {
+            var pulse = pulses[i];
+            var progress = Math.Clamp(pulse.Age / pulse.Duration, 0f, 1f);
+            var fade = (1f - progress) * (1f - progress) * pulse.Intensity;
+            var pos = map(new MarbleVec(pulse.X, pulse.Y));
+            var tangent = new Vector2(-pulse.NormalY, pulse.NormalX);
+            var halfLen = (8f + EaseOutCubic(progress) * 34f) * scale;
+            var a = pos - tangent * halfLen;
+            var b = pos + tangent * halfLen;
+            if (!Compact)
+                DrawLine(a, b, WithAlpha(KemoPalette.Accent, fade * 0.35f), 7f, true);
+            DrawLine(a, b, WithAlpha(Colors.White, fade * 0.9f), 2.4f, true);
+        }
+    }
+
+    #endregion
+
+    #region 瞄准线与发射器
+
+    private string? DrawAimPreview(
+        MarbleRuntime runtime,
+        MarblePhysicsConfig config,
+        Vector2 pointer,
+        Func<MarbleVec, Vector2> map,
+        float scale)
+    {
+        var launch = map(config.LaunchOrigin);
+        var direction = pointer - launch;
+        if (direction.IsZeroApprox())
+            return null;
+
+        var path = runtime.PredictNextLaunch(direction.Angle(), config.Height);
+        if (path is null)
+            return null;
+
+        var alpha = _fx.AimAlpha;
+        MarbleBallSpec? head = runtime.Queue.Count > 0 ? runtime.Queue[0] : null;
+        var tint = BallTint(head?.Points ?? 1);
+        var points = path.PathPoints;
+        if (points.Count > 1)
+        {
+            // 流动点阵瞄准线（哥布林弹珠式）：圆点沿轨迹向前流动，越远越小越淡。
+            var maxDist = MathF.Max(1f, path.PathLength * scale);
+            var spacing = Compact ? 10f : 15f;
+            var nextDot = _fx.Clock * 42f % spacing;
+            var travelled = 0f;
+            var dotScale = Compact ? 0.7f : 1f;
+
+            for (var i = 1; i < points.Count; i++)
             {
-                var center = Map(peg.Position);
-                var radius = MathF.Max(1f, peg.Radius * scale);
-                DrawCircle(center, radius, WithAlpha(KemoPalette.Accent, 0.78f), true, -1f, true);
-                DrawArc(center, radius, 0f, Mathf.Tau, 32, KemoPalette.PanelBorder, 1.5f, true);
-                if (font is null)
+                var a = map(points[i - 1]);
+                var b = map(points[i]);
+                var segLen = a.DistanceTo(b);
+                if (segLen <= 0.01f)
                     continue;
 
-                if (radius < 5f)
+                while (nextDot <= travelled + segLen)
                 {
-                    DrawString(font, center + new Vector2(radius + 2f, 3f),
-                        peg.Points.ToString(CultureInfo.InvariantCulture), fontSize: 10,
-                        modulate: GetThemeColor("font_color", "Label"));
-                    continue;
+                    var pos = a.Lerp(b, (nextDot - travelled) / segLen);
+                    var t = Math.Clamp(nextDot / maxDist, 0f, 1f);
+                    var dotAlpha = MathF.Pow(1f - t, 1.15f) * 0.95f * alpha;
+                    if (dotAlpha > 0.015f)
+                    {
+                        var radius = Mathf.Lerp(3.4f, 1.3f, t) * dotScale;
+                        if (!Compact)
+                            DrawCircle(pos, radius + 2.2f, WithAlpha(tint, dotAlpha * 0.22f), true);
+                        DrawCircle(pos, radius, WithAlpha(LerpColor(Colors.White, tint, 0.25f), dotAlpha), true);
+                    }
+
+                    nextDot += spacing;
                 }
 
-                var fontSize = Mathf.Clamp((int)(radius * 1.25f), 8, 18);
-                DrawString(
-                    font,
-                    new Vector2(center.X - radius, center.Y + fontSize * 0.35f),
-                    peg.Points.ToString(CultureInfo.InvariantCulture),
-                    HorizontalAlignment.Center,
-                    radius * 2f,
-                    fontSize,
-                    KemoPalette.TextOnAccent);
+                travelled += segLen;
+            }
+        }
+
+        string? hitPegId = null;
+        if (path.FirstCollisionPoint is { } hit)
+        {
+            // 落点幽灵球：半透明球体 + 呼吸外环。
+            var hitScreen = map(hit);
+            var headRadius = head?.Radius ?? config.BallRadius;
+            var screenRadius = MathF.Max(3.5f, headRadius * scale);
+            var breathe = 1f + 0.08f * MathF.Sin(_fx.Clock * 8f);
+            DrawCircle(hitScreen, screenRadius, WithAlpha(tint, 0.16f * alpha), true);
+            DrawArc(hitScreen, screenRadius * breathe, 0f, Mathf.Tau, 28, WithAlpha(Colors.White, 0.8f * alpha), 1.8f, true);
+
+            foreach (var peg in runtime.Pegs)
+            {
+                if (MarbleVec.Distance(hit, peg.Position) <= headRadius + peg.Radius + 2.5f)
+                {
+                    hitPegId = peg.Id;
+                    break;
+                }
+            }
+        }
+
+        return hitPegId;
+    }
+
+    private void DrawLauncher(MarbleRuntime? runtime, MarblePhysicsConfig config, Func<MarbleVec, Vector2> map, float scale)
+    {
+        var launch = map(config.LaunchOrigin);
+        MarbleBallSpec? head = runtime is { Queue.Count: > 0 } ? runtime.Queue[0] : null;
+        var headRadius = head?.Radius ?? config.BallRadius;
+        var launchRadius = MathF.Max(3f, headRadius * scale);
+        var tint = BallTint(head?.Points ?? 1);
+
+        var dir = new Vector2(MathF.Cos(_fx.LauncherAngle), MathF.Sin(_fx.LauncherAngle));
+        var recoilVec = -dir * (_fx.LauncherRecoil * MathF.Max(4f, launchRadius * 0.7f));
+        var center = launch + recoilVec;
+        var canLaunch = runtime?.CanLaunch == true && head is not null;
+
+        // 炮管：指向当前瞄准方向，瞄准时更亮。
+        if (canLaunch)
+        {
+            var barrelAlpha = 0.28f + 0.5f * _fx.AimAlpha;
+            var barrelEnd = center + dir * launchRadius * 2.5f;
+            if (!Compact)
+                DrawLine(center, barrelEnd, WithAlpha(tint, barrelAlpha * 0.35f), launchRadius * 1.5f, true);
+            DrawLine(center, barrelEnd, WithAlpha(LerpColor(tint, Colors.White, 0.5f), barrelAlpha), MathF.Max(2f, launchRadius * 0.55f), true);
+        }
+
+        // 旋转虚线外环：可发射时转动，提示「就绪」。
+        var ringRadius = launchRadius + (Compact ? 3f : 6f);
+        var spin = canLaunch && !Compact ? _fx.Clock * 2.4f : 0f;
+        var ringColor = WithAlpha(canLaunch ? LerpColor(Colors.White, tint, 0.35f) : Colors.White, canLaunch ? 0.7f : 0.22f);
+        var ringWidth = Compact ? 1.1f : 1.6f;
+        for (var i = 0; i < 3; i++)
+        {
+            var start = spin + i * Mathf.Tau / 3f;
+            DrawArc(launch, ringRadius, start, start + Mathf.Tau / 3f * 0.62f, 10, ringColor, ringWidth, true);
+        }
+
+        if (canLaunch)
+        {
+            var idle = Compact ? 1f : 1f + 0.05f * MathF.Sin(_fx.Clock * 5f);
+            DrawOrb(center, launchRadius * idle, tint, Compact ? 0f : 0.7f);
+        }
+        else
+        {
+            DrawCircle(launch, MathF.Max(2f, launchRadius * 0.5f), WithAlpha(Colors.White, 0.25f), true, -1f, true);
+        }
+
+        if (_fx.MuzzleFlash > 0.02f)
+        {
+            var flashRadius = launchRadius * (1.1f + (1f - _fx.MuzzleFlash) * 1.8f);
+            DrawCircle(launch, flashRadius, WithAlpha(Colors.White, _fx.MuzzleFlash * 0.55f), true);
+            DrawArc(launch, flashRadius * 1.3f, 0f, Mathf.Tau, 24, WithAlpha(tint, _fx.MuzzleFlash * 0.8f), 2f, true);
+        }
+    }
+
+    #endregion
+
+    #region 撞钉与弹珠
+
+    private void DrawPegs(MarbleRuntime runtime, string? aimedPegId, Func<MarbleVec, Vector2> map, float scale, Font? font)
+    {
+        foreach (var peg in runtime.Pegs)
+        {
+            var state = _fx.GetPegState(peg.Id);
+            var recoil = state is not null ? new Vector2(state.OffsetX * scale, state.OffsetY * scale) : Vector2.Zero;
+            var center = map(peg.Position) + recoil;
+            var scaleMul = state is not null ? 1f + state.ScaleOffset : 1f;
+            var radius = MathF.Max(1.5f, peg.Radius * scale * scaleMul);
+            var heat = state?.Heat ?? 0f;
+            var flash = state?.Flash ?? 0f;
+            var lit = state?.Lit ?? 0f;
+            var isAimed = string.Equals(peg.Id, aimedPegId, StringComparison.Ordinal);
+
+            var baseColor = ResolvePegColor(peg.Points, heat);
+            // 未命中时略沉稳，命中后点亮变亮；闪光瞬间冲白。
+            var restColor = LerpColor(baseColor.Darkened(0.12f), baseColor.Lightened(0.22f), lit);
+            var bodyColor = flash > 0.01f ? LerpColor(restColor, Colors.White, Math.Clamp(flash * 0.85f, 0f, 1f)) : restColor;
+
+            // 发光光晕：点亮 / 闪光 / 附带效果。
+            if (!Compact)
+            {
+                var glow = lit * 0.7f + flash * 0.9f + (peg.AttachedEffect is not null ? 0.22f : 0f);
+                DrawSoftGlow(center, radius, baseColor, glow);
             }
 
-            foreach (var ball in runtime.ActiveBalls)
+            // 首撞目标钉：呼吸白环预亮。
+            if (isAimed && !Compact)
             {
-                var center = Map(ball.Position);
-                var radius = MathF.Max(1f, ball.Radius * scale);
-                DrawCircle(center, radius, WithAlpha(KemoPalette.Danger, 0.9f), true, -1f, true);
-                DrawArc(center, radius, 0f, Mathf.Tau, 32, KemoPalette.PanelBorder, 1.5f, true);
-                if (ball.IsStuckWarning)
-                    DrawArc(center, radius + 2.5f, 0f, Mathf.Tau, 32, WithAlpha(KemoPalette.Danger, 0.65f), 2f, true);
+                var breathe = 0.6f + 0.4f * MathF.Sin(_fx.Clock * 10f);
+                DrawArc(center, radius + 3.5f + breathe * 1.5f, 0f, Mathf.Tau, 28, WithAlpha(Colors.White, (0.5f + 0.4f * breathe) * _fx.AimAlpha), 1.8f, true);
+            }
+
+            // 附带效果的撞钉：旋转金色虚线环。
+            if (peg.AttachedEffect is not null)
+            {
+                var ringR = radius + (Compact ? 2f : 4.5f);
+                var spin = _fx.Clock * 1.8f;
+                for (var i = 0; i < 4; i++)
+                {
+                    var start = spin + i * MathF.PI * 0.5f;
+                    DrawArc(center, ringR, start, start + MathF.PI * 0.32f, 8, WithAlpha(TierGold, 0.9f), Compact ? 1.2f : 2f, true);
+                }
+            }
+
+            // 阴影 + 深色外缘 + 亮色内盘 + 高光，形成糖果感立体钉。
+            DrawCircle(center + new Vector2(0f, MathF.Max(1.2f, radius * 0.18f)), radius, new Color(0.02f, 0.01f, 0.06f, 0.45f), true);
+            DrawCircle(center, radius, LerpColor(baseColor.Darkened(0.5f), baseColor.Darkened(0.2f), lit), true, -1f, true);
+            DrawCircle(center + new Vector2(0f, -radius * 0.06f), radius * 0.82f, bodyColor, true, -1f, true);
+            if (radius >= 6f)
+            {
+                DrawCircle(
+                    center + new Vector2(-radius * 0.28f, -radius * 0.3f),
+                    radius * 0.26f,
+                    WithAlpha(Colors.White, 0.38f + MathF.Min(0.5f, flash * 0.5f + lit * 0.15f)),
+                    true);
+            }
+
+            if (lit > 0.02f)
+                DrawArc(center, radius + 1.2f, 0f, Mathf.Tau, 32, WithAlpha(Colors.White, lit * 0.85f), Compact ? 1.2f : 2f, true);
+
+            if (font is null)
+                continue;
+
+            var label = peg.Points.ToString(CultureInfo.InvariantCulture);
+            if (radius < 5.5f)
+            {
+                DrawString(font, center + new Vector2(radius + 2f, 3f),
+                    label, fontSize: 10,
+                    modulate: GetThemeColor("font_color", "Label"));
+                continue;
+            }
+
+            var fontSize = Mathf.Clamp((int)(peg.Radius * scale * 1.18f), 9, 20);
+            var labelScale = Math.Clamp(scaleMul, 0.8f, 1.4f);
+            DrawSetTransform(center, 0f, new Vector2(labelScale, labelScale));
+            var textPos = new Vector2(-radius / labelScale, fontSize * 0.36f);
+            var width = radius * 2f / labelScale;
+            DrawStringOutline(font, textPos, label, HorizontalAlignment.Center, width, fontSize, 3, OutlineColor);
+            DrawString(font, textPos, label, HorizontalAlignment.Center, width, fontSize, Colors.White);
+            DrawSetTransform(Vector2.Zero);
+        }
+    }
+
+    private void DrawActiveBalls(MarbleRuntime runtime, Func<MarbleVec, Vector2> map, float scale, Font? font)
+    {
+        foreach (var ball in runtime.ActiveBalls)
+        {
+            var state = _fx.GetBallState(ball.Id);
+            var center = map(ball.Position);
+            var radius = MathF.Max(1.8f, ball.Radius * scale);
+            var tint = BallTint(ball.Points);
+
+            // 1. 彩色渐隐拖尾：外层柔光 + 内层由档位色过渡到白色的核心，接缝处补圆。
+            if (state is { Trail.Count: > 1 })
+            {
+                var trail = state.Trail;
+                var count = trail.Count;
+                for (var i = 1; i < count; i++)
+                {
+                    var ratio = i / (float)count;
+                    var p0 = map(trail[i - 1]);
+                    var p1 = map(trail[i]);
+                    var width = MathF.Max(1.0f, radius * 1.7f * ratio);
+                    var trailAlpha = ratio * ratio * 0.75f;
+                    if (!Compact)
+                        DrawLine(p0, p1, WithAlpha(tint, trailAlpha * 0.28f), width * 2.3f, true);
+                    var core = WithAlpha(LerpColor(tint, Colors.White, ratio * 0.65f), trailAlpha);
+                    DrawLine(p0, p1, core, width, true);
+                    DrawCircle(p1, width * 0.5f, core, true);
+                }
+            }
+
+            // 2. 速度拉伸与碰撞挤压。
+            var speed = ball.Velocity.Length;
+            var stretchAngle = speed > 25f ? MathF.Atan2(ball.Velocity.Y, ball.Velocity.X) : 0f;
+            var speedStretch = Math.Clamp((speed - 300f) / 1200f, 0f, 1f) * 0.2f;
+            var scaleX = 1f + speedStretch;
+            var scaleY = 1f - speedStretch * 0.55f;
+            var drawAngle = stretchAngle;
+
+            if (state is { Squash: > 0.05f })
+            {
+                var sq = state.Squash * 0.3f;
+                drawAngle = state.SquashAngle;
+                scaleX = 1f - sq;
+                scaleY = 1f + sq * 0.8f;
+            }
+
+            var glowFlash = state?.GlowFlash ?? 0f;
+
+            // 发光彩色弹珠：光晕与球体随形变，镜面高光保持在左上不随旋转。
+            DrawSetTransform(center, drawAngle, new Vector2(scaleX, scaleY));
+            if (!Compact)
+                DrawSoftGlow(Vector2.Zero, radius, tint, 0.65f + glowFlash * 0.9f);
+            DrawCircle(Vector2.Zero, radius, LerpColor(tint, Colors.White, 0.25f + glowFlash * 0.4f), true, -1f, true);
+            DrawCircle(Vector2.Zero, radius * 0.72f, LerpColor(tint, Colors.White, 0.72f + glowFlash * 0.28f), true, -1f, true);
+            DrawSetTransform(Vector2.Zero);
+            if (radius >= 4f)
+                DrawCircle(center + new Vector2(-radius * 0.32f, -radius * 0.34f), radius * 0.24f, WithAlpha(Colors.White, 0.95f), true);
+
+            // 高点数弹珠在球中央用深色清晰标注点数。
+            if (font is not null && !Compact && ball.Points > 1 && radius >= 6.5f)
+            {
+                var label = ball.Points.ToString(CultureInfo.InvariantCulture);
+                var fontSize = Mathf.Clamp((int)(radius * 1.15f), 8, 15);
+                var textPos = new Vector2(center.X - radius, center.Y + fontSize * 0.35f);
+                DrawString(font, textPos, label, HorizontalAlignment.Center, radius * 2f, fontSize, DeepBoardBg);
+            }
+
+            // 困球预警旋转红环。
+            if (ball.IsStuckWarning)
+            {
+                var pulse = 0.55f + 0.45f * MathF.Sin(_fx.Clock * 12f);
+                var warnRadius = radius + 4f;
+                var spin = _fx.Clock * 4.8f;
+                DrawArc(center, warnRadius, spin, spin + MathF.PI * 1.3f, 24, WithAlpha(KemoPalette.Danger, 0.5f + pulse * 0.5f), 2.2f, true);
             }
         }
     }
+
+    /// <summary>通用发光球体（发射器待发球使用）。</summary>
+    private void DrawOrb(Vector2 center, float radius, Color tint, float glow)
+    {
+        if (glow > 0f)
+            DrawSoftGlow(center, radius, tint, glow);
+        DrawCircle(center, radius, LerpColor(tint, Colors.White, 0.25f), true, -1f, true);
+        DrawCircle(center, radius * 0.72f, LerpColor(tint, Colors.White, 0.72f), true, -1f, true);
+        if (radius >= 4f)
+            DrawCircle(center + new Vector2(-radius * 0.32f, -radius * 0.34f), radius * 0.24f, WithAlpha(Colors.White, 0.95f), true);
+    }
+
+    #endregion
+
+    #region 冲击波、粒子、闪屏、飘字、累加器与连击角标
+
+    private void DrawShockwaves(Func<MarbleVec, Vector2> map, float scale)
+    {
+        var waves = _fx.Shockwaves;
+        for (var i = 0; i < waves.Count; i++)
+        {
+            var wave = waves[i];
+            var t = Math.Clamp(wave.Age / wave.Duration, 0f, 1f);
+            var eased = EaseOutCubic(t);
+            var fade = (1f - t) * (1f - t);
+            var center = map(new MarbleVec(wave.X, wave.Y));
+            var radius = Mathf.Lerp(wave.StartRadius, wave.EndRadius, eased) * scale;
+
+            if (wave.IsFlash)
+            {
+                // 命中瞬间的白色闪光核。
+                DrawCircle(center, radius, WithAlpha(LerpColor(TierColor(wave.Tier), Colors.White, 0.75f), fade * 0.9f), true);
+                continue;
+            }
+
+            var color = LerpColor(TierColor(wave.Tier), Colors.White, 0.3f);
+            var width = MathF.Max(1f, wave.Thickness * (1f - t * 0.6f));
+            if (!Compact)
+                DrawArc(center, radius, 0f, Mathf.Tau, 32, WithAlpha(color, fade * 0.25f), width * 3f, true);
+            DrawArc(center, radius, 0f, Mathf.Tau, 32, WithAlpha(color, fade * 0.95f), width, true);
+
+            if (wave.IsDouble)
+            {
+                var innerT = Math.Clamp(t * 1.25f, 0f, 1f);
+                var innerRadius = Mathf.Lerp(wave.StartRadius, wave.EndRadius * 0.62f, EaseOutCubic(innerT)) * scale;
+                var innerFade = (1f - innerT) * (1f - innerT);
+                DrawArc(center, innerRadius, 0f, Mathf.Tau, 28, WithAlpha(Colors.White, innerFade * 0.8f), MathF.Max(1f, width * 0.6f), true);
+            }
+        }
+    }
+
+    private void DrawSparks(Func<MarbleVec, Vector2> map, float scale)
+    {
+        var sparks = _fx.Sparks;
+        var sizeScale = MathF.Max(0.55f, scale);
+        for (var i = 0; i < sparks.Count; i++)
+        {
+            var spark = sparks[i];
+            var t = Math.Clamp(spark.Age / spark.Duration, 0f, 1f);
+            var fade = 1f - t * t;
+            var pos = map(new MarbleVec(spark.X, spark.Y));
+            var size = MathF.Max(1.1f, spark.Size * (1f - t * 0.5f) * sizeScale);
+            var col = WithAlpha(LerpColor(TierColor(spark.Tier), Colors.White, 0.25f + (1f - t) * 0.45f), fade);
+
+            if (spark.IsStar)
+            {
+                // 旋转四芒星。
+                var rot = spark.Age * 9f + i;
+                var len = size * 2.3f;
+                var axis = new Vector2(MathF.Cos(rot), MathF.Sin(rot)) * len;
+                var perp = new Vector2(-axis.Y, axis.X);
+                var lineW = MathF.Max(1f, size * 0.45f);
+                DrawLine(pos - axis, pos + axis, col, lineW, true);
+                DrawLine(pos - perp, pos + perp, col, lineW, true);
+                DrawCircle(pos, size * 0.55f, WithAlpha(Colors.White, fade), true);
+                continue;
+            }
+
+            // 拖影火花：沿速度方向拉出短线，速度越快越长。
+            var vel = new Vector2(spark.Vx, spark.Vy) * scale;
+            var tail = pos - vel * 0.045f;
+            if (tail.DistanceSquaredTo(pos) < size * size)
+            {
+                DrawCircle(pos, size, col, true);
+            }
+            else
+            {
+                DrawLine(tail, pos, col, MathF.Max(1f, size * 0.85f), true);
+                DrawCircle(pos, size * 0.5f, WithAlpha(Colors.White, fade), true);
+            }
+        }
+    }
+
+    private void DrawScreenFlash(Rect2 boardRect)
+    {
+        var alpha = _fx.ScreenFlashAlpha;
+        if (alpha <= 0.01f)
+            return;
+
+        var color = LerpColor(TierColor(_fx.ScreenFlashTier), Colors.White, 0.5f);
+        DrawRect(boardRect, WithAlpha(color, alpha * (Compact ? 0.18f : 0.35f)), filled: true);
+    }
+
+    private void DrawPopups(Func<MarbleVec, Vector2> map, Font? font)
+    {
+        if (font is null || Compact)
+            return;
+
+        var popups = _fx.Popups;
+        for (var i = 0; i < popups.Count; i++)
+        {
+            var popup = popups[i];
+            var t = Math.Clamp(popup.Age / popup.Duration, 0f, 1f);
+            var popScale = t < 0.2f
+                ? Mathf.Lerp(0.4f, 1.3f, EaseOutBack(t / 0.2f))
+                : Mathf.Lerp(1.3f, 1.0f, Math.Clamp((t - 0.2f) / 0.25f, 0f, 1f));
+            var alpha = t < 0.62f ? 1f : 1f - (t - 0.62f) / 0.38f;
+            var pos = map(new MarbleVec(popup.X, popup.Y));
+
+            var text = popup.IsMerge
+                ? string.Format(CultureInfo.InvariantCulture, Localization.Tr("UI_MARBLE_MERGE"), popup.Value)
+                : $"+{popup.Value.ToString(CultureInfo.InvariantCulture)}";
+            // 固定离散字号 + 变换缩放：大额加分字更大。
+            var fontSize = popup.IsMerge ? 22 : 16 + Math.Min(4, popup.Tier) * 2 + (popup.Value >= 6 ? 2 : 0);
+            var textSize = font.GetStringSize(text, HorizontalAlignment.Left, -1f, fontSize);
+            var tierColor = TierColor(popup.Tier);
+            var wobble = MathF.Sin(popup.Age * 22f) * (1f - t) * 0.08f;
+
+            DrawSetTransform(pos, wobble, new Vector2(popScale, popScale));
+            var baseline = new Vector2(-textSize.X * 0.5f, fontSize * 0.34f);
+            DrawStringOutline(font, baseline, text, HorizontalAlignment.Left, -1f, fontSize, 5, WithAlpha(OutlineColor, alpha * 0.92f));
+            DrawString(font, baseline, text, HorizontalAlignment.Left, -1f, fontSize, WithAlpha(LerpColor(tierColor, Colors.White, 0.2f), alpha));
+            DrawSetTransform(Vector2.Zero);
+        }
+    }
+
+    /// <summary>
+    /// 单发伤害累加器：盘面顶部中央的大号滚动数字。每次命中弹跳摇摆，球全部离场时放大后「砸」回原位并冲出光环，
+    /// 随后停留淡出。档位色随累计值升级（青 → 绿 → 金 → 粉 → 彩虹）。
+    /// </summary>
+    private void DrawTally(Rect2 boardRect, Font? font)
+    {
+        if (font is null || _fx.TallyTarget <= 0)
+            return;
+
+        var alpha = _fx.TallyAlpha;
+        if (alpha <= 0.01f)
+            return;
+
+        var value = (int)MathF.Round(_fx.TallyDisplay);
+        var tier = _fx.TallyTier;
+        var color = TierColor(tier);
+        var pop = _fx.TallyPop;
+        var slam = _fx.TallySlam;
+
+        // 字号按数量级分 3 档（固定字号避免字体缓存膨胀），连续感交给缩放。
+        var fontSize = value >= 100 ? 52 : value >= 20 ? 44 : 36;
+        var magnitude = MathF.Min(1f, MathF.Log2(value + 1f) / 7f);
+        var scaleMul = (0.85f + magnitude * 0.25f) * (1f + pop * 0.3f + slam * slam * 0.55f);
+        var wobble = MathF.Sin(_fx.Clock * 38f) * pop * 0.07f;
+
+        var text = value.ToString(CultureInfo.InvariantCulture);
+        var textSize = font.GetStringSize(text, HorizontalAlignment.Left, -1f, fontSize);
+        var center = new Vector2(boardRect.GetCenter().X, boardRect.Position.Y + 16f + fontSize * 0.75f);
+
+        // 背后柔光与落袋冲击环。
+        DrawSoftGlow(center, (textSize.X * 0.5f + fontSize * 0.2f) * scaleMul * 0.75f, color, (0.35f + pop * 0.4f + slam * 0.6f) * alpha);
+        if (slam > 0.01f)
+        {
+            var ringR = (fontSize * 0.6f + (1f - slam) * fontSize * 1.8f) * scaleMul;
+            DrawArc(center, ringR, 0f, Mathf.Tau, 40, WithAlpha(LerpColor(color, Colors.White, 0.4f), slam * 0.85f * alpha), 3f + slam * 3f, true);
+        }
+
+        DrawSetTransform(center, wobble, new Vector2(scaleMul, scaleMul));
+        var baseline = new Vector2(-textSize.X * 0.5f, fontSize * 0.34f);
+        DrawStringOutline(font, baseline + new Vector2(0f, 3f), text, HorizontalAlignment.Left, -1f, fontSize, 10, WithAlpha(OutlineColor, alpha * 0.6f));
+        DrawStringOutline(font, baseline, text, HorizontalAlignment.Left, -1f, fontSize, 8, WithAlpha(OutlineColor, alpha));
+        DrawString(font, baseline, text, HorizontalAlignment.Left, -1f, fontSize, WithAlpha(LerpColor(color, Colors.White, 0.2f + pop * 0.55f), alpha));
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    private void DrawComboBadge(Rect2 boardRect, Font? font)
+    {
+        if (font is null || _fx.ComboCount < 2)
+            return;
+
+        var fade = _fx.ComboFadeTimer > 0.45f ? 1f : Math.Clamp(_fx.ComboFadeTimer / 0.45f, 0f, 1f);
+        if (fade <= 0.02f)
+            return;
+
+        var tier = _fx.ComboTier;
+        var popScale = 1f + _fx.ComboPop * 0.32f;
+        var text = string.Format(CultureInfo.InvariantCulture, Localization.Tr("UI_MARBLE_COMBO"), _fx.ComboCount);
+        var fontSize = 13 + Math.Min(3, tier);
+        var textSize = font.GetStringSize(text, HorizontalAlignment.Left, -1f, fontSize);
+
+        var pad = new Vector2(10f, 5f);
+        var size = new Vector2(textSize.X + pad.X * 2f, textSize.Y + pad.Y * 2f);
+        var anchor = new Vector2(boardRect.End.X - size.X * 0.5f - 10f, boardRect.Position.Y + size.Y * 0.5f + 10f);
+        var tierColor = TierColor(tier);
+        var tilt = MathF.Sin(_fx.Clock * 30f) * _fx.ComboPop * 0.08f;
+
+        if (tier >= 2)
+            DrawSoftGlow(anchor, size.X * 0.45f, tierColor, (0.25f + _fx.ComboPop * 0.5f) * fade);
+
+        DrawSetTransform(anchor, tilt, new Vector2(popScale, popScale));
+        var rect = new Rect2(-size * 0.5f, size);
+        DrawRect(rect, new Color(0.08f, 0.06f, 0.18f, fade * 0.88f), filled: true);
+        DrawRect(rect, WithAlpha(tierColor, fade * 0.25f), filled: true);
+        DrawRect(rect, WithAlpha(tierColor, fade), filled: false, width: 2f);
+        var textPos = new Vector2(rect.Position.X + pad.X, rect.Position.Y + pad.Y + fontSize * 0.85f);
+        DrawStringOutline(font, textPos, text, HorizontalAlignment.Left, -1f, fontSize, 4, WithAlpha(OutlineColor, fade));
+        DrawString(font, textPos, text, HorizontalAlignment.Left, -1f, fontSize, WithAlpha(LerpColor(Colors.White, tierColor, 0.35f), fade));
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    #endregion
+
+    #region 颜色与几何辅助
+
+    /// <summary>多层同心半透明圆近似柔光（无需着色器 / 加色混合）。</summary>
+    private void DrawSoftGlow(Vector2 center, float radius, Color color, float strength)
+    {
+        if (strength <= 0.01f || radius <= 0.5f)
+            return;
+
+        const int layers = 4;
+        strength = MathF.Min(strength, 1.6f);
+        for (var i = layers; i >= 1; i--)
+        {
+            var k = i / (float)layers;
+            DrawCircle(center, radius * (1f + k * 1.1f), WithAlpha(color, strength * 0.13f * (1.15f - k)), true);
+        }
+    }
+
+    /// <summary>霓虹线：宽柔光 + 中层 + 亮核三层叠加。</summary>
+    private void DrawNeonLine(Vector2 a, Vector2 b, Color color, float coreWidth)
+    {
+        if (!Compact)
+        {
+            DrawLine(a, b, WithAlpha(color, 0.10f), coreWidth * 4f, true);
+            DrawLine(a, b, WithAlpha(color, 0.25f), coreWidth * 2f, true);
+        }
+        DrawLine(a, b, LerpColor(color, Colors.White, 0.15f), coreWidth, true);
+    }
+
+    /// <summary>纵向渐变矩形（上 → 下）。</summary>
+    private void FillGradientRect(Rect2 rect, Color top, Color bottom)
+    {
+        if (rect.Size.X <= 0f || rect.Size.Y <= 0f)
+            return;
+
+        _quad[0] = rect.Position;
+        _quad[1] = new Vector2(rect.End.X, rect.Position.Y);
+        _quad[2] = rect.End;
+        _quad[3] = new Vector2(rect.Position.X, rect.End.Y);
+        _quadColors[0] = top;
+        _quadColors[1] = top;
+        _quadColors[2] = bottom;
+        _quadColors[3] = bottom;
+        DrawPolygon(_quad, _quadColors);
+    }
+
+    private static Color ResolvePegColor(int points, float heat)
+    {
+        var baseColor = points switch
+        {
+            >= 6 => TierRose,
+            >= 4 => TierGold,
+            >= 2 => TierEmerald,
+            _ => KemoPalette.Accent,
+        };
+        if (heat <= 0.05f)
+            return baseColor;
+
+        var warmTarget = points >= 4 ? TierRose : TierGold;
+        return LerpColor(baseColor, warmTarget, Math.Clamp(heat * 0.38f, 0f, 0.5f));
+    }
+
+    /// <summary>弹珠颜色按点数分档；1 点基础球为冷白蓝。</summary>
+    private static Color BallTint(int points) => points switch
+    {
+        >= 6 => TierRose,
+        >= 4 => TierGold,
+        >= 2 => TierEmerald,
+        _ => LerpColor(KemoPalette.Accent, Colors.White, 0.55f),
+    };
+
+    /// <summary>档位色：0 青 / 1 绿 / 2 金 / 3 粉 / 4 彩虹流光（随时间循环色相）。</summary>
+    private Color TierColor(int tier) => tier switch
+    {
+        >= 4 => Color.FromHsv(_fx.Clock * 0.45f % 1f, 0.55f, 1f),
+        3 => TierRose,
+        2 => TierGold,
+        1 => TierEmerald,
+        _ => KemoPalette.Accent,
+    };
 
     /// <summary>把控件内坐标换算成发射角度：与绘制共用同一套等比映射，点击位置即瞄准方向。</summary>
     private bool TryResolveLaunchAngle(Vector2 local, out float angleRadians)
@@ -205,5 +949,23 @@ public partial class MarbleBoardCmp : BaseCmp
         return (scale, origin);
     }
 
-    private static Color WithAlpha(Color color, float alpha) => new(color.R, color.G, color.B, alpha);
+    private static float EaseOutCubic(float t)
+    {
+        var inv = 1f - t;
+        return 1f - inv * inv * inv;
+    }
+
+    private static float EaseOutBack(float t)
+    {
+        const float c1 = 1.70158f;
+        const float c3 = c1 + 1f;
+        var p = t - 1f;
+        return 1f + c3 * p * p * p + c1 * p * p;
+    }
+
+    private static Color LerpColor(Color a, Color b, float t) => a.Lerp(b, Math.Clamp(t, 0f, 1f));
+
+    private static Color WithAlpha(Color color, float alpha) => new(color.R, color.G, color.B, Math.Clamp(alpha, 0f, 1f));
+
+    #endregion
 }

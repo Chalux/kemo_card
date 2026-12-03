@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/MarbleBoardCmp.cs" id="3_board"]
 
-[node name="MarblePanelCmp" type="Control" node_paths=PackedStringArray("_board", "_lblTitle", "_lblStats", "_lblQueue", "_queueScroll", "_btnToggle", "_margin")]
+[node name="MarblePanelCmp" type="Control" node_paths=PackedStringArray("_board", "_lblTitle", "_lblStats", "_lblQueue", "_queueScroll", "_btnToggle", "_face", "_margin", "_sfx")]
 custom_minimum_size = Vector2(184, 0)
 layout_mode = 3
 anchors_preset = 0
@@ -18,7 +18,9 @@ _lblStats = NodePath("Margin/VBox/Stats")
 _lblQueue = NodePath("Margin/VBox/QueueScroll/Queue")
 _queueScroll = NodePath("Margin/VBox/QueueScroll")
 _btnToggle = NodePath("Margin/VBox/Header/BtnToggle")
+_face = NodePath("Face")
 _margin = NodePath("Margin")
+_sfx = NodePath("SfxPlayer")
 
 [node name="Face" type="Panel" parent="."]
 layout_mode = 1
@@ -96,3 +98,7 @@ mouse_filter = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 11
 autowrap_mode = 3
+
+[node name="SfxPlayer" type="AudioStreamPlayer" parent="."]
+max_polyphony = 8
+bus = &"SFX"

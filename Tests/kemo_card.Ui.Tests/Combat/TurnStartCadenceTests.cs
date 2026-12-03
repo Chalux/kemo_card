@@ -212,8 +212,7 @@ public sealed class TurnStartCadenceTests
                 {
                     [AttributeIds.MaxHealth] = 50f,
                     // 攻击力 0：普通攻击不产生伤害，避免污染钩子计数。
-                    [AttributeIds.PhysicalAttack] = 0f,
-                    [AttributeIds.MagicAttack] = 0f,
+                    [AttributeIds.Attack] = 0f,
                 }))];
 
     #endregion

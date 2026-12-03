@@ -137,7 +137,7 @@ public sealed class MarbleAttackSettlementTests
     [Test]
     public void Defense_is_subtracted_once_per_target_packet()
     {
-        using var sim = Build([Character(0)], [Enemy(0, 100f, physicalDefense: 6f)]);
+        using var sim = Build([Character(0)], [Enemy(0, 100f, defense: 6f)]);
 
         sim.NormalAttacks.SettleMarbles(sim, 3, markedEnemyIndex: 0);
 
@@ -148,16 +148,16 @@ public sealed class MarbleAttackSettlementTests
     }
 
     [Test]
-    public void Magic_attack_uses_magic_defense_and_sets_the_damage_kind()
+    public void Unified_attack_uses_defense_and_sets_the_damage_kind()
     {
         using var sim = Build(
-            [Character(0, physicalAttack: 5f, magicAttack: 20f)],
-            [Enemy(0, 100f, physicalDefense: 99f, magicDefense: 3f)]);
+            [Character(0, attack: 20f)],
+            [Enemy(0, 100f, defense: 3f)]);
 
         sim.NormalAttacks.SettleMarbles(sim, 2, markedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
-        Assert.That(result.Kind, Is.EqualTo(EDamageKind.Magical));
+        Assert.That(result.Kind, Is.EqualTo(EDamageKind.Physical));
         Assert.That(Hp(sim, 0), Is.EqualTo(63f).Within(Epsilon), "(2 × 20 − 3)");
     }
 
@@ -298,11 +298,55 @@ public sealed class MarbleAttackSettlementTests
     }
 
     [Test]
+    public void Settlement_emits_reveal_event_before_attack_strike_with_count_times_attack()
+    {
+        using var sim = Build([Character(0, attack: 15f)], [Enemy(0, 200f)]);
+        sim.Presentation.Clear();
+
+        sim.NormalAttacks.SettleMarbles(sim, 6, markedEnemyIndex: 0);
+
+        var events = sim.Presentation.Drain().ToList();
+        var reveal = events.OfType<MarbleSettlementRevealEvent>().Single();
+        var strike = events.OfType<NormalAttackStrikeEvent>().First();
+        Assert.That(events.IndexOf(reveal), Is.LessThan(events.IndexOf(strike)),
+            "结算乘法揭示事件必须先于角色攻击动作事件发出");
+        Assert.That(reveal.CharacterIndex, Is.EqualTo(0));
+        Assert.That(reveal.TotalCount, Is.EqualTo(6));
+        Assert.That(reveal.Attack, Is.EqualTo(15f * CombatConstants.NormalAttackScale).Within(Epsilon));
+        Assert.That(reveal.Kind, Is.EqualTo(EDamageKind.Physical));
+        Assert.That(reveal.Result, Is.EqualTo(90f * CombatConstants.NormalAttackScale).Within(Epsilon));
+        Assert.That(KemoCard.Mod.Run.Ui.CombatUi.Presentation.CombatAnimationTiming.MarbleSettlementPreDelay,
+            Is.EqualTo(1.0f).Within(Epsilon));
+        Assert.That(KemoCard.Mod.Run.Ui.CombatUi.Presentation.MarbleSettlementFxCmp.FormatNumber(90f), Is.EqualTo("90"));
+        Assert.That(KemoCard.Mod.Run.Ui.CombatUi.Presentation.MarbleSettlementFxCmp.FormatNumber(12.5f), Is.EqualTo("12.5"));
+        Assert.That(KemoCard.Mod.Run.Ui.CombatUi.Presentation.MarbleSettlementFxCmp.FormatNumber(3_000_000_000f),
+            Is.EqualTo("3000000000"), "超过 int 上限的总伤害不能强转成负数");
+    }
+
+    [Test]
+    public void Settlement_reveal_counts_follow_up_attackers_in_the_total_attack()
+    {
+        using var sim = Build(
+            [Character(0, attack: 10f), Character(1, attack: 20f)],
+            [Enemy(0, 1000f)]);
+        ApplyFollowUp(sim, 1, 50f);
+        sim.Presentation.Clear();
+
+        sim.NormalAttacks.SettleMarbles(sim, 4, markedEnemyIndex: 0);
+
+        var reveal = sim.Presentation.Drain().OfType<MarbleSettlementRevealEvent>().Single();
+        // 归属者 10 + 追打者 20 × 50% = 20；4 Count × 20 = 80。
+        Assert.That(reveal.Attack, Is.EqualTo(20f * CombatConstants.NormalAttackScale).Within(Epsilon),
+            "追打角色的折算攻击力必须计入结算揭示");
+        Assert.That(reveal.Result, Is.EqualTo(80f * CombatConstants.NormalAttackScale).Within(Epsilon));
+    }
+
+    [Test]
     public void Preview_is_pure_and_matches_the_actual_settlement()
     {
         using var sim = Build(
             [Character(0)],
-            [Enemy(0, 100f, physicalDefense: 2f, shield: 10f)]);
+            [Enemy(0, 100f, defense: 2f, shield: 10f)]);
         sim.Presentation.Clear();
 
         var preview = sim.NormalAttacks.PreviewMarbles(sim, 4, markedEnemyIndex: 0);
@@ -392,7 +436,7 @@ public sealed class MarbleAttackSettlementTests
     public void Follow_up_hits_only_allocated_survivors_with_the_followers_own_attack()
     {
         using var sim = Build(
-            [Character(0), Character(1, physicalAttack: 20f, normalAttackShieldGainScale: 1f)],
+            [Character(0), Character(1, attack: 20f, normalAttackShieldGainScale: 1f)],
             [Enemy(0, 100f)]);
         ApplyFollowUp(sim, 1, 50f);
 
@@ -414,7 +458,7 @@ public sealed class MarbleAttackSettlementTests
     public void Follow_up_skips_targets_killed_or_protected_by_the_base_attack()
     {
         using var killed = Build(
-            [Character(0), Character(1, physicalAttack: 100f)],
+            [Character(0), Character(1, attack: 100f)],
             [Enemy(0, 20f)]);
         ApplyFollowUp(killed, 1, 100f);
 
@@ -426,7 +470,7 @@ public sealed class MarbleAttackSettlementTests
 
         var boss = Boss(0, 10, 50);
         using var protectedBoss = Build(
-            [Character(0), Character(1, physicalAttack: 100f)],
+            [Character(0), Character(1, attack: 100f)],
             [boss]);
         ApplyFollowUp(protectedBoss, 1, 100f);
 
@@ -490,15 +534,13 @@ public sealed class MarbleAttackSettlementTests
 
     private static CharacterBattleInstance Character(
         int index,
-        float physicalAttack = 10f,
-        float magicAttack = 0f,
+        float attack = 10f,
         float normalAttackShieldGainScale = 0f)
     {
         var attributes = new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 50f,
-            [AttributeIds.PhysicalAttack] = physicalAttack,
-            [AttributeIds.MagicAttack] = magicAttack,
+            [AttributeIds.Attack] = attack,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };
@@ -511,8 +553,7 @@ public sealed class MarbleAttackSettlementTests
     private static EnemyUnit Enemy(
         int index,
         float maxHp,
-        float physicalDefense = 0f,
-        float magicDefense = 0f,
+        float defense = 0f,
         float shield = 0f,
         float taunt = 0f)
     {
@@ -524,8 +565,8 @@ public sealed class MarbleAttackSettlementTests
                 [AttributeIds.MaxHealth] = maxHp,
             });
 
-        enemy.Asc.SetBaseValue(AttributeIds.PhysicalDefense, physicalDefense);
-        enemy.Asc.SetBaseValue(AttributeIds.MagicDefense, magicDefense);
+        enemy.Asc.SetBaseValue(AttributeIds.Defense, defense);
+        enemy.Asc.SetBaseValue(AttributeIds.Defense, defense);
         enemy.Asc.SetBaseValue(AttributeIds.Shield, shield);
         enemy.Asc.SetBaseValue(AttributeIds.Taunt, taunt);
         return enemy;

@@ -52,4 +52,25 @@ public static class CombatAnimationTiming
 
     /// <summary>前移时与目标保持的水平间距（像素）。</summary>
     public const float ApproachGap = 24f;
+
+    /// <summary>最后一个弹珠落地后的停顿时长（秒），之后才展开结算动画与攻击动作。</summary>
+    public const float MarbleSettlementPreDelay = 1.0f;
+
+    /// <summary>右上角 Count 飞向屏幕中间偏左的时长（秒）。</summary>
+    public const float MarbleSettlementCountFly = 0.34f;
+
+    /// <summary>「× 攻击力」弹入的时长（秒）。</summary>
+    public const float MarbleSettlementMultPop = 0.28f;
+
+    /// <summary>合算前的短暂蓄力停顿（秒）。</summary>
+    public const float MarbleSettlementBeat = 0.14f;
+
+    /// <summary>最终结果砸落与数字滚动的时长（秒）。</summary>
+    public const float MarbleSettlementResultSlam = 0.34f;
+
+    /// <summary>最终结果定格展示时长（秒）。</summary>
+    public const float MarbleSettlementHold = 0.52f;
+
+    /// <summary>结算面板收束退场时长（秒）。</summary>
+    public const float MarbleSettlementExit = 0.22f;
 }

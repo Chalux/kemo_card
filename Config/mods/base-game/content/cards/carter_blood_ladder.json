@@ -4,11 +4,15 @@
   "costType": "Energy",
   "cost": 2,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "carter_blood_ladder" }],
+  "skillRefs": [
+    {
+      "skillId": "carter_blood_ladder"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 20,
-      "MagicDefense": 2
+      "Defense": 2
     }
   },
   "role": "Defense",
@@ -16,7 +20,10 @@
   "targetSide": "Ally",
   "targetScope": "Single",
   "targetCount": 1,
-  "tags": ["buff", "exclusive"],
+  "tags": [
+    "buff",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

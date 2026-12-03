@@ -5,7 +5,16 @@
   "duration": 3,
   "stackRule": "Refresh",
   "modifiers": [
-    { "attributeId": "PhysicalAttack", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 6 } }
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    }
   ],
-  "tags": ["buff.active"]
+  "tags": [
+    "buff.active"
+  ]
 }

@@ -65,8 +65,8 @@ public sealed class GasCombatIntegrationTests
         {
             [AttributeIds.Health] = new() { Id = AttributeIds.Health, DefaultBase = 0f, AllowNegative = false },
             [AttributeIds.MaxHealth] = new() { Id = AttributeIds.MaxHealth, DefaultBase = 0f, AllowNegative = false },
-            [AttributeIds.PhysicalAttack] = new() { Id = AttributeIds.PhysicalAttack, DefaultBase = 0f, AllowNegative = false },
-            [AttributeIds.PhysicalDefense] = new() { Id = AttributeIds.PhysicalDefense, DefaultBase = 0f, AllowNegative = false },
+            [AttributeIds.Attack] = new() { Id = AttributeIds.Attack, DefaultBase = 0f, AllowNegative = false },
+            [AttributeIds.Defense] = new() { Id = AttributeIds.Defense, DefaultBase = 0f, AllowNegative = false },
             [AttributeIds.Damage] = new() { Id = AttributeIds.Damage, DefaultBase = 0f, AllowNegative = false },
             [AttributeIds.DamageTakenScale] = new() { Id = AttributeIds.DamageTakenScale, DefaultBase = 0f, AllowNegative = true },
         };
@@ -134,7 +134,7 @@ public sealed class GasCombatIntegrationTests
                     {
                         [AttributeIds.MaxHealth] = 20f,
                         [AttributeIds.Health] = 20f,
-                        [AttributeIds.PhysicalAttack] = 2f,
+                        [AttributeIds.Attack] = 2f,
                     }),
             ],
             sharedMaxHp: 20);
@@ -145,7 +145,7 @@ public sealed class GasCombatIntegrationTests
             {
                 [AttributeIds.MaxHealth] = 20f,
                 [AttributeIds.Health] = 20f,
-                [AttributeIds.PhysicalDefense] = 1f,
+                [AttributeIds.Defense] = 1f,
                 [AttributeIds.DamageTakenScale] = 0f,
             });
         return new CombatSimulation(

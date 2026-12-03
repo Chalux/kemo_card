@@ -18,8 +18,9 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/MarblePanelCmp.tscn" id="16_marble"]
 [ext_resource type="Resource" path="res://Resource/Asset/Ui/Arcade/run_backdrops.tres" id="17_backdrops"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/WaterBubbleCmp.tscn" id="18_bubble"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/MarbleSettlementFxCmp.tscn" id="19_settle_fx"]
 
-[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_orbs", "_actor", "_deck", "_hand", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground")]
+[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_orbs", "_actor", "_deck", "_hand", "_handSpacer", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -40,6 +41,7 @@ _orbs = NodePath("FitScale/Root/Middle/RightRail/Orbs")
 _actor = NodePath("FitScale/Root/BottomBar/Actor")
 _deck = NodePath("FitScale/Root/BottomBar/Deck")
 _hand = NodePath("FitScale/Root/BottomBar/Hand")
+_handSpacer = NodePath("FitScale/Root/BottomBar/HandSpacer")
 _handSlotScene = ExtResource("11_hand")
 _battlefield = NodePath("FitScale/Root/Middle/Arena/Stage")
 _dropSurface = NodePath("DropSurface")
@@ -50,11 +52,12 @@ _lblHint = NodePath("FitScale/Root/BottomBar/Actions/Hint")
 _fxLayer = NodePath("FxLayer")
 _damageNumberScene = ExtResource("12_number")
 _waterBubbleScene = ExtResource("18_bubble")
+_marbleSettlementFxScene = ExtResource("19_settle_fx")
 _phaseBanner = NodePath("PhaseBanner")
 _animator = NodePath("Animator")
 _combatLayout = NodePath("FitScale/Root")
 _marble = NodePath("FitScale/Root/Middle/RightRail/Marble")
-_marbleMain = NodePath("FitScale/Root/Middle/Arena/Stage/MarbleMain")
+_marbleMain = NodePath("MarbleMainLayer/MarbleMain")
 _marblePreview = NodePath("MarblePreview")
 _marblePreviewPanel = NodePath("MarblePreview/Center/Panel")
 _stageBackground = NodePath("FitScale/Root/Middle/Arena/Backdrop")
@@ -183,14 +186,6 @@ size_flags_vertical = 4
 theme_override_constants/separation = 12
 alignment = 0
 
-[node name="MarbleMain" parent="FitScale/Root/Middle/Arena/Stage" instance=ExtResource("16_marble")]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-Compact = false
-TitleKey = "UI_MARBLE_PHASE_TITLE"
-
 [node name="EnemyStage" type="HBoxContainer" parent="FitScale/Root/Middle/Arena/Stage"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -228,6 +223,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("14_fan")
+
+[node name="HandSpacer" type="Control" parent="FitScale/Root/BottomBar"]
+visible = false
+custom_minimum_size = Vector2(460, 214)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
 
 [node name="Grave" parent="FitScale/Root/BottomBar" instance=ExtResource("10_pile")]
 layout_mode = 2
@@ -290,6 +292,33 @@ theme_override_font_sizes/font_size = 34
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="MarbleMainLayer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+z_index = 4
+mouse_filter = 2
+
+[node name="MarbleMain" parent="MarbleMainLayer" instance=ExtResource("16_marble")]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.175
+anchor_top = 0.095
+anchor_right = 0.535
+anchor_bottom = 0.97
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+Compact = false
+TitleKey = "UI_MARBLE_PHASE_TITLE"
+
 [node name="DropSurface" type="Control" parent="."]
 visible = false
 layout_mode = 1
@@ -335,7 +364,7 @@ grow_vertical = 2
 mouse_filter = 0
 
 [node name="Panel" parent="MarblePreview/Center" instance=ExtResource("16_marble")]
-custom_minimum_size = Vector2(520, 620)
+custom_minimum_size = Vector2(620, 660)
 layout_mode = 2
 Compact = false
 TitleKey = "UI_MARBLE_PREVIEW_TITLE"

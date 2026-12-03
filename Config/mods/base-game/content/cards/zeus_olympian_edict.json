@@ -8,7 +8,7 @@
   "stats": {
     "attributes": {
       "MaxHealth": 30,
-      "MagicAttack": 1
+      "Attack": 1
     }
   },
   "skillRefs": [

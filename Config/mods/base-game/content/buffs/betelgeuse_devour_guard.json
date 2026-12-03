@@ -4,10 +4,25 @@
   "durationType": "Turns",
   "duration": 3,
   "stackRule": "Refresh",
-  "tags": ["buff.active"],
+  "tags": [
+    "buff.active"
+  ],
   "modifiers": [
-    { "attributeId": "Taunt", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 3 } },
-    { "attributeId": "PhysicalDefense", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 30 } },
-    { "attributeId": "MagicDefense", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 30 } }
+    {
+      "attributeId": "Taunt",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 3
+      }
+    },
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 30
+      }
+    }
   ]
 }

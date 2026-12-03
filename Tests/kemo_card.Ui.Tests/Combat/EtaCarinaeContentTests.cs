@@ -240,7 +240,7 @@ public sealed class EtaCarinaeContentTests
             new Dictionary<string, float>
             {
                 [AttributeIds.MaxHealth] = 250, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
-                [AttributeIds.PhysicalAttack] = index == 1 ? 40 : 10, [AttributeIds.MagicAttack] = index == 1 ? 40 : 20,
+                [AttributeIds.Attack] = index == 1 ? 40 : 20,
                 [AttributeIds.HealPower] = 10, [AttributeIds.NormalAttackDamageDealtScale] = -1
             },
             drawPile: index == 0 ? cards?.Reverse().Select((id, i) => new CardRuntimeEntry(id, $"c{i}")) : null,

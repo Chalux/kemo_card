@@ -5,8 +5,16 @@
   "duration": 1,
   "stackRule": "Refresh",
   "modifiers": [
-    { "attributeId": "PhysicalDefense", "operation": "Override", "magnitude": { "kind": "Scalar", "scalar": 0 } },
-    { "attributeId": "MagicDefense", "operation": "Override", "magnitude": { "kind": "Scalar", "scalar": 0 } }
+    {
+      "attributeId": "Defense",
+      "operation": "Override",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0
+      }
+    }
   ],
-  "tags": ["debuff.def_break"]
+  "tags": [
+    "debuff.def_break"
+  ]
 }

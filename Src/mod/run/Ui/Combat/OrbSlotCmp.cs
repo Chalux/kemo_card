@@ -15,15 +15,22 @@ public partial class OrbSlotCmp : ColorRect
 {
     private readonly BindingScope _binder = new();
     private (string Title, string Body) _tip;
+    private Tween? _hoverTween;
+    private Tween? _popTween;
 
     public override void _EnterTree()
     {
         base._EnterTree();
-        _binder.OnMouseEnterExit(this, ShowTip, HideTip);
+        _binder.OnMouseEnterExit(this, OnHoverEntered, OnHoverExited);
     }
 
     public override void _ExitTree()
     {
+        _hoverTween?.Kill();
+        _hoverTween = null;
+        _popTween?.Kill();
+        _popTween = null;
+        UiJuice.ResetVisual(this);
         HideTip();
         _binder.UnbindAll();
         base._ExitTree();
@@ -31,9 +38,15 @@ public partial class OrbSlotCmp : ColorRect
 
     public void Bind(Color color, (string Title, string Body) tip)
     {
+        var changed = Color != color;
         Color = color;
         TooltipText = "";
         _tip = tip;
+        if (changed && IsVisibleInTree())
+        {
+            _popTween?.Kill();
+            _popTween = UiJuice.PlayPop(this, peakScale: 1.18f, duration: 0.24f);
+        }
     }
 
     public void Clear()
@@ -41,10 +54,27 @@ public partial class OrbSlotCmp : ColorRect
         Color = KemoPalette.SurfaceSunken;
         TooltipText = "";
         _tip = default;
+        _hoverTween?.Kill();
+        _popTween?.Kill();
+        UiJuice.ResetVisual(this);
         HideTip();
     }
 
     public Task FlashAsync(float duration) => UnitTweens.FlashAsync(this, Colors.White, duration);
+
+    private void OnHoverEntered()
+    {
+        _hoverTween?.Kill();
+        _hoverTween = UiJuice.PlayInteractiveState(this, hovered: true, pressed: false, liftY: -2f, hoverScale: 1.14f, hoverBright: 1.12f, animateModulate: false);
+        ShowTip();
+    }
+
+    private void OnHoverExited()
+    {
+        _hoverTween?.Kill();
+        _hoverTween = UiJuice.PlayInteractiveState(this, hovered: false, pressed: false, animateModulate: false);
+        HideTip();
+    }
 
     private void ShowTip()
     {

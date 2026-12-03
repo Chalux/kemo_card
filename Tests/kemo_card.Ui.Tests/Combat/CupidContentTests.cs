@@ -113,8 +113,7 @@ public sealed class CupidContentTests
         for (var index = 0; index < sim.PlayerTeam.Characters.Count; index++)
         {
             var character = sim.PlayerTeam.Characters[index];
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(22));
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(32));
+            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(32));
             Assert.That(character.Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(18));
             Assert.That(character.Asc.GetCurrentValue(AttributeIds.HealingDealtScale), Is.Zero, "恢复量 +12 是属性加算");
             Assert.That(sim.Buffs.Dispel(sim, Player(index), "cupid_passive_p4"), Is.Zero);
@@ -160,18 +159,16 @@ public sealed class CupidContentTests
         Execute(sim);
         foreach (var enemy in sim.EnemyTeam.Enemies)
         {
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(72));
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(72));
+            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(72));
         }
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20));
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(72));
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(72));
         sim.Buffs.FireTurnEnd(sim);
         foreach (var enemy in sim.EnemyTeam.Enemies)
         {
             Assert.That(enemy.Buffs.Find("cupid_peace"), Is.Null);
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(80));
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(80));
+            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(80));
         }
     }
 
@@ -204,8 +201,7 @@ public sealed class CupidContentTests
             index == 0 ? "cupid" : $"ally{index}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 250, [AttributeIds.PhysicalAttack] = 10,
-                [AttributeIds.MagicAttack] = 20, [AttributeIds.HealPower] = 6,
+                [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 20, [AttributeIds.HealPower] = 6,
                 [AttributeIds.NormalAttackDamageDealtScale] = -1,
                 [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
             },
@@ -217,7 +213,7 @@ public sealed class CupidContentTests
         foreach (var character in characters)
             character.RefillAvailableEnergy();
         var enemies = Enumerable.Range(0, 2).Select(index => new EnemyUnit($"e{index}", "slime",
-            new Dictionary<string, float> { [AttributeIds.MaxHealth] = 500, [AttributeIds.PhysicalAttack] = 80, [AttributeIds.MagicAttack] = 80 })).ToArray();
+            new Dictionary<string, float> { [AttributeIds.MaxHealth] = 500, [AttributeIds.Attack] = 80 })).ToArray();
         return new CombatSimulation(new PlayerTeamState(characters, 1000), new EnemyTeamState(enemies),
             new CombatRuleEngine([]), registry ?? BaseGameContent.BuildRegistry(), initialPhase: ECombatPhase.Player, runSeed: 20261008);
     }

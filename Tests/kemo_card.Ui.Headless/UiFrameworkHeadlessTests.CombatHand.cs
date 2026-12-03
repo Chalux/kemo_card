@@ -8,6 +8,7 @@ using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Global.Ui.Comp;
 using KemoCard.Mod.Run;
 using KemoCard.Mod.Run.Ui.CombatUi;
 
@@ -132,6 +133,153 @@ public partial class UiFrameworkHeadlessTests
             viewport.QueueFree();
             await NextFramesAsync();
             current.SetValue(null, previous);
+        }
+    }
+
+    private async Task CombatDragMultiTierActorLayoutStableAsync()
+    {
+        var definitions = new GameDefinitionRegistry();
+        definitions.Store.CardsMutable["Self"] = new CardDto
+        {
+            Id = "Self", TargetSide = ETargetSide.Self, TargetScope = ETargetScope.Self,
+            CostType = ECostType.Energy, Cost = 1,
+        };
+        var attributes = new Dictionary<string, float>
+        {
+            [AttributeIds.MaxHealth] = 20, [AttributeIds.MaxEnergy] = 8, [AttributeIds.InitialEnergy] = 3,
+        };
+        ActiveSkillChainEntryDto[][] chains =
+        [
+            [new ActiveSkillChainEntryDto { SkillId = "s0", Cooldown = 8 }],
+            [
+                new ActiveSkillChainEntryDto { SkillId = "s1_a", Cooldown = 6 },
+                new ActiveSkillChainEntryDto { SkillId = "s1_b", Cooldown = 4 },
+                new ActiveSkillChainEntryDto { SkillId = "s1_c", Cooldown = 6 },
+            ],
+            [],
+        ];
+        var party = Enumerable.Range(0, chains.Length).Select(i =>
+        {
+            var character = CharacterBattleInstance.CreateForTests($"owner{i}", attributes,
+                [new CardRuntimeEntry("Self", $"c-{i}")], activeSkillChain: chains[i]);
+            character.DrawCards(1);
+            character.RefillAvailableEnergy();
+            return character;
+        }).ToArray();
+        using var run = new RunController(new RunMod());
+        var simulation = new CombatSimulation(new PlayerTeamState(party, 100),
+            new EnemyTeamState([new EnemyUnit("e0", "enemy", 50)]), new CombatRuleEngine([]), definitions,
+            initialPhase: ECombatPhase.Player);
+        var current = typeof(RunRuntime).GetField("_current", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var previous = current.GetValue(null);
+        typeof(RunController).GetField("_simulation", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(run, simulation);
+        var window = GD.Load<PackedScene>("res://Src/mod/run/Ui/Combat/CombatWin.tscn").Instantiate<CombatWin>();
+        var viewport = new SubViewport { Size = new Vector2I(1280, 720) };
+        AddChild(viewport);
+        try
+        {
+            current.SetValue(null, run);
+            viewport.AddChild(window);
+            var lifecycle = (IUILifecycleInvoker)window;
+            lifecycle.InvokeInitEvent();
+            lifecycle.InvokeOpen();
+            await NextFramesAsync();
+            await NextFramesAsync();
+
+            var rootBox = window.GetNode<Control>("FitScale/Root");
+            var actor = window.GetNode<Control>("FitScale/Root/BottomBar/Actor");
+            var baseScale = rootBox.Scale;
+            var basePos = rootBox.Position;
+            var baseSize = rootBox.Size;
+            var baseActorMin = actor.GetCombinedMinimumSize();
+
+            static Vector2 Center(Control node) => node.GetGlobalTransformWithCanvas() * (node.Size * 0.5f);
+            void Move(Vector2 point, Vector2 delta, bool held) => viewport.PushInput(new InputEventMouseMotion
+            {
+                Position = point, GlobalPosition = point, Relative = delta, ButtonMask = held ? MouseButtonMask.Left : 0,
+            }, true);
+            void Press(Vector2 point, bool down) => viewport.PushInput(new InputEventMouseButton
+            {
+                Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left, Pressed = down,
+                ButtonMask = down ? MouseButtonMask.Left : 0,
+            }, true);
+
+            foreach (var owner in new[] { 1, 2, 0 })
+            {
+                var slot = window.GetHandSlot(owner, 0)!;
+                var from = Center(slot.Card!);
+                Move(from, Vector2.Zero, false);
+                Press(from, true);
+                Move(from + Vector2.Up * 24, Vector2.Up * 24, true);
+                Require(viewport.GuiIsDragging(), $"drag did not start for owner {owner}");
+                await NextFramesAsync();
+                await NextFramesAsync();
+                Require(rootBox.Scale.IsEqualApprox(baseScale)
+                    && rootBox.Position.IsEqualApprox(basePos)
+                    && rootBox.Size.IsEqualApprox(baseSize)
+                    && actor.GetCombinedMinimumSize().IsEqualApprox(baseActorMin),
+                    $"dragging owner {owner} card shifted CombatWin layout: scale={rootBox.Scale} vs {baseScale}, pos={rootBox.Position} vs {basePos}, actorMin={actor.GetCombinedMinimumSize()} vs {baseActorMin}");
+                viewport.PushInput(new InputEventKey { Keycode = Key.Escape, Pressed = true }, true);
+                Press(from + Vector2.Up * 24, false);
+                await NextFramesAsync();
+            }
+        }
+        finally
+        {
+            viewport.GuiCancelDrag();
+            viewport.QueueFree();
+            await NextFramesAsync();
+            current.SetValue(null, previous);
+        }
+    }
+
+    private async Task ButtonPivotCenteredWithoutVerticalDriftAsync()
+    {
+        var box = new VBoxContainer { Position = new Vector2(100, 100), Size = new Vector2(200, 100) };
+        var button = GD.Load<PackedScene>("res://Src/mod/global/Ui/Comp/BaseKemoButton.tscn").Instantiate<BaseKemoButton>();
+        button.CustomMinimumSize = new Vector2(160, 48);
+        button.Text = "Test";
+        button.HoverDuration = 0f;
+        button.PressDuration = 0f;
+        button.LeaveDuration = 0f;
+        box.AddChild(button);
+        _stage.AddChild(box);
+        try
+        {
+            await NextFramesAsync();
+            var centerRatio = new Vector2(0.5f, 0.5f);
+            Require(button.PivotOffset.IsEqualApprox(Vector2.Zero) && button.PivotOffsetRatio.IsEqualApprox(centerRatio)
+                && button.OffsetTransformPivot.IsEqualApprox(Vector2.Zero) && button.OffsetTransformPivotRatio.IsEqualApprox(centerRatio),
+                "button pivot must stay strictly centered by ratio");
+
+            button.EmitSignal(Control.SignalName.MouseEntered);
+            Require(button.OffsetTransformPosition.IsEqualApprox(Vector2.Zero)
+                && button.OffsetTransformScale.IsEqualApprox(new Vector2(button.HoverScale, button.HoverScale))
+                && button.Scale.IsEqualApprox(Vector2.One),
+                "hover animation must scale visually around exact center without vertical drift");
+
+            button.EmitSignal(BaseButton.SignalName.ButtonDown);
+            Require(button.OffsetTransformPosition.IsEqualApprox(Vector2.Zero)
+                && button.OffsetTransformScale.IsEqualApprox(new Vector2(button.PressScale, button.PressScale))
+                && button.Scale.IsEqualApprox(Vector2.One),
+                "press animation must scale visually around exact center without downward drift");
+
+            box.Size = new Vector2(320, 100);
+            await NextFramesAsync();
+            Require(button.PivotOffset.IsEqualApprox(Vector2.Zero) && button.PivotOffsetRatio.IsEqualApprox(centerRatio)
+                && button.OffsetTransformPivot.IsEqualApprox(Vector2.Zero) && button.OffsetTransformPivotRatio.IsEqualApprox(centerRatio),
+                "button center pivot ratio must survive container resize");
+
+            button.EmitSignal(BaseButton.SignalName.ButtonUp);
+            button.EmitSignal(Control.SignalName.MouseExited);
+            Require(button.OffsetTransformPosition.IsEqualApprox(Vector2.Zero)
+                && button.OffsetTransformScale.IsEqualApprox(Vector2.One),
+                "leave animation must return button cleanly to rest");
+        }
+        finally
+        {
+            box.QueueFree();
+            await NextFramesAsync();
         }
     }
 }

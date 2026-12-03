@@ -4,6 +4,5 @@
   "damageKind": "Elemental",
   "element": "Yellow",
   "perOrbAmount": 6,
-  "attackBonusScale": 1,
-  "attackSource": "Higher"
+  "attackBonusScale": 1
 }

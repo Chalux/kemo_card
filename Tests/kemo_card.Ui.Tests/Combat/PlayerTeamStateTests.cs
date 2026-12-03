@@ -53,7 +53,7 @@ public sealed class PlayerTeamStateTests
 
     private static CharacterBattleInstance CreateBattle(string id, int hpCap)
     {
-        var attrs = new CharacterAttributes(hpCap, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        var attrs = new CharacterAttributes(hpCap, 0, 0, 0, 0, 0, 0, 0);
         return CharacterBattleInstance.CreateForTests(id, attrs);
     }
 }

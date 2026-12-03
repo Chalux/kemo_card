@@ -34,6 +34,7 @@ public partial class PartyMemberCmp : BaseCmp
 
     private bool _interactable;
     private CharacterBattleInstance? _character;
+    private Tween? _juiceTween;
 
     protected override void OnReady()
     {
@@ -61,7 +62,13 @@ public partial class PartyMemberCmp : BaseCmp
         Binder.OnMouseEnterExit(this, OnHoverEntered, OnHoverExited);
     }
 
-    protected override void OnExitTree() => KeywordTipService.Current?.HideTips(this);
+    protected override void OnExitTree()
+    {
+        _juiceTween?.Kill();
+        _juiceTween = null;
+        UiJuice.ResetVisual(this);
+        KeywordTipService.Current?.HideTips(this);
+    }
 
     public void Bind(
         int slotIndex,
@@ -105,9 +112,20 @@ public partial class PartyMemberCmp : BaseCmp
 
     private void OnHoverEntered()
     {
+        if (_interactable)
+        {
+            _juiceTween?.Kill();
+            _juiceTween = UiJuice.PlayInteractiveState(this, hovered: true, pressed: false, liftY: -3f, hoverScale: 1.03f, hoverBright: 1.07f);
+        }
+
         if (_character is not null)
             CombatActiveSkillTips.TryShow(this, _character, TipSide.Right);
     }
 
-    private void OnHoverExited() => KeywordTipService.Current?.HideTips(this);
+    private void OnHoverExited()
+    {
+        _juiceTween?.Kill();
+        _juiceTween = UiJuice.PlayInteractiveState(this, hovered: false, pressed: false);
+        KeywordTipService.Current?.HideTips(this);
+    }
 }

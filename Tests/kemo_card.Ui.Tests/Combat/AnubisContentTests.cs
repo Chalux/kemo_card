@@ -189,7 +189,7 @@ public sealed class AnubisContentTests
             index == 0 ? "anubis" : $"ally{index}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 100, [AttributeIds.PhysicalAttack] = 40, [AttributeIds.MagicAttack] = 40,
+                [AttributeIds.MaxHealth] = 100, [AttributeIds.Attack] = 40,
                 [AttributeIds.NormalAttackDamageDealtScale] = -1, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
             },
             drawPile: index == 0 ? reserveEntries.Concat(handEntries) : null,

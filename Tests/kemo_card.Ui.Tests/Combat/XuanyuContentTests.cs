@@ -123,16 +123,16 @@ public sealed class XuanyuContentTests
         var c = sim.PlayerTeam.Characters[0];
         c.GainSkillCounter(8);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.False);
-        Assert.That(Value(sim, AttributeIds.MagicAttack), Is.EqualTo(40));
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(40));
         c.GainSkillCounter(1);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
         Assert.That(c.SkillCounter, Is.Zero);
-        Assert.That(Value(sim, AttributeIds.MagicAttack), Is.EqualTo(52));
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(52));
         Assert.That(Hp(sim), Is.EqualTo(902), "两层12+52-15");
         sim.Buffs.FireTurnEnd(sim); sim.Buffs.FireTurnEnd(sim);
-        Assert.That(Value(sim, AttributeIds.MagicAttack), Is.EqualTo(52));
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(52));
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(Value(sim, AttributeIds.MagicAttack), Is.EqualTo(40));
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(40));
         Assert.That(Feathers(sim), Has.Length.EqualTo(2));
     }
 
@@ -234,7 +234,7 @@ public sealed class XuanyuContentTests
         sim.TransitionTo(ECombatPhase.CardExecution); sim.AdvancePhase();
         Assert.That(Hp(sim), Is.EqualTo(selectedHp));
         Assert.That(Hp(sim, 1), Is.EqualTo(otherHp));
-        Assert.That(Value(sim, AttributeIds.MagicAttack), Is.EqualTo(attack));
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(attack));
         Assert.That(Value(sim, AttributeIds.Shield), Is.EqualTo(shield));
         Assert.That(sim.PlayerTeam.Characters[0].SkillCounter, Is.EqualTo(progress));
         Assert.That(sim.PlayerTeam.Characters[0].Graveyard.Single().CardId, Is.EqualTo(card));
@@ -251,7 +251,7 @@ public sealed class XuanyuContentTests
             new Dictionary<string, float>
             {
                 [AttributeIds.MaxHealth] = 250, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
-                [AttributeIds.PhysicalAttack] = 20, [AttributeIds.MagicAttack] = 40, [AttributeIds.NormalAttackDamageDealtScale] = -10
+                [AttributeIds.Attack] = 40, [AttributeIds.NormalAttackDamageDealtScale] = -10
             },
             drawPile: index == 0 ? cards?.Reverse().Select((id, i) => new CardRuntimeEntry(id, $"c{i}")) : null,
             skillCounterCap: 20, activeSkillChain: index == 0 ? BaseGameContent.Load().Characters["xuanyu"].ActiveSkillChain : null,
@@ -260,7 +260,7 @@ public sealed class XuanyuContentTests
         foreach (var c in characters) c.RefillAvailableEnergy();
         var enemies = Enumerable.Range(0, 3).Select(i => new EnemyUnit($"e{i}", "unknown", new Dictionary<string, float>
         {
-            [AttributeIds.MaxHealth] = 1000, [AttributeIds.PhysicalDefense] = 10, [AttributeIds.MagicDefense] = 15
+            [AttributeIds.MaxHealth] = 1000, [AttributeIds.Defense] = 15
         }));
         return new(new PlayerTeamState(characters, 1000), new EnemyTeamState(enemies), new CombatRuleEngine([]), BaseGameContent.BuildRegistry(),
             initialPhase: start ? ECombatPhase.BattleStart : ECombatPhase.Player, runSeed: 20261009,

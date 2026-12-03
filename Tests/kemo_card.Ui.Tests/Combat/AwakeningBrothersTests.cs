@@ -37,8 +37,8 @@ public sealed class AwakeningBrothersTests
             Assert.That(george.Race, Is.EqualTo(ERace.Human));
             Assert.That(kyle.LifeBars.Select(bar => bar.MaxHp), Is.EqualTo(new[] { 400, 400 }));
             Assert.That(george.LifeBars.Select(bar => bar.MaxHp), Is.EqualTo(new[] { 400, 600 }));
-            Assert.That(kyle.BaseAttributes[AttributeIds.PhysicalAttack], Is.EqualTo(5));
-            Assert.That(george.BaseAttributes[AttributeIds.MagicAttack], Is.EqualTo(5));
+            Assert.That(kyle.BaseAttributes[AttributeIds.Attack], Is.EqualTo(5));
+            Assert.That(george.BaseAttributes[AttributeIds.Attack], Is.EqualTo(5));
         });
     }
 
@@ -173,7 +173,7 @@ public sealed class AwakeningBrothersTests
         Hit(sim, 999);
         Assert.That(enemy.Buffs.All, Is.EqualTo(new[] { persistent }));
         Assert.That(enemy.Asc.ActiveEffects.Select(effect => effect.Def.Id), Is.EqualTo(new[] { "persistent-ge" }));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.Zero);
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(5), "只保留敌人基础攻击，Buff 加成已清除");
     }
 
     [Test]
@@ -264,7 +264,7 @@ public sealed class AwakeningBrothersTests
         Hit(sim, 999);
         var enemy = sim.EnemyTeam.Enemies[0];
         Assert.That(enemy.MaxHp, Is.EqualTo(600));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(5));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(5));
         var hp = sim.PlayerTeam.SharedHp;
         EnemyTurn(sim);
         Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 20));
@@ -277,15 +277,15 @@ public sealed class AwakeningBrothersTests
         for (var i = 0; i < 20; i++)
             sim.Buffs.Apply(sim, Boss, "george_chant");
         Assert.That(enemy.Buffs.Find("george_chant")!.Stacks, Is.EqualTo(15));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(155));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(155));
         Assert.That(sim.Buffs.Dispel(sim, Boss, "george_chant"), Is.Zero);
         Hit(sim, 999);
         sim.CheckEndConditions();
         Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Victory));
     }
 
-    [TestCase("brothers_physical_attack_down", AttributeIds.PhysicalAttack)]
-    [TestCase("brothers_magic_attack_down", AttributeIds.MagicAttack)]
+    [TestCase("brothers_physical_attack_down", AttributeIds.Attack)]
+    [TestCase("brothers_magic_attack_down", AttributeIds.Attack)]
     public void Attack_down_instances_stack_and_expire_independently(string buffId, string attribute)
     {
         using var sim = Start();

@@ -214,20 +214,18 @@ public sealed class CombatReviewFixTests
 
     #endregion
 
-    #region 魔法普攻受伤倍率
+    #region 普攻受伤倍率
 
-    [TestCase(40, 10, 0, 0, 980)]
-    [TestCase(10, 40, 0, 0, 960)]
-    [TestCase(40, 10, -0.1f, -0.2f, 992)]
-    public void Normal_attack_must_combine_kind_specific_general_and_normal_taken_scales(
-        float magicAttack, float physicalAttack, float generalTaken, float normalTaken, float expectedHp)
+    [TestCase(40, 0, 0, 960)]
+    [TestCase(10, 0, 0, 990)]
+    [TestCase(40, -0.1f, -0.2f, 972)]
+    public void Normal_attack_must_combine_general_and_normal_taken_scales(
+        float attack, float generalTaken, float normalTaken, float expectedHp)
     {
         using var sim = Build();
         var attacker = sim.PlayerTeam.Characters[0].Asc;
-        attacker.SetBaseValue(AttributeIds.MagicAttack, magicAttack);
-        attacker.SetBaseValue(AttributeIds.PhysicalAttack, physicalAttack);
+        attacker.SetBaseValue(AttributeIds.Attack, attack);
         var target = sim.EnemyTeam.Enemies[0].Asc;
-        target.SetBaseValue(AttributeIds.MagicDamageTakenScale, -0.5f);
         target.SetBaseValue(AttributeIds.DamageTakenScale, generalTaken);
         target.SetBaseValue(AttributeIds.NormalAttackDamageTakenScale, normalTaken);
 
@@ -300,7 +298,7 @@ public sealed class CombatReviewFixTests
         var characters = Enumerable.Range(0, 4).Select(i => CharacterBattleInstance.CreateForTests($"c{i}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 250, [AttributeIds.MagicAttack] = 40, [AttributeIds.PhysicalAttack] = 10
+                [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 40
             },
             drawPile: Enumerable.Range(0, 5).Select(j => new CardRuntimeEntry("xuanyu_thunder_raid", $"card{i}.{j}")),
             activeSkillChain: [new() { SkillId = "review.skill", Cooldown = 5 }], element: EElement.Red)).ToArray();

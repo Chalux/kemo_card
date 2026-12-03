@@ -13,7 +13,7 @@
   "stats": {
     "attributes": {
       "MaxHealth": 30,
-      "MagicDefense": 1
+      "Defense": 1
     }
   },
   "cardType": "Guard",

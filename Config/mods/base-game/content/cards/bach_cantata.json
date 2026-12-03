@@ -4,11 +4,15 @@
   "costType": "Energy",
   "cost": 3,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "bach_cantata" }],
+  "skillRefs": [
+    {
+      "skillId": "bach_cantata"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 30,
-      "MagicAttack": 1
+      "Attack": 1
     }
   },
   "role": "Attack",
@@ -16,7 +20,11 @@
   "targetSide": "Self",
   "targetScope": "Self",
   "targetCount": 1,
-  "tags": ["buff", "orb", "exclusive"],
+  "tags": [
+    "buff",
+    "orb",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

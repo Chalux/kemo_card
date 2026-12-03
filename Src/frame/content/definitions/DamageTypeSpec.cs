@@ -2,7 +2,7 @@ namespace KemoCard.Frame.Content.Definitions;
 
 /// <summary>
 /// 伤害的两个维度（战斗规格「伤害包管线」§1.3）在内容侧的声明结果：
-/// <see cref="Kind"/> = 物理 / 魔法 / 元素（决定吃不吃防御、吃哪一条防御），
+/// <see cref="Kind"/> = 物理 / 元素（决定吃不吃防御；2026-12-02 起魔法维度已移除），
 /// <see cref="Element"/> = 红/蓝/绿/黄属性标签（供连携统计与未来的克制/抗性使用）。
 /// </summary>
 public readonly record struct DamageTypeSpec(EDamageKind Kind, EElement Element)
@@ -15,7 +15,7 @@ public readonly record struct DamageTypeSpec(EDamageKind Kind, EElement Element)
 /// <c>ExecutionDefDto.damageType</c> / <c>element</c> 字符串的解析器（2026-09-21 落地，此前是战斗规格 §7 的后置项）。
 /// </summary>
 /// <remarks>
-/// <para><b>kind</b>：<c>Physical</c>（默认）/ <c>Magical</c> / <c>Elemental</c>，大小写不敏感。</para>
+/// <para><b>kind</b>：<c>Physical</c>（默认）/ <c>Elemental</c>，大小写不敏感。旧写法 <c>Magical</c> 已随魔法伤害维度移除。</para>
 /// <para><b>element</b>：<c>None</c> / <c>Red</c> / <c>Blue</c> / <c>Green</c> / <c>Yellow</c>，
 /// 多属性用 <c>,</c> 或 <c>|</c> 分隔（如 <c>"Blue,Green"</c>）。</para>
 /// <para><b>旧写法兼容</b>：<c>damageType</c> 直接写属性名（如 <c>"Blue"</c>）等价于
@@ -25,7 +25,6 @@ public readonly record struct DamageTypeSpec(EDamageKind Kind, EElement Element)
 public static class DamageTypeParser
 {
     private const string PhysicalName = nameof(EDamageKind.Physical);
-    private const string MagicalName = nameof(EDamageKind.Magical);
     private const string ElementalName = nameof(EDamageKind.Elemental);
     private const string NoneName = nameof(EElement.None);
 
@@ -63,7 +62,7 @@ public static class DamageTypeParser
             }
             else
             {
-                error = $"Unknown damageType '{damageType}' (expected {PhysicalName}/{MagicalName}/{ElementalName}"
+                error = $"Unknown damageType '{damageType}' (expected {PhysicalName}/{ElementalName}"
                     + $" or an element name {NoneName}/{nameof(EElement.Red)}/{nameof(EElement.Blue)}"
                     + $"/{nameof(EElement.Green)}/{nameof(EElement.Yellow)}).";
                 return false;
@@ -82,12 +81,10 @@ public static class DamageTypeParser
 
     private static bool IsKindName(string text) =>
         text.Equals(PhysicalName, StringComparison.OrdinalIgnoreCase) ||
-        text.Equals(MagicalName, StringComparison.OrdinalIgnoreCase) ||
         text.Equals(ElementalName, StringComparison.OrdinalIgnoreCase);
 
     private static EDamageKind ParseKind(string text) =>
-        text.Equals(MagicalName, StringComparison.OrdinalIgnoreCase) ? EDamageKind.Magical
-        : text.Equals(ElementalName, StringComparison.OrdinalIgnoreCase) ? EDamageKind.Elemental
+        text.Equals(ElementalName, StringComparison.OrdinalIgnoreCase) ? EDamageKind.Elemental
         : EDamageKind.Physical;
 
     /// <summary>属性字段：允许 <c>None</c>、单个属性名，或 <c>,</c> / <c>|</c> 分隔的多属性（按位或合并）。</summary>

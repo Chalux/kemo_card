@@ -185,8 +185,8 @@ public sealed class PerseusContentTests
         Play(sim, Enemy(1));
         Assert.That(sim.EnemyTeam.Enemies[0].ActionCount, Is.EqualTo(1));
         Assert.That(sim.EnemyTeam.Enemies[1].ActionCount, Is.EqualTo(2));
-        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.MagicDefense), Is.Zero);
-        Assert.That(sim.EnemyTeam.Enemies[1].Asc.GetCurrentValue(AttributeIds.MagicDefense), Is.EqualTo(-8));
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Defense), Is.Zero);
+        Assert.That(sim.EnemyTeam.Enemies[1].Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(-8));
         sim.Buffs.FireTurnEnd(sim);
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(sim.EnemyTeam.Enemies[1].Buffs.Find("perseus_mirror_weakness"), Is.Null);
@@ -228,7 +228,7 @@ public sealed class PerseusContentTests
             index == 0 ? "perseus" : $"ally{index}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 25, [AttributeIds.PhysicalAttack] = 40,
+                [AttributeIds.MaxHealth] = 25, [AttributeIds.Attack] = 40,
                 [AttributeIds.NormalAttackDamageDealtScale] = -1,
                 [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
             },
@@ -242,7 +242,7 @@ public sealed class PerseusContentTests
         foreach (var character in characters)
             character.RefillAvailableEnergy();
         var enemies = Enumerable.Range(0, 2).Select(index => new EnemyUnit($"e{index}", "slime",
-            new Dictionary<string, float> { [AttributeIds.MaxHealth] = 500, [AttributeIds.PhysicalAttack] = 80, [AttributeIds.MagicAttack] = 80 })).ToArray();
+            new Dictionary<string, float> { [AttributeIds.MaxHealth] = 500, [AttributeIds.Attack] = 80 })).ToArray();
         return new CombatSimulation(new PlayerTeamState(characters, 100), new EnemyTeamState(enemies),
             new CombatRuleEngine([]), registry ?? BaseGameContent.BuildRegistry(), initialPhase: ECombatPhase.Player, runSeed: 20261008);
     }
@@ -266,8 +266,8 @@ public sealed class PerseusContentTests
     {
         foreach (var enemy in sim.EnemyTeam.Enemies)
         {
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(expected), message);
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(expected), message);
+            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(expected), message);
+            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(expected), message);
         }
     }
 

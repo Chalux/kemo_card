@@ -69,9 +69,9 @@ internal sealed class CombatCondContext : ICombatCondContext
     public bool OrbTriggeredInBatch(int elementMask, string? orbTypeId) =>
         _simulation.OrbBatchMatches(elementMask, orbTypeId);
 
-    /// <summary>上一回合的魔法受击账（回合边界由 <c>CombatTurnCoordinator.BeginNext</c> 滚动）。</summary>
-    public bool SubjectTookMagicDamageLastTurn() =>
-        _subject.Side == ECombatSide.Player && _simulation.TookMagicDamageLastTurn(_subject.Index);
+    /// <summary>上一回合的受击账（回合边界由 <c>CombatTurnCoordinator.BeginNext</c> 滚动）。</summary>
+    public bool SubjectTookDamageLastTurn() =>
+        _subject.Side == ECombatSide.Player && _simulation.TookDamageLastTurn(_subject.Index);
 
     public bool AnyLivingEnemyHasBuffTag(string tag) =>
         _simulation.EnemyTeam.Enemies.Any(enemy => enemy.IsAlive && enemy.Buffs.HasTag(tag));

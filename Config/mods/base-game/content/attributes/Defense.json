@@ -1,5 +1,5 @@
 {
-  "displayNameId": "attr.magic_defense.name",
+  "displayNameId": "attr.defense.name",
   "defaultBase": 0,
   "allowNegative": true,
   "isMeta": false

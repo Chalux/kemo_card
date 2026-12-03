@@ -9,7 +9,7 @@
   ],
   "modifiers": [
     {
-      "attributeId": "MagicAttack",
+      "attributeId": "Attack",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",

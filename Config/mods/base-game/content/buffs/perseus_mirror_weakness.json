@@ -6,7 +6,7 @@
   "stackRule": "Refresh",
   "modifiers": [
     {
-      "attributeId": "MagicDefense",
+      "attributeId": "Defense",
       "magnitude": {
         "scalar": -8,
         "kind": "Scalar"

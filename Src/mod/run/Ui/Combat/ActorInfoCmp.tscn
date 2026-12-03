@@ -81,13 +81,16 @@ theme_override_constants/separation = 2
 layout_mode = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 15
+clip_text = true
 
 [node name="Skill" type="Label" parent="Margin/VBox/Resources"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 15
+clip_text = true
 
 [node name="SkillRow" type="HBoxContainer" parent="Margin/VBox/Resources"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
@@ -96,12 +99,17 @@ theme_override_constants/separation = 6
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 8
 mouse_filter = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 13
+vertical_alignment = 2
+clip_text = true
 
 [node name="Release" parent="Margin/VBox/Resources/SkillRow" instance=ExtResource("3_release")]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_vertical = 3
 
 [node name="Grid" parent="Margin/VBox" instance=ExtResource("4_stats")]
 layout_mode = 2

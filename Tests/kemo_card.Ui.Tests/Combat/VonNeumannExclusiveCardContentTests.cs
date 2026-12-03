@@ -246,7 +246,7 @@ public sealed class VonNeumannExclusiveCardContentTests
             MergeFusion,
             enemyExtraAttributes: new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [AttributeIds.MagicDefense] = 2f,
+                [AttributeIds.Defense] = 2f,
             });
         var enemy = sim.EnemyTeam.Enemies[0];
         sim.PlayerTeam.ApplySharedDamage(LedgerDamage);
@@ -326,8 +326,7 @@ public sealed class VonNeumannExclusiveCardContentTests
     private static Dictionary<string, float> DefaultAttributes() => new(StringComparer.Ordinal)
     {
         [AttributeIds.MaxHealth] = 50f,
-        [AttributeIds.PhysicalAttack] = 10f,
-        [AttributeIds.MagicAttack] = 30f,
+        [AttributeIds.Attack] = 30f,
         [AttributeIds.HealPower] = BaseHealPower,
         [AttributeIds.MaxEnergy] = 10f,
         [AttributeIds.InitialEnergy] = 10f,

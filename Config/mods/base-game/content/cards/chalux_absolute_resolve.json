@@ -4,11 +4,15 @@
   "costType": "Energy",
   "cost": 2,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "chalux_absolute_resolve" }],
+  "skillRefs": [
+    {
+      "skillId": "chalux_absolute_resolve"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 20,
-      "PhysicalAttack": 2
+      "Attack": 2
     }
   },
   "role": "Attack",
@@ -16,7 +20,10 @@
   "targetSide": "Self",
   "targetScope": "Self",
   "targetCount": 1,
-  "tags": ["charge", "exclusive"],
+  "tags": [
+    "charge",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

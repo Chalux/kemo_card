@@ -22,6 +22,9 @@ public static class AppRoot
         _services ?? throw new InvalidOperationException(
             "AppRoot.Services 尚未初始化，请确保 MainRoot 已调用 ModFactory.Bootstrap()。");
 
+    /// <summary>Bootstrap 是否已完成；无界面测试等场景可在访问 <see cref="Services"/> 前先判断。</summary>
+    public static bool IsInitialized => _services is not null;
+
     internal static void Initialize(ModStartupResult result)
     {
         ArgumentNullException.ThrowIfNull(result);

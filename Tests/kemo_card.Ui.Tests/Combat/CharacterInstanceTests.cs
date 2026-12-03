@@ -53,13 +53,13 @@ public sealed class CharacterInstanceTests
         var registry = CombatTestHelper.CreateRegistry(new CardDto
         {
             Id = "strike",
-            Stats = new CardStatBlockDto { HpCap = 4, PhysicalAttack = 2 },
+            Stats = new CardStatBlockDto { HpCap = 4, Attack = 2 },
         });
         var instance = new CharacterInstance(CreateDefinition("strike"));
 
         var attrs = instance.ComputeAttributes(registry);
 
         Assert.That(attrs.HpCap, Is.EqualTo(4));
-        Assert.That(attrs.PhysicalAttack, Is.EqualTo(2));
+        Assert.That(attrs.Attack, Is.EqualTo(2));
     }
 }

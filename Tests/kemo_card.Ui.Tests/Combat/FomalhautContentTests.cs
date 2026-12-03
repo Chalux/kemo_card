@@ -46,18 +46,17 @@ public sealed class FomalhautContentTests
         using var sim = NewSimulation();
         Cast(sim);
         var caster = sim.PlayerTeam.Characters[0];
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(35));
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10));
-        Assert.That(sim.PlayerTeam.Characters.Skip(1).All(character => character.Asc.GetCurrentValue(AttributeIds.MagicAttack) == 20), Is.True);
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(35));
+        Assert.That(sim.PlayerTeam.Characters.Skip(1).All(character => character.Asc.GetCurrentValue(AttributeIds.Attack) == 20), Is.True);
         Assert.That(caster.SkillCounter, Is.Zero);
         Assert.That(caster.AvailableEnergy, Is.EqualTo(10));
         for (var turn = 0; turn < 2; turn++)
         {
             sim.Buffs.FireTurnEnd(sim);
-            Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(35));
+            Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(35));
         }
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(20));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20));
     }
 
     [Test]
@@ -71,9 +70,9 @@ public sealed class FomalhautContentTests
         Assert.That(caster.Buffs.All.Count(buff => buff.Def.Id == "fomalhaut_alpha_power"), Is.EqualTo(1));
         sim.Buffs.FireTurnEnd(sim);
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(35));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(35));
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(20));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20));
     }
 
     #endregion
@@ -110,7 +109,7 @@ public sealed class FomalhautContentTests
         Assert.That(result.Strikes, Has.Count.EqualTo(4));
         var followups = result.Strikes.Where(strike => !strike.IsOwnerStrike).ToArray();
         Assert.That(followups, Has.Length.EqualTo(2));
-        Assert.That(followups.All(strike => strike.SlotIndex == 0 && strike.Percent == 200 && strike.Kind == EDamageKind.Magical && strike.Element == EElement.Blue), Is.True);
+        Assert.That(followups.All(strike => strike.SlotIndex == 0 && strike.Percent == 200 && strike.Kind == EDamageKind.Physical && strike.Element == EElement.Blue), Is.True);
         Assert.That(result.FollowUpDamage, Is.EqualTo(140), "每轮(20×2-5)×2敌人；自身额外普攻次数不增加追打次数");
     }
 
@@ -179,12 +178,12 @@ public sealed class FomalhautContentTests
         Execute(sim);
         sim.TransitionTo(ECombatPhase.Player);
         Cast(sim);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(43));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(43));
         sim.Buffs.FireTurnEnd(sim);
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(43));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(43));
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(20));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20));
     }
 
     [Test]
@@ -218,7 +217,7 @@ public sealed class FomalhautContentTests
             index == 0 ? "fomalhaut" : $"ally{index}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 250, [AttributeIds.PhysicalAttack] = 10, [AttributeIds.MagicAttack] = 20,
+                [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 20,
                 [AttributeIds.NormalAttackDamageDealtScale] = -2, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
             },
             drawPile: index == 0 ? cards?.Reverse().Select((id, number) => new CardRuntimeEntry(id, $"card-{number}")) : null,
@@ -229,7 +228,7 @@ public sealed class FomalhautContentTests
             character.RefillAvailableEnergy();
         var enemies = Enumerable.Range(0, 2).Select(index => new EnemyUnit($"e{index}", "slime", new Dictionary<string, float>
         {
-            [AttributeIds.MaxHealth] = 1000, [AttributeIds.PhysicalDefense] = 50, [AttributeIds.MagicDefense] = 5,
+            [AttributeIds.MaxHealth] = 1000, [AttributeIds.Defense] = 5,
         })).ToArray();
         return new CombatSimulation(new PlayerTeamState(characters, 1000), new EnemyTeamState(enemies), new CombatRuleEngine([]),
             BaseGameContent.BuildRegistry(), initialPhase: start ? ECombatPhase.BattleStart : ECombatPhase.Player, runSeed: 20261008,

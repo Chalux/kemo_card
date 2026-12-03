@@ -46,6 +46,7 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             BuffAppliedEvent evt => PlayBuffAppliedAsync(evt.Holder, evt.BuffId),
             BuffStacksChangedEvent evt => PlayBuffAppliedAsync(evt.Holder, evt.BuffId),
             BuffRemovedEvent evt => PlayBuffRemovedAsync(evt),
+            MarbleSettlementRevealEvent evt => _view.PlayMarbleSettlementRevealAsync(evt),
             NormalAttackStrikeEvent evt => PlayNormalAttackAsync(evt),
             EnemyActionStartedEvent evt => PlayEnemyActionStartedAsync(evt),
             EnemyActionEndedEvent evt => PlayEnemyActionEndedAsync(evt),

@@ -141,7 +141,7 @@ public sealed class TeamDomainManagerTests
     {
         var character = CharacterBattleInstance.CreateForTests(
             "c0",
-            new CharacterAttributes(10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+            new CharacterAttributes(10, 0, 0, 0, 0, 0, 0, 0));
         var player = new PlayerTeamState([character], sharedMaxHp: 10);
         var enemyTeam = new EnemyTeamState([new EnemyUnit("e", "slime", 10)]);
         return new CombatSimulation(

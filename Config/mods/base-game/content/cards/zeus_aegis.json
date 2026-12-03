@@ -7,9 +7,8 @@
   "isExclusive": true,
   "stats": {
     "attributes": {
-      "MagicDefense": 1,
-      "MaxHealth": 20,
-      "PhysicalDefense": 1
+      "Defense": 1,
+      "MaxHealth": 30
     }
   },
   "skillRefs": [

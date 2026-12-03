@@ -423,7 +423,7 @@ public sealed class CombatEffectExecutor
             {
                 ["Amount"] = amount,
             };
-            // 动态攻击系数（如"本回合每触发 1 个绿球 +100% 魔攻，最多 +300%"）：算好后覆盖 GE 的静态 attackScale。
+            // 动态攻击系数（如"本回合每触发 1 个绿球 +100% 攻击，最多 +300%"）：算好后覆盖 GE 的静态 attackScale。
             DamageScaling.ApplyAttackScaleOverride(sim, parameters, setByCaller);
             // 解析后的总次数覆盖同名参数（ByChain / MinusDiscard 声明的是"来源"，不是次数本身）。
             DamageScaling.ApplyAttackCountOverride(sim, source, parameters, setByCaller);
@@ -439,8 +439,7 @@ public sealed class CombatEffectExecutor
             CombatGasBridge.ResolveTargetAsc(sim, source)?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
         sourceDealtScale += DamageScaling.ResolveCardDamageBonus(sim, source);
         var chainMultiplier = DamageScaling.ChainMultiplier(sim.CurrentChainBonus);
-        // 伤害维度（2026-09-26 魔法专精受伤倍率）：直伤通道自身不带维度声明，按所引用 GE 的声明取
-        // （魔法 → 追加 MagicDamageTakenScale）；取不到时按物理，与 DamagePipeline.Settle 的缺省一致。
+        // 伤害维度：直伤通道自身不带维度声明，按所引用 GE 的声明取（元素 / 物理）。
         var damageType = ResolveDeclaredDamageType(gameplayEffectId);
 
         foreach (var target in targets)
@@ -457,7 +456,7 @@ public sealed class CombatEffectExecutor
     }
     /// <summary>
     /// 定值伤害通道（充能球 / 普通攻击等外部系统）：调用方已算好最终数额（含源侧全伤害增加与目标受伤倍率），
-    /// 这里只走伤害规则管线与血量写入——不套 GAS 的物攻/物防公式，也不乘连携。
+    /// 这里只走伤害规则管线与血量写入——不套 GAS 的 <c>Attack − Defense</c> 公式，也不乘连携。
     /// </summary>
     /// <returns>实际写入的总伤害（规则可能改数额或完全抵消；无写入返回 0）。</returns>
     public float ApplyFixedDamage(
@@ -494,7 +493,7 @@ public sealed class CombatEffectExecutor
         IReadOnlyDictionary<string, object> parameters)
     {
         var amount = ContentParameters.ReadFloat(parameters, "amount", 0f);
-        // 治疗吃源侧治疗强度（与伤害加 100% 源物攻同构），再吃连携加成；DamageDealtScale 不影响治疗。
+        // 治疗吃源侧治疗强度（与伤害加 100% 源攻击同构），再吃连携加成；DamageDealtScale 不影响治疗。
         // healPowerScale（2026-09-25）：治疗强度占比，缺省 1（全额）；0 = 不吃回复量（「回复 12 + 0% 回复量」）。
         var healPowerScale = MathF.Max(0f, ContentParameters.ReadFloat(parameters, "healPowerScale", 1f));
         var sourceAsc = CombatGasBridge.ResolveTargetAsc(sim, source);
@@ -593,13 +592,13 @@ public sealed class CombatEffectExecutor
     }
 
     /// <summary>
-    /// 直伤通道的伤害维度（2026-09-26 魔法专精受伤倍率用）：直伤本身不带维度声明，
+    /// 直伤通道的伤害维度：直伤本身不带维度声明，
     /// 按所引用 GE 的第一条 <c>Damage</c> 执行取；无 GE / 无伤害执行时按物理
     /// （与 <c>DamagePipeline.Settle</c> 的缺省一致，也即历史行为）。
     /// </summary>
     /// <remarks>
     /// GE 通道的维度由 <c>DamageExecution</c> 自己解析（那条路径不会走到这里）；
-    /// 这里只服务"GE 缺失 / 未能应用时回落到直伤"的兜底，避免魔法 GE 的兜底伤害丢掉魔法受伤倍率。
+    /// 这里只服务"GE 缺失 / 未能应用时回落到直伤"的兜底，保留 GE 声明的伤害维度。
     /// </remarks>
     private DamageTypeSpec ResolveDeclaredDamageType(string? gameplayEffectId)
     {

@@ -13,7 +13,7 @@
   "stats": {
     "attributes": {
       "MaxHealth": 20,
-      "PhysicalAttack": 2
+      "Attack": 2
     }
   },
   "cardType": "Physics",

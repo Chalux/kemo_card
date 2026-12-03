@@ -14,7 +14,7 @@
     "attributes": {
       "MaxHealth": 20,
       "HealPower": 1,
-      "MagicDefense": 1
+      "Defense": 1
     }
   },
   "cardType": "Healing",

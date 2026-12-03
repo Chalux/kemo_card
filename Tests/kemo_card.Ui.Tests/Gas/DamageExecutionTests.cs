@@ -11,9 +11,9 @@ public sealed class DamageExecutionTests
     [Test]
     public void DamageExecution_reads_set_by_caller_and_attack_defense_then_reduces_health()
     {
-        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var target = GasTestHelper.CreateAscWithAttributes(
-            (AttributeIds.PhysicalDefense, 3f),
+            (AttributeIds.Defense, 3f),
             (AttributeIds.Health, 20f));
         var spec = new GameplayEffectSpec(
             CreateDamageExecutionGe(),
@@ -30,9 +30,9 @@ public sealed class DamageExecutionTests
     [Test]
     public void ApplyGameplayEffect_instant_executes_execution_list()
     {
-        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var target = GasTestHelper.CreateAscWithAttributes(
-            (AttributeIds.PhysicalDefense, 3f),
+            (AttributeIds.Defense, 3f),
             (AttributeIds.Health, 20f));
         var spec = new GameplayEffectSpec(
             CreateDamageExecutionGe(),
@@ -49,9 +49,9 @@ public sealed class DamageExecutionTests
     [Test]
     public void DamageExecution_applies_damage_taken_scale_multiplier()
     {
-        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 4f));
+        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 4f));
         var target = GasTestHelper.CreateAscWithAttributes(
-            (AttributeIds.PhysicalDefense, 0f),
+            (AttributeIds.Defense, 0f),
             (AttributeIds.DamageTakenScale, 1f),
             (AttributeIds.Health, 20f));
         var spec = new GameplayEffectSpec(

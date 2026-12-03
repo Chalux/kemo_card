@@ -29,8 +29,8 @@ public sealed class BetelgeuseContentTests
 
     #region 元数据与接线
 
-    [TestCase(CrimsonMatrix, 2, 30, 30, "PhysicalDefense", 1)]
-    [TestCase(Occultation, 3, 30, 30, "PhysicalDefense", 1)]
+    [TestCase(CrimsonMatrix, 2, 30, 30, "Defense", 1)]
+    [TestCase(Occultation, 3, 30, 30, "Defense", 1)]
     [TestCase(Devour, 3, 30, 40, "", 0)]
     [TestCase(KeyClosure, 1, 21, 40, "", 0)]
     public void Exclusive_cards_match_the_design(
@@ -107,8 +107,8 @@ public sealed class BetelgeuseContentTests
         Assert.That(Param(Action(definitions, "betelgeuse_charge_two_draw"), "amount"), Is.EqualTo("3"));
         var guard15 = definitions.Buffs["betelgeuse_orion_guard_15"];
         Assert.That(guard15.Duration, Is.EqualTo(1));
-        Assert.That(Modifier(guard15, "PhysicalDefense").Magnitude.Scalar, Is.EqualTo(15f));
-        Assert.That(Modifier(guard15, "MagicDefense").Magnitude.Scalar, Is.EqualTo(15f));
+        Assert.That(Modifier(guard15, "Defense").Magnitude.Scalar, Is.EqualTo(15f));
+        Assert.That(Modifier(guard15, "Defense").Magnitude.Scalar, Is.EqualTo(15f));
 
         // 档3：自身技能进度 +6；己方全体 1 回合【抽卡 +4，物防·魔防 +40】。
         var self = Action(definitions, "betelgeuse_charge_three_self");
@@ -118,8 +118,8 @@ public sealed class BetelgeuseContentTests
         Assert.That(Param(Action(definitions, "betelgeuse_charge_three_draw"), "amount"), Is.EqualTo("4"));
         var guard40 = definitions.Buffs["betelgeuse_orion_guard_40"];
         Assert.That(guard40.Duration, Is.EqualTo(1));
-        Assert.That(Modifier(guard40, "PhysicalDefense").Magnitude.Scalar, Is.EqualTo(40f));
-        Assert.That(Modifier(guard40, "MagicDefense").Magnitude.Scalar, Is.EqualTo(40f));
+        Assert.That(Modifier(guard40, "Defense").Magnitude.Scalar, Is.EqualTo(40f));
+        Assert.That(Modifier(guard40, "Defense").Magnitude.Scalar, Is.EqualTo(40f));
     }
 
     [Test]
@@ -141,8 +141,8 @@ public sealed class BetelgeuseContentTests
         Assert.That(CombatTestHelper.EnumNames(p2Condition, "raceAny"), Is.EquivalentTo(new[] { "Astronomy", "Unknown" }));
         Assert.That(CombatTestHelper.EnumNames(p2Condition, "raceAll"), Is.Empty);
         Assert.That(CombatTestHelper.BoolParam(p2Condition, "matchAll"), Is.False, "跨维度默认取或");
-        Assert.That(Modifier(p2, "PhysicalDefense").Magnitude.Scalar, Is.EqualTo(15f));
-        Assert.That(Modifier(p2, "MagicDefense").Magnitude.Scalar, Is.EqualTo(15f));
+        Assert.That(Modifier(p2, "Defense").Magnitude.Scalar, Is.EqualTo(15f));
+        Assert.That(Modifier(p2, "Defense").Magnitude.Scalar, Is.EqualTo(15f));
 
         // P3 自身嘲讽 +5（只挂自己）。
         var p3 = definitions.Buffs[P3];
@@ -183,11 +183,11 @@ public sealed class BetelgeuseContentTests
         var devourBuff = definitions.Buffs["betelgeuse_devour_guard"];
         Assert.That(devourBuff.Duration, Is.EqualTo(3));
         Assert.That(Modifier(devourBuff, "Taunt").Magnitude.Scalar, Is.EqualTo(3f));
-        Assert.That(Modifier(devourBuff, "PhysicalDefense").Magnitude.Scalar, Is.EqualTo(30f));
-        Assert.That(Modifier(devourBuff, "MagicDefense").Magnitude.Scalar, Is.EqualTo(30f));
+        Assert.That(Modifier(devourBuff, "Defense").Magnitude.Scalar, Is.EqualTo(30f));
+        Assert.That(Modifier(devourBuff, "Defense").Magnitude.Scalar, Is.EqualTo(30f));
 
         // 操控·键闭：物防 = 1 + floor(队伍生命上限 × 3%)，创建时取快照。
-        var magnitude = Modifier(definitions.Buffs["betelgeuse_key_closure_guard"], "PhysicalDefense").Magnitude;
+        var magnitude = Modifier(definitions.Buffs["betelgeuse_key_closure_guard"], "Defense").Magnitude;
         Assert.That(magnitude.Kind, Is.EqualTo(EMagnitudeKind.TeamMaxHealthScaled));
         Assert.That(magnitude.Flat, Is.EqualTo(1f));
         Assert.That(magnitude.Ratio, Is.EqualTo(0.03f).Within(0.0001f));
@@ -301,19 +301,19 @@ public sealed class BetelgeuseContentTests
         sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), P2);
 
         Assert.That(
-            sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalDefense),
+            sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Defense),
             Is.EqualTo(15f),
             "红·天文·未知命中");
         Assert.That(
-            sim.PlayerTeam.Characters[1].Asc.GetCurrentValue(AttributeIds.PhysicalDefense),
+            sim.PlayerTeam.Characters[1].Asc.GetCurrentValue(AttributeIds.Defense),
             Is.EqualTo(15f),
             "「·」= 或：蓝·天文命中天文");
         Assert.That(
-            sim.PlayerTeam.Characters[2].Asc.GetCurrentValue(AttributeIds.PhysicalDefense),
+            sim.PlayerTeam.Characters[2].Asc.GetCurrentValue(AttributeIds.Defense),
             Is.EqualTo(15f),
             "「·」= 或：蓝·未知命中未知");
         Assert.That(
-            sim.PlayerTeam.Characters[3].Asc.GetCurrentValue(AttributeIds.PhysicalDefense),
+            sim.PlayerTeam.Characters[3].Asc.GetCurrentValue(AttributeIds.Defense),
             Is.Zero,
             "蓝·人类三项都不命中");
     }
@@ -323,12 +323,12 @@ public sealed class BetelgeuseContentTests
     {
         using var sim = BuildSim();
         var character = sim.PlayerTeam.Characters[0];
-        var baseDefense = character.Asc.GetCurrentValue(AttributeIds.PhysicalDefense);
+        var baseDefense = character.Asc.GetCurrentValue(AttributeIds.Defense);
 
         // 队伍生命上限 100 → 物防 +1 + floor(100 × 3%) = +4。
         sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), "betelgeuse_key_closure_guard");
         Assert.That(
-            character.Asc.GetCurrentValue(AttributeIds.PhysicalDefense),
+            character.Asc.GetCurrentValue(AttributeIds.Defense),
             Is.EqualTo(baseDefense + 4f));
 
         // 队伍生命上限涨到 200：快照语义下加成不随变（仍是 +4）。
@@ -338,7 +338,7 @@ public sealed class BetelgeuseContentTests
         character.Asc.Aggregator.RecalculateAll();
 
         Assert.That(
-            character.Asc.GetCurrentValue(AttributeIds.PhysicalDefense),
+            character.Asc.GetCurrentValue(AttributeIds.Defense),
             Is.EqualTo(baseDefense + 4f),
             "卡牌结算时取数值，之后不随队伍生命上限变化");
     }
@@ -352,7 +352,7 @@ public sealed class BetelgeuseContentTests
         sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), "betelgeuse_devour_guard");
 
         Assert.That(character.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(3f));
-        Assert.That(character.Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.EqualTo(30f));
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(30f));
     }
 
     #endregion
@@ -451,8 +451,7 @@ public sealed class BetelgeuseContentTests
     private static Dictionary<string, float> DefaultAttributes() => new(StringComparer.Ordinal)
     {
         [AttributeIds.MaxHealth] = 50f,
-        [AttributeIds.PhysicalAttack] = 10f,
-        [AttributeIds.MagicAttack] = 10f,
+        [AttributeIds.Attack] = 10f,
         [AttributeIds.MaxEnergy] = 10f,
         [AttributeIds.InitialEnergy] = 10f,
     };

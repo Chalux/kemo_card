@@ -11,8 +11,8 @@ public sealed class DamagePacket
     public string? EffectId { get; init; }
 
     /// <summary>
-    /// 伤害类型维度：物理 / 魔法 / 元素（2026-09-20 与元素维度拆分，此前是一个混用的字符串标签）。
-    /// 物理与魔法吃目标对应防御；<see cref="EDamageKind.Elemental"/> 不吃防御。
+    /// 伤害类型维度：物理 / 元素（2026-12-02 起魔法维度已并入统一物理公式）。
+    /// 物理吃目标 <c>Defense</c>；<see cref="EDamageKind.Elemental"/> 不吃防御。
     /// </summary>
     public EDamageKind Kind { get; init; } = EDamageKind.Physical;
 

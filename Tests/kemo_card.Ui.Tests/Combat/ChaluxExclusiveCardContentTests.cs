@@ -41,7 +41,7 @@ public sealed class ChaluxExclusiveCardContentTests
         string cardType,
         int priority,
         int maxHealth,
-        int physicalAttack)
+        int attack)
     {
         var definitions = BaseGameContent.Load();
         Assert.That(definitions.Cards.TryGetValue(cardId, out var card), Is.True, $"{cardId} 未随内容出货");
@@ -55,7 +55,7 @@ public sealed class ChaluxExclusiveCardContentTests
         Assert.That(card.CardGroupId, Is.Null, "无升级链");
         Assert.That(card.UpgradeTier, Is.Zero);
         Assert.That(card.Stats?.Attributes.GetValueOrDefault("MaxHealth"), Is.EqualTo(maxHealth));
-        Assert.That(card.Stats?.Attributes.GetValueOrDefault("PhysicalAttack"), Is.EqualTo(physicalAttack));
+        Assert.That(card.Stats?.Attributes.GetValueOrDefault("Attack"), Is.EqualTo(attack));
         Assert.That(card.SkillRefs, Is.Not.Empty);
     }
 
@@ -111,7 +111,7 @@ public sealed class ChaluxExclusiveCardContentTests
     {
         using var sim = BuildPlayerPhase(PathCard, enemyCount: 2);
         var caster = sim.PlayerTeam.Characters[0];
-        var attackBefore = caster.Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
+        var attackBefore = caster.Asc.GetCurrentValue(AttributeIds.Attack);
         var first = sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health);
         var second = sim.EnemyTeam.Enemies[1].Asc.GetCurrentValue(AttributeIds.Health);
 
@@ -128,7 +128,7 @@ public sealed class ChaluxExclusiveCardContentTests
         var buff = caster.Buffs.Find(PathFrostBuff);
         Assert.That(buff, Is.Not.Null, "群体伤害同时必须把增益落在施法者自己身上（不是敌人）");
         Assert.That(buff!.RemainingTurns, Is.EqualTo(2), "2 回合");
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(attackBefore + 6f).Within(0.001f));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(attackBefore + 6f).Within(0.001f));
     }
 
     [Test]
@@ -136,14 +136,14 @@ public sealed class ChaluxExclusiveCardContentTests
     {
         using var sim = BuildPlayerPhase(SwordCard);
         var caster = sim.PlayerTeam.Characters[0];
-        var attackBefore = caster.Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
+        var attackBefore = caster.Asc.GetCurrentValue(AttributeIds.Attack);
 
         MarkAndExecute(sim, SwordCard, [Player(0)]);
 
         var buff = caster.Buffs.Find(SwordFrostBuff);
         Assert.That(buff, Is.Not.Null);
         Assert.That(buff!.RemainingTurns, Is.EqualTo(2));
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(attackBefore + 9f).Within(0.001f));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(attackBefore + 9f).Within(0.001f));
 
         Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(2), "获得 2 个蓝属性球");
         Assert.That(sim.Orbs.Queue.CountOf(BuiltinOrbTypes.Blue), Is.EqualTo(2));
@@ -167,7 +167,7 @@ public sealed class ChaluxExclusiveCardContentTests
         var attrs = new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 50f,
-            [AttributeIds.PhysicalAttack] = 10f,
+            [AttributeIds.Attack] = 10f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };

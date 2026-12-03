@@ -94,13 +94,12 @@ public sealed class ChargeOrbTests
     [Test]
     public void Element_orb_uses_higher_attack_and_applies_dealt_and_taken_scales()
     {
-        // 产球者：物攻 10 / 魔攻 4 / 全伤害增加 25%；目标受伤倍率 50%。
+        // 产球者：攻击 10 / 全伤害增加 25%；目标受伤倍率 50%。
         using var sim = BuildSim(
             orbTypes: BuiltinOrbs(),
             producerAttrs: new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [AttributeIds.PhysicalAttack] = 10f,
-                [AttributeIds.MagicAttack] = 4f,
+                [AttributeIds.Attack] = 10f,
                 [AttributeIds.DamageDealtScale] = 0.25f,
             });
         var enemy = sim.EnemyTeam.Enemies[0];
@@ -115,28 +114,26 @@ public sealed class ChargeOrbTests
     }
 
     [Test]
-    public void Physical_and_magic_orbs_use_their_own_attack_without_defense()
+    public void Physical_and_magic_orbs_use_unified_attack_without_defense()
     {
         using var sim = BuildSim(
             orbTypes: BuiltinOrbs(),
             enemyHp: 500,
             producerAttrs: new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [AttributeIds.PhysicalAttack] = 10f,
-                [AttributeIds.MagicAttack] = 20f,
+                [AttributeIds.Attack] = 20f,
             });
         var enemy = sim.EnemyTeam.Enemies[0];
-        // 目标防御必须被忽略（元素/物理/魔法球都不吃物防/魔防）。
-        enemy.Asc.SetBaseValue(AttributeIds.PhysicalDefense, 99f);
-        enemy.Asc.SetBaseValue(AttributeIds.MagicDefense, 99f);
+        // 目标防御必须被忽略（元素/物理/魔法球都不吃防御）。
+        enemy.Asc.SetBaseValue(AttributeIds.Defense, 99f);
 
         sim.Orbs.Grant(sim, Physical, producerIndex: 0, count: 3);
         sim.Orbs.TriggerManual(sim);
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 48f).Within(0.001f), "3×(6+10)");
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 78f).Within(0.001f), "3×(6+20)");
 
         sim.Orbs.Grant(sim, Magic, producerIndex: 0, count: 3);
         sim.Orbs.TriggerManual(sim);
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 48f - 78f).Within(0.001f), "3×(6+20)");
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 78f - 78f).Within(0.001f), "3×(6+20)");
     }
 
     [Test]
@@ -148,13 +145,11 @@ public sealed class ChargeOrbTests
             enemyHp: 500,
             producerAttrs: new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [AttributeIds.PhysicalAttack] = 30f,
-                [AttributeIds.MagicAttack] = 0f,
+                [AttributeIds.Attack] = 30f,
             },
             secondAttrs: new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [AttributeIds.PhysicalAttack] = 2f,
-                [AttributeIds.MagicAttack] = 0f,
+                [AttributeIds.Attack] = 2f,
             });
         var enemy = sim.EnemyTeam.Enemies[0];
 
@@ -244,7 +239,7 @@ public sealed class ChargeOrbTests
     [Test]
     public void Turn_end_produces_most_played_element_orb_and_attack_orb_with_highest_attack_producer()
     {
-        // c0：物攻 5 / 魔攻 30（四属性球产球者）；c1：物攻 20 / 魔攻 2（物理球产球者）。
+        // c0：攻击 30；c1：攻击 20（两种球都取全队攻击最高者）。
         using var sim = BuildSim(
             orbTypes: BuiltinOrbs(),
             cards: new Dictionary<string, CardDto>
@@ -254,13 +249,11 @@ public sealed class ChargeOrbTests
             },
             producerAttrs: new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [AttributeIds.PhysicalAttack] = 5f,
-                [AttributeIds.MagicAttack] = 30f,
+                [AttributeIds.Attack] = 30f,
             },
             secondAttrs: new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [AttributeIds.PhysicalAttack] = 20f,
-                [AttributeIds.MagicAttack] = 2f,
+                [AttributeIds.Attack] = 20f,
             });
 
         sim.Orbs.GrantTurnEndOrbs(sim,
@@ -273,9 +266,9 @@ public sealed class ChargeOrbTests
         var orbs = sim.Orbs.Queue.Orbs;
         Assert.That(orbs, Has.Count.EqualTo(2), "每回合固定 1 个四属性球 + 1 个物理/魔法球");
         Assert.That(orbs[0].OrbTypeId, Is.EqualTo(Blue), "蓝卡出现最多 → 蓝球");
-        Assert.That(orbs[0].ProducerIndex, Is.EqualTo(0), "四属性球取 max(物攻,魔攻) 最高者");
+        Assert.That(orbs[0].ProducerIndex, Is.EqualTo(0), "四属性球取全队攻击最高者");
         Assert.That(orbs[1].OrbTypeId, Is.EqualTo(Physical), "物理卡出现最多 → 物理球");
-        Assert.That(orbs[1].ProducerIndex, Is.EqualTo(1), "物理球取物攻最高者");
+        Assert.That(orbs[1].ProducerIndex, Is.EqualTo(0), "物理球同样取全队攻击最高者");
     }
 
     [Test]
@@ -429,7 +422,6 @@ public sealed class ChargeOrbTests
             Element = EElement.Blue,
             PerOrbAmount = 6f,
             AttackBonusScale = 1f,
-            AttackSource = EOrbAttackSource.Higher,
         },
         [Physical] = new()
         {
@@ -438,25 +430,22 @@ public sealed class ChargeOrbTests
             DamageKind = EDamageKind.Physical,
             PerOrbAmount = 6f,
             AttackBonusScale = 1f,
-            AttackSource = EOrbAttackSource.Physical,
         },
         [Magic] = new()
         {
             Id = Magic,
             DisplayNameId = "orb.magic.name",
-            DamageKind = EDamageKind.Magical,
+            DamageKind = EDamageKind.Physical,
             PerOrbAmount = 6f,
             AttackBonusScale = 1f,
-            AttackSource = EOrbAttackSource.Magic,
         },
     };
 
-    private static IReadOnlyDictionary<string, float> DefaultAttrs(float physicalAttack = 10f, float magicAttack = 0f) =>
+    private static IReadOnlyDictionary<string, float> DefaultAttrs(float attack = 10f) =>
         new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 50f,
-            [AttributeIds.PhysicalAttack] = physicalAttack,
-            [AttributeIds.MagicAttack] = magicAttack,
+            [AttributeIds.Attack] = attack,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };
@@ -483,9 +472,9 @@ public sealed class ChargeOrbTests
         var characters = new List<CharacterBattleInstance>
         {
             CharacterBattleInstance.CreateForTests("c0", producerAttrs ?? DefaultAttrs()),
-            CharacterBattleInstance.CreateForTests("c1", secondAttrs ?? DefaultAttrs(physicalAttack: 1f)),
-            CharacterBattleInstance.CreateForTests("c2", DefaultAttrs(physicalAttack: 1f)),
-            CharacterBattleInstance.CreateForTests("c3", DefaultAttrs(physicalAttack: 1f)),
+            CharacterBattleInstance.CreateForTests("c1", secondAttrs ?? DefaultAttrs(attack: 1f)),
+            CharacterBattleInstance.CreateForTests("c2", DefaultAttrs(attack: 1f)),
+            CharacterBattleInstance.CreateForTests("c3", DefaultAttrs(attack: 1f)),
         };
         var enemies = Enumerable.Range(0, enemyCount)
             .Select(i => new EnemyUnit($"e{i}", "slime", maxHp: enemyHp))

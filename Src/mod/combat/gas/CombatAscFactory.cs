@@ -22,16 +22,16 @@ public sealed class CombatAscFactory
     public AbilitySystemComponent CreateEnemyAsc(
         IReadOnlyDictionary<string, AttributeDefDto> attributeDefs,
         float maxHealth,
-        float physicalAttack = 0f,
-        float physicalDefense = 0f)
+        float attack = 0f,
+        float defense = 0f)
     {
         var asc = BuildAsc(
             attributeDefs,
             new Dictionary<string, float>(StringComparer.Ordinal)
             {
                 [AttributeIds.MaxHealth] = maxHealth,
-                [AttributeIds.PhysicalAttack] = physicalAttack,
-                [AttributeIds.PhysicalDefense] = physicalDefense,
+                [AttributeIds.Attack] = attack,
+                [AttributeIds.Defense] = defense,
                 [AttributeIds.Health] = maxHealth,
             });
         return asc;

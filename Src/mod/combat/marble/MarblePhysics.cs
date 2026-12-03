@@ -3,13 +3,19 @@ namespace KemoCard.Mod.Combat.Marble;
 /// <summary>物理步内新接触的一枚撞钉（去重后的首次接触）。</summary>
 internal readonly record struct MarblePegContact(MarblePeg Peg, MarbleVec Position);
 
+/// <summary>物理步内一次墙壁碰撞（供表现层绘制撞墙光波与粒子，不计分）。</summary>
+internal readonly record struct MarbleWallContact(MarbleVec Position, MarbleVec Normal, float ImpactSpeed);
+
 /// <summary>物理步内的一次实际位移（碰撞折返会把同一步拆成多段）。</summary>
 internal readonly record struct MarblePathSegment(MarbleVec Start, MarbleVec End, float Length);
 
-/// <summary>单颗球推进一个物理步的结果：新接触、首次碰撞点、逐段折线、实际行进距离与是否离盘。</summary>
+/// <summary>单颗球推进一个物理步的结果：新接触、墙壁碰撞、首次碰撞点、逐段折线、实际行进距离与是否离盘。</summary>
 internal sealed class MarbleAdvanceResult
 {
     public List<MarblePegContact> PegContacts { get; } = [];
+
+    /// <summary>本步内发生的墙壁反弹（仅在需要收集表现事件时写入）。</summary>
+    public List<MarbleWallContact> WallContacts { get; } = [];
 
     /// <summary>本步内每次实际位移的起点 / 终点 / 长度（按发生顺序，含撞击折返后的各段）。</summary>
     public List<MarblePathSegment> PathSegments { get; } = [];
@@ -33,6 +39,7 @@ internal sealed class MarbleAdvanceResult
     public void Reset()
     {
         PegContacts.Clear();
+        WallContacts.Clear();
         PathSegments.Clear();
         FirstCollisionPoint = null;
         FirstCollisionSegmentIndex = -1;
@@ -67,7 +74,8 @@ internal static class MarblePhysics
         bool scoreContacts,
         bool collectPath = true,
         MarbleAdvanceResult? scratch = null,
-        List<string>? detachScratch = null)
+        List<string>? detachScratch = null,
+        bool collectWallHits = false)
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(pegs);
@@ -132,6 +140,9 @@ internal static class MarblePhysics
             var velocityAlongNormal = MarbleVec.Dot(ball.Velocity, contact.Normal);
             if (velocityAlongNormal < 0f)
             {
+                if (collectWallHits && contact.Wall && -velocityAlongNormal > 25f)
+                    result.WallContacts.Add(new MarbleWallContact(ball.Position, contact.Normal, -velocityAlongNormal));
+
                 // 重力每步都会把停在钉顶的球压回接触面。低于接触容差的微跳视为支撑，保留切向速度。
                 var normalGravity = MathF.Max(0f, -contact.Normal.Y * config.Gravity);
                 var restingSpeed = MathF.Sqrt(2f * normalGravity * (config.ContactEpsilon + config.ContactSkin)) + normalGravity * dt;

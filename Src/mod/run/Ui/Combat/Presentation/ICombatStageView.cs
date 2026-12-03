@@ -46,6 +46,9 @@ public interface ICombatStageView
     /// <summary>顶部相位横幅短暂显示。</summary>
     Task ShowPhaseBannerAsync(string text, float duration);
 
+    /// <summary>弹珠阶段结束后的前摇停顿与 Balatro 风格「Count × 攻击力 = 结果」结算动画。</summary>
+    Task PlayMarbleSettlementRevealAsync(MarbleSettlementRevealEvent evt) => Task.CompletedTask;
+
     /// <summary>换波：按模拟器状态重建敌方舞台。</summary>
     void RebuildEnemies();
 

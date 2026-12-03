@@ -169,9 +169,9 @@ public sealed class BuffContainer
         public int CountPartyIdentityMatches(int elementFlags, int raceFlags, bool matchAll) =>
             _partyCountQuery?.Invoke(elementFlags, raceFlags, matchAll) ?? 0;
 
-        /// <summary>没有模拟上下文：球触发批次 / 上一回合魔法受击账都读不到（恒 false，与出牌/连携查询同口径）。</summary>
+        /// <summary>没有模拟上下文：球触发批次 / 上一回合受击账都读不到（恒 false，与出牌/连携查询同口径）。</summary>
         public bool OrbTriggeredInBatch(int elementMask, string? orbTypeId) => false;
 
-        public bool SubjectTookMagicDamageLastTurn() => false;
+        public bool SubjectTookDamageLastTurn() => false;
     }
 }

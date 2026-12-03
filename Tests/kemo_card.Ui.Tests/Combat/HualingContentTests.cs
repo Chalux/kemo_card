@@ -49,13 +49,13 @@ public sealed class HualingContentTests
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.HasTag(BuiltinBuffTags.TraitImmunePoison), Is.True);
         foreach (var (enemy, index) in sim.EnemyTeam.Enemies.Select((e, i) => (e, i)))
         {
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(68));
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(68));
+            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(68));
+            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(68));
             Assert.That(sim.Buffs.Dispel(sim, Enemy(index), "hualing_entrance_suppression"), Is.Zero);
         }
         for (var turn = 0; turn < 5; turn++) sim.Buffs.FireTurnEnd(sim);
         sim.Buffs.FireWaveStart(sim);
-        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.PhysicalAttack) == 68), Is.True, "不按回合或阶层重复累减");
+        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.Attack) == 68), Is.True, "不按回合或阶层重复累减");
     }
 
     [Test]
@@ -64,13 +64,13 @@ public sealed class HualingContentTests
         using var sim = Build();
         Passive(sim, 2);
         sim.Buffs.FireEnemyEntered(sim, 2);
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalAttack, 2), Is.EqualTo(68));
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalAttack, 0), Is.EqualTo(80));
+        Assert.That(EnemyValue(sim, AttributeIds.Attack, 2), Is.EqualTo(68));
+        Assert.That(EnemyValue(sim, AttributeIds.Attack, 0), Is.EqualTo(80));
         sim.Buffs.FireEnemyEntered(sim, 2);
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalAttack, 2), Is.EqualTo(68));
+        Assert.That(EnemyValue(sim, AttributeIds.Attack, 2), Is.EqualTo(68));
         sim.PlayerTeam.Characters[0].Buffs.Find("hualing_passive_p2")!.SetDormant(true);
         sim.Buffs.FireEnemyEntered(sim, 1);
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalAttack, 1), Is.EqualTo(80));
+        Assert.That(EnemyValue(sim, AttributeIds.Attack, 1), Is.EqualTo(80));
     }
 
     [Test]
@@ -84,7 +84,7 @@ public sealed class HualingContentTests
         Assert.That(sim.CurrentWaveIndex, Is.EqualTo(1));
         Assert.That(sim.EnemyTeam.Enemies, Has.Count.EqualTo(2));
         Assert.That(sim.EnemyTeam.Enemies.All(e => e.Buffs.Find("hualing_entrance_suppression") is not null), Is.True);
-        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.PhysicalAttack) == -7), Is.True, "史莱姆基础物攻5减12");
+        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.Attack) == -7), Is.True, "史莱姆基础物攻5减12");
     }
 
     [Test]
@@ -145,15 +145,14 @@ public sealed class HualingContentTests
         Assert.That(c.SkillCounter, Is.Zero);
         foreach (var e in sim.EnemyTeam.Enemies)
         {
-            Assert.That(e.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(50));
-            Assert.That(e.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(50));
-            Assert.That(e.Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.EqualTo(-20));
-            Assert.That(e.Asc.GetCurrentValue(AttributeIds.MagicDefense), Is.EqualTo(-15));
+            Assert.That(e.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(50));
+            Assert.That(e.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(50));
+            Assert.That(e.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(-15));
         }
         Assert.That(sim.PlayerTeam.ActiveDomain, Is.Null);
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(EnemyValue(sim, AttributeIds.MagicAttack), Is.EqualTo(80));
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalDefense), Is.EqualTo(10));
+        Assert.That(EnemyValue(sim, AttributeIds.Attack), Is.EqualTo(80));
+        Assert.That(EnemyValue(sim, AttributeIds.Defense), Is.EqualTo(15));
     }
 
     [Test]
@@ -166,16 +165,14 @@ public sealed class HualingContentTests
         Assert.That(sim.EnemyTeam.Enemies.Select(e => e.Asc.GetCurrentValue(AttributeIds.DamageTakenScale)), Is.EqualTo(new[] { -0.5f, -0.5f, -0.5f, 0f, -0.5f }));
         foreach (var e in sim.EnemyTeam.Enemies)
         {
-            Assert.That(e.Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.Zero);
-            Assert.That(e.Asc.GetCurrentValue(AttributeIds.MagicDefense), Is.Zero);
+            Assert.That(e.Asc.GetCurrentValue(AttributeIds.Defense), Is.Zero);
         }
         Assert.That(sim.Buffs.Dispel(sim, Player(), "hualing_illusory_protection"), Is.Zero, "领域加成由领域生命周期控制");
         sim.DomainManager.FireTurnEndHooks(); sim.Buffs.FireTurnEnd(sim);
         Assert.That(sim.PlayerTeam.ActiveDomain, Is.Null);
         Assert.That(sim.PlayerTeam.Characters.All(c => c.Asc.GetCurrentValue(AttributeIds.DamageTakenScale) == 0), Is.True);
         Assert.That(sim.EnemyTeam.Enemies.All(e => e.Buffs.Find("hualing_illusory_protection") is null), Is.True);
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalDefense), Is.EqualTo(10));
-        Assert.That(EnemyValue(sim, AttributeIds.MagicDefense), Is.EqualTo(15));
+        Assert.That(EnemyValue(sim, AttributeIds.Defense), Is.EqualTo(15));
     }
 
     [Test]
@@ -218,9 +215,9 @@ public sealed class HualingContentTests
         Assert.That(Value(sim, AttributeIds.DamageTakenScale), Is.EqualTo(-0.5f), "同名普通Buff不被领域撤销误删");
         Assert.That(Value(sim, AttributeIds.DamageTakenScale, 1), Is.Zero);
         Assert.That(EnemyValue(sim, AttributeIds.DamageTakenScale), Is.Zero);
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalDefense), Is.Zero, "归零减益的1回合期限独立于领域");
+        Assert.That(EnemyValue(sim, AttributeIds.Defense), Is.Zero, "归零减益的1回合期限独立于领域");
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalDefense), Is.EqualTo(10));
+        Assert.That(EnemyValue(sim, AttributeIds.Defense), Is.EqualTo(15));
     }
 
     [Test]
@@ -256,14 +253,13 @@ public sealed class HualingContentTests
     public void Zero_defense_overrides_positive_negative_and_later_additive_modifiers_then_restores_them()
     {
         using var sim = Build();
-        sim.EnemyTeam.Enemies[0].Asc.SetBaseValue(AttributeIds.PhysicalDefense, -5);
+        sim.EnemyTeam.Enemies[0].Asc.SetBaseValue(AttributeIds.Defense, -5);
         Passive(sim, 4); Cast(sim);
         sim.Buffs.Apply(sim, Enemy(), "weilong_armor_defense");
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalDefense), Is.Zero);
-        Assert.That(EnemyValue(sim, AttributeIds.MagicDefense), Is.Zero);
+        Assert.That(EnemyValue(sim, AttributeIds.Defense), Is.Zero);
+        Assert.That(EnemyValue(sim, AttributeIds.Defense), Is.Zero);
         sim.DomainManager.FireTurnEndHooks(); sim.Buffs.FireTurnEnd(sim);
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalDefense), Is.EqualTo(1));
-        Assert.That(EnemyValue(sim, AttributeIds.MagicDefense), Is.EqualTo(21));
+        Assert.That(EnemyValue(sim, AttributeIds.Defense), Is.EqualTo(1));
     }
 
     [Test]
@@ -318,17 +314,17 @@ public sealed class HualingContentTests
         }
         Assert.That(Hp(sim, 0), Is.EqualTo(983), "12+50%*40-15");
         Assert.That(Hp(sim, 3), Is.EqualTo(971), "定格先降低魔防12");
-        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.PhysicalAttack) == 72), Is.True);
-        Assert.That(EnemyValue(sim, AttributeIds.MagicDefense, 0), Is.EqualTo(9));
-        Assert.That(EnemyValue(sim, AttributeIds.MagicDefense, 3), Is.EqualTo(-3));
+        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.Attack) == 72), Is.True);
+        Assert.That(EnemyValue(sim, AttributeIds.Defense, 0), Is.EqualTo(9));
+        Assert.That(EnemyValue(sim, AttributeIds.Defense, 3), Is.EqualTo(-3));
         Assert.That(sim.EnemyTeam.Enemies[3].ActionCount, Is.EqualTo(2));
         Assert.That(sim.EnemyTeam.Enemies[0].ActionCount, Is.EqualTo(1));
         Assert.That(sim.PlayerTeam.Characters.All(c => c.Asc.GetCurrentValue(AttributeIds.Shield) == 25), Is.True);
         Assert.That(sim.PlayerTeam.Characters[0].SkillCounter, Is.EqualTo(1));
         Assert.That(sim.PlayerTeam.Characters[0].Graveyard, Has.Count.EqualTo(4));
         sim.Buffs.FireTurnEnd(sim); sim.Buffs.FireTurnEnd(sim);
-        Assert.That(EnemyValue(sim, AttributeIds.PhysicalAttack), Is.EqualTo(80));
-        Assert.That(EnemyValue(sim, AttributeIds.MagicDefense, 3), Is.EqualTo(15));
+        Assert.That(EnemyValue(sim, AttributeIds.Attack), Is.EqualTo(80));
+        Assert.That(EnemyValue(sim, AttributeIds.Defense, 3), Is.EqualTo(15));
     }
 
     #endregion
@@ -342,7 +338,7 @@ public sealed class HualingContentTests
             new Dictionary<string, float>
             {
                 [AttributeIds.MaxHealth] = 250, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
-                [AttributeIds.PhysicalAttack] = 20, [AttributeIds.MagicAttack] = 40, [AttributeIds.NormalAttackDamageDealtScale] = -10
+                [AttributeIds.Attack] = 40, [AttributeIds.NormalAttackDamageDealtScale] = -10
             },
             drawPile: index == 0 ? cards?.Reverse().Select((id, i) => new CardRuntimeEntry(id, $"c{i}")) : null,
             skillCounterCap: 20, activeSkillChain: index == 0 ? BaseGameContent.Load().Characters["hualing"].ActiveSkillChain : null,
@@ -352,8 +348,8 @@ public sealed class HualingContentTests
         var enemies = new[] { (EElement.Blue, ERace.Animal), (EElement.Red, ERace.Machine), (EElement.Green, ERace.Human), (EElement.Yellow, ERace.God), (EElement.Blue, ERace.Machine | ERace.Human) }
             .Select((identity, i) => new EnemyUnit($"e{i}", "unknown", new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 1000, [AttributeIds.PhysicalAttack] = 80, [AttributeIds.MagicAttack] = 80,
-                [AttributeIds.PhysicalDefense] = 10, [AttributeIds.MagicDefense] = 15
+                [AttributeIds.MaxHealth] = 1000, [AttributeIds.Attack] = 80,
+                [AttributeIds.Defense] = 15
             }, identity.Item1, identity.Item2));
         return new(new PlayerTeamState(characters, 1000), new EnemyTeamState(enemies), new CombatRuleEngine([]), BaseGameContent.BuildRegistry(),
             initialPhase: start ? ECombatPhase.BattleStart : ECombatPhase.Player, runSeed: 20261009, battle: battle,

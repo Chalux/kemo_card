@@ -41,7 +41,7 @@ public sealed class ReinhardtContentTests
         string cardType,
         int priority,
         int maxHealth,
-        int physicalAttack)
+        int attack)
     {
         var definitions = BaseGameContent.Load();
         Assert.That(definitions.Cards.TryGetValue(cardId, out var card), Is.True, $"{cardId} 未随内容出货");
@@ -56,7 +56,7 @@ public sealed class ReinhardtContentTests
         Assert.That(card.CardGroupId, Is.Null, "无升级链");
         Assert.That(card.UpgradeTier, Is.Zero);
         Assert.That(card.Stats?.Attributes.GetValueOrDefault("MaxHealth"), Is.EqualTo(maxHealth));
-        Assert.That(card.Stats?.Attributes.GetValueOrDefault("PhysicalAttack"), Is.EqualTo(physicalAttack));
+        Assert.That(card.Stats?.Attributes.GetValueOrDefault("Attack"), Is.EqualTo(attack));
         Assert.That(card.SkillRefs, Is.Not.Empty);
     }
 
@@ -336,7 +336,7 @@ public sealed class ReinhardtContentTests
         new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 50f,
-            [AttributeIds.PhysicalAttack] = 10f,
+            [AttributeIds.Attack] = 10f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };

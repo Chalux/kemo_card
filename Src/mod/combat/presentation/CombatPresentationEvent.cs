@@ -87,6 +87,18 @@ public sealed record BuffStacksChangedEvent(BuffHolderRef Holder, string BuffId,
 public sealed record BuffRemovedEvent(BuffHolderRef Holder, string BuffId) : CombatPresentationEvent;
 
 /// <summary>
+/// 弹珠阶段结算前的点数 × 攻击力表现事件：在首包 <see cref="NormalAttackStrikeEvent"/> 之前发出，
+/// 界面先等待 1 秒，再把右上角 Count 移到屏幕中间偏左并播放 Balatro 风格的乘法结算动画。
+/// </summary>
+public sealed record MarbleSettlementRevealEvent(
+    int CharacterIndex,
+    int TotalCount,
+    float Attack,
+    EDamageKind Kind,
+    EElement Element,
+    float Result) : CombatPresentationEvent;
+
+/// <summary>
 /// 普通攻击的一次打击开始（本体或追打）：在其后的 <see cref="DamageDealtEvent"/> 之前发出，
 /// <see cref="Targets"/> 为本次打击将命中的存活敌人。
 /// </summary>

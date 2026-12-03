@@ -4,11 +4,9 @@ namespace KemoCard.Frame.Gas.Executions;
 
 /// <summary>
 /// GAS 公式通道的伤害执行（战斗规格「伤害包管线」§1.3）：
-/// <c>base = Amount + 源攻 − 目标对应防御</c>，攻/防由 <see cref="ExecutionDefDto.DamageType"/>（+ <c>element</c>）决定——
+/// <c>base = Amount + 源攻击 − 目标防御</c>，攻/防由 <see cref="ExecutionDefDto.DamageType"/>（+ <c>element</c>）决定——
 /// <list type="bullet">
-/// <item><c>Physical</c>：<c>PhysicalAttack − PhysicalDefense</c>（默认，与历史行为一致）；</item>
-/// <item><c>Magical</c>：<c>MagicAttack − MagicDefense</c>（2026-09-21 落地；此前 <c>damageType</c> 未被读取，
-/// 法术也按物攻物防算）；</item>
+/// <item><c>Physical</c>：<c>Attack − Defense</c>（默认；2026-12-02 起攻防已统一）；</item>
 /// <item><c>Elemental</c>：不吃攻防，只结算 <c>Amount + 源 Damage</c>（元素球 / 纯属性效果）。</item>
 /// </list>
 /// 缩放口径（战斗规格 §1.3「增伤与受伤增加一律加算」）：
@@ -44,7 +42,7 @@ public sealed class DamageExecution : IExecutionCalculation
         float.IsFinite(value) ? (int)MathF.Round(Math.Clamp(value, 0f, MaxAttackCount)) : 1;
 
     /// <summary>
-    /// SetByCaller 里的源攻击力系数覆盖键：调用方算好动态系数（例如"本回合每触发 1 个绿球 +100% 魔攻"）
+    /// SetByCaller 里的源攻击力系数覆盖键：调用方算好动态系数（例如"本回合每触发 1 个绿球 +100% 攻击"）
     /// 后塞进来，缺省时用 <see cref="ExecutionDefDto.AttackScale"/>。
     /// </summary>
     public const string SetByCallerAttackScale = "AttackScale";
@@ -65,12 +63,11 @@ public sealed class DamageExecution : IExecutionCalculation
 
         var descriptor = DamageTypeParser.Parse(executionDef.DamageType, executionDef.Element);
         var (sourceAttack, targetDefense) = ResolveAttackAndDefense(descriptor.Kind, spec, targetAsc);
-        // 攻击力来源覆盖（2026-09-24）：内容可点名别的属性当"攻击力"（如治疗强度）；
-        // 防御侧仍按 damageType 取（魔法 → 魔防）。
+        // 攻击力来源覆盖（2026-09-24）：内容可点名别的属性当"攻击力"（如治疗强度）。
         if (!string.IsNullOrWhiteSpace(executionDef.AttackAttribute))
             sourceAttack = spec.SourceAsc?.GetCurrentValue(executionDef.AttackAttribute) ?? 0f;
 
-        // 源攻击力系数：缺省 1.0（100% 攻击力）；「3 + 25% 物攻」这类卡填 0.25。
+        // 源攻击力系数：缺省 1.0（100% 攻击力）；「3 + 25% 攻击」这类卡填 0.25。
         // 调用方也可用 SetByCaller["AttackScale"] 覆盖（内容无法静态声明的动态系数，如"按本回合触发球数提升"）。
         var attackScale = spec.SetByCaller.TryGetValue(SetByCallerAttackScale, out var scaleOverride)
             ? scaleOverride
@@ -83,10 +80,6 @@ public sealed class DamageExecution : IExecutionCalculation
             sourceDealtScale += cardBonus;
         var chainBonus = spec.SetByCaller.TryGetValue(SetByCallerChainBonusScale, out var bonus) ? bonus : 0f;
         var damageTakenScale = targetAsc.GetCurrentValue(AttributeIds.DamageTakenScale);
-        // 魔法专精受伤倍率（2026-09-26）：只在本通道结算魔法伤害时并入同一加算桶——
-        // 物理 / 元素伤害的受伤倍率口径不变（见战斗规格「增伤与受伤增加一律加算」）。
-        if (descriptor.Kind == EDamageKind.Magical)
-            damageTakenScale += targetAsc.GetCurrentValue(AttributeIds.MagicDamageTakenScale);
         var amountFromCaller = spec.SetByCaller.TryGetValue(SetByCallerAmount, out var amount) ? amount : 0f;
         var baseDamage = MathF.Max(0f, amountFromCaller + sourceAttack + sourceDamageBonus - targetDefense);
         // 战斗规格「增伤与受伤增加一律加算」：源侧增伤 + 目标侧受伤增加进同一个加算桶，只有连携单独乘算。
@@ -130,19 +123,16 @@ public sealed class DamageExecution : IExecutionCalculation
     }
 
     /// <summary>
-    /// 攻防取值：物理吃物攻物防、魔法吃魔攻魔防、元素两者都不吃（规格 §1.3「Elemental 不吃物防/魔防」）。
+    /// 攻防取值：物理吃统一 Attack / Defense，元素两者都不吃（规格 §1.3「Elemental 不吃防御」）。
     /// </summary>
     private static (float Attack, float Defense) ResolveAttackAndDefense(
         EDamageKind kind,
         GameplayEffectSpec spec,
         AbilitySystemComponent targetAsc) => kind switch
         {
-            EDamageKind.Magical =>
-                (spec.SourceAsc?.GetCurrentValue(AttributeIds.MagicAttack) ?? 0f,
-                    targetAsc.GetCurrentValue(AttributeIds.MagicDefense)),
             EDamageKind.Elemental => (0f, 0f),
             _ =>
-                (spec.SourceAsc?.GetCurrentValue(AttributeIds.PhysicalAttack) ?? 0f,
-                    targetAsc.GetCurrentValue(AttributeIds.PhysicalDefense)),
+                (spec.SourceAsc?.GetCurrentValue(AttributeIds.Attack) ?? 0f,
+                    targetAsc.GetCurrentValue(AttributeIds.Defense)),
         };
 }

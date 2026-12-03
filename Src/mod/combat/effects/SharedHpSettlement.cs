@@ -27,8 +27,8 @@ internal static class SharedHpSettlement
     /// 在 <paramref name="target"/> 上执行一次 GAS 写入。玩家侧目标走「应用后转移」，其余目标原样放行；
     /// 扣血变化量统一过伤害规则管线（见类型注释）。
     /// </summary>
-    /// <param name="kind"><paramref name="apply"/> 产生的伤害包类型（物理/魔法/元素），
-    /// 由 <c>ExecutionDefDto.damageType</c> 解析而来——规则靠它区分"吃哪条防御/哪些抗性"。</param>
+    /// <param name="kind"><paramref name="apply"/> 产生的伤害包类型（物理/元素），
+    /// 由 <c>ExecutionDefDto.damageType</c> 解析而来——规则靠它区分"吃不吃防御/哪些抗性"。</param>
     /// <param name="element">伤害包的属性标签（可多属性或空）。</param>
     public static float RunTransferred(
         CombatSimulation simulation,

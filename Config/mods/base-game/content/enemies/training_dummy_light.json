@@ -4,10 +4,16 @@
   "maxHp": 100,
   "element": "None",
   "role": "Defense",
-  "skillRefs": [{ "skillId": "training_dummy_light_strike" }],
+  "skillRefs": [
+    {
+      "skillId": "training_dummy_light_strike"
+    }
+  ],
   "baseAttributes": {
-    "PhysicalDefense": 0,
-    "MagicDefense": 0
+    "Defense": 0
   },
-  "tags": ["training", "dummy"]
+  "tags": [
+    "training",
+    "dummy"
+  ]
 }

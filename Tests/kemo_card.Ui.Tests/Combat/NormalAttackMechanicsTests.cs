@@ -160,11 +160,11 @@ public sealed class NormalAttackMechanicsTests
     public void Attack_scale_scales_only_the_attack_term()
     {
         var source = new AbilitySystemComponent();
-        source.SetBaseValue(AttributeIds.PhysicalAttack, 20f);
+        source.SetBaseValue(AttributeIds.Attack, 20f);
         var target = new AbilitySystemComponent();
         target.SetBaseValue(AttributeIds.MaxHealth, 100f);
         target.SetBaseValue(AttributeIds.Health, 100f);
-        target.SetBaseValue(AttributeIds.PhysicalDefense, 5f);
+        target.SetBaseValue(AttributeIds.Defense, 5f);
 
         var spec = new GameplayEffectSpec(
             new GameplayEffectDefDto { Id = "ge.scaled", DurationPolicy = EDurationPolicy.Instant },
@@ -185,13 +185,13 @@ public sealed class NormalAttackMechanicsTests
 
     #region 装配
 
-    private static CharacterBattleInstance Character(string id, float physicalAttack) =>
+    private static CharacterBattleInstance Character(string id, float attack) =>
         CharacterBattleInstance.CreateForTests(
             id,
             new Dictionary<string, float>(StringComparer.Ordinal)
             {
                 [AttributeIds.MaxHealth] = 50f,
-                [AttributeIds.PhysicalAttack] = physicalAttack,
+                [AttributeIds.Attack] = attack,
                 [AttributeIds.MaxEnergy] = 10f,
                 [AttributeIds.InitialEnergy] = 10f,
             });
@@ -232,7 +232,7 @@ public sealed class NormalAttackMechanicsTests
         var enemy = new EnemyUnit("e0", "slime", new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 500f,
-            [AttributeIds.PhysicalDefense] = enemyPhysicalDefense,
+            [AttributeIds.Defense] = enemyPhysicalDefense,
             [AttributeIds.NormalAttackDamageTakenScale] = enemyNormalAttackTakenScale,
         });
 

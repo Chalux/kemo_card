@@ -56,12 +56,12 @@ public sealed record NormalAttackResult(
 /// 换波不清零。</para>
 /// <para><b>次数</b>：归属角色的 <c>NormalAttackCount</c> 提供<b>额外</b>轮数，总计
 /// <c>1 + max(0, 该属性)</c> 轮；每轮都是"归属者先打 → 追打者按槽位顺序补打"。</para>
-/// <para><b>类型与数值</b>：比较该角色的物攻与魔攻，较高者决定类型（平手取物理，保证确定性）；
-/// 伤害 = <c>max(0, 攻击力 × 系数 × NormalAttackScale − 目标对应防御)</c>（物理减物防、魔法减魔防）。
+/// <para><b>数值</b>：2026-12-02 起物攻/魔攻合并为统一 <c>Attack</c>；伤害 =
+/// <c>max(0, 攻击力 × 系数 × NormalAttackScale − 目标 Defense)</c>。
 /// 追打的"系数"来自 <see cref="FollowUpAttack"/>（百分比），归属打击为 1。</para>
 /// <para><b>元素</b>：带出攻击者的<b>全部</b>元素（多元素角色全部生效），只作伤害标签，当前无克制消费方。</para>
 /// <para><b>放大/减免</b>：吃攻击者的全伤害增加、目标的 <c>DamageTakenScale</c> 与
-/// <c>MagicDamageTakenScale</c>（魔法打击）与 <c>NormalAttackDamageTakenScale</c>（普攻受伤倍率），并走统一的伤害包管线
+/// <c>NormalAttackDamageTakenScale</c>（普攻受伤倍率），并走统一的伤害包管线
 /// （<c>OnBeforeDamage</c> 可改数额 → 写入 → <c>OnAfterDamage</c>）；<b>不吃连携</b>（连携只作用于伤害/治疗卡）。</para>
 /// <para><b>解耦</b>：不算"打出牌"——不触发槽位 buff（充能/槽位伤害/onSlotCardPlayed），不计入连携人头，
 /// 也不计入回合结束的充能球产出统计；不消耗能量、不占"已行动"、不可取消；被封印的角色仍会普攻。</para>
@@ -140,10 +140,8 @@ public sealed partial class NormalAttackRuntime
     {
         var attacker = simulation.PlayerTeam.Characters[characterIndex];
         var asc = attacker.Asc;
-        var physicalAttack = asc.GetCurrentValue(AttributeIds.PhysicalAttack);
-        var magicAttack = asc.GetCurrentValue(AttributeIds.MagicAttack);
-        var kind = magicAttack > physicalAttack ? EDamageKind.Magical : EDamageKind.Physical;
-        var attack = kind == EDamageKind.Magical ? magicAttack : physicalAttack;
+        var attack = asc.GetCurrentValue(AttributeIds.Attack);
+        const EDamageKind kind = EDamageKind.Physical;
         var source = new CombatTargetRef(ECombatSide.Player, characterIndex);
         // 普攻专属增伤与全伤害增加同桶（卡牌伤害不吃前者）；受伤增加在下面与它加算（规格：一律加算）。
         var dealtBonus =
@@ -197,7 +195,7 @@ public sealed partial class NormalAttackRuntime
     }
 
     /// <summary>
-    /// 目标受伤倍率（普攻口径）：通用 / 魔法专项倍率与 NormalAttackDamageTakenScale 同桶加算，
+    /// 目标受伤倍率（普攻口径）：通用受伤倍率与 NormalAttackDamageTakenScale 同桶加算，
     /// 与 <c>DamagePipeline.ResolveTakenScale</c> 的队伍账本回落规则保持一致。
     /// </summary>
     private static float ResolveTakenScale(CombatSimulation simulation, CombatTargetRef target, EDamageKind kind)
@@ -208,19 +206,14 @@ public sealed partial class NormalAttackRuntime
             (asc?.GetCurrentValue(AttributeIds.NormalAttackDamageTakenScale) ?? 0f);
     }
 
-    /// <summary>物理减物防、魔法减魔防；元素类伤害不吃防御（本机制不会产生元素类）。</summary>
+    /// <summary>统一减目标 Defense；元素类伤害不吃防御（本机制不会产生元素类）。</summary>
     private static float ResolveDefense(CombatSimulation simulation, CombatTargetRef target, EDamageKind kind)
     {
-        var asc = CombatGasBridge.ResolveTargetAsc(simulation, target);
-        if (asc is null)
+        if (kind == EDamageKind.Elemental)
             return 0f;
 
-        return kind switch
-        {
-            EDamageKind.Magical => asc.GetCurrentValue(AttributeIds.MagicDefense),
-            EDamageKind.Elemental => 0f,
-            _ => asc.GetCurrentValue(AttributeIds.PhysicalDefense),
-        };
+        var asc = CombatGasBridge.ResolveTargetAsc(simulation, target);
+        return asc?.GetCurrentValue(AttributeIds.Defense) ?? 0f;
     }
 
     private static IReadOnlyList<CombatTargetRef> AliveEnemies(CombatSimulation simulation)

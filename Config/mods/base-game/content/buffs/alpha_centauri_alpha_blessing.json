@@ -9,15 +9,7 @@
   "duration": 2,
   "modifiers": [
     {
-      "attributeId": "PhysicalAttack",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "SetByCaller",
-        "callerName": "amount"
-      }
-    },
-    {
-      "attributeId": "MagicAttack",
+      "attributeId": "Attack",
       "operation": "Add",
       "magnitude": {
         "kind": "SetByCaller",

@@ -13,13 +13,63 @@ public sealed class AttributeContributionMapperTests
         var stats = new CardStatBlockDto
         {
             HpCap = 4,
-            PhysicalAttack = 6,
+            Attack = 6,
         };
 
         var mapped = AttributeContributionMapper.MapCardStats(stats);
 
         Assert.That(mapped[AttributeIds.MaxHealth], Is.EqualTo(4f));
-        Assert.That(mapped[AttributeIds.PhysicalAttack], Is.EqualTo(6f));
+        Assert.That(mapped[AttributeIds.Attack], Is.EqualTo(6f));
+    }
+
+    [Test]
+    public void MapCardStats_converges_legacy_physical_and_magic_aliases_to_the_maximum()
+    {
+        var stats = new CardStatBlockDto
+        {
+            Attributes = new Dictionary<string, float>(StringComparer.Ordinal)
+            {
+                ["physicalAttack"] = 6,
+                ["magicAttack"] = 9,
+            },
+        };
+
+        var mapped = AttributeContributionMapper.MapCardStats(stats);
+
+        Assert.That(mapped[AttributeIds.Attack], Is.EqualTo(9f), "同一来源的物攻/魔攻按最大值收敛，而不是相加");
+    }
+
+    [Test]
+    public void MapCardStats_preserves_negative_base_attack()
+    {
+        var stats = new CardStatBlockDto
+        {
+            Attributes = new Dictionary<string, float>(StringComparer.Ordinal)
+            {
+                [AttributeIds.Attack] = -3,
+            },
+        };
+
+        var mapped = AttributeContributionMapper.MapCardStats(stats);
+
+        Assert.That(mapped[AttributeIds.Attack], Is.EqualTo(-3f), "负的攻击基础值不能被 max(0, value) 吞掉");
+    }
+
+    [Test]
+    public void MapCardStats_maps_legacy_top_level_physical_and_magic_fields_to_unified_maximum()
+    {
+        var stats = new CardStatBlockDto
+        {
+            PhysicalAttack = 5,
+            MagicAttack = 7,
+            PhysicalDefense = 2,
+            MagicDefense = 4,
+        };
+
+        var mapped = AttributeContributionMapper.MapCardStats(stats);
+
+        Assert.That(mapped[AttributeIds.Attack], Is.EqualTo(7f), "旧版顶层物攻/魔攻仍须贡献攻击且取最大值");
+        Assert.That(mapped[AttributeIds.Defense], Is.EqualTo(4f), "旧版顶层物防/魔防仍须贡献防御且取最大值");
     }
 
     [Test]

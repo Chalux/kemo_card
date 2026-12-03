@@ -12,7 +12,7 @@
   "stats": {
     "attributes": {
       "MaxHealth": 20,
-      "MagicDefense": 1,
+      "Defense": 1,
       "HealPower": 1
     }
   },

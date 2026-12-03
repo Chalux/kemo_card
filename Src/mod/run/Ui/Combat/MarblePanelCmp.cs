@@ -3,6 +3,7 @@ using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat.Marble;
+using KemoCard.Mod.Global.Ui.Themes;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
@@ -19,7 +20,9 @@ public partial class MarblePanelCmp : BaseCmp
     [Export] private Label? _lblQueue;
     [Export] private ScrollContainer? _queueScroll;
     [Export] private Button? _btnToggle;
+    [Export] private Panel? _face;
     [Export] private MarginContainer? _margin;
+    [Export] private AudioStreamPlayer? _sfx;
 
     /// <summary>缩略模式：盘面较矮、队列最多两行；大盘预览取 false。</summary>
     [Export] public bool Compact { get; set; } = true;
@@ -32,8 +35,48 @@ public partial class MarblePanelCmp : BaseCmp
 
     public MarbleBoardCmp? Board => _board;
 
+    public AudioStreamPlayer? SfxPlayer => _sfx;
+
+    /// <summary>右上角 Count（统计行）的全局中心点，供结算飞入动画取起点。</summary>
+    public Vector2 StatsGlobalCenter =>
+        _lblStats is { Size.X: > 1f, Size.Y: > 1f }
+            ? _lblStats.GetGlobalTransform() * (_lblStats.Size * 0.5f)
+            : GetGlobalTransform() * new Vector2(Size.X * 0.5f, MathF.Min(Size.Y * 0.25f, 36f));
+
+    /// <summary>结算前摇期间在右上角面板暂留本轮最终 Count，等待 1 秒后由此起飞。</summary>
+    public void ShowSettlementCount(int count)
+    {
+        if (_lblStats is null)
+            return;
+
+        var maxLive = _boundRuntime is not null
+            ? Math.Min(_boundRuntime.Config.MaxActiveBalls, MarblePhysicsConfig.MaxActiveBallsLimit)
+            : MarblePhysicsConfig.MaxActiveBallsLimit;
+        _lblStats.Text = string.Format(
+            CultureInfo.InvariantCulture,
+            Localization.Tr("UI_MARBLE_STATS"),
+            Math.Max(0, count),
+            0,
+            0,
+            maxLive);
+        if (IsVisibleInTree())
+        {
+            _statsPopTween?.Kill();
+            _statsPopTween = MarbleUiMotion.PlayScorePop(_lblStats, new Color("ffd166"), peakScale: 1.14f);
+        }
+    }
+
+    private readonly MarbleAudioSynth _audio = new();
+    private MarbleRuntime? _boundRuntime;
+    private int _lastCount = -1;
+    private int _lastQueueCount = -1;
     private bool _interactive;
     private bool _inputLocked;
+    private bool _hovered;
+    private bool _renderEnabled = true;
+    private Tween? _statsPopTween;
+    private Tween? _queueNudgeTween;
+    private Tween? _hoverLiftTween;
 
     /// <summary>弹珠阶段主盘面打开交互（左键发射 / 右键取消）；预览与缩略面板恒为只读。</summary>
     public void SetInteractive(bool interactive)
@@ -77,6 +120,11 @@ public partial class MarblePanelCmp : BaseCmp
             OnClicks(_btnToggle, () => ToggleRequested?.Invoke());
     }
 
+    protected override void OnExitTree()
+    {
+        KillUiTweens();
+    }
+
     protected override void OnReady()
     {
         ApplyCompact();
@@ -90,15 +138,91 @@ public partial class MarblePanelCmp : BaseCmp
         ApplyCompact();
     }
 
+    /// <summary>清空盘面与面板上的瞬态动效状态（进入新弹珠阶段或关闭战斗界面时调用）。</summary>
+    public void ResetFx()
+    {
+        _board?.ResetFx();
+        _lastCount = -1;
+        _lastQueueCount = -1;
+        KillUiTweens();
+        MarbleUiMotion.ResetVisual(_lblStats);
+        MarbleUiMotion.ResetVisual(_queueScroll);
+    }
+
+    /// <summary>
+    /// 缩略盘被主盘覆盖时关闭自身与盘面的逐帧表现（保持节点可见以维持 FitScale 占位）。
+    /// </summary>
+    public void SetRenderingEnabled(bool enabled)
+    {
+        _renderEnabled = enabled;
+        if (_board != null)
+            _board.RenderEnabled = enabled;
+        if (!enabled)
+        {
+            _hovered = false;
+            KillUiTweens();
+            // 中断悬停位移后必须归位，否则重新启用时会保留半程偏移。
+            OffsetTransformPosition = Vector2.Zero;
+            OffsetTransformScale = Vector2.One;
+            MarbleUiMotion.ResetVisual(_lblStats);
+            MarbleUiMotion.ResetVisual(_queueScroll);
+        }
+    }
+
+    /// <summary>玩家发射一颗弹珠后的瞬时视听反馈。</summary>
+    public void OnMarbleLaunched(float angleRadians)
+    {
+        _board?.TriggerLaunchFx(angleRadians);
+        _audio.PlayLaunch(_sfx);
+    }
+
+    /// <summary>消费物理步产出的弹珠表现事件，同步盘面特效与五声音阶音效。</summary>
+    public void OnMarbleStepEvents(IReadOnlyList<MarbleEvent> events)
+    {
+        if (events.Count == 0)
+            return;
+
+        _board?.ConsumeStepEvents(events);
+        var combo = _board?.Fx.ComboCount ?? 1;
+        for (var i = 0; i < events.Count; i++)
+        {
+            switch (events[i])
+            {
+                case MarblePegHitEvent hit:
+                    _audio.PlayPegHit(_sfx, combo, hit.Gained);
+                    break;
+                case MarblePegScoredEvent scored when scored.TriggerKind != MarblePegScoreTriggerKind.Hit:
+                    _audio.PlayPegHit(_sfx, combo, scored.Gained);
+                    break;
+                case MarbleWallHitEvent wall:
+                    _audio.PlayWallHit(_sfx, wall.ImpactSpeed);
+                    break;
+                case MarblePegMergedEvent:
+                    _audio.PlayPegMerge(_sfx);
+                    break;
+                case MarbleBallLeftEvent:
+                    _audio.PlayBallExit(_sfx);
+                    break;
+                case MarbleBallStuckEvent:
+                    _audio.PlayBallStuck(_sfx);
+                    break;
+            }
+        }
+    }
+
     /// <summary>
     /// 按模拟器状态刷新盘面 / 统计 / 队列。传 null 时清空数据（无战斗时占位）。
     /// 队列文案按 FIFO 顺序逐行展示点数与半径；缩略模式最多两行，完整列表在大盘预览查看。
     /// </summary>
     public void Bind(MarbleRuntime? runtime)
     {
+        var sameRuntime = ReferenceEquals(_boundRuntime, runtime);
+        _boundRuntime = runtime;
         _board?.Bind(runtime);
         if (runtime is null)
         {
+            _lastCount = -1;
+            _lastQueueCount = -1;
             if (_lblStats != null)
                 _lblStats.Text = "";
             if (_lblQueue != null)
@@ -115,24 +239,72 @@ public partial class MarblePanelCmp : BaseCmp
                 runtime.Queue.Count,
                 runtime.ActiveBalls.Count,
                 Math.Min(runtime.Config.MaxActiveBalls, MarblePhysicsConfig.MaxActiveBallsLimit));
+
+            if (sameRuntime && _lastCount >= 0 && runtime.Count > _lastCount && IsVisibleInTree())
+            {
+                var delta = runtime.Count - _lastCount;
+                var flashCol = delta >= 6 ? new Color("ffd166") : KemoPalette.Accent;
+                _statsPopTween?.Kill();
+                _statsPopTween = MarbleUiMotion.PlayScorePop(_lblStats, flashCol, peakScale: delta >= 6 ? 1.15f : 1.09f);
+            }
         }
 
         if (_lblQueue != null)
+        {
             _lblQueue.Text = MarbleQueueText.Format(runtime.Queue, Localization.Tr);
+            if (sameRuntime && _lastQueueCount >= 0 && runtime.Queue.Count != _lastQueueCount &&
+                _queueScroll is not null && IsVisibleInTree())
+            {
+                var deltaY = runtime.Queue.Count > _lastQueueCount ? 5f : -5f;
+                _queueNudgeTween?.Kill();
+                _queueNudgeTween = MarbleUiMotion.PlayQueueNudge(_queueScroll, deltaY);
+            }
+        }
+
+        _lastCount = runtime.Count;
+        _lastQueueCount = runtime.Queue.Count;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_renderEnabled || !Compact || !IsVisibleInTree())
+            return;
+
+        var local = GetLocalMousePosition();
+        var isHoveredNow = Size.X > 1f && Size.Y > 1f && new Rect2(Vector2.Zero, Size).HasPoint(local);
+        if (isHoveredNow == _hovered)
+            return;
+
+        _hovered = isHoveredNow;
+        _hoverLiftTween?.Kill();
+        _hoverLiftTween = MarbleUiMotion.PlayHoverLift(this, hovered: _hovered);
+    }
+
+    private void KillUiTweens()
+    {
+        _statsPopTween?.Kill();
+        _statsPopTween = null;
+        _queueNudgeTween?.Kill();
+        _queueNudgeTween = null;
+        _hoverLiftTween?.Kill();
+        _hoverLiftTween = null;
     }
 
     private void ApplyCompact()
     {
+        if (_face != null)
+            _face.MouseFilter = Compact ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
         if (_board != null)
         {
-            _board.CustomMinimumSize = new Vector2(0f, Compact ? 100f : 420f);
+            _board.Compact = Compact;
+            _board.CustomMinimumSize = new Vector2(0f, Compact ? 124f : 320f);
             _board.MouseFilter = Compact ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
         }
         if (_lblQueue != null)
             _lblQueue.MaxLinesVisible = Compact ? 2 : -1;
         if (_queueScroll != null)
         {
-            _queueScroll.CustomMinimumSize = new Vector2(0, Compact ? 36 : 96);
+            _queueScroll.CustomMinimumSize = new Vector2(0, Compact ? 36 : 76);
             _queueScroll.VerticalScrollMode = Compact ? ScrollContainer.ScrollMode.Disabled : ScrollContainer.ScrollMode.Auto;
         }
 

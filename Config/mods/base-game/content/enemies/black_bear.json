@@ -4,10 +4,8 @@
   "maxHp": 600,
   "baseAttributes": {
     "MaxHealth": 600,
-    "PhysicalAttack": 0,
-    "MagicAttack": 0,
-    "PhysicalDefense": 0,
-    "MagicDefense": 0
+    "Attack": 0,
+    "Defense": 0
   },
   "element": "Yellow",
   "race": "Animal",

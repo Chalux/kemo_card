@@ -15,7 +15,7 @@ namespace KemoCard.Mod.Combat.Effects;
 /// <remarks>
 /// <para>统一的起因：此前三条通道彼此不一致——GAS 公式通道（<c>DamageExecution</c>）吃目标受伤倍率
 /// 但绕过规则；直伤定值通道吃规则但不吃目标受伤倍率；充能球通道两者都吃。现在三者共用本管线。</para>
-/// <para>通道差异只保留在"数额怎么算"：GAS = <c>Amount + 源物攻 + 源 Damage − 目标物防</c>；
+/// <para>通道差异只保留在"数额怎么算"：GAS = <c>Amount + 源攻击 + 源 Damage − 目标防御</c>；
 /// 直伤 = 定值；充能球 = 定值 + 产球者攻击加成。三者都乘源全伤害增加 / 连携（各自口径）
 /// 与 <see cref="ResolveTakenScale"/> 目标受伤倍率，然后走本管线。</para>
 /// </remarks>
@@ -164,20 +164,15 @@ internal static class DamagePipeline
     /// 目标受伤倍率（<c>DamageTakenScale</c>）。队伍账本目标没有槽位 ASC，取队伍 ASC 的同名属性
     /// （无该属性时为 0，即不缩放）。
     /// </summary>
-    /// <param name="kind">伤害包维度（2026-09-26）：<see cref="EDamageKind.Magical"/> 时额外并入
-    /// <see cref="AttributeIds.MagicDamageTakenScale"/>（只吃魔法伤害的受伤倍率）——两者与增伤同桶加算，
-    /// 见 <see cref="DamageScaling.CombineBonuses"/>。缺省 <see cref="EDamageKind.Physical"/> 即"只吃全伤害倍率"，
-    /// 与旧调用点行为完全一致。</param>
+    /// <param name="kind">伤害包维度：元素 / 物理。2026-12-02 起物攻/魔攻、物防/魔防统一，
+    /// 不再有魔法专项受伤倍率；缺省即"只吃全伤害倍率"。</param>
     public static float ResolveTakenScale(
         CombatSimulation simulation,
         CombatTargetRef target,
         EDamageKind kind = EDamageKind.Physical)
     {
         ArgumentNullException.ThrowIfNull(simulation);
-        var scale = ResolveTakenAttribute(simulation, target, AttributeIds.DamageTakenScale);
-        if (kind == EDamageKind.Magical)
-            scale += ResolveTakenAttribute(simulation, target, AttributeIds.MagicDamageTakenScale);
-        return scale;
+        return ResolveTakenAttribute(simulation, target, AttributeIds.DamageTakenScale);
     }
 
     /// <summary>受伤倍率属性取值：队伍账本回落到队伍 ASC，其余目标取槽位 ASC（无 ASC 时为 0）。</summary>
@@ -312,10 +307,9 @@ internal static class DamagePipeline
         {
             simulation.Presentation.Emit(new EnemyAttackHitEvent(source.Index, target));
             simulation.RecordDamagedPlayerHit(target.Index, source);
-            // 魔法受击账（TookMagicDamageLastTurn 条件，2026-09-26）：与 onDamaged 同门闩，
-            // 只多一个"伤害维度 = 魔法"；被护盾 / 减伤完全抵消也算挨了这一下（与上一行同口径）。
-            if (kind == EDamageKind.Magical)
-                simulation.RecordMagicDamageTaken(target.Index);
+            // 受击账（TookDamageLastTurn 条件）：与 onDamaged 同门闩，被护盾 / 减伤完全抵消
+            // 也算挨了这一下（与上一行同口径）。2026-12-02 起不再区分伤害维度。
+            simulation.RecordDamageTaken(target.Index);
         }
 
         if (appliedAmount <= 0f)

@@ -63,13 +63,13 @@ public interface ICombatCondContext
     bool OrbTriggeredInBatch(int elementMask, string? orbTypeId);
 
     /// <summary>
-    /// 该槽位角色<b>上一回合</b>是否受到过魔法伤害（2026-09-26 新增，供 <c>TookMagicDamageLastTurn</c> 条件用）。
+    /// 该槽位角色<b>上一回合</b>是否受到过伤害（2026-09-26 新增，供 <c>TookDamageLastTurn</c> 条件用）。
     /// </summary>
     /// <remarks>
     /// 上下文保留主体身份，只有玩家角色可读该账本；目标筛选读取候选，效果条件读取来源。
     /// 无模拟上下文与越界主体恒为 false。
     /// </remarks>
-    bool SubjectTookMagicDamageLastTurn();
+    bool SubjectTookDamageLastTurn();
 
     /// <summary>存活敌人中是否存在持有指定有效 Buff 标签的目标。</summary>
     bool AnyLivingEnemyHasBuffTag(string tag) => false;

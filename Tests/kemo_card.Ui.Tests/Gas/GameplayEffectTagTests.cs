@@ -71,7 +71,7 @@ public sealed class GameplayEffectTagTests
     {
         var target = new AbilitySystemComponent();
         target.Tags.AddTag("immunity.debuff");
-        target.Attributes.InitAttribute(AttributeIds.PhysicalAttack, 10f);
+        target.Attributes.InitAttribute(AttributeIds.Attack, 10f);
         var def = new GameplayEffectDefDto
         {
             Id = "ge.weak",
@@ -82,7 +82,7 @@ public sealed class GameplayEffectTagTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = -2f },
                 },
@@ -93,13 +93,13 @@ public sealed class GameplayEffectTagTests
 
         Assert.That(result.Success, Is.False);
         Assert.That(target.ActiveEffects, Is.Empty);
-        Assert.That(target.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10f));
+        Assert.That(target.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
     }
 
     [Test]
     public void RemoveEffectsWithTags_dispels_matching_active_ge()
     {
-        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var poison = new GameplayEffectDefDto
         {
             Id = "ge.poison",
@@ -109,7 +109,7 @@ public sealed class GameplayEffectTagTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = -3f },
                 },
@@ -131,13 +131,13 @@ public sealed class GameplayEffectTagTests
         Assert.That(cleanseResult.Success, Is.True);
         Assert.That(target.ActiveEffects, Is.Empty);
         Assert.That(target.Tags.HasTag("debuff.poison"), Is.False);
-        Assert.That(target.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10f));
+        Assert.That(target.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
     }
 
     [Test]
     public void Active_ge_grants_tags_via_refresh()
     {
-        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var def = new GameplayEffectDefDto
         {
             Id = "ge.weak",
@@ -147,7 +147,7 @@ public sealed class GameplayEffectTagTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = -1f },
                 },
@@ -163,7 +163,7 @@ public sealed class GameplayEffectTagTests
     [Test]
     public void RemoveActiveEffect_clears_granted_tags()
     {
-        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var def = new GameplayEffectDefDto
         {
             Id = "ge.weak",
@@ -181,7 +181,7 @@ public sealed class GameplayEffectTagTests
     [Test]
     public void OngoingRequiredTags_suspend_and_resume_on_turn_start()
     {
-        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var def = new GameplayEffectDefDto
         {
             Id = "ge.conditional_buff",
@@ -191,7 +191,7 @@ public sealed class GameplayEffectTagTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 5f },
                 },
@@ -200,24 +200,24 @@ public sealed class GameplayEffectTagTests
         target.Tags.AddTag("state.combat");
         var apply = target.ApplyGameplayEffect(new GameplayEffectSpec(def, targetAsc: target));
         Assert.That(apply.Success, Is.True);
-        Assert.That(target.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(15f));
+        Assert.That(target.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(15f));
 
         target.Tags.RemoveTag("state.combat");
         target.OnTurnStart();
         Assert.That(target.ActiveEffects[0].IsSuspended, Is.True);
-        Assert.That(target.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10f));
+        Assert.That(target.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
 
         target.Tags.AddTag("state.combat");
         target.OnTurnStart();
         Assert.That(target.ActiveEffects[0].IsSuspended, Is.False);
-        Assert.That(target.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(15f));
+        Assert.That(target.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(15f));
     }
 
     [Test]
     public void Suspended_ge_cascades_tag_requirements_within_same_turn_start()
     {
         var target = GasTestHelper.CreateAscWithAttributes(
-            (AttributeIds.PhysicalAttack, 10f),
+            (AttributeIds.Attack, 10f),
             (AttributeIds.MaxHealth, 20f));
         var provider = new GameplayEffectDefDto
         {
@@ -229,7 +229,7 @@ public sealed class GameplayEffectTagTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 5f },
                 },
@@ -253,7 +253,7 @@ public sealed class GameplayEffectTagTests
         target.Tags.AddTag("state.combat");
         target.ApplyGameplayEffect(new GameplayEffectSpec(provider, targetAsc: target));
         target.ApplyGameplayEffect(new GameplayEffectSpec(dependent, targetAsc: target));
-        Assert.That(target.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(15f));
+        Assert.That(target.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(15f));
         Assert.That(target.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(30f));
 
         target.Tags.RemoveTag("state.combat");
@@ -261,7 +261,7 @@ public sealed class GameplayEffectTagTests
 
         Assert.That(target.ActiveEffects[0].IsSuspended, Is.True);
         Assert.That(target.ActiveEffects[1].IsSuspended, Is.True);
-        Assert.That(target.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10f));
+        Assert.That(target.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
         Assert.That(target.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(20f));
         Assert.That(target.Tags.HasTag("buff.provider"), Is.False);
     }
@@ -269,7 +269,7 @@ public sealed class GameplayEffectTagTests
     [Test]
     public void Suspended_ge_does_not_grant_tags()
     {
-        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var def = new GameplayEffectDefDto
         {
             Id = "ge.conditional_tag",

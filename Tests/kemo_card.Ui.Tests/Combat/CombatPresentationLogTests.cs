@@ -134,7 +134,6 @@ public sealed class CombatPresentationLogTests
                 Element = EElement.Blue,
                 PerOrbAmount = 6f,
                 AttackBonusScale = 1f,
-                AttackSource = EOrbAttackSource.Higher,
             },
         });
         var characters = Enumerable.Range(0, 4)

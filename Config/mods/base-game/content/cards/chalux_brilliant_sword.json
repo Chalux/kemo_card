@@ -4,11 +4,15 @@
   "costType": "Energy",
   "cost": 2,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "chalux_brilliant_sword" }],
+  "skillRefs": [
+    {
+      "skillId": "chalux_brilliant_sword"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 30,
-      "PhysicalAttack": 1
+      "Attack": 1
     }
   },
   "role": "Attack",
@@ -16,7 +20,10 @@
   "targetSide": "Self",
   "targetScope": "Self",
   "targetCount": 1,
-  "tags": ["buff", "exclusive"],
+  "tags": [
+    "buff",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

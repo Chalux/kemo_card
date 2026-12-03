@@ -11,14 +11,21 @@ public sealed class CardStatBlockDto
     [JsonPropertyName("hpCap")]
     public int HpCap { get; init; }
 
+    [JsonPropertyName("attack")]
+    public int Attack { get; init; }
+
+    [JsonPropertyName("defense")]
+    public int Defense { get; init; }
+
+    // 2026-12-02 前的旧版顶层字段：仅用于兼容第三方/旧内容，映射时与 attack/defense 取最大值。
     [JsonPropertyName("physicalAttack")]
     public int PhysicalAttack { get; init; }
 
-    [JsonPropertyName("physicalDefense")]
-    public int PhysicalDefense { get; init; }
-
     [JsonPropertyName("magicAttack")]
     public int MagicAttack { get; init; }
+
+    [JsonPropertyName("physicalDefense")]
+    public int PhysicalDefense { get; init; }
 
     [JsonPropertyName("magicDefense")]
     public int MagicDefense { get; init; }
@@ -28,9 +35,6 @@ public sealed class CardStatBlockDto
 
     [JsonPropertyName("physicalShield")]
     public int PhysicalShield { get; init; }
-
-    [JsonPropertyName("magicShield")]
-    public int MagicShield { get; init; }
 
     [JsonPropertyName("damageScale")]
     public int DamageScale { get; init; }

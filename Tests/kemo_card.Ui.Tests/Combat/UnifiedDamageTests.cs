@@ -11,34 +11,31 @@ using NUnit.Framework;
 namespace KemoCard.Ui.Tests.Combat;
 
 /// <summary>
-/// 魔法伤害落地（2026-09-21）：GAS 公式通道此前固定用 <c>物攻 − 物防</c>，
-/// <c>ExecutionDefDto.damageType</c> 字符串没有任何代码读取（战斗规格 §7 后置项）。
-/// 现在 <c>damageType</c>/<c>element</c> 解析成伤害包的两维（Kind/Element）：
-/// <c>Physical</c> 吃物攻物防、<c>Magical</c> 吃魔攻魔防、<c>Elemental</c> 不吃攻防；
-/// 维度经 <c>SharedHpSettlement</c> 传进伤害包管线，规则侧因此区分得开。
+/// 统一攻防后的伤害维度（2026-12-02）：<c>damageType</c>/<c>element</c> 仍解析成伤害包的两维（Kind/Element），
+/// <c>Physical</c> 吃统一的 Attack / Defense、<c>Elemental</c> 不吃攻防；魔法维度已移除。
 /// </summary>
 [TestFixture]
-public sealed class MagicDamageTests
+public sealed class UnifiedDamageTests
 {
-    private const string MagicEffect = "effect.magic_hit";
+    private const string UnifiedEffect = "effect.unified_hit";
     private const string PhysicalEffect = "effect.physical_hit";
     private const string ElementalEffect = "effect.elemental_hit";
 
     #region 公式
 
     [Test]
-    public void Magical_damage_uses_magic_attack_and_magic_defense()
+    public void Unified_damage_uses_attack_and_defense()
     {
         var rule = new RecordingRule();
         using var sim = Build(rule);
         var enemy = sim.EnemyTeam.Enemies[0];
 
-        Execute(sim, MagicEffect, [Enemy(0)]);
+        Execute(sim, UnifiedEffect, [Enemy(0)]);
 
-        // Amount 0 + 魔攻 30 − 魔防 1 = 29（物防 5 与物攻 10 都不参与）。
-        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { 29f }));
-        Assert.That(rule.Kinds, Is.EqualTo(new[] { EDamageKind.Magical }), "伤害包必须带魔法维度");
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f - 29f));
+        // Amount 0 + Attack 30 − Defense 5 = 25。
+        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { 25f }));
+        Assert.That(rule.Kinds, Is.EqualTo(new[] { EDamageKind.Physical }), "统一后只保留物理维度");
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f - 25f));
     }
 
     [Test]
@@ -49,8 +46,8 @@ public sealed class MagicDamageTests
 
         Execute(sim, PhysicalEffect, [Enemy(0)]);
 
-        // Amount 0 + 物攻 10 − 物防 5 = 5：回归守卫，魔法落地不得改动物理口径。
-        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { 5f }));
+        // Amount 0 + Attack 30 − Defense 5 = 25：旧写法同样走统一公式。
+        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { 25f }));
         Assert.That(rule.Kinds, Is.EqualTo(new[] { EDamageKind.Physical }));
     }
 
@@ -99,11 +96,18 @@ public sealed class MagicDamageTests
     public void Explicit_damage_type_and_element_are_combined()
     {
         Assert.That(
-            DamageTypeParser.TryParse("Magical", "Blue,Green", out var spec, out var error),
+            DamageTypeParser.TryParse("Physical", "Blue,Green", out var spec, out var error),
             Is.True,
             error);
-        Assert.That(spec.Kind, Is.EqualTo(EDamageKind.Magical));
+        Assert.That(spec.Kind, Is.EqualTo(EDamageKind.Physical));
         Assert.That(spec.Element, Is.EqualTo(EElement.Blue | EElement.Green));
+    }
+
+    [Test]
+    public void Removed_magical_damage_type_is_rejected()
+    {
+        Assert.That(DamageTypeParser.TryParse("Magical", null, out _, out var error), Is.False);
+        Assert.That(error, Does.Contain("Magical"));
     }
 
     [Test]
@@ -141,13 +145,13 @@ public sealed class MagicDamageTests
             {
                 Id = "ge.bad_element",
                 DurationPolicy = EDurationPolicy.Instant,
-                Executions = [new ExecutionDefDto { Kind = "Damage", DamageType = "Magical", Element = "Purple" }],
+                Executions = [new ExecutionDefDto { Kind = "Damage", DamageType = "Physical", Element = "Purple" }],
             }),
             ("ge.good", new GameplayEffectDefDto
             {
                 Id = "ge.good",
                 DurationPolicy = EDurationPolicy.Instant,
-                Executions = [new ExecutionDefDto { Kind = "Damage", DamageType = "Magical", Element = "Blue" }],
+                Executions = [new ExecutionDefDto { Kind = "Damage", DamageType = "Physical", Element = "Blue" }],
             })));
 
         var messages = errors
@@ -198,13 +202,13 @@ public sealed class MagicDamageTests
         var registry = CombatTestHelper.CreateFullRegistry(
             effects: new Dictionary<string, EffectDto>
             {
-                [MagicEffect] = DamageEffect(MagicEffect, "ge.magic", amount: 0),
+                [UnifiedEffect] = DamageEffect(UnifiedEffect, "ge.unified", amount: 0),
                 [PhysicalEffect] = DamageEffect(PhysicalEffect, "ge.physical", amount: 0),
                 [ElementalEffect] = DamageEffect(ElementalEffect, "ge.elemental", amount: 10),
             },
             gameplayEffects: new Dictionary<string, GameplayEffectDefDto>
             {
-                ["ge.magic"] = DamageGameplayEffect("ge.magic", "Magical", "Blue"),
+                ["ge.unified"] = DamageGameplayEffect("ge.unified", "Physical", "Blue"),
                 // 旧写法：damageType 直接写属性名 → 物理公式 + 蓝属性。
                 ["ge.physical"] = DamageGameplayEffect("ge.physical", "Blue", null),
                 ["ge.elemental"] = DamageGameplayEffect("ge.elemental", "Elemental", "Red"),
@@ -213,8 +217,7 @@ public sealed class MagicDamageTests
         var attrs = new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 50f,
-            [AttributeIds.PhysicalAttack] = 10f,
-            [AttributeIds.MagicAttack] = 30f,
+            [AttributeIds.Attack] = 30f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };
@@ -224,8 +227,7 @@ public sealed class MagicDamageTests
         var enemy = new EnemyUnit("e0", "slime", new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 100f,
-            [AttributeIds.PhysicalDefense] = 5f,
-            [AttributeIds.MagicDefense] = 1f,
+            [AttributeIds.Defense] = 5f,
         });
 
         return new CombatSimulation(

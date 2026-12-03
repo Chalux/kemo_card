@@ -38,6 +38,9 @@ public partial class BaseCardItem : Control
     /// <summary>长按判定阈值（秒）。</summary>
     [Export] public float LongPressSec { get; set; } = 0.45f;
 
+    /// <summary>是否启用悬停轻浮、指针微倾与按压回弹（手牌扇形等由宿主接管位移时设为 false）。</summary>
+    [Export] public bool EnableHoverJuice { get; set; } = true;
+
     /// <summary>悬停进入/离开回调（宿主界面用来刷新详情预览；<c>null</c> 时无行为）。</summary>
     public Action<BaseCardItem, CardDto?>? Hovered { get; set; }
 
@@ -51,6 +54,9 @@ public partial class BaseCardItem : Control
     public Func<CardDto, Variant>? DragRequested { get; set; }
 
     private Tween? _longPressTween;
+    private Tween? _juiceTween;
+    private Tween? _tiltTween;
+    private bool _hoveredVisual;
     private bool _pressed;
     private bool _longPressFired;
 
@@ -100,6 +106,7 @@ public partial class BaseCardItem : Control
     {
         CancelHoverTipDelay();
         CancelLongPressDelay();
+        ResetHoverJuice();
         _pressed = false;
         _longPressFired = false;
         KeywordTipService.Current?.HideTips(this);
@@ -125,6 +132,12 @@ public partial class BaseCardItem : Control
             return;
         }
 
+        if (@event is InputEventMouseMotion motion && EnableHoverJuice && _hoveredVisual && !_pressed && Size.X > 1f)
+        {
+            UpdatePointerTilt(motion.Position.X);
+            return;
+        }
+
         if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mb || mb.IsEcho())
         {
             return;
@@ -134,6 +147,7 @@ public partial class BaseCardItem : Control
         {
             _pressed = true;
             _longPressFired = false;
+            RefreshHoverJuice();
             if (EnableLongPress)
                 ScheduleLongPress();
             AcceptEvent();
@@ -145,6 +159,7 @@ public partial class BaseCardItem : Control
         var longPressFired = _longPressFired;
         _pressed = false;
         _longPressFired = false;
+        RefreshHoverJuice();
         if (!wasPressed || longPressFired)
         {
             // 长按已经处理过本次手势（鼠标移出后抬起等）：不再触发单击。
@@ -243,6 +258,7 @@ public partial class BaseCardItem : Control
 
     public void SetData(CardDto? card)
     {
+        ResetHoverJuice();
         _card = card;
         _baseValue = card?.BaseValue ?? 0;
         _displayOverride = null;
@@ -330,6 +346,8 @@ public partial class BaseCardItem : Control
 
     private void OnHoverTipEntered()
     {
+        _hoveredVisual = true;
+        RefreshHoverJuice();
         Hovered?.Invoke(this, _card);
 
         if (!EnableHoverTip || _card == null)
@@ -343,11 +361,76 @@ public partial class BaseCardItem : Control
 
     private void OnHoverTipExited()
     {
+        _hoveredVisual = false;
+        RefreshHoverJuice();
+        ResetPointerTilt(animate: true);
         Hovered?.Invoke(this, null);
 
         _hoverTipActive = false;
         CancelHoverTipDelay();
         KeywordTipService.Current?.HideTips(this);
+    }
+
+    private void RefreshHoverJuice()
+    {
+        if (!EnableHoverJuice || _card is null)
+            return;
+
+        _juiceTween?.Kill();
+        _juiceTween = UiJuice.PlayInteractiveState(
+            this,
+            hovered: _hoveredVisual,
+            pressed: _pressed,
+            liftY: -4f,
+            hoverScale: 1.045f,
+            pressScale: 0.95f,
+            hoverBright: 1.07f);
+    }
+
+    private void UpdatePointerTilt(float localX)
+    {
+        if (!UiJuice.CanAnimate(this))
+            return;
+
+        UiJuice.EnsureVisualOffset(this);
+        UiJuice.CenterPivot(this);
+        var norm = Math.Clamp((localX / Size.X) * 2f - 1f, -1f, 1f);
+        var targetRad = norm * 0.036f; // 约 ±2.1° 细腻倾斜
+        _tiltTween?.Kill();
+        _tiltTween = CreateTween();
+        _tiltTween.TweenProperty(this, PropertyName.OffsetTransformRotation.ToString(), targetRad, 0.08f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+    }
+
+    private void ResetPointerTilt(bool animate)
+    {
+        _tiltTween?.Kill();
+        _tiltTween = null;
+        if (!animate || !UiJuice.CanAnimate(this))
+        {
+            OffsetTransformRotation = 0f;
+            return;
+        }
+
+        _tiltTween = CreateTween();
+        _tiltTween.TweenProperty(this, PropertyName.OffsetTransformRotation.ToString(), 0f, 0.28f)
+            .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+    }
+
+    private void ResetHoverJuice()
+    {
+        _juiceTween?.Kill();
+        _juiceTween = null;
+        _tiltTween?.Kill();
+        _tiltTween = null;
+        _hoveredVisual = false;
+        if (EnableHoverJuice)
+        {
+            OffsetTransformPosition = Vector2.Zero;
+            OffsetTransformRotation = 0f;
+            OffsetTransformScale = Vector2.One;
+            Modulate = Modulate with { R = 1f, G = 1f, B = 1f };
+        }
     }
 
     private void ScheduleHoverTip()

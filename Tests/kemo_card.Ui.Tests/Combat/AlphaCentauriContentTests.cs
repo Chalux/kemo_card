@@ -94,12 +94,11 @@ public sealed class AlphaCentauriContentTests
         Assert.That(caster.ComputeDrawCount(), Is.EqualTo(1 + discarded));
         foreach (var character in sim.PlayerTeam.Characters)
         {
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10 + 15 * discarded));
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(20 + 15 * discarded));
+            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20 + 15 * discarded));
         }
         Assert.That(sim.PlayerTeam.Characters.Skip(1).All(character => character.ComputeDrawCount() == 1), Is.True);
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(20 + 15 * discarded));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20 + 15 * discarded));
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(sim.PlayerTeam.Characters.All(character => character.Buffs.Find("alpha_centauri_alpha_blessing") is null), Is.True);
     }
@@ -115,7 +114,7 @@ public sealed class AlphaCentauriContentTests
         Cast(sim);
         Cast(sim);
         Assert.That(caster.ComputeDrawCount(), Is.EqualTo(7), "1 + 普通最大增益3 - 减益1 + 两次额外2");
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(50), "主动增益按最新快照替换，不叠层");
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(50), "主动增益按最新快照替换，不叠层");
         PlayerPhasePipeline.Run(sim, isFirstPlayerPhase: false);
         Assert.That(caster.HandSlots.Count(slot => !slot.IsEmpty), Is.EqualTo(10), "一名角色可以持有全部十张");
         Assert.That(caster.ComputeDrawCount(), Is.EqualTo(1));
@@ -143,7 +142,7 @@ public sealed class AlphaCentauriContentTests
         sim.EffectExecutor.ExecuteEffectRef(new EffectRefDto { EffectId = "test_alpha_draw", Params = new() { ["perCard"] = 2, ["additive"] = true } }, sim, Player(), [Player()]);
         Assert.That(caster.ComputeDrawCount(), Is.EqualTo(7));
         sim.EffectExecutor.ExecuteEffectRef(new EffectRefDto { EffectId = "test_alpha_buff", Params = new() { ["buffId"] = "alpha_centauri_alpha_blessing", ["amountPerDiscard"] = 7 } }, sim, Player(), [Player()]);
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(27), "效果通道也按实际弃牌数缩放");
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(27), "效果通道也按实际弃牌数缩放");
     }
 
     #endregion
@@ -234,11 +233,11 @@ public sealed class AlphaCentauriContentTests
         using var sim = NewSimulation(["alpha_centauri_binary_resonance"]);
         Mark(sim, 0);
         Execute(sim);
-        Assert.That(sim.PlayerTeam.Characters.All(character => character.Asc.GetCurrentValue(AttributeIds.MagicAttack) == 28), Is.True);
+        Assert.That(sim.PlayerTeam.Characters.All(character => character.Asc.GetCurrentValue(AttributeIds.Attack) == 28), Is.True);
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(28));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(28));
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(sim.PlayerTeam.Characters.All(character => character.Asc.GetCurrentValue(AttributeIds.MagicAttack) == 20), Is.True);
+        Assert.That(sim.PlayerTeam.Characters.All(character => character.Asc.GetCurrentValue(AttributeIds.Attack) == 20), Is.True);
     }
 
     [Test]
@@ -265,7 +264,7 @@ public sealed class AlphaCentauriContentTests
             index == 0 ? "alpha_centauri" : $"ally{index}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 250, [AttributeIds.PhysicalAttack] = 10, [AttributeIds.MagicAttack] = 20,
+                [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 20,
                 [AttributeIds.HealPower] = 6, [AttributeIds.NormalAttackDamageDealtScale] = -1,
                 [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
             },

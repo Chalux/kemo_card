@@ -4,12 +4,39 @@
   "stackRule": "Replace",
   "applyScope": "AllAllies",
   "conditions": [
-    { "kind": "IdentityMatch", "params": { "elementAny": ["Blue"], "raceAny": ["Animal", "Dragon"] } }
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Blue"
+        ],
+        "raceAny": [
+          "Animal",
+          "Dragon"
+        ]
+      }
+    }
   ],
   "modifiers": [
-    { "attributeId": "PhysicalAttack", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 6 } },
-    { "attributeId": "MagicAttack", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 6 } },
-    { "attributeId": "HealPower", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 6 } }
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    },
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    }
   ],
-  "tags": ["buff.passive", "buff.undispellable"]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ]
 }

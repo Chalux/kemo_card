@@ -56,10 +56,10 @@ public sealed class TeamMaxHealthCoordinatorTests
     {
         var first = CharacterBattleInstance.CreateForTests(
             "c0",
-            new CharacterAttributes(firstMaxHealth, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+            new CharacterAttributes(firstMaxHealth, 0, 0, 0, 0, 0, 0, 0));
         var second = CharacterBattleInstance.CreateForTests(
             "c1",
-            new CharacterAttributes(secondMaxHealth, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+            new CharacterAttributes(secondMaxHealth, 0, 0, 0, 0, 0, 0, 0));
         return new PlayerTeamState([first, second], firstMaxHealth + secondMaxHealth);
     }
 }

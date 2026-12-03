@@ -4,7 +4,7 @@
   "executions": [
     {
       "kind": "Damage",
-      "damageType": "Magical",
+      "damageType": "Physical",
       "attackScale": 1
     }
   ]

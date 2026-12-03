@@ -5,8 +5,16 @@
   "duration": 1,
   "stackRule": "Refresh",
   "modifiers": [
-    { "attributeId": "PhysicalAttack", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": -30 } },
-    { "attributeId": "MagicAttack", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": -30 } }
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -30
+      }
+    }
   ],
-  "tags": ["debuff"]
+  "tags": [
+    "debuff"
+  ]
 }

@@ -11,7 +11,7 @@
   ],
   "stats": {
     "attributes": {
-      "PhysicalAttack": 2,
+      "Attack": 2,
       "MaxHealth": 20
     }
   },

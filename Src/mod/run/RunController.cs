@@ -48,6 +48,15 @@ public sealed class RunController : BaseController<RunMod>
     /// <summary>当前战斗模拟器（未开战为 null）；调试检查器只读使用。</summary>
     public CombatSimulation? Simulation => _simulation;
 
+    /// <summary>
+    /// 本局是否已勾选“弹珠提前结束提示不再提醒”。存在 RunMod 上并随存档保存。
+    /// </summary>
+    public bool MarbleEndPromptSuppressed
+    {
+        get => Model.MarbleEndPromptSuppressed;
+        set => Model.MarbleEndPromptSuppressed = value;
+    }
+
     #region 生命周期
 
     public RunDto CreateRun(string storyId, HostRng rng, IReadOnlyList<CharacterDto> candidates)
@@ -65,6 +74,7 @@ public sealed class RunController : BaseController<RunMod>
         Model.Map = null;
         Model.ReservedEventIds.Clear();
         Model.ExperiencedBattles.Clear();
+        Model.MarbleEndPromptSuppressed = false;
         Model.ClearSharedModifiers();
 
         Model.Phase = ERunPhase.Event;

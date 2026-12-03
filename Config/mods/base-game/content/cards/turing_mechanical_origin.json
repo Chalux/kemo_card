@@ -4,11 +4,15 @@
   "costType": "Energy",
   "cost": 2,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "turing_mechanical_origin" }],
+  "skillRefs": [
+    {
+      "skillId": "turing_mechanical_origin"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 30,
-      "PhysicalDefense": 1
+      "Defense": 1
     }
   },
   "role": "Attack",
@@ -17,7 +21,10 @@
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
-  "tags": ["debuff", "exclusive"],
+  "tags": [
+    "debuff",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

@@ -10,7 +10,7 @@ public sealed class GameplayEffectTurnTests
     [Test]
     public void HasDuration_expires_after_two_turn_ends()
     {
-        var asc = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var asc = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var def = new GameplayEffectDefDto
         {
             Id = "ge.duration.turn",
@@ -22,7 +22,7 @@ public sealed class GameplayEffectTurnTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 5f },
                 },
@@ -32,7 +32,7 @@ public sealed class GameplayEffectTurnTests
 
         Assert.That(apply.Success, Is.True);
         Assert.That(asc.ActiveEffects, Has.Count.EqualTo(1));
-        Assert.That(asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(15f));
+        Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(15f));
 
         asc.OnTurnEnd();
 
@@ -42,7 +42,7 @@ public sealed class GameplayEffectTurnTests
         asc.OnTurnEnd();
 
         Assert.That(asc.ActiveEffects, Is.Empty);
-        Assert.That(asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10f));
+        Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
     }
 
     [Test]

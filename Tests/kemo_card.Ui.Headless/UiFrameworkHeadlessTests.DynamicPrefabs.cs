@@ -179,6 +179,8 @@ public partial class UiFrameworkHeadlessTests
         var codex = codexScene.Instantiate();
         var settingScene = ResourceLoader.Load<PackedScene>("res://Src/mod/global/Ui/SettingDlg.tscn");
         var setting = settingScene.Instantiate();
+        var alertScene = ResourceLoader.Load<PackedScene>("res://Src/mod/global/Ui/AlertDlg.tscn");
+        var alert = alertScene.Instantiate();
         _stage.AddChild(toastLayer);
         _stage.AddChild(tipLayer);
         _stage.AddChild(display);
@@ -198,6 +200,11 @@ public partial class UiFrameworkHeadlessTests
             var settingBox = setting.GetNode<Container>("Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Center/Sheet/SettingVBoxContainer");
             Require(settingBox.GetChildCount() == 0,
                 "SettingDlg scene must start empty and instantiate rows dynamically in InitEvent/OnOpen");
+
+            // AlertDlg 的附加勾选默认隐藏，避免影响既有确认框。
+            var alertCheck = alert.GetNode<CheckBox>("BaseDlgComp/BtnRow/ChkDontRemind");
+            Require(!alertCheck.Visible, "AlertDlg optional checkbox must start hidden");
+            alert.Free();
 
             // MenuCardDisplay 按配置动态生成 3 张展示牌，且可动态改成 5 张。
             var initialProps = display.GetChildren().OfType<MenuCardProp>().Count(p => p.Visible);

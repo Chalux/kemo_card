@@ -9,15 +9,7 @@
         "kind": "Scalar",
         "scalar": 15
       },
-      "attributeId": "PhysicalDefense",
-      "operation": "Add"
-    },
-    {
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 15
-      },
-      "attributeId": "MagicDefense",
+      "attributeId": "Defense",
       "operation": "Add"
     }
   ],

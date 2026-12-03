@@ -31,8 +31,8 @@ public sealed class DamageAttackCountTests
     private const string DirectEffect = "effect.direct";
     private const string TestCard = "card.test_attack_count";
 
-    /// <summary>单次命中数额：Amount 5 + 魔攻 30 − 魔防 1 = 34（每次完全相同）。</summary>
-    private const float SingleHit = 34f;
+    /// <summary>单次命中数额：Amount 5 + Attack 30 − Defense 5 = 30（每次完全相同）。</summary>
+    private const float SingleHit = 30f;
 
     private const float EnemyMaxHealth = 500f;
 
@@ -216,9 +216,9 @@ public sealed class DamageAttackCountTests
     [Test]
     public void DamageExecution_repeats_the_hit_per_set_by_caller_attack_count()
     {
-        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var target = GasTestHelper.CreateAscWithAttributes(
-            (AttributeIds.PhysicalDefense, 3f),
+            (AttributeIds.Defense, 3f),
             (AttributeIds.Health, 100f));
         var hits = new List<float>();
         var spec = new GameplayEffectSpec(
@@ -241,9 +241,9 @@ public sealed class DamageAttackCountTests
     [Test]
     public void DamageExecution_without_the_key_keeps_the_single_hit()
     {
-        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var target = GasTestHelper.CreateAscWithAttributes(
-            (AttributeIds.PhysicalDefense, 3f),
+            (AttributeIds.Defense, 3f),
             (AttributeIds.Health, 100f));
         var hits = new List<float>();
         var spec = new GameplayEffectSpec(
@@ -400,8 +400,7 @@ public sealed class DamageAttackCountTests
         var attributes = new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 50f,
-            [AttributeIds.PhysicalAttack] = 10f,
-            [AttributeIds.MagicAttack] = 30f,
+            [AttributeIds.Attack] = 30f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };
@@ -422,8 +421,7 @@ public sealed class DamageAttackCountTests
             .Select(index => new EnemyUnit($"e{index}", "slime", new Dictionary<string, float>(StringComparer.Ordinal)
             {
                 [AttributeIds.MaxHealth] = EnemyMaxHealth,
-                [AttributeIds.PhysicalDefense] = 5f,
-                [AttributeIds.MagicDefense] = 1f,
+                [AttributeIds.Defense] = 5f,
             }))
             .ToArray();
 
@@ -436,7 +434,7 @@ public sealed class DamageAttackCountTests
             runSeed: 20260927);
     }
 
-    /// <summary>魔伤 GE：<c>Amount</c> 由调用方给，公式 = Amount + 魔攻 − 魔防。</summary>
+    /// <summary>伤害 GE：<c>Amount</c> 由调用方给，公式 = Amount + Attack − Defense。</summary>
     private static GameplayEffectDefDto DamageGameplayEffect() => new()
     {
         Id = DamageEffectId,
@@ -446,7 +444,7 @@ public sealed class DamageAttackCountTests
             new ExecutionDefDto
             {
                 Kind = DamageExecution.DamageKind,
-                DamageType = "Magical",
+                DamageType = "Physical",
                 Element = "Blue",
             },
         ],

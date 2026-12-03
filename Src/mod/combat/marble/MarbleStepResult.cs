@@ -3,8 +3,15 @@ namespace KemoCard.Mod.Combat.Marble;
 /// <summary>弹珠盘面的表现 / 调试事件基类：只携带值，不持有 Godot 对象。</summary>
 public abstract record MarbleEvent;
 
+/// <summary>钩子 1 事件：撞钉被弹珠物理撞击（不含非弹珠飞行道具）。</summary>
+public sealed record MarblePegBallStruckEvent(
+    int BallId,
+    string PegId,
+    MarbleVec Position) : MarbleEvent;
+
 /// <summary>
-/// 一次有效撞钉接触并计分。<see cref="Gained"/> 与 <see cref="TotalCount"/>
+/// 钩子 2 事件：一次有效撞钉命中（弹珠或星星、水滴等非弹珠飞行道具）。
+/// 非弹珠来源的 <see cref="BallId"/> 为 -1；<see cref="Gained"/> 与 <see cref="TotalCount"/>
 /// 均按 <see cref="int.MaxValue"/> 饱和（乘积先用 long 计算）。
 /// </summary>
 public sealed record MarblePegHitEvent(
@@ -14,7 +21,30 @@ public sealed record MarblePegHitEvent(
     int PegPoints,
     int Gained,
     int TotalCount,
-    MarbleVec Position) : MarbleEvent;
+    MarbleVec Position,
+    MarblePegHitSourceKind SourceKind = MarblePegHitSourceKind.Ball,
+    string? SourceId = null) : MarbleEvent;
+
+/// <summary>
+/// 钩子 3 事件：撞钉触发一次记分（既可来自命中，也可来自燃烧等非命中效果）。
+/// </summary>
+public sealed record MarblePegScoredEvent(
+    string PegId,
+    int MultiplierPoints,
+    int PegPoints,
+    int Gained,
+    int TotalCount,
+    MarbleVec Position,
+    MarblePegScoreTriggerKind TriggerKind,
+    int? BallId = null,
+    string? SourceId = null) : MarbleEvent;
+
+/// <summary>一次墙壁反弹（不计分，仅供表现层绘制撞墙光波与音效）。</summary>
+public sealed record MarbleWallHitEvent(
+    int BallId,
+    MarbleVec Position,
+    MarbleVec Normal,
+    float ImpactSpeed) : MarbleEvent;
 
 /// <summary>球体完全越过底部出口离盘；已得点数保留在盘面 <c>Count</c> 中。</summary>
 public sealed record MarbleBallLeftEvent(int BallId, int Count) : MarbleEvent;

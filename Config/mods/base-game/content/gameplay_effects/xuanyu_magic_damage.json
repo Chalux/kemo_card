@@ -4,7 +4,7 @@
   "executions": [
     {
       "element": "Red",
-      "damageType": "Magical",
+      "damageType": "Physical",
       "kind": "Damage"
     }
   ]

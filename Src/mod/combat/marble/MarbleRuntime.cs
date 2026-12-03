@@ -56,6 +56,9 @@ public sealed class MarbleRuntime
     /// <summary>场上无活跃球且队首属性有效时才可发射（多球同屏只由场上生成实现）。</summary>
     public bool CanLaunch => _board.ActiveBalls.Count == 0 && _queue.Count > 0;
 
+    /// <summary>本轮弹珠阶段是否已实际发射过至少一颗弹珠（首次提前结束提示用）。</summary>
+    public bool HasLaunched { get; private set; }
+
     /// <summary>
     /// 进入新的玩家回合：刷新轮值归属、清空本轮点数与场上球，并按基础数量重新发放待发弹珠。
     /// 撞钉布局保持不变（跨回合 / 跨波继承）。
@@ -65,6 +68,7 @@ public sealed class MarbleRuntime
         ArgumentOutOfRangeException.ThrowIfNegative(characterCount);
         TurnNumber = turnNumber;
         OwnerSlotIndex = NormalAttackRuntime.ResolveSlotIndex(turnNumber, characterCount);
+        HasLaunched = false;
         _board.ResetRound();
         _queue.Clear();
         for (var i = 0; i < Config.BaseBallsPerTurn; i++)
@@ -88,11 +92,15 @@ public sealed class MarbleRuntime
 
         var velocity = MarbleVec.FromAngle(angleRadians) * Config.LaunchSpeed;
         _board.AddLaunchedBall(spec, velocity);
+        HasLaunched = true;
         return true;
     }
 
     /// <summary>推进一个固定 <c>1/60s</c> 物理步（界面按累加器决定每帧调用几次）。</summary>
     public MarbleStepResult Step() => _board.Step();
+
+    /// <summary>推进一个固定物理步并把表现事件写入调用方复用的列表，供界面实时消费。</summary>
+    internal void StepInto(List<MarbleEvent> events) => _board.StepInto(events);
 
     /// <summary>
     /// 推进一个固定物理步，只更新盘面与点数（不构建表现事件 / 路径段）。
@@ -210,6 +218,37 @@ public sealed class MarbleRuntime
     /// <summary>场上直接生成一颗球（分裂 / 命中效果）；达到活跃上限（硬上限 20，可下调）时被抑制。</summary>
     public bool TrySpawnActive(MarbleBallSpec spec, MarbleVec position, MarbleVec velocity, string? ignorePegId = null) =>
         _board.TrySpawnActive(spec, position, velocity, ignorePegId);
+
+    /// <summary>注册撞钉三段式钩子（被球撞击 / 被命中 / 触发记分）。</summary>
+    public void AddPegHook(IMarblePegHook hook) => _board.AddPegHook(hook);
+
+    /// <summary>注销撞钉钩子。</summary>
+    public bool RemovePegHook(IMarblePegHook hook) => _board.RemovePegHook(hook);
+
+    /// <summary>
+    /// 非弹珠飞行道具（星星、水滴等）命中指定撞钉：
+    /// 触发「被命中」与「触发记分」钩子并增大撞钉半径，不触发「被球撞击」。
+    /// </summary>
+    public bool TryTriggerPegHit(
+        string pegId,
+        MarblePegHitSourceKind sourceKind,
+        int multiplierPoints = 1,
+        MarbleVec? position = null,
+        string? sourceId = null,
+        List<MarbleEvent>? events = null) =>
+        _board.TryTriggerPegHit(pegId, sourceKind, multiplierPoints, position, sourceId, events);
+
+    /// <summary>
+    /// 非命中效果（如燃烧状态）使指定撞钉触发一次记分：
+    /// 仅触发「触发记分」钩子，不触发「被球撞击」/「被命中」，也不触发命中半径膨胀。
+    /// </summary>
+    public bool TryTriggerPegScore(
+        string pegId,
+        int multiplierPoints = 1,
+        MarblePegScoreTriggerKind triggerKind = MarblePegScoreTriggerKind.Effect,
+        string? sourceId = null,
+        List<MarbleEvent>? events = null) =>
+        _board.TryTriggerPegScore(pegId, multiplierPoints, triggerKind, sourceId, events);
 
     /// <summary>动态新增撞钉（严格重叠时自动连锁合并并推出受影响活跃球）。</summary>
     public bool TryAddPeg(MarblePegDefinition definition) => _board.TryAddPeg(definition);

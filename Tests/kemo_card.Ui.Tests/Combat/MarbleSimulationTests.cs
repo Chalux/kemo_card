@@ -20,23 +20,107 @@ namespace KemoCard.Ui.Tests.Combat;
 public sealed class MarbleSimulationTests
 {
     [Test]
-    public void Default_board_has_four_fixed_pegs_and_two_base_balls_per_turn()
+    public void Default_board_draws_fixed_count_from_preset_pool_and_two_base_balls_per_turn()
     {
         var runtime = new MarbleRuntime();
 
         runtime.BeginTurn(1, 3);
 
-        Assert.That(runtime.Pegs, Has.Count.EqualTo(MarbleBoardLayout.FixedPegCount));
+        Assert.That(runtime.Config.Width, Is.EqualTo(520f));
+        Assert.That(runtime.Config.Height, Is.EqualTo(640f));
+        Assert.That(runtime.Pegs, Has.Count.EqualTo(MarbleBoardLayout.DefaultPegCount));
         Assert.That(runtime.Queue.Count, Is.EqualTo(2), "每轮基础发放 2 颗弹珠");
         Assert.That(runtime.OwnerSlotIndex, Is.EqualTo(0));
         Assert.That(runtime.Count, Is.Zero);
         Assert.That(runtime.ActiveBalls, Is.Empty);
 
+        var turn1PegPositions = runtime.Pegs.Select(p => p.Position).ToArray();
         runtime.BeginTurn(2, 3);
 
         Assert.That(runtime.OwnerSlotIndex, Is.EqualTo(1), "轮值按 (回合 - 1) % 队伍人数");
         Assert.That(runtime.Queue.Count, Is.EqualTo(2), "新回合重新发放基础球");
-        Assert.That(runtime.Pegs, Has.Count.EqualTo(MarbleBoardLayout.FixedPegCount), "换回合不重建撞钉");
+        Assert.That(runtime.Pegs.Select(p => p.Position).ToArray(), Is.EqualTo(turn1PegPositions), "换回合不重建撞钉");
+    }
+
+    [Test]
+    public void HasLaunched_tracks_the_first_launch_and_resets_each_turn()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        Assert.That(runtime.HasLaunched, Is.False);
+
+        Assert.That(runtime.TryLaunch(1.2f), Is.True);
+        Assert.That(runtime.HasLaunched, Is.True);
+
+        runtime.BeginTurn(2, 3);
+        Assert.That(runtime.HasLaunched, Is.False);
+    }
+
+    [Test]
+    public void Preset_slot_pool_is_valid_non_overlapping_and_respects_launch_clearance()
+    {
+        var config = MarblePhysicsConfig.Default;
+        var allSlots = MarbleBoardLayout.CreatePresetSlots(config);
+
+        Assert.That(MarbleBoardLayout.PresetColumns, Is.EqualTo(7));
+        Assert.That(MarbleBoardLayout.PresetRows, Is.EqualTo(5));
+        Assert.That(MarbleBoardLayout.PresetSlotCount, Is.EqualTo(35));
+        Assert.That(MarbleBoardLayout.DefaultPegCount, Is.EqualTo(18));
+        Assert.That(MarbleBoardLayout.DefaultPegPoints, Is.EqualTo(1));
+        Assert.That(allSlots, Has.Count.EqualTo(MarbleBoardLayout.PresetSlotCount));
+        Assert.That(allSlots.All(s => s.Points == 1), Is.True, "所有初始预设撞钉数值必须统一为 1");
+        Assert.That(config.BaseBallPoints, Is.EqualTo(1), "基础弹珠初始数值必须为 1");
+        Assert.That(allSlots.All(s => s.Position.Y >= config.Height * 0.42f && s.Position.Y <= config.Height * 0.88f),
+            Is.True, "预设 7×5 钉阵应位于靠近盘底的区域且与底边保持缓冲");
+
+        // 全部预设点位同时放入盘面也必须通过墙壁、发射口保护区与非重叠校验。
+        var fullBoard = new MarbleRuntime(config, allSlots);
+        Assert.That(fullBoard.Pegs, Has.Count.EqualTo(MarbleBoardLayout.PresetSlotCount));
+    }
+
+    [Test]
+    public void Battle_start_draws_fixed_peg_count_deterministically_from_preset_pool_by_seed()
+    {
+        var presetPositions = MarbleBoardLayout.CreatePresetSlots(MarblePhysicsConfig.Default)
+            .Select(slot => slot.Position)
+            .ToHashSet();
+
+        static CombatSimulation BuildWithSeed(int seed)
+        {
+            var registry = CombatTestHelper.CreateFullRegistry();
+            var attributes = new Dictionary<string, float>
+            {
+                [AttributeIds.MaxHealth] = 20f,
+                [AttributeIds.MaxEnergy] = 5f,
+                [AttributeIds.InitialEnergy] = 5f,
+            };
+            var party = Enumerable.Range(0, CombatConstants.SlotCount)
+                .Select(i => CharacterBattleInstance.CreateForTests($"seed-c{i}", attributes))
+                .ToArray();
+            return new CombatSimulation(
+                new PlayerTeamState(party, 60),
+                new EnemyTeamState([new EnemyUnit("e0", "slime", 20)]),
+                new CombatRuleEngine([]),
+                registry,
+                initialPhase: ECombatPhase.Player,
+                runSeed: seed);
+        }
+
+        using var simA1 = BuildWithSeed(1001);
+        using var simA2 = BuildWithSeed(1001);
+        using var simB = BuildWithSeed(2026);
+
+        Assert.That(simA1.Marble.Pegs, Has.Count.EqualTo(MarbleBoardLayout.DefaultPegCount));
+        Assert.That(simA1.Marble.Pegs.All(peg => presetPositions.Contains(peg.Position)), Is.True,
+            "开战生成的撞钉必须全部来自预设点位池");
+        Assert.That(
+            simA1.Marble.Pegs.Select(p => (p.Position, p.Points)),
+            Is.EqualTo(simA2.Marble.Pegs.Select(p => (p.Position, p.Points))),
+            "相同 RunSeed 开战必须复现完全一致的撞钉布局");
+        Assert.That(
+            simA1.Marble.Pegs.Select(p => p.Position),
+            Is.Not.EqualTo(simB.Marble.Pegs.Select(p => p.Position)),
+            "不同 RunSeed 开战应从预设点位池抽取不同组合");
     }
 
     [Test]
@@ -253,7 +337,6 @@ public sealed class MarbleSimulationTests
             MaxBallRadius = 8f,
             BallRadius = 4f,
             PegRadius = 3f,
-            MaxPegRadius = 3f,
             LaunchOrigin = new MarbleVec(20f, 20f),
             MaxCollisionsPerStep = 2,
         };
@@ -447,6 +530,89 @@ public sealed class MarbleSimulationTests
         Assert.That(lightRuntime.StepIndex, Is.EqualTo(eventRuntime.StepIndex));
         Assert.That(lightRuntime.Count, Is.EqualTo(eventRuntime.Count));
         Assert.That(lightRuntime.ActiveBalls, Has.Count.EqualTo(eventRuntime.ActiveBalls.Count));
+    }
+
+    [Test]
+    public void Peg_hooks_separate_ball_strike_hit_and_score_while_expanding_radius_only_on_hit()
+    {
+        var config = FlatConfig(new MarbleVec(180f, 100f)) with { PegRadiusGrowthOnHit = 2f };
+        var peg = new MarblePegDefinition("peg", new MarbleVec(180f, 260f), 12f, 1);
+        var runtime = new MarbleRuntime(config, [peg]);
+        var recorder = new RecordingPegHook();
+        runtime.AddPegHook(recorder);
+        runtime.BeginTurn(1, 3);
+
+        // 1) 弹珠物理撞击：依次触发 被球撞击 → 被命中 → 触发记分，且撞钉半径增大。
+        var spawn = new MarbleVec(180f, 260f - (8f + 12f + config.ContactEpsilon + 0.25f));
+        Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(1, 8f), spawn, new MarbleVec(0f, 60f)), Is.True);
+        var step = runtime.Step();
+
+        Assert.That(step.Events.OfType<MarblePegBallStruckEvent>().Count(), Is.EqualTo(1));
+        Assert.That(step.Events.OfType<MarblePegHitEvent>().Count(), Is.EqualTo(1));
+        Assert.That(step.Events.OfType<MarblePegScoredEvent>().Count(), Is.EqualTo(1));
+        Assert.That(recorder.Trace, Is.EqualTo(new[] { "ball_strike:peg", "hit:Ball:peg", "score:Hit:peg:1" }));
+        Assert.That(runtime.Pegs[0].Radius, Is.EqualTo(14f).Within(1e-3f), "撞钉被命中后半径必须增大");
+        Assert.That(runtime.Count, Is.EqualTo(1));
+
+        // 2) 非弹珠飞行道具（如星星/水滴）命中：触发 被命中 + 触发记分 + 半径增大，不触发 被球撞击。
+        recorder.Trace.Clear();
+        var projectileEvents = new List<MarbleEvent>();
+        Assert.That(
+            runtime.TryTriggerPegHit(
+                "peg",
+                MarblePegHitSourceKind.Projectile,
+                multiplierPoints: 2,
+                sourceId: "star",
+                events: projectileEvents),
+            Is.True);
+
+        Assert.That(projectileEvents.OfType<MarblePegBallStruckEvent>(), Is.Empty, "非弹珠飞行道具不得触发被球撞击");
+        Assert.That(projectileEvents.OfType<MarblePegHitEvent>().Single().SourceKind, Is.EqualTo(MarblePegHitSourceKind.Projectile));
+        Assert.That(projectileEvents.OfType<MarblePegScoredEvent>().Single().TriggerKind, Is.EqualTo(MarblePegScoreTriggerKind.Hit));
+        Assert.That(recorder.Trace, Is.EqualTo(new[] { "hit:Projectile:peg", "score:Hit:peg:2" }));
+        Assert.That(runtime.Pegs[0].Radius, Is.EqualTo(16f).Within(1e-3f), "非弹珠飞行道具命中同样应增大撞钉半径");
+        Assert.That(runtime.Count, Is.EqualTo(3));
+
+        // 3) 非命中效果（如燃烧状态）触发记分：仅触发 触发记分，不触发被球撞击/被命中，不增大半径。
+        recorder.Trace.Clear();
+        var burnEvents = new List<MarbleEvent>();
+        Assert.That(
+            runtime.TryTriggerPegScore(
+                "peg",
+                multiplierPoints: 3,
+                triggerKind: MarblePegScoreTriggerKind.Effect,
+                sourceId: "burn",
+                events: burnEvents),
+            Is.True);
+
+        Assert.That(burnEvents.OfType<MarblePegBallStruckEvent>(), Is.Empty);
+        Assert.That(burnEvents.OfType<MarblePegHitEvent>(), Is.Empty);
+        Assert.That(burnEvents.OfType<MarblePegScoredEvent>().Single().TriggerKind, Is.EqualTo(MarblePegScoreTriggerKind.Effect));
+        Assert.That(recorder.Trace, Is.EqualTo(new[] { "score:Effect:peg:3" }));
+        Assert.That(runtime.Pegs[0].Radius, Is.EqualTo(16f).Within(1e-3f), "燃烧等非命中记分不得增大撞钉半径");
+        Assert.That(runtime.Count, Is.EqualTo(6));
+
+        // 4) 表现层消费非弹珠命中与燃烧记分事件时不会重复记入单发累加器，也不会为非弹珠创建球体特效状态。
+        var fx = new MarbleBoardFx();
+        fx.ConsumeEvents(projectileEvents, runtime);
+        Assert.That(fx.TallyTarget, Is.EqualTo(2));
+        Assert.That(fx.GetBallState(-1), Is.Null);
+        fx.ConsumeEvents(burnEvents, runtime);
+        Assert.That(fx.TallyTarget, Is.EqualTo(5));
+    }
+
+    private sealed class RecordingPegHook : IMarblePegHook
+    {
+        public List<string> Trace { get; } = [];
+
+        public void OnPegStruckByBall(in MarblePegBallStrikeContext context) =>
+            Trace.Add($"ball_strike:{context.Peg.Id}");
+
+        public void OnPegHit(in MarblePegHitContext context) =>
+            Trace.Add($"hit:{context.SourceKind}:{context.Peg.Id}");
+
+        public void OnPegScored(in MarblePegScoreContext context) =>
+            Trace.Add($"score:{context.TriggerKind}:{context.Peg.Id}:{context.Gained}");
     }
 
     private sealed class TurnStartMarbleRule : ICombatRule

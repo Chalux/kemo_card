@@ -4,8 +4,17 @@
   "durationType": "Turns",
   "duration": 2,
   "stackRule": "Replace",
-  "tags": ["buff.active"],
+  "tags": [
+    "buff.active"
+  ],
   "modifiers": [
-    { "attributeId": "PhysicalAttack", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 6 } }
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    }
   ]
 }

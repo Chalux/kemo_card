@@ -32,9 +32,9 @@ public sealed class TuringExclusiveCardContentTests
 
     #region 元数据与接线
 
-    [TestCase(OriginCard, 2, "Weak", 30, 0, 30, "PhysicalDefense", 1)]
+    [TestCase(OriginCard, 2, "Weak", 30, 0, 30, "Defense", 1)]
     [TestCase(LimitCard, 2, "Weak", 30, 0, 40, "", 0)]
-    [TestCase(ShiftCard, 3, "Magical", 10, 12, 20, "PhysicalDefense", 2)]
+    [TestCase(ShiftCard, 3, "Magical", 10, 12, 20, "Defense", 2)]
     [TestCase(AlgorithmCard, 1, "Support", 20, 0, 40, "", 0)]
     public void Exclusive_cards_match_the_design(
         string cardId,
@@ -131,9 +131,9 @@ public sealed class TuringExclusiveCardContentTests
     }
 
     /// <summary>三张减益的数值、时长与叠层规则必须与设计一致（2 回合 / 刷新）。</summary>
-    [TestCase(AttackDownBuff, "PhysicalAttack", -6)]
+    [TestCase(AttackDownBuff, "Attack", -6)]
     [TestCase(DamageTakenUpBuff, "DamageTakenScale", 0.25)]
-    [TestCase(MagicDefDownBuff, "MagicDefense", -6)]
+    [TestCase(MagicDefDownBuff, "Defense", -6)]
     public void Debuff_buffs_match_the_design(string buffId, string attributeId, double expectedMagnitude)
     {
         var definitions = BaseGameContent.Load();
@@ -183,7 +183,7 @@ public sealed class TuringExclusiveCardContentTests
     {
         using var sim = BuildPlayerPhase(OriginCard, enemyExtraAttributes: new Dictionary<string, float>(StringComparer.Ordinal)
         {
-            [AttributeIds.PhysicalAttack] = 20f,
+            [AttributeIds.Attack] = 20f,
         });
         var enemy = sim.EnemyTeam.Enemies[0];
 
@@ -192,7 +192,7 @@ public sealed class TuringExclusiveCardContentTests
         var debuff = enemy.Buffs.Find(AttackDownBuff);
         Assert.That(debuff, Is.Not.Null, "物攻 -6 必须落在被点选的敌人身上");
         Assert.That(debuff!.RemainingTurns, Is.EqualTo(2), "持续 2 回合");
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(14f).Within(0.001f));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(14f).Within(0.001f));
     }
 
     [Test]
@@ -215,31 +215,30 @@ public sealed class TuringExclusiveCardContentTests
     }
 
     [Test]
-    public void Machine_shift_deals_magic_damage_and_lowers_magic_defense()
+    public void Machine_shift_deals_damage_and_lowers_defense()
     {
         using var sim = BuildPlayerPhase(
             ShiftCard,
             enemyExtraAttributes: new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [AttributeIds.PhysicalDefense] = 5f,
-                [AttributeIds.MagicDefense] = 1f,
+                [AttributeIds.Defense] = 5f,
             });
         var enemy = sim.EnemyTeam.Enemies[0];
         var healthBefore = enemy.Asc.GetCurrentValue(AttributeIds.Health);
 
         MarkAndExecute(sim, ShiftCard, [Enemy(0)]);
 
-        // 卡牌：12 + 100% 施法者魔攻 10 − 目标魔防 1 = 21；随后本回合普通攻击另行结算。
+        // 卡牌：12 + 100% 施法者攻击 10 − 目标防御 5 = 17；随后本回合普通攻击另行结算。
         var normalAttack = sim.NormalAttacks.LastMarbleSettlement;
         Assert.That(normalAttack, Is.Not.Null, "卡牌结算完成后应执行普通攻击");
         Assert.That(
             enemy.Asc.GetCurrentValue(AttributeIds.Health),
-            Is.EqualTo(healthBefore - 21f - normalAttack!.TotalDamage).Within(0.001f));
+            Is.EqualTo(healthBefore - 17f - normalAttack!.TotalDamage).Within(0.001f));
 
         var debuff = enemy.Buffs.Find(MagicDefDownBuff);
-        Assert.That(debuff, Is.Not.Null, "降魔防与被伤害在同一张卡上");
+        Assert.That(debuff, Is.Not.Null, "降防与被伤害在同一张卡上");
         Assert.That(debuff!.RemainingTurns, Is.EqualTo(2));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.MagicDefense), Is.EqualTo(-5f).Within(0.001f));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(-1f).Within(0.001f));
     }
 
     /// <summary>
@@ -373,8 +372,8 @@ public sealed class TuringExclusiveCardContentTests
             var weaken = enemy.Buffs.Find(RadixWeakenBuff);
             Assert.That(weaken, Is.Not.Null, "敌方全体都要吃减益");
             Assert.That(weaken!.RemainingTurns, Is.EqualTo(1), "持续 1 回合");
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10f).Within(0.001f), "40 - 30");
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(10f).Within(0.001f), "40 - 30");
+            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f).Within(0.001f), "40 - 30");
+            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f).Within(0.001f), "40 - 30");
         }
 
         Assert.That(caster.SkillCounter, Is.Zero, "释放时扣掉阈值 7，自身不吃这次推进");
@@ -512,8 +511,7 @@ public sealed class TuringExclusiveCardContentTests
             enemyHp: 300,
             enemyExtraAttributes: new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [AttributeIds.PhysicalAttack] = 40f,
-                [AttributeIds.MagicAttack] = 40f,
+                [AttributeIds.Attack] = 40f,
             });
     }
 
@@ -553,8 +551,7 @@ public sealed class TuringExclusiveCardContentTests
     private static Dictionary<string, float> DefaultAttributes() => new(StringComparer.Ordinal)
     {
         [AttributeIds.MaxHealth] = 50f,
-        [AttributeIds.PhysicalAttack] = 10f,
-        [AttributeIds.MagicAttack] = 10f,
+        [AttributeIds.Attack] = 10f,
         [AttributeIds.MaxEnergy] = 10f,
         [AttributeIds.InitialEnergy] = 10f,
     };

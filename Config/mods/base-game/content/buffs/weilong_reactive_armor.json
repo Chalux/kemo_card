@@ -9,7 +9,7 @@
   "duration": 1,
   "modifiers": [
     {
-      "attributeId": "PhysicalDefense",
+      "attributeId": "Defense",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
@@ -17,7 +17,7 @@
       }
     },
     {
-      "attributeId": "PhysicalAttack",
+      "attributeId": "Attack",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",

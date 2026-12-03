@@ -24,10 +24,10 @@ public sealed class CardStatBlockTests
 			  "stats": {
 			    "attributes": {
 			      "MaxHealth": 7,
-			      "PhysicalAttack": 3
+			      "Attack": 3
 			    },
 			    "hpCap": 5,
-			    "physicalAttack": 2,
+			    "attack": 2,
 			    "maxEnergy": 3,
 			    "initialEnergy": 1
 			  }
@@ -38,9 +38,9 @@ public sealed class CardStatBlockTests
 
         Assert.That(card.Stats, Is.Not.Null);
         Assert.That(card.Stats!.Attributes[AttributeIds.MaxHealth], Is.EqualTo(7f));
-        Assert.That(card.Stats.Attributes[AttributeIds.PhysicalAttack], Is.EqualTo(3f));
+        Assert.That(card.Stats.Attributes[AttributeIds.Attack], Is.EqualTo(3f));
         Assert.That(card.Stats!.HpCap, Is.EqualTo(5));
-        Assert.That(card.Stats.PhysicalAttack, Is.EqualTo(2));
+        Assert.That(card.Stats.Attack, Is.EqualTo(2));
         Assert.That(card.Stats.MaxEnergy, Is.EqualTo(3));
         Assert.That(card.Stats.InitialEnergy, Is.EqualTo(1));
     }

@@ -82,7 +82,7 @@ Src/mod/global/
 | `CardDetailsDlg` | `CardDetailsDlg : BaseDlg`<br>`res://Src/mod/global/Ui/CardDetailsDlg.tscn` | `global` | `GlobalModController.OpenCardDetailsAsync(string cardId, int? displayValue = null)`（`GlobalModController.cs:120`）；另有组件级自开：`BaseCardItem.cs:202` | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:49`）。载荷 `CardDetailsDlgPayload { CardId, DisplayValue }`；调用点 `RunCharacterDeckDlg.cs:268` |
 | `CharacterDetailsDlg` | `CharacterDetailsDlg : BaseDlg`<br>`res://Src/mod/global/Ui/CharacterDetailsDlg.tscn` | `global` | **无 Controller 入口**：由组件 `BaseCharacterItem` 直接 `UIManager.OpenAsync(UiId<CharacterDetailsDlgPayload>(GlobalUiIds.CharacterDetails), …)`（`Comp/BaseCharacterItem.cs:130-135`） | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:50`）。载荷 `CharacterDetailsDlgPayload { CharacterId }`；专属卡牌区见 §12 |
 | `SettingDlg` | `SettingDlg : BaseDlg`<br>`res://Src/mod/global/Ui/SettingDlg.tscn` | `global` | `GlobalModController.OpenSettingAsync()`（`GlobalModController.cs:96`）；调用点 `MenuWin.cs:33`、`RunPauseDlg.cs:39` | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:51`）。写入走 `GlobalModController.SetSetting(key, value)`；行组件 `SettingToggleRow` / `SettingSliderRow` / `SettingDropdownRow` |
-| `AlertDlg` | `AlertDlg : BaseDlg`<br>`res://Src/mod/global/Ui/AlertDlg.tscn` | `global` | `GlobalModController.OpenAlertAsync(AlertDlgPayload payload)`（`GlobalModController.cs:110`）；调用点 `RunPauseDlg.cs:83`、`RunMainWin.cs:263`、`SettingDlg.cs:450` | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:52`）。`AlertDlgPayload`：`TitleKey` / `DescKey` / `OkTextKey` / `CancelTextKey` / `OkCallback` / `CancelCallback` / `CallbackWhenClose` / `Time`（秒，≤0 = 无倒计时） |
+| `AlertDlg` | `AlertDlg : BaseDlg`<br>`res://Src/mod/global/Ui/AlertDlg.tscn` | `global` | `GlobalModController.OpenAlertAsync(AlertDlgPayload payload)`（`GlobalModController.cs:110`）；调用点 `RunPauseDlg.cs:83`、`RunMainWin.cs:263`、`SettingDlg.cs:450` | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:52`）。`AlertDlgPayload`：`TitleKey` / `DescKey` / `OkTextKey` / `CancelTextKey` / `OkCallback` / `CancelCallback` / `CallbackWhenClose` / `Time`（秒，≤0 = 无倒计时）；可选 `CheckboxTextKey` / `CheckboxDefaultChecked` / `OkCallbackWithCheckbox` 在按钮行左侧显示附加勾选（如「本局不再提醒」），确认时把勾选状态回传 |
 | `GlossaryDlg` | `GlossaryDlg : BaseDlg`<br>`res://Src/mod/global/Ui/GlossaryDlg.tscn` | `global` | `GlobalModController.OpenGlossaryAsync()`（`GlobalModController.cs:104`）；调用点 `RunPauseDlg.cs:41` | 默认缓存（`GlobalMod.cs:54` 注释明确保留默认缓存） | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:55`）。无载荷；内容在 `OnOpen` 时由 `GlossaryBuilder.Build(store)` 现算（见 §11） |
 
 **缓存策略的统一口径**：`GlobalMod.GetUIRegistrations()` 的 7 条注册**没有任何一条设置 `UIRegistration.OpenOpt`**，因此全部落在 `DefaultUIOpenOpt.ForType(EUIType)` + `UIOpenOpt.DefaultCacheTime = 30000`（`UIOpenOpt.cs:51`、`DefaultUIOpenOpt.cs:12`）上：**关闭后保留 30 秒，超时销毁**；重开（`SkipReOpen`）复用缓存实例，界面生命周期方法照常按缓存语义重跑（订阅挂在 `_EnterTree`，见 §5）。对比 Run 侧：`RunMod` 为其界面显式设 `OpenOpt = new UIOpenOpt { CacheTime = 0 }`（`Src/mod/run/RunMod.cs:140-157`），Run 结束时另有 `UIManager.CloseByOwner(RunMod.FeatureId, destroy: true)`（`Src/mod/run/RunUiController.cs:92`、`Src/mod/run/RunRuntime.cs:75`）——Global 界面**不参与**这套销毁，跨 Run 常驻。
@@ -572,14 +572,14 @@ ToastService.Show("UI_RUN_SAVED_AT", "第 3 环", "事件");    // 格式化占�
 ### 12.4 卡组属性加成（卡牌详情，2026-09-25 新增）
 
 卡牌详情右栏底部展示**这张卡为卡组/角色面板贡献的属性**（内容规格 §15.3 的卡组属性预算口径：
-卡组属性 = 各卡 `stats.attributes` 逐项求和），文案形如「生命上限 +30 · 魔法攻击 +1」。
+卡组属性 = 各卡 `stats.attributes` 逐项求和），文案形如「生命上限 +30 · 攻击 +1」。
 无属性贡献的卡整块隐藏（标题 + 数值一起），不留空标题。
 
 | 事实 | 值 | 依据（文件:行） |
 |---|---|---|
 | 唯一拼接口径 | `AttributeLabels`（`Name` / `Order` / `FormatContributions` / `Separator`），卡牌详情与队伍编辑属性行共用 | `Src/mod/global/Ui/AttributeLabels.cs` |
 | 属性名 | 内容侧键 `attr.<snake_case>.name`，缺键回落原始 id | 同上（与 Run 规格 §12.3 队伍编辑属性行同口径） |
-| 展示顺序 | `PreferredOrder`：最大生命 → 物攻 → 物防 → 魔攻 → 魔防 → 回复量 → …，未知属性按 id 序排最后（与战斗面板「物攻·魔攻 / 物防·魔防 / 回复量」阅读顺序一致） | 同上 |
+| 展示顺序 | `PreferredOrder`：最大生命 → 攻击 → 防御 → 回复量 → …，未知属性按 id 序排最后（与战斗面板「攻击 / 防御 / 回复量」阅读顺序一致） | 同上 |
 | 数值口径 | 带符号（正数补 `+`，如 `+20` / `-1`；`0.##`、不变文化）；连接符 ` · ` | 同上 |
 | 数据口径 | `AttributeContributionMapper.MapCardStats(card.Stats)`，与 `CharacterInstance.ComputeAttributeMap` 同源（内容规格 §15.3） | `Src/frame/gas/AttributeContributionMapper.cs` |
 | 绑定点 | `CardDetailsDlg.BindDeckAttributes`（`OnOpen` / `UpdateView` 经 `BindCard` 调用） | `Src/mod/global/Ui/CardDetailsDlg.cs` |

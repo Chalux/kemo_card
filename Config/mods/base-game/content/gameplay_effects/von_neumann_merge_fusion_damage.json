@@ -5,7 +5,7 @@
   "executions": [
     {
       "kind": "Damage",
-      "damageType": "Magical",
+      "damageType": "Physical",
       "element": "Red",
       "attackAttribute": "HealPower"
     }

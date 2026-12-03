@@ -26,13 +26,13 @@ public sealed record OrbTriggerResult(
 /// <see cref="OrbQueue.Capacity"/> 时"获得即触发"（自动）。触发一次清空队列，按入队顺序（FIFO）
 /// <b>逐球</b>结算：每个球跑一次自身类型的效果，源为该球的产球者。</para>
 /// <para><b>单球伤害</b> = <c>perOrbAmount + attackBonusScale × 产球者攻击</c>
-/// （攻击按球类型的 attackSource 取物攻/魔攻/两者较高者）
+/// （攻击统一取产球者的 Attack）
 /// × (1 + 产球者增伤 + 目标受伤增加)（增伤与受伤增加同桶加算，含 <c>OrbDamageScale</c> 球伤害增加）；
-/// <b>不吃目标物防/魔防、不吃连携</b>。</para>
+/// <b>不吃目标Defense、不吃连携</b>。</para>
 /// <para><b>回合结束产出</b>：固定 1 个四属性球 + 1 个物理/魔法球。四属性球按"本回合打出的卡牌自身
 /// element"计数取最多者，物理/魔法球按卡牌类型（Physics/Magical）计数取最多者；平局或本回合未出牌
-/// 时随机（走 <c>combat.orb</c> 独立随机流）。产球者：四属性球 = 全队 max(物攻,魔攻) 最高者、
-/// 物理球 = 物攻最高者、魔法球 = 魔攻最高者（当前有效值，并列取槽序最小）。</para>
+/// 时随机（走 <c>combat.orb</c> 独立随机流）。产球者：四属性球 = 全队攻击最高者、
+/// 物理球 / 魔法球 = 攻击最高者（当前有效值，并列取槽序最小）。</para>
 /// </remarks>
 public sealed class OrbRuntime
 {
@@ -125,7 +125,7 @@ public sealed class OrbRuntime
 
         if (elementOrb is not null)
         {
-            var producer = ResolveHighestAttackCharacter(simulation, EOrbAttackSource.Higher);
+            var producer = ResolveHighestAttackCharacter(simulation);
             Grant(simulation, elementOrb, producer);
             foreach (var bonus in bonuses)
                 Grant(simulation, elementOrb, bonus.Producer, bonus.Count);
@@ -133,10 +133,7 @@ public sealed class OrbRuntime
 
         if (attackOrb is not null)
         {
-            var attackSource = string.Equals(attackOrb, BuiltinOrbTypes.Physical, StringComparison.Ordinal)
-                ? EOrbAttackSource.Physical
-                : EOrbAttackSource.Magic;
-            var producer = ResolveHighestAttackCharacter(simulation, attackSource);
+            var producer = ResolveHighestAttackCharacter(simulation);
             Grant(simulation, attackOrb, producer);
             foreach (var bonus in bonuses)
                 Grant(simulation, attackOrb, bonus.Producer, bonus.Count);
@@ -234,7 +231,7 @@ public sealed class OrbRuntime
 
                 var producerIndex = orb.ProducerIndex >= 0
                     ? orb.ProducerIndex
-                    : ResolveHighestAttackCharacter(simulation, orbType.AttackSource);
+                    : ResolveHighestAttackCharacter(simulation);
                 var source = ToSourceRef(producerIndex);
                 producers.Add(producerIndex);
 
@@ -287,7 +284,7 @@ public sealed class OrbRuntime
         CombatTargetRef source,
         IReadOnlyList<CombatTargetRef> enemies, float automaticBonus)
     {
-        var attack = ResolveAttack(simulation, producerIndex, orbType.AttackSource);
+        var attack = ResolveAttack(simulation, producerIndex);
         var baseAmount = orbType.PerOrbAmount + (orbType.AttackBonusScale * attack);
         var asc = ResolvePlayerAsc(simulation, producerIndex);
         var dealtScale = asc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
@@ -306,7 +303,7 @@ public sealed class OrbRuntime
 
         foreach (var enemy in enemies)
         {
-            // 规则管线（OnBeforeDamage/OnAfterDamage）由 ApplyFixedDamage 负责；按球伤害维度取受伤倍率（魔法球吃 MagicDamageTakenScale）。
+            // 规则管线（OnBeforeDamage/OnAfterDamage）由 ApplyFixedDamage 负责；按球伤害维度取受伤倍率（魔法维度已移除）。
             var perTarget = baseAmount *
                 DamageScaling.CombineBonuses(dealtBonus, DamagePipeline.ResolveTakenScale(simulation, enemy, orbType.DamageKind));
             if (perTarget <= 0f)
@@ -342,13 +339,13 @@ public sealed class OrbRuntime
     /// <summary>
     /// 全队攻击最高者（按当前有效值；并列取槽序最小）。无人时返回 -1（触发时回落到队伍账本为源）。
     /// </summary>
-    private static int ResolveHighestAttackCharacter(CombatSimulation simulation, EOrbAttackSource attackSource)
+    private static int ResolveHighestAttackCharacter(CombatSimulation simulation)
     {
         var bestIndex = -1;
         var bestValue = float.NegativeInfinity;
         for (var i = 0; i < simulation.PlayerTeam.Characters.Count; i++)
         {
-            var value = ResolveAttack(simulation, i, attackSource);
+            var value = ResolveAttack(simulation, i);
             if (value > bestValue)
             {
                 bestValue = value;
@@ -359,20 +356,10 @@ public sealed class OrbRuntime
         return bestIndex;
     }
 
-    private static float ResolveAttack(CombatSimulation simulation, int producerIndex, EOrbAttackSource attackSource)
+    private static float ResolveAttack(CombatSimulation simulation, int producerIndex)
     {
         var asc = ResolvePlayerAsc(simulation, producerIndex);
-        if (asc is null)
-            return 0f;
-
-        var physical = asc.GetCurrentValue(AttributeIds.PhysicalAttack);
-        var magic = asc.GetCurrentValue(AttributeIds.MagicAttack);
-        return attackSource switch
-        {
-            EOrbAttackSource.Physical => physical,
-            EOrbAttackSource.Magic => magic,
-            _ => MathF.Max(physical, magic),
-        };
+        return asc?.GetCurrentValue(AttributeIds.Attack) ?? 0f;
     }
 
     private static CombatTargetRef ToSourceRef(int producerIndex) =>

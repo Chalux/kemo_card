@@ -368,7 +368,7 @@ public sealed partial class CombatAuditRegressionTests
         store.BuffsMutable["unsupported"] = new()
         {
             Id = "unsupported", Modifiers =
-            [new() { AttributeId = AttributeIds.PhysicalAttack, Magnitude = new() { Kind = EMagnitudeKind.AttributeBased } }]
+            [new() { AttributeId = AttributeIds.Attack, Magnitude = new() { Kind = EMagnitudeKind.AttributeBased } }]
         };
         var errors = new ContentDefinitionValidator().Validate(store);
         Assert.That(errors.Any(error => error.Category == EContentCategory.Effect && error.Message.Contains("not implemented")), Is.True);

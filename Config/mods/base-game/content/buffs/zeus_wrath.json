@@ -13,7 +13,7 @@
         "kind": "Scalar",
         "scalar": 1
       },
-      "attributeId": "MagicAttack",
+      "attributeId": "Attack",
       "operation": "Add"
     }
   ]

@@ -172,8 +172,8 @@ public sealed class BachContentTests
     {
         var definitions = BaseGameContent.Load();
 
-        AssertExclusiveCard(definitions, "bach_cantata", cost: 3, priority: 10, maxHealth: 30, magicAttack: 1);
-        AssertExclusiveCard(definitions, "bach_hymn", cost: 2, priority: 50, maxHealth: 20, magicAttack: 2);
+        AssertExclusiveCard(definitions, "bach_cantata", cost: 3, priority: 10, maxHealth: 30, attack: 1);
+        AssertExclusiveCard(definitions, "bach_hymn", cost: 2, priority: 50, maxHealth: 20, attack: 2);
 
         var trio = definitions.Cards["bach_trio"];
         Assert.That(trio.Element, Is.EqualTo((int)EElement.Green));
@@ -183,7 +183,7 @@ public sealed class BachContentTests
         Assert.That(trio.Role, Is.EqualTo(ERole.Attack));
         Assert.That(trio.IsExclusive, Is.True);
         Assert.That(trio.Stats?.Attributes.GetValueOrDefault("MaxHealth"), Is.EqualTo(30));
-        Assert.That(trio.Stats?.Attributes.GetValueOrDefault("MagicAttack"), Is.EqualTo(1));
+        Assert.That(trio.Stats?.Attributes.GetValueOrDefault("Attack"), Is.EqualTo(1));
     }
 
     [Test]
@@ -245,7 +245,7 @@ public sealed class BachContentTests
     }
 
     [Test]
-    public void Hymn_grants_two_turns_of_magic_attack()
+    public void Hymn_grants_two_turns_of_attack()
     {
         using var sim = Build();
         var caster = sim.PlayerTeam.Characters[0];
@@ -259,7 +259,7 @@ public sealed class BachContentTests
         var buff = caster.Buffs.Find("bach_hymn_magic_up");
         Assert.That(buff, Is.Not.Null);
         Assert.That(buff!.RemainingTurns, Is.EqualTo(2));
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(6f).Within(0.001f));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(16f).Within(0.001f), "基础 10 + Buff 6");
     }
 
     #endregion
@@ -272,7 +272,7 @@ public sealed class BachContentTests
         int cost,
         int priority,
         int maxHealth,
-        int magicAttack)
+        int attack)
     {
         Assert.That(definitions.Cards.TryGetValue(cardId, out var card), Is.True, $"{cardId} 未随内容出货");
         Assert.That(card!.Element, Is.EqualTo((int)EElement.Green));
@@ -283,7 +283,7 @@ public sealed class BachContentTests
         Assert.That(card.Role, Is.EqualTo(ERole.Attack));
         Assert.That(card.IsExclusive, Is.True);
         Assert.That(card.Stats?.Attributes.GetValueOrDefault("MaxHealth"), Is.EqualTo(maxHealth));
-        Assert.That(card.Stats?.Attributes.GetValueOrDefault("MagicAttack"), Is.EqualTo(magicAttack));
+        Assert.That(card.Stats?.Attributes.GetValueOrDefault("Attack"), Is.EqualTo(attack));
     }
 
     /// <summary>执行一次康塔塔的效果，返回入队的绿球数。</summary>
@@ -317,7 +317,7 @@ public sealed class BachContentTests
     /// <summary>用魔攻 30 的角色执行三重奏的伤害动作，返回敌人掉血量。</summary>
     private static float ExecuteTrio(CombatSimulation sim)
     {
-        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.MagicAttack, 30f);
+        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Attack, 30f);
         var before = sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health);
         sim.EffectExecutor.ExecuteSkillActionRef(
             new SkillActionRefDto { ActionId = "bach_trio_strike" },
@@ -378,7 +378,7 @@ public sealed class BachContentTests
                 new Dictionary<string, float>(StringComparer.Ordinal)
                 {
                     [AttributeIds.MaxHealth] = 50f,
-                    [AttributeIds.PhysicalAttack] = 10f,
+                    [AttributeIds.Attack] = 10f,
                     [AttributeIds.MaxEnergy] = 10f,
                     [AttributeIds.InitialEnergy] = 10f,
                 },
@@ -455,7 +455,6 @@ public sealed class BachContentTests
         Element = element,
         PerOrbAmount = 10f,
         AttackBonusScale = 0f,
-        AttackSource = EOrbAttackSource.Higher,
     };
 
     #endregion

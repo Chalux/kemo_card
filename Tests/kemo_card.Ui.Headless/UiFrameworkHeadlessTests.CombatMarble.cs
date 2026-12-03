@@ -191,15 +191,19 @@ public partial class UiFrameworkHeadlessTests
             lifecycle.InvokeOpen();
             await NextFramesAsync();
 
+            var rootBox = window.GetNode<Control>("FitScale/Root");
+            var baseScale = rootBox.Scale;
+            var basePos = rootBox.Position;
+            var baseSize = rootBox.Size;
             var hand = window.GetNode<Control>("FitScale/Root/BottomBar/Hand");
-            var main = window.GetNode<MarblePanelCmp>("FitScale/Root/Middle/Arena/Stage/MarbleMain");
+            var main = window.GetNode<MarblePanelCmp>("MarbleMainLayer/MarbleMain");
             var endTurn = window.GetNode<Button>("FitScale/Root/BottomBar/Actions/BtnConfirm");
             var pause = window.GetNode<Button>("FitScale/Root/Header/Row/BtnPause");
             Require(!main.Visible && hand.Visible, "marble main board must stay hidden during card play");
             Require(!main.GetNode<Button>("Margin/VBox/Header/BtnToggle").Visible,
                 "main board must not offer the enlarge toggle");
 
-            // 1) 点击结束回合：进入弹珠阶段，主盘展开、手牌收起，敌人 / 技能 / 道具 / 暂停仍在。
+            // 1) 点击结束回合：进入弹珠阶段，主盘在全局浮层展开且不影响战斗界面排版，敌人 / 技能 / 道具 / 暂停仍在。
             void Click(Control control)
             {
                 var point = control.GetGlobalTransformWithCanvas() * (control.Size / 2f);
@@ -211,14 +215,16 @@ public partial class UiFrameworkHeadlessTests
             await NextFramesAsync();
             Require(simulation.Phase == ECombatPhase.Marble, "end turn did not enter the marble phase");
             Require(main.Visible && !hand.Visible, "marble phase did not expand the main board / collapse the hand");
+            Require(rootBox.Scale.IsEqualApprox(baseScale) && rootBox.Position.IsEqualApprox(basePos) && rootBox.Size.IsEqualApprox(baseSize),
+                $"floating marble board shifted CombatWin layout: scale={rootBox.Scale} vs {baseScale}, pos={rootBox.Position} vs {basePos}, size={rootBox.Size} vs {baseSize}");
             var mainBoard = main.Board;
-            Require(mainBoard is not null && mainBoard.Runtime == simulation.Marble && mainBoard.Interactive,
-                "main board was not bound interactively");
+            Require(mainBoard is not null && mainBoard.Runtime == simulation.Marble && mainBoard.Interactive && mainBoard.Size.Y >= 360f,
+                $"main board was not bound interactively or too small: {mainBoard?.Size}");
             Require(window.GetEnemyUnit(0) is { Visible: true } && window.GetEnemyUnit(1) is { Visible: true },
                 "enemies must stay visible during the marble phase");
             Require(!pause.Disabled, "pause entry must stay available during the marble phase");
             Require(endTurn.Text == "End Marbles", $"early end button was not localized: {endTurn.Text}");
-            Require(endTurn.Disabled, "early end must be disabled before the clear / duration condition is met");
+            Require(!endTurn.Disabled, "early end must stay available during the marble phase");
             Require(simulation.MarbleMarkedEnemyIndex == 0, "marble phase did not default the allocation mark");
 
             // 2) 点击敌方切换本轮标记。
@@ -250,7 +256,10 @@ public partial class UiFrameworkHeadlessTests
             Require(simulation.Phase == ECombatPhase.Player && simulation.TurnNumber == 2,
                 $"two launched marbles did not advance the turn: {simulation.Phase} turn {simulation.TurnNumber}");
             Require(simulation.Marble.Queue.Count == 2, "the next player turn did not seed a fresh marble queue");
-            Require(!main.Visible && hand.Visible, "leaving the marble phase did not restore the card-play layout");
+            Require(main.Visible && !hand.Visible,
+                "the marble board must stay up while the settlement reveal is playing");
+            await WaitUntilAsync(() => !main.Visible);
+            Require(hand.Visible, "the board did not restore the card-play layout after the settlement reveal");
         }
         finally
         {
@@ -269,5 +278,14 @@ public partial class UiFrameworkHeadlessTests
             window._Process(1.0 / MarblePhysicsConfig.StepsPerSecond);
         var sim = RunRuntime.Current!.Simulation!;
         Require(!keepGoing(), $"marble stepping timed out at step {sim.Marble.StepIndex}, position {sim.Marble.ActiveBalls.FirstOrDefault()?.Position}, paused {RunUiController.IsPauseMenuOpen()}, visible {window.IsVisibleInTree()}");
+    }
+
+    /// <summary>按真实帧等待界面条件成立；超时视为失败（结算过场依赖 SceneTreeTimer 推进）。</summary>
+    private async Task WaitUntilAsync(Func<bool> condition, double timeoutSeconds = 8d)
+    {
+        var deadline = Time.GetTicksMsec() + (ulong)(timeoutSeconds * 1000d);
+        while (!condition() && Time.GetTicksMsec() < deadline)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        Require(condition(), "timed out waiting for the UI condition");
     }
 }

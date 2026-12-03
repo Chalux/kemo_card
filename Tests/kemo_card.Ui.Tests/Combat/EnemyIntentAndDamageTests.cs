@@ -113,7 +113,7 @@ public sealed class EnemyIntentAndDamageTests
             Id = "test.intent.random", MaxHp = 1000,
             SkillRefs = [new() { SkillId = "kyle_single_strike" }, new() { SkillId = "kyle_sweep" }]
         };
-        var character = CharacterBattleInstance.CreateForTests("test-player", new CharacterAttributes(10000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        var character = CharacterBattleInstance.CreateForTests("test-player", new CharacterAttributes(10000, 0, 0, 0, 0, 0, 0, 0));
         var enemy = new EnemyUnit("random-enemy", "test.intent.random", 1000) { ActionCount = 3 };
         using var sim = new CombatSimulation(new PlayerTeamState([character], 10000), new EnemyTeamState([enemy]),
             new CombatRuleEngine([]), registry);

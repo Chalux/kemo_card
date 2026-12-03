@@ -164,7 +164,7 @@ public sealed class Phase5ContentAndValidationTests
         {
             Id = "enemy.nan",
             MaxHp = 10,
-            BaseAttributes = new Dictionary<string, float> { [AttributeIds.PhysicalAttack] = float.PositiveInfinity },
+            BaseAttributes = new Dictionary<string, float> { [AttributeIds.Attack] = float.PositiveInfinity },
         };
         store.BattlesMutable["battle.nan"] = new BattleDto
         {
@@ -359,8 +359,8 @@ public sealed class Phase5ContentAndValidationTests
             {
                 [AttributeIds.Health] = new() { Id = AttributeIds.Health },
                 [AttributeIds.MaxHealth] = new() { Id = AttributeIds.MaxHealth },
-                [AttributeIds.PhysicalAttack] = new() { Id = AttributeIds.PhysicalAttack },
-                [AttributeIds.PhysicalDefense] = new() { Id = AttributeIds.PhysicalDefense },
+                [AttributeIds.Attack] = new() { Id = AttributeIds.Attack },
+                [AttributeIds.Defense] = new() { Id = AttributeIds.Defense },
                 [AttributeIds.HealingDealtScale] = new() { Id = AttributeIds.HealingDealtScale },
             },
             gameplayEffects: new Dictionary<string, GameplayEffectDefDto>
@@ -372,7 +372,7 @@ public sealed class Phase5ContentAndValidationTests
             {
                 [AttributeIds.MaxHealth] = 100f,
                 [AttributeIds.Health] = 100f,
-                [AttributeIds.PhysicalAttack] = 0f,
+                [AttributeIds.Attack] = 0f,
                 [AttributeIds.HealingDealtScale] = i == 0 ? 1.0f : 0f,
             }))
             .ToArray();
@@ -380,7 +380,7 @@ public sealed class Phase5ContentAndValidationTests
         {
             [AttributeIds.MaxHealth] = 200f,
             [AttributeIds.Health] = 200f,
-            [AttributeIds.PhysicalDefense] = 0f,
+            [AttributeIds.Defense] = 0f,
         });
         var sim = new CombatSimulation(
             new PlayerTeamState(players, sharedMaxHp: 300),

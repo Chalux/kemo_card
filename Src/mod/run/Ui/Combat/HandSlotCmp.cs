@@ -54,9 +54,11 @@ public partial class HandSlotCmp : BaseCmp
     private void UpdateLift(bool animate)
     {
         var lifted = _hovered || _dragging;
-        var offset = lifted ? new Vector2(0f, -22f).Rotated(-Rotation) : Vector2.Zero;
+        var offset = lifted ? new Vector2(0f, -24f).Rotated(-Rotation) : Vector2.Zero;
         var rotation = lifted ? -Rotation : 0f;
-        var scale = Vector2.One * (lifted ? 1.12f : 1f);
+        var scale = Vector2.One * (lifted ? 1.13f : 1f);
+        var bright = lifted ? 1.06f : 1f;
+        var targetModulate = new Color(bright, bright, bright, Modulate.A);
         ZIndex = lifted ? 2 : 0;
         _liftTween?.Kill();
         if (!animate)
@@ -64,12 +66,20 @@ public partial class HandSlotCmp : BaseCmp
             OffsetTransformPosition = offset;
             OffsetTransformRotation = rotation;
             OffsetTransformScale = scale;
+            Modulate = targetModulate;
             return;
         }
-        _liftTween = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-        _liftTween.TweenProperty(this, PropertyName.OffsetTransformPosition.ToString(), offset, 0.1f);
-        _liftTween.TweenProperty(this, PropertyName.OffsetTransformRotation.ToString(), rotation, 0.1f);
-        _liftTween.TweenProperty(this, PropertyName.OffsetTransformScale.ToString(), scale, 0.1f);
+        var duration = lifted ? 0.16f : 0.22f;
+        var scaleTrans = lifted ? Tween.TransitionType.Back : Tween.TransitionType.Quint;
+        _liftTween = CreateTween().SetParallel();
+        _liftTween.TweenProperty(this, PropertyName.OffsetTransformPosition.ToString(), offset, duration)
+            .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+        _liftTween.TweenProperty(this, PropertyName.OffsetTransformRotation.ToString(), rotation, duration)
+            .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+        _liftTween.TweenProperty(this, PropertyName.OffsetTransformScale.ToString(), scale, duration)
+            .SetTrans(scaleTrans).SetEase(Tween.EaseType.Out);
+        _liftTween.TweenProperty(this, CanvasItem.PropertyName.Modulate.ToString(), targetModulate, duration)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
     }
 
     public void BeginDrag()
@@ -97,12 +107,12 @@ public partial class HandSlotCmp : BaseCmp
         // 每帧读取当前扇形落点，回弹期间抽牌或改变窗口尺寸也能归位。
         var from = Position;
         var angle = Rotation;
-        _returnTween = CreateTween().SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        _returnTween = CreateTween().SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
         _returnTween.TweenMethod(Callable.From<float>(t =>
         {
             Position = from.Lerp(_home, t);
             Rotation = Mathf.LerpAngle(angle, _angle, t);
-        }), 0f, 1f, 0.16f);
+        }), 0f, 1f, 0.20f);
     }
 
     #endregion
@@ -115,6 +125,7 @@ public partial class HandSlotCmp : BaseCmp
         _card.ClickAction = ECardClickAction.Emit;
         _card.EnableHoverTip = true;
         _card.EnableLongPress = true;
+        _card.EnableHoverJuice = false;
         _card.PreferTipSide = Frame.Content.Keywords.TipSide.Right;
     }
 

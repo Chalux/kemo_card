@@ -114,7 +114,7 @@ public sealed class MotherMachineContentTests
             new Dictionary<string, float>
             {
                 [AttributeIds.MaxHealth] = 250, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10, [AttributeIds.HealPower] = 6,
-                [AttributeIds.PhysicalAttack] = 20, [AttributeIds.MagicAttack] = 10, [AttributeIds.NormalAttackDamageDealtScale] = -10
+                [AttributeIds.Attack] = 20, [AttributeIds.NormalAttackDamageDealtScale] = -10
             },
             drawPile: index == 0 ? cards?.Reverse().Select((id, i) => new CardRuntimeEntry(id, $"c{i}")) : null,
             skillCounterCap: 20, activeSkillChain: index == 0 ? BaseGameContent.Load().Characters["mother_machine"].ActiveSkillChain : null,

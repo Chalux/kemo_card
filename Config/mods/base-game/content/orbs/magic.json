@@ -1,8 +1,7 @@
 {
   "displayNameId": "orb.magic.name",
   "dealsDamage": true,
-  "damageKind": "Magical",
+  "damageKind": "Physical",
   "perOrbAmount": 6,
-  "attackBonusScale": 1,
-  "attackSource": "Magic"
+  "attackBonusScale": 1
 }

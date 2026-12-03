@@ -15,19 +15,22 @@ public sealed record MarblePhysicsConfig
     #region 盘面与发射
 
     /// <summary>盘面逻辑宽度（与分辨率无关）。</summary>
-    public float Width { get; init; } = 360f;
+    public float Width { get; init; } = 520f;
 
     /// <summary>盘面逻辑高度；底部是开放离盘出口。</summary>
-    public float Height { get; init; } = 540f;
+    public float Height { get; init; } = 640f;
 
     /// <summary>悬空发射口：离顶壁预留垂直空间，允许向斜上 / 正上射出后撞顶折返。</summary>
-    public MarbleVec LaunchOrigin { get; init; } = new(180f, 56f);
+    public MarbleVec LaunchOrigin { get; init; } = new(260f, 58f);
 
     /// <summary>固定发射速率；玩家只调整角度。</summary>
-    public float LaunchSpeed { get; init; } = 560f;
+    public float LaunchSpeed { get; init; } = 620f;
 
     /// <summary>发射口保护区半径（相对最大弹珠半径再加的余量）。</summary>
     public float LaunchClearance { get; init; } = 10f;
+
+    /// <summary>每场战斗开局从预设点位池中随机抽取生成的固定撞钉数量。</summary>
+    public int InitialPegCount { get; init; } = MarbleBoardLayout.DefaultPegCount;
 
     /// <summary>每轮基础发放球数。</summary>
     public int BaseBallsPerTurn { get; init; } = 2;
@@ -43,7 +46,7 @@ public sealed record MarblePhysicsConfig
     public float Gravity { get; init; } = 900f;
 
     /// <summary>最高速度阈值：每步移动前钳制，避免加速后单步穿越过远。</summary>
-    public float MaxSpeed { get; init; } = 1600f;
+    public float MaxSpeed { get; init; } = 1750f;
 
     /// <summary>墙壁恢复系数（&lt; 1 表示轻微动能损失）。</summary>
     public float WallRestitution { get; init; } = 0.92f;
@@ -74,8 +77,11 @@ public sealed record MarblePhysicsConfig
 
     public float PegRadius { get; init; } = 12f;
 
+    /// <summary>撞钉每次被命中时的基础半径增量（受 <see cref="MaxPegRadius"/> 约束；非命中记分不触发）。</summary>
+    public float PegRadiusGrowthOnHit { get; init; } = 6f;
+
     /// <summary>撞钉最大半径（所有成长都受此上限约束）。</summary>
-    public float MaxPegRadius { get; init; } = 28f;
+    public float MaxPegRadius { get; init; } = 48f;
 
     /// <summary>场上同时活跃弹珠上限；生成时还会按 <see cref="MaxActiveBallsLimit"/> 硬截断。</summary>
     public int MaxActiveBalls { get; init; } = 20;
@@ -150,10 +156,14 @@ public sealed record MarblePhysicsConfig
         if (!float.IsFinite(PegRadius) || PegRadius <= 0f ||
             !float.IsFinite(MaxPegRadius) || MaxPegRadius < PegRadius)
             throw new ArgumentException("撞钉半径必须为正，且最大半径不得小于基础半径。");
+        if (!float.IsFinite(PegRadiusGrowthOnHit) || PegRadiusGrowthOnHit < 0f)
+            throw new ArgumentException("撞钉命中半径增量必须为非负有限值。", nameof(PegRadiusGrowthOnHit));
         if (Width <= 2f * MaxBallRadius || Height <= 2f * MaxBallRadius)
             throw new ArgumentException("盘面必须容纳最大半径的弹珠。");
         if (MaxActiveBalls < 1)
             throw new ArgumentException("活跃弹珠上限至少为 1。", nameof(MaxActiveBalls));
+        if (InitialPegCount < 0 || InitialPegCount > MarbleBoardLayout.PresetSlotCount)
+            throw new ArgumentException($"初始撞钉数量必须在 [0, {MarbleBoardLayout.PresetSlotCount}] 内。", nameof(InitialPegCount));
         if (BaseBallsPerTurn < 0 || BaseBallPoints < 0)
             throw new ArgumentException("基础发放球数与基础点数不能为负。");
         if (!float.IsFinite(StuckWindowSeconds) || StuckWindowSeconds <= 0f ||

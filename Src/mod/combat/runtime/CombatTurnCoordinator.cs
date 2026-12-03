@@ -28,9 +28,9 @@ internal sealed class CombatTurnCoordinator(CombatSimulation simulation)
         if (incrementTurnsIntoWave)
             simulation.IncrementTurnsIntoWave();
         simulation.ResetOrbsTriggeredThisTurn();
-        // 魔法受击账与回合边界对齐：本回合账滚动为"上一回合"账（TookMagicDamageLastTurn 条件读它）。
+        // 受击账与回合边界对齐：本回合账滚动为"上一回合"账（TookDamageLastTurn 条件读它）。
         // 必须在 Start() 之前——回合开始钩子（onTurnStart）读到的就是上一回合的账。
-        simulation.RollMagicDamageTurnLedger();
+        simulation.RollDamageTurnLedger();
         Start(expireTurnStartBoundary);
     }
 

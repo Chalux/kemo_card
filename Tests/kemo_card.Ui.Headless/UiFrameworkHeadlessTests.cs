@@ -97,6 +97,8 @@ public partial class UiFrameworkHeadlessTests : Node
             (nameof(DynamicCombatExtensibleCountsAsync), DynamicCombatExtensibleCountsAsync),
             (nameof(DynamicMapArbitraryTopologyAsync), DynamicMapArbitraryTopologyAsync),
             (nameof(DynamicGlobalPrefabsAsync), DynamicGlobalPrefabsAsync),
+            (nameof(CombatDragMultiTierActorLayoutStableAsync), CombatDragMultiTierActorLayoutStableAsync),
+            (nameof(ButtonPivotCenteredWithoutVerticalDriftAsync), ButtonPivotCenteredWithoutVerticalDriftAsync),
         ];
         foreach (var test in cases)
         {
@@ -322,7 +324,7 @@ public partial class UiFrameworkHeadlessTests : Node
             Require(label.Text.Contains("Strike") && label.Text.Contains("2") && !label.Text.Contains("UI_COMBAT_INTENT_SKILL")
                 && label.TooltipText == "Deal 25 physical damage.",
                 $"intent name/count/description not visible: {label.Text} / {label.TooltipText}");
-            var character = CharacterBattleInstance.CreateForTests("test-player", new CharacterAttributes(200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+            var character = CharacterBattleInstance.CreateForTests("test-player", new CharacterAttributes(200, 0, 0, 0, 0, 0, 0, 0));
             using var sim = new CombatSimulation(new PlayerTeamState([character], 200),
                 new EnemyTeamState([unit]), new CombatRuleEngine([]), new GameDefinitionRegistry());
             hp.SetValue(sim.PlayerTeam.SharedHp, sim.PlayerTeam.MaxHp);

@@ -44,9 +44,9 @@ public sealed class CarterContentTests
 
     #region 元数据与接线
 
-    [TestCase(BloodLadder, 2, 40, 20, "MagicDefense", 2)]
-    [TestCase(AishiRescue, 3, 40, 20, "PhysicalDefense", 2)]
-    [TestCase(RadioCrackle, 3, 40, 20, "MagicDefense", 2)]
+    [TestCase(BloodLadder, 2, 40, 20, "Defense", 2)]
+    [TestCase(AishiRescue, 3, 40, 20, "Defense", 2)]
+    [TestCase(RadioCrackle, 3, 40, 20, "Defense", 2)]
     [TestCase(HeavenGate, 1, 40, 40, "", 0)]
     public void Exclusive_cards_match_the_design(
         string cardId,
@@ -219,7 +219,7 @@ public sealed class CarterContentTests
         Assert.That(Param(Action(definitions, "carter_aishi_draw"), "amount"), Is.EqualTo("1"));
         var aishi = definitions.Buffs[AishiGuard];
         Assert.That(aishi.Duration, Is.EqualTo(2));
-        Assert.That(Modifier(aishi, "PhysicalDefense").Magnitude.Scalar, Is.EqualTo(25f));
+        Assert.That(Modifier(aishi, "Defense").Magnitude.Scalar, Is.EqualTo(25f));
 
         // 电台作响：己方全体 1 回合【魔防 +25 并叠加队伍生命上限 5%】，抽卡 +2。
         Assert.That(Param(Action(definitions, "carter_radio_guard"), "hookTargets"), Is.EqualTo("allies"));
@@ -227,7 +227,7 @@ public sealed class CarterContentTests
         Assert.That(Param(Action(definitions, "carter_radio_draw"), "amount"), Is.EqualTo("2"));
         var radio = definitions.Buffs[RadioGuard];
         Assert.That(radio.Duration, Is.EqualTo(1));
-        var radioMagnitude = Modifier(radio, "MagicDefense").Magnitude;
+        var radioMagnitude = Modifier(radio, "Defense").Magnitude;
         Assert.That(radioMagnitude.Kind, Is.EqualTo(EMagnitudeKind.TeamMaxHealthScaled));
         Assert.That(radioMagnitude.Flat, Is.EqualTo(25f));
         Assert.That(radioMagnitude.Ratio, Is.EqualTo(0.05f).Within(0.0001f));
@@ -359,7 +359,7 @@ public sealed class CarterContentTests
 
         foreach (var character in sim.PlayerTeam.Characters)
         {
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.EqualTo(25f));
+            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(25f));
             Assert.That(character.ComputeDrawCount(), Is.EqualTo(2), "基础 1 + 抽卡修正 1");
         }
     }
@@ -374,7 +374,7 @@ public sealed class CarterContentTests
         // 队伍生命上限 100（2 × 50）→ 魔防 +25 + floor(100 × 5%) = 30。
         foreach (var character in sim.PlayerTeam.Characters)
         {
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.MagicDefense), Is.EqualTo(30f));
+            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(30f));
             Assert.That(character.ComputeDrawCount(), Is.EqualTo(3), "基础 1 + 抽卡修正 2");
         }
     }
@@ -436,8 +436,7 @@ public sealed class CarterContentTests
     private static Dictionary<string, float> DefaultAttributes() => new(StringComparer.Ordinal)
     {
         [AttributeIds.MaxHealth] = 50f,
-        [AttributeIds.PhysicalAttack] = 10f,
-        [AttributeIds.MagicAttack] = 10f,
+        [AttributeIds.Attack] = 10f,
         [AttributeIds.MaxEnergy] = 10f,
         [AttributeIds.InitialEnergy] = 10f,
     };

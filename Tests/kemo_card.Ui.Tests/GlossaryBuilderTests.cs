@@ -93,7 +93,7 @@ public sealed class GlossaryBuilderTests
         var store = new GameDefinitionStore();
         store.OrbTypesMutable["elemental"] = Orb("elemental", EDamageKind.Elemental, EElement.Blue, 6f, 1f);
         store.OrbTypesMutable["physical"] = Orb("physical", EDamageKind.Physical, EElement.None, 4f, 0.25f);
-        store.OrbTypesMutable["magical"] = Orb("magical", EDamageKind.Magical, EElement.None, 3f, 0.5f);
+        store.OrbTypesMutable["magical"] = Orb("magical", EDamageKind.Physical, EElement.None, 3f, 0.5f);
         store.OrbTypesMutable["support"] = new OrbTypeDto
         {
             Id = "support",
@@ -107,7 +107,8 @@ public sealed class GlossaryBuilderTests
 
         Assert.That(orbSection["elemental"].BodyKey, Is.EqualTo(GlossaryBuilder.OrbBodyElementalKey));
         Assert.That(orbSection["physical"].BodyKey, Is.EqualTo(GlossaryBuilder.OrbBodyPhysicalKey));
-        Assert.That(orbSection["magical"].BodyKey, Is.EqualTo(GlossaryBuilder.OrbBodyMagicalKey));
+        Assert.That(orbSection["magical"].BodyKey, Is.EqualTo(GlossaryBuilder.OrbBodyPhysicalKey),
+            "魔法球已并入统一物理维度，正文使用物理球口径");
         Assert.That(orbSection["support"].BodyKey, Is.EqualTo(GlossaryBuilder.OrbBodySupportKey));
 
         Assert.That(orbSection["elemental"].Args, Is.EqualTo(new object[] { 6f, 100f }), "每球固定值 + 攻击加成百分比");

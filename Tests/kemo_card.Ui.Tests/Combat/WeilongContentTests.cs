@@ -55,13 +55,13 @@ public sealed class WeilongContentTests
         if (!succeeds) { Assert.That(c.SkillCounter, Is.EqualTo(progress)); return; }
         Assert.That(c.SkillCounter, Is.EqualTo(progress == 11 ? 5 : 0));
         Assert.That(Value(sim, AttributeIds.Taunt), Is.EqualTo(3));
-        Assert.That(Value(sim, AttributeIds.PhysicalDefense), Is.EqualTo(defense));
-        Assert.That(Value(sim, AttributeIds.MagicDefense), Is.EqualTo(defense));
+        Assert.That(Value(sim, AttributeIds.Defense), Is.EqualTo(defense));
+        Assert.That(Value(sim, AttributeIds.Defense), Is.EqualTo(defense));
         for (var i = 1; i < turns; i++) sim.Buffs.FireTurnEnd(sim);
         Assert.That(Value(sim, AttributeIds.Taunt), Is.EqualTo(3));
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(Value(sim, AttributeIds.Taunt), Is.Zero);
-        Assert.That(Value(sim, AttributeIds.PhysicalDefense), Is.Zero);
+        Assert.That(Value(sim, AttributeIds.Defense), Is.Zero);
         Assert.That(Value(sim, AttributeIds.Shield), Is.EqualTo(shield));
         Assert.That(Value(sim, AttributeIds.Shield, 1), Is.Zero);
     }
@@ -75,7 +75,7 @@ public sealed class WeilongContentTests
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find("weilong_shield_stance"), Is.Null);
         Assert.That(Value(sim, AttributeIds.Taunt), Is.EqualTo(3));
         sim.Buffs.Apply(sim, Player(), "weilong_shield_stance");
-        Assert.That(Value(sim, AttributeIds.PhysicalDefense), Is.Zero);
+        Assert.That(Value(sim, AttributeIds.Defense), Is.Zero);
         Assert.That(Value(sim, AttributeIds.Taunt), Is.EqualTo(3));
     }
 
@@ -95,17 +95,17 @@ public sealed class WeilongContentTests
         Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(1000));
         Assert.That(Hp(sim, 0), Is.EqualTo(1000));
         Assert.That(Hp(sim, 1), Is.EqualTo(980));
-        Assert.That(Value(sim, AttributeIds.PhysicalAttack), Is.EqualTo(32));
-        Assert.That(Value(sim, AttributeIds.PhysicalDefense), Is.EqualTo(12));
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(32));
+        Assert.That(Value(sim, AttributeIds.Defense), Is.EqualTo(12));
         Assert.That(Value(sim, AttributeIds.Taunt), Is.EqualTo(3));
         Assert.That(Value(sim, AttributeIds.Shield), Is.EqualTo(100 - amount), "反击不提供普攻护盾");
         DamagePipeline.Settle(sim, Enemy(1), Player(), 0);
         sim.FlushOnDamagedHits();
         Assert.That(Hp(sim, 1), Is.EqualTo(948));
-        Assert.That(Value(sim, AttributeIds.PhysicalAttack), Is.EqualTo(32), "重复受击只刷新");
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(32), "重复受击只刷新");
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(Value(sim, AttributeIds.PhysicalAttack), Is.EqualTo(20));
-        Assert.That(Value(sim, AttributeIds.PhysicalDefense), Is.Zero);
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(20));
+        Assert.That(Value(sim, AttributeIds.Defense), Is.Zero);
         Assert.That(Value(sim, AttributeIds.Taunt), Is.Zero);
     }
 
@@ -114,12 +114,12 @@ public sealed class WeilongContentTests
     {
         using var sim = Build();
         Passive(sim, 2); Passive(sim, 4);
-        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.PhysicalDefense, 100);
+        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Defense, 100);
         sim.EffectExecutor.ExecuteSkillActionRef(new() { ActionId = "training_dummy_strike", Params = new Dictionary<string, object> { ["Amount"] = 5 } }, sim, Enemy(1), [Player()]);
         sim.FlushOnDamagedHits();
         Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(1000));
         Assert.That(Hp(sim, 1), Is.EqualTo(980));
-        Assert.That(Value(sim, AttributeIds.PhysicalDefense), Is.EqualTo(112));
+        Assert.That(Value(sim, AttributeIds.Defense), Is.EqualTo(112));
     }
 
     [Test]
@@ -131,7 +131,7 @@ public sealed class WeilongContentTests
         DamagePipeline.Settle(sim, Enemy(), Player(1), 10);
         sim.FlushOnDamagedHits();
         Assert.That(Hp(sim, 0), Is.EqualTo(1000));
-        Assert.That(Value(sim, AttributeIds.PhysicalAttack), Is.EqualTo(20));
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(20));
     }
 
     [Test]
@@ -170,7 +170,7 @@ public sealed class WeilongContentTests
         sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.NormalAttackCount, 1);
         sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Shield, 7);
         sim.EnemyTeam.Enemies[0].Asc.Attributes.SetCurrentValue(AttributeIds.Health, 5);
-        sim.EnemyTeam.Enemies[1].Asc.SetBaseValue(AttributeIds.PhysicalDefense, 3);
+        sim.EnemyTeam.Enemies[1].Asc.SetBaseValue(AttributeIds.Defense, 3);
         sim.EnemyTeam.Enemies[1].Asc.SetBaseValue(AttributeIds.DamageTakenScale, -0.5f);
         var result = sim.NormalAttacks.Execute(sim)!;
         Assert.That(result.TotalDamage, Is.EqualTo(22));
@@ -189,7 +189,7 @@ public sealed class WeilongContentTests
         sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.NormalAttackDamageDealtScale, 0);
         foreach (var e in sim.EnemyTeam.Enemies)
         {
-            e.Asc.SetBaseValue(AttributeIds.PhysicalDefense, defense);
+            e.Asc.SetBaseValue(AttributeIds.Defense, defense);
             e.Asc.SetBaseValue(AttributeIds.DamageTakenScale, reduction);
         }
         sim.NormalAttacks.Execute(sim);
@@ -238,18 +238,18 @@ public sealed class WeilongContentTests
         Assert.That(Hp(sim, 0), Is.EqualTo(1000));
         Assert.That(Hp(sim, 1), Is.EqualTo(960));
         Assert.That(Value(sim, AttributeIds.Shield), Is.EqualTo(90));
-        Assert.That(Value(sim, AttributeIds.PhysicalAttack), Is.EqualTo(32));
-        Assert.That(Value(sim, AttributeIds.PhysicalDefense), Is.EqualTo(6));
-        Assert.That(Value(sim, AttributeIds.MagicDefense), Is.EqualTo(6));
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(32));
+        Assert.That(Value(sim, AttributeIds.Defense), Is.EqualTo(6));
+        Assert.That(Value(sim, AttributeIds.Defense), Is.EqualTo(6));
         Assert.That(Value(sim, AttributeIds.NormalAttackCount), Is.EqualTo(1));
         Assert.That(sim.PlayerTeam.Characters[0].SkillCounter, Is.EqualTo(2));
         Assert.That(sim.PlayerTeam.Characters[0].Graveyard, Has.Count.EqualTo(4));
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(Value(sim, AttributeIds.NormalAttackCount), Is.Zero);
-        Assert.That(Value(sim, AttributeIds.PhysicalAttack), Is.EqualTo(32));
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(32));
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(Value(sim, AttributeIds.PhysicalAttack), Is.EqualTo(20));
-        Assert.That(Value(sim, AttributeIds.PhysicalDefense), Is.Zero);
+        Assert.That(Value(sim, AttributeIds.Attack), Is.EqualTo(20));
+        Assert.That(Value(sim, AttributeIds.Defense), Is.Zero);
         Assert.That(Value(sim, AttributeIds.Shield), Is.EqualTo(90));
     }
 
@@ -264,7 +264,7 @@ public sealed class WeilongContentTests
             new Dictionary<string, float>
             {
                 [AttributeIds.MaxHealth] = 250, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
-                [AttributeIds.PhysicalAttack] = 20, [AttributeIds.MagicAttack] = 10, [AttributeIds.NormalAttackDamageDealtScale] = -10
+                [AttributeIds.Attack] = 20, [AttributeIds.NormalAttackDamageDealtScale] = -10
             },
             drawPile: index == 0 ? cards?.Reverse().Select((id, i) => new CardRuntimeEntry(id, $"c{i}")) : null,
             skillCounterCap: 20, activeSkillChain: index == 0 ? BaseGameContent.Load().Characters["weilong"].ActiveSkillChain : null,

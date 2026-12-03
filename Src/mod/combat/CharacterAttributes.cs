@@ -18,26 +18,18 @@ public readonly record struct CharacterAttributes
 
     public CharacterAttributes(
         int hpCap,
-        int physicalAttack,
-        int physicalDefense,
-        int magicAttack,
-        int magicDefense,
+        int attack,
+        int defense,
         int healPower,
-        int physicalShield,
-        int magicShield,
         int damageScale,
         int damageTakenScale,
-        int taunt,
-        int drawCount,
         int maxEnergy,
         int initialEnergy)
         : this(new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = hpCap,
-            [AttributeIds.PhysicalAttack] = physicalAttack,
-            [AttributeIds.PhysicalDefense] = physicalDefense,
-            [AttributeIds.MagicAttack] = magicAttack,
-            [AttributeIds.MagicDefense] = magicDefense,
+            [AttributeIds.Attack] = attack,
+            [AttributeIds.Defense] = defense,
             [AttributeIds.HealPower] = healPower,
             [AttributeIds.Damage] = damageScale,
             [AttributeIds.DamageTakenScale] = damageTakenScale,
@@ -45,10 +37,6 @@ public readonly record struct CharacterAttributes
             [AttributeIds.InitialEnergy] = initialEnergy,
         })
     {
-        _ = physicalShield;
-        _ = magicShield;
-        _ = taunt;
-        _ = drawCount;
     }
 
     public static CharacterAttributes Zero { get; } = new(EmptyValues);
@@ -56,13 +44,10 @@ public readonly record struct CharacterAttributes
     public IReadOnlyDictionary<string, float> Values => _values ?? EmptyValues;
 
     public int HpCap => ReadInt(AttributeIds.MaxHealth);
-    public int PhysicalAttack => ReadInt(AttributeIds.PhysicalAttack);
-    public int PhysicalDefense => ReadInt(AttributeIds.PhysicalDefense);
-    public int MagicAttack => ReadInt(AttributeIds.MagicAttack);
-    public int MagicDefense => ReadInt(AttributeIds.MagicDefense);
+    public int Attack => ReadInt(AttributeIds.Attack);
+    public int Defense => ReadInt(AttributeIds.Defense);
     public int HealPower => ReadInt(AttributeIds.HealPower);
     public int PhysicalShield => 0;
-    public int MagicShield => 0;
     public int DamageScale => ReadInt(AttributeIds.Damage);
     public int DamageTakenScale => ReadInt(AttributeIds.DamageTakenScale);
     public int Taunt => 0;

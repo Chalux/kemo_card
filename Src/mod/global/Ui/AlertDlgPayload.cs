@@ -15,6 +15,17 @@ public sealed class AlertDlgPayload
     public string CancelTextKey { get; init; } = "UI_ALERT_CANCEL";
     public Action? OkCallback { get; init; }
     public Action? CancelCallback { get; init; }
+
+    /// <summary>
+    /// 可选的附加勾选项文案键（如“本局不再提醒”）；非空时在按钮行左侧显示勾选框，
+    /// 确认时把勾选状态传给 <see cref="OkCallbackWithCheckbox"/>（不再调用 <see cref="OkCallback"/>）。
+    /// </summary>
+    public string? CheckboxTextKey { get; init; }
+
+    public bool CheckboxDefaultChecked { get; init; }
+
+    /// <summary>带勾选状态确认回调；与 <see cref="OkCallback"/> 二选一。</summary>
+    public Action<bool>? OkCallbackWithCheckbox { get; init; }
     public AlertClosePolicy CallbackWhenClose { get; init; } = AlertClosePolicy.Cancel;
     /// <summary>秒；≤0 表示无倒计时自动关闭。</summary>
     public double Time { get; init; } = 10;

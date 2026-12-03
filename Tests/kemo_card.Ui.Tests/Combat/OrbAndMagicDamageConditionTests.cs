@@ -15,18 +15,13 @@ using NUnit.Framework;
 namespace KemoCard.Ui.Tests.Combat;
 
 /// <summary>
-/// 充能球触发批次条件（<c>OrbTriggered</c>）、魔法专精受伤倍率（<c>MagicDamageTakenScale</c>）
-/// 与"上一回合受到过魔法伤害"条件（<c>TookMagicDamageLastTurn</c>）。
+/// 充能球触发批次条件（<c>OrbTriggered</c>）与"上一回合受到过伤害"条件（<c>TookDamageLastTurn</c>）。
 /// </summary>
 /// <remarks>
-/// 三者是同一条内容线的配套机制（爱因斯坦被动2 / 凝析 buff）：
-/// <list type="bullet">
-/// <item><c>OrbTriggered</c>：<c>onOrbTriggered</c> 钩子的效果要能问"这次触发里有没有黄球"——
-/// 批次信息由 <c>OrbRuntime.Trigger</c> 在钩子前后开关，钩子之外读不到；</item>
-/// <item><c>MagicDamageTakenScale</c>：与全伤害受伤倍率同桶加算，只在伤害维度为魔法时并入；</item>
-/// <item><c>TookMagicDamageLastTurn</c>：魔法受击账在回合边界滚动（本回合 → 上一回合），
-/// 因此本回合挨打、下一回合的回合开始钩子才读得到。</item>
-/// </list>
+/// <para><c>OrbTriggered</c>：<c>onOrbTriggered</c> 钩子的效果要能问"这次触发里有没有黄球"——
+/// 批次信息由 <c>OrbRuntime.Trigger</c> 在钩子前后开关，钩子之外读不到。</para>
+/// <para><c>TookDamageLastTurn</c>：受击账在回合边界滚动（本回合 → 上一回合），
+/// 因此本回合挨打、下一回合的回合开始钩子才读得到。2026-12-02 起不再区分魔法/物理维度。</para>
 /// </remarks>
 [TestFixture]
 public sealed class OrbAndMagicDamageConditionTests
@@ -92,89 +87,14 @@ public sealed class OrbAndMagicDamageConditionTests
 
     #endregion
 
-    #region MagicDamageTakenScale
-
-    /// <summary>魔法受伤倍率只吃魔法伤害：魔法 GE 翻倍、物理 GE 分毫不动。</summary>
-    [Test]
-    public void Magic_damage_taken_scale_reduces_magical_damage_but_not_physical_damage()
-    {
-        using var sim = Build();
-        var vulnerable = sim.EnemyTeam.Enemies[0];
-        var plain = sim.EnemyTeam.Enemies[1];
-        vulnerable.Asc.SetBaseValue(AttributeIds.MagicDamageTakenScale, 1f);
-
-        // 魔攻 20 − 魔防 0 = 20；受伤倍率 +100% → 40（物防 0 不参与）。
-        Execute(sim, MagicHitEffect, [Enemy(0), Enemy(1)]);
-        Assert.That(vulnerable.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f - 40f).Within(0.001f));
-        Assert.That(plain.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f - 20f).Within(0.001f),
-            "没有魔法受伤倍率的目标吃基础数额");
-
-        // 物攻 10 − 物防 0 = 10：魔法受伤倍率对物理伤害完全无效。
-        Execute(sim, PhysicalHitEffect, [Enemy(0), Enemy(1)]);
-        Assert.That(vulnerable.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f - 40f - 10f).Within(0.001f));
-        Assert.That(plain.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f - 20f - 10f).Within(0.001f));
-    }
+    #region TookDamageLastTurn
 
     /// <summary>
-    /// 玩家侧的魔法受伤倍率（爱因斯坦被动2 的实际用例）：敌方魔法伤害落到队伍共享账本时被削减，
-    /// 同一角色的物理伤害分毫不动。
+    /// 端到端：上一回合挨过敌方伤害 → 下一回合的 onTurnStart 钩子通过；
+    /// 形态与出货内容（爱因斯坦被动2）一致。
     /// </summary>
     [Test]
-    public void Magic_damage_taken_scale_reduces_enemy_magical_damage_on_a_player_slot()
-    {
-        using var sim = Build();
-        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.MagicDamageTakenScale, -0.25f);
-        var before = sim.PlayerTeam.SharedHp;
-
-        ExecuteEnemyDamage(sim, MagicHitEffect, slot: 0);
-
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(before - 6), "8 点魔法伤害 × (1 − 0.25) = 6");
-
-        ExecuteEnemyDamage(sim, PhysicalHitEffect, slot: 0);
-
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(before - 6 - 8), "物理伤害不吃魔法专精倍率");
-    }
-
-    /// <summary>
-    /// 受伤倍率查询（直伤 / 充能球 / 普攻共用的入口）：魔法维度并入 <c>MagicDamageTakenScale</c>，
-    /// 其余维度与缺省调用完全一致（旧调用点行为不变）。
-    /// </summary>
-    [Test]
-    public void Taken_scale_lookup_adds_the_magic_component_only_for_magical_kinds()
-    {
-        using var sim = Build();
-        var enemy = sim.EnemyTeam.Enemies[0];
-        enemy.Asc.SetBaseValue(AttributeIds.DamageTakenScale, 0.5f);
-        enemy.Asc.SetBaseValue(AttributeIds.MagicDamageTakenScale, 0.25f);
-
-        Assert.That(
-            DamagePipeline.ResolveTakenScale(sim, Enemy(0), EDamageKind.Magical),
-            Is.EqualTo(0.75f).Within(0.001f),
-            "魔法：全伤害 + 魔法专精同桶加算");
-        Assert.That(
-            DamagePipeline.ResolveTakenScale(sim, Enemy(0), EDamageKind.Physical),
-            Is.EqualTo(0.5f).Within(0.001f),
-            "物理只吃全伤害倍率");
-        Assert.That(
-            DamagePipeline.ResolveTakenScale(sim, Enemy(0)),
-            Is.EqualTo(0.5f).Within(0.001f),
-            "缺省维度 = 物理，旧调用点行为不变");
-        Assert.That(
-            DamagePipeline.ResolveTakenScale(sim, Enemy(0), EDamageKind.Elemental),
-            Is.EqualTo(0.5f).Within(0.001f),
-            "元素伤害同样不吃魔法专精倍率");
-    }
-
-    #endregion
-
-    #region TookMagicDamageLastTurn
-
-    /// <summary>
-    /// 端到端：上一回合挨了魔法伤害 → 下一回合的 onTurnStart 钩子通过；
-    /// 同一钩子挂在只挨物理伤害的角色上不通过。形态与出货内容（爱因斯坦被动2）一致。
-    /// </summary>
-    [Test]
-    public void TookMagicDamageLastTurn_passes_on_the_next_turn_after_magical_damage()
+    public void TookDamageLastTurn_passes_on_the_next_turn_after_damage()
     {
         using var sim = Build();
         ApplyProbe(sim, MagicProbeBuff, slot: 0);
@@ -185,14 +105,14 @@ public sealed class OrbAndMagicDamageConditionTests
 
         AdvanceTurn(sim);
 
-        Assert.That(Mark(sim, 0, MagicMarkBuff), Is.Not.Null, "上一回合挨了魔法伤害 → 通过");
-        Assert.That(Mark(sim, 1, MagicMarkBuff), Is.Null, "只挨了物理伤害 → 不通过");
+        Assert.That(Mark(sim, 0, MagicMarkBuff), Is.Not.Null, "上一回合挨过伤害 → 通过");
+        Assert.That(Mark(sim, 1, MagicMarkBuff), Is.Not.Null, "物理伤害同样计入");
         Assert.That(sim.TurnNumber, Is.EqualTo(2), "账期与回合边界对齐");
     }
 
     /// <summary>本回合的账要等回合边界才可读；且只保留"上一回合"，两回合前的账不再通过。</summary>
     [Test]
-    public void TookMagicDamageLastTurn_is_per_character_and_covers_only_the_previous_turn()
+    public void TookDamageLastTurn_is_per_character_and_covers_only_the_previous_turn()
     {
         using var sim = Build();
         ExecuteEnemyDamage(sim, MagicHitEffect, slot: 0);
@@ -203,18 +123,18 @@ public sealed class OrbAndMagicDamageConditionTests
 
         AdvanceTurn(sim);
 
-        Assert.That(Passes(sim, 0), Is.True, "上一回合的魔法受击账");
-        Assert.That(Passes(sim, 1), Is.False, "物理伤害不记魔法账");
-        Assert.That(Passes(sim, 2), Is.False, "没挨魔法伤害的角色不通过");
+        Assert.That(Passes(sim, 0), Is.True, "上一回合的受击账");
+        Assert.That(Passes(sim, 1), Is.True, "上一回合的受击账");
+        Assert.That(Passes(sim, 2), Is.False, "没挨伤害的角色不通过");
 
         AdvanceTurn(sim);
 
         Assert.That(Passes(sim, 0), Is.False, "只保留上一回合：两回合前的账已滚掉");
     }
 
-    /// <summary>自我结算（中毒 / 手牌槽伤害）与友方来源不计入魔法受击账——与 onDamaged 同门闩。</summary>
+    /// <summary>自我结算（中毒 / 手牌槽伤害）与友方来源不计入受击账——与 onDamaged 同门闩。</summary>
     [Test]
-    public void TookMagicDamageLastTurn_ignores_self_inflicted_magical_damage()
+    public void TookDamageLastTurn_ignores_self_inflicted_damage()
     {
         using var sim = Build();
         var player = new CombatTargetRef(ECombatSide.Player, 0);
@@ -223,15 +143,15 @@ public sealed class OrbAndMagicDamageConditionTests
 
         AdvanceTurn(sim);
 
-        Assert.That(Passes(sim, 0), Is.False, "自身结算的魔法伤害不计入（与 onDamaged 同门闩）");
+        Assert.That(Passes(sim, 0), Is.False, "自身结算的伤害不计入（与 onDamaged 同门闩）");
     }
 
     /// <summary>
     /// 护盾把伤害完全吃掉也算"挨了这一下"：记账发生在数额判定之前（与 onDamaged 同口径），
-    /// 因此"受到魔法伤害后……"的被动不会被护盾静默屏蔽。
+    /// 因此"受到伤害后……"的被动不会被护盾静默屏蔽。
     /// </summary>
     [Test]
-    public void TookMagicDamageLastTurn_counts_magical_hits_fully_absorbed_by_shield()
+    public void TookDamageLastTurn_counts_hits_fully_absorbed_by_shield()
     {
         using var sim = Build();
         sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Shield, 999f);
@@ -243,7 +163,7 @@ public sealed class OrbAndMagicDamageConditionTests
 
         AdvanceTurn(sim);
 
-        Assert.That(Passes(sim, 0), Is.True, "被护盾吃掉也算受到魔法伤害");
+        Assert.That(Passes(sim, 0), Is.True, "被护盾吃掉也算受到伤害");
     }
 
     #endregion
@@ -263,7 +183,7 @@ public sealed class OrbAndMagicDamageConditionTests
             BuiltinCombatConditions.ChainTierAtLeast,
             BuiltinCombatConditions.IdentityMatch,
             BuiltinCombatConditions.OrbTriggered,
-            BuiltinCombatConditions.TookMagicDamageLastTurn,
+            BuiltinCombatConditions.TookDamageLastTurn,
         })
         {
             Assert.That(registry.Contains(kind), Is.True, $"内置条件 {kind} 必须注册");
@@ -283,13 +203,13 @@ public sealed class OrbAndMagicDamageConditionTests
         Assert.That(TryParse(registry, BuiltinCombatConditions.OrbTriggered, "{}"), Is.False, "至少要配置一项");
         Assert.That(TryParse(registry, BuiltinCombatConditions.OrbTriggered, """{"elementAny":["Purple"]}"""), Is.False);
         Assert.That(TryParse(registry, BuiltinCombatConditions.OrbTriggered, """{"elementAny":"Yellow"}"""), Is.False);
-        Assert.That(TryParse(registry, BuiltinCombatConditions.TookMagicDamageLastTurn, "{}"), Is.True, "无参数条件：不写 params 即合法");
-        Assert.That(TryParse(registry, BuiltinCombatConditions.TookMagicDamageLastTurn, """{"within":"lastTurn"}"""), Is.False);
+        Assert.That(TryParse(registry, BuiltinCombatConditions.TookDamageLastTurn, "{}"), Is.True, "无参数条件：不写 params 即合法");
+        Assert.That(TryParse(registry, BuiltinCombatConditions.TookDamageLastTurn, """{"within":"lastTurn"}"""), Is.False);
     }
 
     /// <summary>
     /// 出货内容（<c>Config/mods/base-game</c>）里所有效果 / buff 条件都必须能被已注册的条件类型解析：
-    /// 新增条件类型后内容先行的写法（<c>OrbTriggered</c> / <c>TookMagicDamageLastTurn</c>）不能成为静默失效。
+    /// 新增条件类型后内容先行的写法（<c>OrbTriggered</c> / <c>TookDamageLastTurn</c>）不能成为静默失效。
     /// </summary>
     [Test]
     public void Shipped_content_conditions_all_parse_with_the_registered_types()
@@ -370,22 +290,21 @@ public sealed class OrbAndMagicDamageConditionTests
                 [MagicProbeEffect] = MarkEffect(
                     MagicProbeEffect,
                     MagicMarkBuff,
-                    BuiltinCombatConditions.TookMagicDamageLastTurn,
+                    BuiltinCombatConditions.TookDamageLastTurn,
                     parameters: null),
                 [MagicHitEffect] = DamageEffect(MagicHitEffect, MagicGe, amount: 0),
                 [PhysicalHitEffect] = DamageEffect(PhysicalHitEffect, PhysicalGe, amount: 0),
             },
             gameplayEffects: new Dictionary<string, GameplayEffectDefDto>(StringComparer.Ordinal)
             {
-                [MagicGe] = DamageGameplayEffect(MagicGe, "Magical"),
+                [MagicGe] = DamageGameplayEffect(MagicGe, "Physical"),
                 [PhysicalGe] = DamageGameplayEffect(PhysicalGe, "Physical"),
             });
 
         var attrs = new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 50f,
-            [AttributeIds.PhysicalAttack] = 10f,
-            [AttributeIds.MagicAttack] = 20f,
+            [AttributeIds.Attack] = 20f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };
@@ -398,10 +317,8 @@ public sealed class OrbAndMagicDamageConditionTests
             .Select(index => new EnemyUnit($"e{index}", "slime", new Dictionary<string, float>(StringComparer.Ordinal)
             {
                 [AttributeIds.MaxHealth] = 100f,
-                [AttributeIds.PhysicalAttack] = 8f,
-                [AttributeIds.MagicAttack] = 8f,
-                [AttributeIds.PhysicalDefense] = 0f,
-                [AttributeIds.MagicDefense] = 0f,
+                [AttributeIds.Attack] = 8f,
+                [AttributeIds.Defense] = 0f,
             }))
             .ToArray();
 
@@ -424,7 +341,6 @@ public sealed class OrbAndMagicDamageConditionTests
         // 数额为 0：本用例只关心触发批次条件，不产生伤害与表现事件。
         PerOrbAmount = 0f,
         AttackBonusScale = 0f,
-        AttackSource = EOrbAttackSource.Higher,
     };
 
     private static BuffDto ProbeBuff(string id, string effectId, bool onTurnStart = false) => new()
@@ -526,9 +442,9 @@ public sealed class OrbAndMagicDamageConditionTests
     /// <summary>按效果条件的口径求值（主体 = 来源角色槽位，与 <c>CombatEffectExecutor.ConditionsPass</c> 同构）。</summary>
     private static bool Passes(CombatSimulation sim, int slot) =>
         CombatConditionEvaluator.Pass(
-            new ConditionRefDto { Kind = BuiltinCombatConditions.TookMagicDamageLastTurn },
+            new ConditionRefDto { Kind = BuiltinCombatConditions.TookDamageLastTurn },
             new CombatCondContext(sim, slot),
-            $"test:{BuiltinCombatConditions.TookMagicDamageLastTurn}");
+            $"test:{BuiltinCombatConditions.TookDamageLastTurn}");
 
     private static bool TryParse(
         ConditionRegistry<ICombatCondContext> registry,

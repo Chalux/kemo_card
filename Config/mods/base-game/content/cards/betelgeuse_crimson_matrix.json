@@ -4,11 +4,15 @@
   "costType": "Energy",
   "cost": 2,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "betelgeuse_crimson_matrix" }],
+  "skillRefs": [
+    {
+      "skillId": "betelgeuse_crimson_matrix"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 30,
-      "PhysicalDefense": 1
+      "Defense": 1
     }
   },
   "role": "Defense",
@@ -16,7 +20,10 @@
   "targetSide": "Self",
   "targetScope": "Self",
   "targetCount": 1,
-  "tags": ["buff", "exclusive"],
+  "tags": [
+    "buff",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

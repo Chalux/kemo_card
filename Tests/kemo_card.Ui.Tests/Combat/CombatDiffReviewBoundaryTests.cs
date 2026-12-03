@@ -272,9 +272,9 @@ public sealed partial class CombatAuditRegressionTests
     {
         BaseGameContent.RegisterBuiltinConditions();
         using var sim = Build(CombatTestHelper.CreateFullRegistry());
-        sim.EffectExecutor.ApplyFixedDamage(sim, Enemy(), [Player(1)], 1, kind: EDamageKind.Magical);
-        sim.RollMagicDamageTurnLedger();
-        using var filter = JsonDocument.Parse("{\"condition\":{\"kind\":\"TookMagicDamageLastTurn\"}}");
+        sim.EffectExecutor.ApplyFixedDamage(sim, Enemy(), [Player(1)], 1, kind: EDamageKind.Physical);
+        sim.RollDamageTurnLedger();
+        using var filter = JsonDocument.Parse("{\"condition\":{\"kind\":\"TookDamageLastTurn\"}}");
         var targets = CombatTargetSelector.Resolve(sim, Player(), new Dictionary<string, object> { ["targetFilter"] = filter.RootElement });
         Assert.That(targets, Is.EqualTo(new[] { Player(1) }));
     }

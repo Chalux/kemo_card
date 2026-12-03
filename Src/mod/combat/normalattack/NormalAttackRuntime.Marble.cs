@@ -174,6 +174,20 @@ public sealed partial class NormalAttackRuntime
         var source = new CombatTargetRef(ECombatSide.Player, plan.SlotIndex);
         var settled = new List<SettledAttack>(plan.Attacks.Count);
 
+        // 弹珠结算前摇：先播 Count × 总攻击力 = 结果（Balatro 风格），再播角色攻击动作与伤害。
+        // 总攻击力把追打角色一并计入：归属者攻击 + Σ(追打者攻击 × 追打%)，与追打实际参与的基础公式同口径。
+        var effectiveAttack = MathF.Max(0f, plan.OwnerProfile.Attack * CombatConstants.NormalAttackScale);
+        foreach (var follower in plan.FollowerProfiles)
+            effectiveAttack += MathF.Max(0f, follower.Attack * follower.Percent * CombatConstants.NormalAttackScale);
+        var rawTotal = MathF.Max(0f, plan.TotalCount * effectiveAttack);
+        simulation.Presentation.Emit(new MarbleSettlementRevealEvent(
+            plan.SlotIndex,
+            plan.TotalCount,
+            effectiveAttack,
+            plan.Kind,
+            plan.Element,
+            rawTotal));
+
         // 基础普攻：全部目标先各结一包（表现事件先于伤害事件）。
         simulation.Presentation.Emit(new NormalAttackStrikeEvent(
             plan.SlotIndex,
@@ -282,7 +296,7 @@ public sealed partial class NormalAttackRuntime
             var owner = simulation.PlayerTeam.Characters[slotIndex];
             plan.SlotIndex = slotIndex;
             plan.CharacterDefinitionId = owner.DefinitionId;
-            plan.Kind = ResolveKind(owner);
+            plan.Kind = EDamageKind.Physical;
             plan.Element = owner.Element;
             plan.OwnerProfile = BuildStrikeProfile(simulation, slotIndex, isOwner: true, percent: 1f);
             plan.Followers = FollowUpAttack.ResolveParticipants(simulation.PlayerTeam.Characters, slotIndex).ToArray();
@@ -638,10 +652,7 @@ public sealed partial class NormalAttackRuntime
     {
         var character = simulation.PlayerTeam.Characters[characterIndex];
         var asc = character.Asc;
-        var physicalAttack = asc.GetCurrentValue(AttributeIds.PhysicalAttack);
-        var magicAttack = asc.GetCurrentValue(AttributeIds.MagicAttack);
-        var kind = magicAttack > physicalAttack ? EDamageKind.Magical : EDamageKind.Physical;
-        var attack = kind == EDamageKind.Magical ? magicAttack : physicalAttack;
+        var attack = asc.GetCurrentValue(AttributeIds.Attack);
         var dealtBonus =
             asc.GetCurrentValue(AttributeIds.DamageDealtScale) +
             asc.GetCurrentValue(AttributeIds.NormalAttackDamageDealtScale);
@@ -649,20 +660,11 @@ public sealed partial class NormalAttackRuntime
         return new StrikeProfile(
             characterIndex,
             isOwner,
-            kind,
+            EDamageKind.Physical,
             character.Element,
             attack,
             dealtBonus,
             percent);
-    }
-
-    private static EDamageKind ResolveKind(CharacterBattleInstance character)
-    {
-        var asc = character.Asc;
-        return asc.GetCurrentValue(AttributeIds.MagicAttack) >
-            asc.GetCurrentValue(AttributeIds.PhysicalAttack)
-            ? EDamageKind.Magical
-            : EDamageKind.Physical;
     }
 
     /// <summary><c>NormalAttackShieldGainScale</c>：按该出手者本次造成的敌方实际生命损失转盾。</summary>

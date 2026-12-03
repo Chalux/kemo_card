@@ -4,11 +4,31 @@
   "stackRule": "Replace",
   "applyScope": "AllAllies",
   "conditions": [
-    { "kind": "IdentityMatch", "params": { "elementAny": ["Red"], "raceAny": ["Astronomy", "Unknown"] } }
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Red"
+        ],
+        "raceAny": [
+          "Astronomy",
+          "Unknown"
+        ]
+      }
+    }
   ],
-  "tags": ["buff.passive", "buff.undispellable"],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
   "modifiers": [
-    { "attributeId": "PhysicalDefense", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 15 } },
-    { "attributeId": "MagicDefense", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 15 } }
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 15
+      }
+    }
   ]
 }

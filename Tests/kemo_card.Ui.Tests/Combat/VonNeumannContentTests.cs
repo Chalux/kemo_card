@@ -178,19 +178,19 @@ public sealed class VonNeumannContentTests
         sim.Buffs.Apply(sim, Player(0), "von_neumann_passive_p4");
 
         var allThree = sim.PlayerTeam.Characters[0];
-        Assert.That(allThree.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(33f), "红·人类·学术：三项全中");
+        Assert.That(allThree.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(33f), "红·人类·学术：三项全中");
         Assert.That(allThree.Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(3f));
         Assert.That(allThree.Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(70f));
 
         var humanOnly = sim.PlayerTeam.Characters[1];
-        Assert.That(humanOnly.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(33f), "蓝·人类：命中人类");
+        Assert.That(humanOnly.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(33f), "蓝·人类：命中人类");
         Assert.That(humanOnly.Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(70f));
 
         var redOnly = sim.PlayerTeam.Characters[2];
-        Assert.That(redOnly.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(33f), "红·动物：命中红");
+        Assert.That(redOnly.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(33f), "红·动物：命中红");
 
         var none = sim.PlayerTeam.Characters[3];
-        Assert.That(none.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(30f), "蓝·动物：三项都不命中");
+        Assert.That(none.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(30f), "蓝·动物：三项都不命中");
         Assert.That(none.Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(50f));
     }
 
@@ -216,7 +216,7 @@ public sealed class VonNeumannContentTests
         var boosted = withMachine.PlayerTeam.Characters[0];
         Assert.That(boosted.Buffs.Find("von_neumann_passive_p4_double"), Is.Not.Null, "钩子应自动投放翻倍层");
         Assert.That(boosted.Buffs.Find("von_neumann_passive_p4_double")!.IsDormant, Is.False, "有机械族时翻倍层必须醒来");
-        Assert.That(boosted.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(36f), "3 + 3");
+        Assert.That(boosted.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(36f), "3 + 3");
         Assert.That(boosted.Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(6f), "3 + 3");
         Assert.That(boosted.Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(90f), "20 + 20");
 
@@ -231,7 +231,7 @@ public sealed class VonNeumannContentTests
         var plain = withoutMachine.PlayerTeam.Characters[0];
         Assert.That(plain.Buffs.Find("von_neumann_passive_p4_double"), Is.Not.Null, "翻倍层仍然挂着");
         Assert.That(plain.Buffs.Find("von_neumann_passive_p4_double")!.IsDormant, Is.True, "没有机械族时休眠");
-        Assert.That(plain.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(33f), "不翻倍");
+        Assert.That(plain.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(33f), "不翻倍");
         Assert.That(plain.Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(70f));
     }
 
@@ -384,14 +384,12 @@ public sealed class VonNeumannContentTests
 
     private static IReadOnlyDictionary<string, float> Attributes(
         float maxHealth = 50f,
-        float physicalAttack = 10f,
-        float magicAttack = 30f)
+        float attack = 30f)
     {
         return new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = maxHealth,
-            [AttributeIds.PhysicalAttack] = physicalAttack,
-            [AttributeIds.MagicAttack] = magicAttack,
+            [AttributeIds.Attack] = attack,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };

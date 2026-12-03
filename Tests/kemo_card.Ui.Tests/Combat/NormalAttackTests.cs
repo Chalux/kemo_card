@@ -59,12 +59,11 @@ public sealed class NormalAttackTests
     #region 类型与数值
 
     [Test]
-    public void Physical_when_physical_attack_is_higher_and_defense_subtracts()
+    public void Unified_attack_subtracts_defense()
     {
-        using var sim = Build(attacks: new[] { (20f, 5f), (1f, 1f), (1f, 1f), (1f, 1f) });
+        using var sim = Build(attacks: new[] { 20f, 1f, 1f, 1f });
         var enemy = sim.EnemyTeam.Enemies[0];
-        enemy.Asc.SetBaseValue(AttributeIds.PhysicalDefense, 6f);
-        enemy.Asc.SetBaseValue(AttributeIds.MagicDefense, 99f);
+        enemy.Asc.SetBaseValue(AttributeIds.Defense, 6f);
 
         var result = sim.NormalAttacks.Execute(sim);
 
@@ -75,36 +74,21 @@ public sealed class NormalAttackTests
     }
 
     [Test]
-    public void Magical_when_magic_attack_is_higher_and_magic_defense_subtracts()
+    public void Unified_attack_always_reports_physical_kind()
     {
-        // 魔攻更高 → 走魔法分支，减的是魔防（MagicDefense 自本次起第一次有消费方）。
-        using var sim = Build(attacks: new[] { (5f, 30f), (1f, 1f), (1f, 1f), (1f, 1f) });
-        var enemy = sim.EnemyTeam.Enemies[0];
-        enemy.Asc.SetBaseValue(AttributeIds.PhysicalDefense, 99f);
-        enemy.Asc.SetBaseValue(AttributeIds.MagicDefense, 8f);
+        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
 
         var result = sim.NormalAttacks.Execute(sim);
 
-        Assert.That(result!.Kind, Is.EqualTo(EDamageKind.Magical));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(300f - (30f - 8f)).Within(0.001f));
-    }
-
-    [Test]
-    public void Equal_attacks_resolve_to_physical_deterministically()
-    {
-        using var sim = Build(attacks: new[] { (10f, 10f), (1f, 1f), (1f, 1f), (1f, 1f) });
-
-        var result = sim.NormalAttacks.Execute(sim);
-
-        Assert.That(result!.Kind, Is.EqualTo(EDamageKind.Physical), "平手取物理，保证确定性");
+        Assert.That(result!.Kind, Is.EqualTo(EDamageKind.Physical));
     }
 
     [Test]
     public void Damage_never_goes_negative_when_defense_exceeds_attack()
     {
-        using var sim = Build(attacks: new[] { (5f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) });
+        using var sim = Build(attacks: new[] { 5f, 1f, 1f, 1f });
         var enemy = sim.EnemyTeam.Enemies[0];
-        enemy.Asc.SetBaseValue(AttributeIds.PhysicalDefense, 50f);
+        enemy.Asc.SetBaseValue(AttributeIds.Defense, 50f);
 
         var result = sim.NormalAttacks.Execute(sim);
 
@@ -116,7 +100,7 @@ public sealed class NormalAttackTests
     [Test]
     public void Attack_targets_every_alive_enemy_and_skips_dead_ones()
     {
-        using var sim = Build(attacks: new[] { (10f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) }, enemyCount: 3);
+        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f }, enemyCount: 3);
         var dead = sim.EnemyTeam.Enemies[2];
         dead.ApplyDamage(dead.MaxHp);
 
@@ -137,7 +121,7 @@ public sealed class NormalAttackTests
     public void Attack_carries_all_of_the_attackers_elements()
     {
         using var sim = Build(
-            attacks: new[] { (10f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) },
+            attacks: new[] { 10f, 1f, 1f, 1f },
             elements: new[] { EElement.Red | EElement.Blue, EElement.None, EElement.None, EElement.None });
 
         var result = sim.NormalAttacks.Execute(sim);
@@ -148,7 +132,7 @@ public sealed class NormalAttackTests
     [Test]
     public void Dealt_and_taken_scales_apply()
     {
-        using var sim = Build(attacks: new[] { (10f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) });
+        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
         sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.DamageDealtScale, 0.5f);
         var enemy = sim.EnemyTeam.Enemies[0];
         enemy.Asc.SetBaseValue(AttributeIds.DamageTakenScale, 1f);
@@ -162,7 +146,7 @@ public sealed class NormalAttackTests
     [Test]
     public void Chain_bonus_does_not_apply()
     {
-        using var sim = Build(attacks: new[] { (10f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) });
+        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
         sim.SetChainBonus(1f);
 
         var result = sim.NormalAttacks.Execute(sim);
@@ -174,7 +158,7 @@ public sealed class NormalAttackTests
     public void Damage_goes_through_the_rule_pipeline()
     {
         var rule = new RecordingRule { OverrideAmount = 3f };
-        using var sim = Build(attacks: new[] { (10f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) }, rule: rule);
+        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f }, rule: rule);
 
         var result = sim.NormalAttacks.Execute(sim);
 
@@ -191,7 +175,7 @@ public sealed class NormalAttackTests
     [Test]
     public void Attack_does_not_take_the_characters_action_or_energy()
     {
-        using var sim = Build(attacks: new[] { (10f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) });
+        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
         var character = sim.PlayerTeam.Characters[0];
         character.RefillAvailableEnergy();
         var energyBefore = character.AvailableEnergy;
@@ -204,7 +188,7 @@ public sealed class NormalAttackTests
     [Test]
     public void Sealed_character_still_attacks()
     {
-        using var sim = Build(attacks: new[] { (10f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) });
+        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
         var character = sim.PlayerTeam.Characters[0];
         ApplySeal(character);
 
@@ -218,7 +202,7 @@ public sealed class NormalAttackTests
     [Test]
     public void Attack_is_not_counted_as_a_played_card()
     {
-        using var sim = Build(attacks: new[] { (10f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) });
+        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
 
         sim.NormalAttacks.Execute(sim);
 
@@ -228,7 +212,7 @@ public sealed class NormalAttackTests
     [Test]
     public void No_alive_enemy_still_counts_as_executed_without_damage()
     {
-        using var sim = Build(attacks: new[] { (10f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) });
+        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
         var enemy = sim.EnemyTeam.Enemies[0];
         enemy.ApplyDamage(enemy.MaxHp);
 
@@ -244,7 +228,7 @@ public sealed class NormalAttackTests
     public void Card_execution_phase_runs_the_attack_before_end_condition_check()
     {
         using var sim = Build(
-            attacks: new[] { (300f, 0f), (1f, 1f), (1f, 1f), (1f, 1f) },
+            attacks: new[] { 300f, 1f, 1f, 1f },
             rules: [new AllEnemiesDefeatedVictoryRule()]);
         sim.TryApply(new KemoCard.Mod.Combat.Commands.EndTurnCommand());
         MarblePhaseTests.ShootQueuedBalls(sim, 1.35f);
@@ -304,7 +288,7 @@ public sealed class NormalAttackTests
     private static CombatSimulation Build(
         int characterCount = 4,
         int enemyCount = 1,
-        (float Physical, float Magic)[]? attacks = null,
+        float[]? attacks = null,
         EElement[]? elements = null,
         ICombatRule? rule = null,
         IEnumerable<ICombatRule>? rules = null,
@@ -315,14 +299,13 @@ public sealed class NormalAttackTests
         var characters = Enumerable.Range(0, characterCount)
             .Select(index =>
             {
-                var attack = attacks is not null && index < attacks.Length ? attacks[index] : (Physical: 10f, Magic: 0f);
+                var attack = attacks is not null && index < attacks.Length ? attacks[index] : 10f;
                 return CharacterBattleInstance.CreateForTests(
                     $"c{index}",
                     new Dictionary<string, float>(StringComparer.Ordinal)
                     {
                         [AttributeIds.MaxHealth] = 50f,
-                        [AttributeIds.PhysicalAttack] = attack.Physical,
-                        [AttributeIds.MagicAttack] = attack.Magic,
+                        [AttributeIds.Attack] = attack,
                         [AttributeIds.MaxEnergy] = 10f,
                         [AttributeIds.InitialEnergy] = 10f,
                     },

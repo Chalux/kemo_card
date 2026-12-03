@@ -73,7 +73,7 @@ public sealed class SharedSettlementTests
     [Test]
     public void Gas_damage_formula_survives_the_transfer_to_the_ledger()
     {
-        using var sim = Build(extraSlotAttributes: SlotAttributes(1, AttributeIds.PhysicalDefense, 4f));
+        using var sim = Build(extraSlotAttributes: SlotAttributes(1, AttributeIds.Defense, 4f));
 
         Execute(sim, "effect.ge_damage", [Slot(1)]);
 

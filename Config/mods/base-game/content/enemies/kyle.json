@@ -4,10 +4,8 @@
   "maxHp": 400,
   "baseAttributes": {
     "MaxHealth": 400,
-    "PhysicalAttack": 5,
-    "MagicAttack": 0,
-    "PhysicalDefense": 0,
-    "MagicDefense": 0
+    "Attack": 5,
+    "Defense": 0
   },
   "element": "Red",
   "race": "Human",

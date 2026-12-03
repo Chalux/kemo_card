@@ -4,12 +4,18 @@
   "durationType": "Turns",
   "duration": 1,
   "stackRule": "Refresh",
-  "tags": ["buff.active"],
+  "tags": [
+    "buff.active"
+  ],
   "modifiers": [
     {
-      "attributeId": "MagicDefense",
+      "attributeId": "Defense",
       "operation": "Add",
-      "magnitude": { "kind": "TeamMaxHealthScaled", "flat": 25, "ratio": 0.05 }
+      "magnitude": {
+        "kind": "TeamMaxHealthScaled",
+        "flat": 25,
+        "ratio": 0.05
+      }
     }
   ]
 }

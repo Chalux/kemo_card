@@ -23,7 +23,7 @@ public sealed class BuffRuntimeTests
     private static readonly Dictionary<string, float> BaseAttrs = new(StringComparer.Ordinal)
     {
         [AttributeIds.MaxHealth] = 50,
-        [AttributeIds.PhysicalAttack] = 10,
+        [AttributeIds.Attack] = 10,
     };
 
     /// <summary>
@@ -63,7 +63,7 @@ public sealed class BuffRuntimeTests
         [
             new AttributeModifierDefDto
             {
-                AttributeId = AttributeIds.PhysicalAttack,
+                AttributeId = AttributeIds.Attack,
                 Operation = EAttributeModifierOp.Add,
                 Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = addAttack },
             },
@@ -94,13 +94,13 @@ public sealed class BuffRuntimeTests
         using var sim = BuildSim(registry => CombatTestHelper.RebuildInto(
             registry,
             buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff }));
-        var before = sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
+        var before = sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack);
 
         var result = sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), buff.Id);
 
         Assert.That(result.Success, Is.True);
         Assert.That(
-            sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack),
+            sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack),
             Is.EqualTo(before + 6));
     }
 
@@ -112,7 +112,7 @@ public sealed class BuffRuntimeTests
             registry,
             buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff }));
         var target = new CombatTargetRef(ECombatSide.Player, 0);
-        var before = sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
+        var before = sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack);
 
         sim.Buffs.Apply(sim, target, buff.Id);
         sim.Buffs.Apply(sim, target, buff.Id);
@@ -122,7 +122,7 @@ public sealed class BuffRuntimeTests
         var instance = sim.PlayerTeam.Characters[0].Buffs.Find(buff.Id);
         Assert.That(instance!.Stacks, Is.EqualTo(3), "Add 叠层封顶 MaxStacks");
         Assert.That(
-            sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack),
+            sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack),
             Is.EqualTo(before + 18),
             "修正幅度随层数翻倍");
     }
@@ -178,14 +178,14 @@ public sealed class BuffRuntimeTests
                 buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff }),
             characters);
 
-        var attackBeforeBlue = blueHuman.Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
-        var attackBeforeRed = redHuman.Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
+        var attackBeforeBlue = blueHuman.Asc.GetCurrentValue(AttributeIds.Attack);
+        var attackBeforeRed = redHuman.Asc.GetCurrentValue(AttributeIds.Attack);
         sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), buff.Id);
 
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(buff.Id)!.IsDormant, Is.False, "蓝属性命中条件 → 激活");
         Assert.That(sim.PlayerTeam.Characters[1].Buffs.Find(buff.Id)!.IsDormant, Is.True, "红属性不命中 → 休眠");
-        Assert.That(blueHuman.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(attackBeforeBlue + 6));
-        Assert.That(redHuman.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(attackBeforeRed), "休眠 buff 不参与聚合");
+        Assert.That(blueHuman.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(attackBeforeBlue + 6));
+        Assert.That(redHuman.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(attackBeforeRed), "休眠 buff 不参与聚合");
     }
 
     /// <summary>描述约定（2026-09-25）：元素/种族维度**默认取"或"**（`·` = 或）。</summary>
@@ -278,16 +278,16 @@ public sealed class BuffRuntimeTests
                 buffs: new Dictionary<string, BuffDto> { [orBuff.Id] = orBuff, [andBuff.Id] = andBuff }),
             [blueHuman, redAnimal, blueAnimal, redHuman]);
 
-        var attackBefore = blueHuman.Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
+        var attackBefore = blueHuman.Asc.GetCurrentValue(AttributeIds.Attack);
         sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), orBuff.Id);
         Assert.That(
-            blueHuman.Asc.GetCurrentValue(AttributeIds.PhysicalAttack),
+            blueHuman.Asc.GetCurrentValue(AttributeIds.Attack),
             Is.EqualTo(attackBefore + 9),
             "默认取或：蓝·人类 + 红·动物 + 蓝·动物 = 3 人 × 3");
 
         sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), andBuff.Id);
         Assert.That(
-            blueHuman.Asc.GetCurrentValue(AttributeIds.PhysicalAttack),
+            blueHuman.Asc.GetCurrentValue(AttributeIds.Attack),
             Is.EqualTo(attackBefore + 12),
             "matchAll 取且：只有蓝·动物命中 = 1 人 × 3（叠加在 9 之上）");
     }
@@ -338,7 +338,7 @@ public sealed class BuffRuntimeTests
         [
             new AttributeModifierDefDto
             {
-                AttributeId = AttributeIds.PhysicalAttack,
+                AttributeId = AttributeIds.Attack,
                 Operation = EAttributeModifierOp.Add,
                 Magnitude = new MagnitudeDefDto
                 {
@@ -415,16 +415,16 @@ public sealed class BuffRuntimeTests
             buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff }));
         var target = new CombatTargetRef(ECombatSide.Player, 0);
         sim.Buffs.Apply(sim, target, buff.Id);
-        var before = sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
+        var before = sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack);
 
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(buff.Id), Is.Not.Null, "第 1 回合结束仍在");
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(before));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(before));
 
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(buff.Id), Is.Null, "第 2 回合结束到期移除");
         Assert.That(
-            sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack),
+            sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack),
             Is.EqualTo(before - 6),
             "移除后修正撤销");
     }
@@ -698,12 +698,12 @@ public sealed class BuffRuntimeTests
     public void Damage_execution_multiplies_dealt_scale_and_chain_additively()
     {
         var source = new AbilitySystemComponent();
-        source.SetBaseValue(AttributeIds.PhysicalAttack, 10f);
+        source.SetBaseValue(AttributeIds.Attack, 10f);
         source.SetBaseValue(AttributeIds.DamageDealtScale, 0.25f);
         var target = new AbilitySystemComponent();
         target.SetBaseValue(AttributeIds.MaxHealth, 100f);
         target.SetBaseValue(AttributeIds.Health, 100f);
-        target.SetBaseValue(AttributeIds.PhysicalDefense, 2f);
+        target.SetBaseValue(AttributeIds.Defense, 2f);
         target.SetBaseValue(AttributeIds.DamageTakenScale, 0.5f);
 
         var spec = new GameplayEffectSpec(

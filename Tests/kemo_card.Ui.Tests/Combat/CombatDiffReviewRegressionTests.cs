@@ -184,13 +184,13 @@ public sealed partial class CombatAuditRegressionTests
     }
 
     [Test]
-    public void DiffReview_magical_fallback_should_keep_its_damage_kind()
+    public void DiffReview_fallback_damage_still_records_the_taken_ledger()
     {
         var ge = new GameplayEffectDefDto
         {
-            Id = "magic", DurationPolicy = EDurationPolicy.Instant,
+            Id = "physical", DurationPolicy = EDurationPolicy.Instant,
             ApplicationRequiredTags = ["required"],
-            Executions = [new() { Kind = "Damage", DamageType = "Magical", AttackScale = 0 }]
+            Executions = [new() { Kind = "Damage", DamageType = "Physical", AttackScale = 0 }]
         };
         var effect = new EffectDto
         {
@@ -201,11 +201,10 @@ public sealed partial class CombatAuditRegressionTests
             effects: new Dictionary<string, EffectDto> { [effect.Id] = effect },
             gameplayEffects: new Dictionary<string, GameplayEffectDefDto> { [ge.Id] = ge },
             gameplayTags: new Dictionary<string, GameplayTagDefDto> { ["required"] = new() { Id = "required" } }));
-        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.MagicDamageTakenScale, -0.5f);
         sim.EffectExecutor.ExecuteEffectRef(new() { EffectId = effect.Id }, sim, Enemy(), [Player()]);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(95));
-        sim.RollMagicDamageTurnLedger();
-        Assert.That(sim.TookMagicDamageLastTurn(0), Is.True, "Fallback applies magical scaling, so it must also emit a magical packet");
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(90));
+        sim.RollDamageTurnLedger();
+        Assert.That(sim.TookDamageLastTurn(0), Is.True, "Fallback damage must also emit a damage packet");
     }
 
     [Test]
@@ -215,11 +214,11 @@ public sealed partial class CombatAuditRegressionTests
         var effect = new EffectDto
         {
             Id = "conditional", Kind = EEffectKind.GainShield, Params = new() { ["amount"] = 1 },
-            Conditions = [new() { Kind = "TookMagicDamageLastTurn" }]
+            Conditions = [new() { Kind = "TookDamageLastTurn" }]
         };
         using var sim = Build(CombatTestHelper.CreateFullRegistry(effects: new Dictionary<string, EffectDto> { [effect.Id] = effect }));
-        sim.EffectExecutor.ApplyFixedDamage(sim, Enemy(), [Player()], 1, kind: EDamageKind.Magical);
-        sim.RollMagicDamageTurnLedger();
+        sim.EffectExecutor.ApplyFixedDamage(sim, Enemy(), [Player()], 1, kind: EDamageKind.Physical);
+        sim.RollDamageTurnLedger();
         sim.EffectExecutor.ExecuteEffectRef(new() { EffectId = effect.Id }, sim, Enemy(), [Player()]);
         Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.Zero,
             "Enemy index 0 and player index 0 refer to different entities");

@@ -58,9 +58,10 @@ public partial class ActorInfoCmp : BaseCmp
 
         if (_lblMeta != null)
         {
+            // 始终保持占位，避免角色信息行隐藏/显示导致底栏高度变化进而触发 FitScale 整屏错位。
+            // 空文案用单个空格而不是 ""：Label 的 "" 最小高度可能归零，占位失效。
             var meta = CombatUnitFormat.ElementAndRole(character.Element, definition?.Role ?? ERole.None);
-            _lblMeta.Visible = meta.Length > 0;
-            _lblMeta.Text = meta;
+            _lblMeta.Text = meta.Length > 0 ? meta : " ";
         }
 
         SetEnergy(character.CurrentEnergy, character.AvailableEnergy, character.MaxEnergy);
@@ -68,11 +69,13 @@ public partial class ActorInfoCmp : BaseCmp
 
         if (_lblSkill != null)
         {
-            _lblSkill.Visible = character.SkillCounterCap > 0;
-            _lblSkill.Text = string.Format(
-                Localization.Tr("UI_COMBAT_SKILL_COUNTER"),
-                character.SkillCounter,
-                character.SkillCounterCap);
+            // 无主动技时留空但保持占位，避免底栏高度变化触发 FitScale 整屏缩放错位。
+            _lblSkill.Text = character.SkillCounterCap > 0
+                ? string.Format(
+                    Localization.Tr("UI_COMBAT_SKILL_COUNTER"),
+                    character.SkillCounter,
+                    character.SkillCounterCap)
+                : " ";
         }
 
         if (_lblSkillHint != null)

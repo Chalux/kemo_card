@@ -29,13 +29,13 @@ public sealed class MagnitudeEvaluatorTests
     [Test]
     public void AttributeBased_multiplies_source_attribute()
     {
-        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var ctx = GasTestHelper.CreateMagnitudeContext(sourceAsc: source);
         var eval = new MagnitudeEvaluator();
         var def = new MagnitudeDefDto
         {
             Kind = EMagnitudeKind.AttributeBased,
-            AttributeId = AttributeIds.PhysicalAttack,
+            AttributeId = AttributeIds.Attack,
             Coefficient = 1.5f,
             Capture = EAttributeCapture.Source,
         };

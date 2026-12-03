@@ -85,7 +85,7 @@ public sealed class GameplayEffectApplicator
 
             // 玩家侧目标的 Health 变化在此被转到共享账本（规格 §1.2 的「应用后转移」）；
             // 扣血变化量统一过伤害规则管线（DamagePipeline），并带上该 GE 声明的伤害维度
-            // （damageType/element → 物理/魔法/元素 + 属性标签），否则规则只能看到"物理无属性"。
+            // （damageType/element → 物理/元素 + 属性标签），否则规则只能看到"物理无属性"。
             var result = targetAsc.ApplyGameplayEffect(new GameplayEffectSpec(def, sourceAsc, targetAsc, setByCaller,
                 damageReceiver: (execution, amount) => damage.Add((execution, amount)),
                 instantExecutionScope: apply =>

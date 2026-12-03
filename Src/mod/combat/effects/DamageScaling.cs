@@ -43,7 +43,7 @@ internal static class DamageScaling
     /// <summary>
     /// 动态攻击系数：参数 <c>attackScaleFromOrbs = { elementMask, perOrb, maxBonus }</c> →
     /// <c>attackScale = 1 + min(maxBonus, perOrb × 本回合已触发的命中球数)</c>。
-    /// 「直到此卡打出前，本回合每触发 1 个绿球 +100% 魔攻（最多 +300%）」即 <c>{4, 1, 3}</c>。
+    /// 「直到此卡打出前，本回合每触发 1 个绿球 +100% 攻击（最多 +300%）」即 <c>{4, 1, 3}</c>。
     /// </summary>
     /// <returns>参数存在且可解析时返回 true（结果写进 <paramref name="attackScale"/>）。</returns>
     public static bool TryResolveOrbScaledAttackScale(

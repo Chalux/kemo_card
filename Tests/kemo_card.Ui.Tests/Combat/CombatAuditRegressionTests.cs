@@ -26,7 +26,7 @@ public sealed partial class CombatAuditRegressionTests
             $"c{i}", new Dictionary<string, float>
             {
                 [AttributeIds.MaxHealth] = 25,
-                [AttributeIds.PhysicalAttack] = 10,
+                [AttributeIds.Attack] = 10,
                 [AttributeIds.InitialEnergy] = 5,
                 [AttributeIds.MaxEnergy] = 5,
             }, activeSkillChain: [new() { SkillId = "active", Cooldown = 1 }])).ToArray();
@@ -102,10 +102,10 @@ public sealed partial class CombatAuditRegressionTests
         var ge = new GameplayEffectDefDto
         {
             Id = "temporary", DurationPolicy = EDurationPolicy.HasDuration,
-            DurationTurns = 2, Modifiers = [Add(AttributeIds.PhysicalAttack, 6)]
+            DurationTurns = 2, Modifiers = [Add(AttributeIds.Attack, 6)]
         };
         using var sim = Build(CombatTestHelper.CreateFullRegistry(gameplayEffects: new Dictionary<string, GameplayEffectDefDto> { [ge.Id] = ge },
-            attributes: new Dictionary<string, AttributeDefDto> { [AttributeIds.PhysicalAttack] = new() { Id = AttributeIds.PhysicalAttack } }));
+            attributes: new Dictionary<string, AttributeDefDto> { [AttributeIds.Attack] = new() { Id = AttributeIds.Attack } }));
         Assert.That(new GameplayEffectApplicator(sim.Definitions).ApplyToTargets(sim, Player(), [Player()], ge.Id), Is.True);
         for (var i = 0; i < 2; i++) { sim.TransitionTo(ECombatPhase.Enemy); sim.AdvancePhase(); }
         Assert.That(sim.PlayerTeam.Characters[0].Asc.ActiveEffects, Is.Empty);
@@ -160,7 +160,7 @@ public sealed partial class CombatAuditRegressionTests
         var buff = new BuffDto
         {
             Id = "temporary", StackRule = EBuffStackRule.Add, MaxStacks = 2, DurationType = EBuffDurationType.Turns, Duration = 2,
-            Modifiers = [Add(AttributeIds.PhysicalAttack, 6)], Hooks = new() { OnTurnEnd = [new() { EffectId = remove.Id }] }
+            Modifiers = [Add(AttributeIds.Attack, 6)], Hooks = new() { OnTurnEnd = [new() { EffectId = remove.Id }] }
         };
         using var sim = Build(CombatTestHelper.CreateFullRegistry(effects: new Dictionary<string, EffectDto> { [remove.Id] = remove },
             buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff }));
@@ -168,7 +168,7 @@ public sealed partial class CombatAuditRegressionTests
         sim.Buffs.Apply(sim, Player(), buff.Id);
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.All, Is.Empty);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10));
     }
 
     [Test]

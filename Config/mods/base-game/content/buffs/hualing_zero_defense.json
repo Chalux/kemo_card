@@ -9,15 +9,7 @@
   "duration": 1,
   "modifiers": [
     {
-      "attributeId": "PhysicalDefense",
-      "operation": "Override",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 0
-      }
-    },
-    {
-      "attributeId": "MagicDefense",
+      "attributeId": "Defense",
       "operation": "Override",
       "magnitude": {
         "kind": "Scalar",

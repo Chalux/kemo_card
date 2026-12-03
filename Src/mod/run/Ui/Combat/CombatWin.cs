@@ -13,6 +13,7 @@ using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
 using KemoCard.Mod.Global;
 using KemoCard.Mod.Global.Ui;
+using KemoCard.Mod.Global.Ui.Themes;
 using KemoCard.Mod.Global.Ui.Toast;
 using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
@@ -39,6 +40,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private ActorInfoCmp? _actor;
     [Export] private CardPileCmp? _deck;
     [Export] private Container? _hand;
+    [Export] private Control? _handSpacer;
     [Export] private PackedScene? _handSlotScene;
     [Export] private Control? _battlefield;
     [Export] private Control? _dropSurface;
@@ -49,6 +51,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private Control? _fxLayer;
     [Export] private PackedScene? _damageNumberScene;
     [Export] private PackedScene? _waterBubbleScene;
+    [Export] private PackedScene? _marbleSettlementFxScene;
     [Export] private Label? _phaseBanner;
     [Export] private CombatAnimator? _animator;
     [Export] private MarblePanelCmp? _marble;
@@ -77,9 +80,18 @@ public partial class CombatWin : BaseWin, ICombatStageView
     /// <summary>弹珠阶段固定步长累加器：每渲染帧把真实时间换算成 1/60s 物理步，暂停 / 播放表现时停表。</summary>
     private const int MarbleMaxStepsPerFrame = 8;
     private static readonly double MarbleStepSeconds = 1.0 / MarblePhysicsConfig.StepsPerSecond;
+    private readonly List<MarbleEvent> _marbleStepEvents = new(16);
     private int _marbleSpeed = 1;
     private double _marbleAccumulator;
     private bool _marbleLayoutActive;
+    private bool _marbleExitPending;
+
+    /// <summary>弹珠结算过场的绘制层级：高于 MarbleMainLayer（z_index = 4），保证保留盘面时过场仍在其上。</summary>
+    private const int MarbleSettlementFxZIndex = 6;
+    private Tween? _marbleEnterTween;
+    private Tween? _marblePreviewTween;
+    private Tween? _marbleActionTween;
+    private MarbleSettlementFxCmp? _marbleSettlementFx;
 
     private static CombatSimulation? Simulation => RunRuntime.Current?.Simulation;
 
@@ -221,6 +233,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
                 face.DragRequested = null;
         });
         _enemyPool.ForEach(enemy => enemy.Clicked = null);
+        KillMarbleUiTweens();
         _director.Clear();
     }
 
@@ -272,8 +285,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
         CancelCardDrag();
         SetMarblePreview(false);
         _marbleLayoutActive = false;
+        // 关窗时不再等待结算过场：强制收起主盘并回收临时 FX，避免缓存界面后残留叠层 / 卡住布局。
+        _marbleExitPending = false;
         ApplyMarbleLayout(false);
         _director.Clear();
+        KillMarbleUiTweens();
     }
 
     private void OnRunPhaseChanged()
@@ -357,19 +373,25 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (!IsVisibleInTree() || RunUiController.IsPauseMenuOpen())
             return;
 
-        var before = (simulation.Marble.Count, simulation.Marble.ActiveBalls.Count, simulation.MarbleTimeLimitReached);
+        var before = (simulation.Marble.Count, simulation.Marble.ActiveBalls.Count);
         // 2× 倍速仅加速场上球飞行物理，无球瞄准期按 1× 推进提前结束倒计时。
         var speed = simulation.Marble.ActiveBalls.Count > 0 ? _marbleSpeed : 1;
-        _marbleAccumulator += Math.Clamp(delta, 0d, 0.25d) * speed;
+        // 顿帧：大额命中 / 合并时盘面表现层短暂放慢物理推进速率（只改变实时节奏，不改变任何物理结果）。
+        var hitStopScale = _marbleMain?.Board?.Fx.TimeScale ?? 1f;
+        _marbleAccumulator += Math.Clamp(delta, 0d, 0.25d) * speed * hitStopScale;
         var steps = 0;
+        _marbleStepEvents.Clear();
         while (_marbleAccumulator >= MarbleStepSeconds && steps < MarbleMaxStepsPerFrame)
         {
             _marbleAccumulator -= MarbleStepSeconds;
             steps++;
-            simulation.StepMarble();
+            simulation.StepMarble(_marbleStepEvents);
             if (simulation.Phase != ECombatPhase.Marble)
                 break;
         }
+
+        if (_marbleStepEvents.Count > 0)
+            _marbleMain?.OnMarbleStepEvents(_marbleStepEvents);
 
         if (steps >= MarbleMaxStepsPerFrame && _marbleAccumulator >= MarbleStepSeconds)
             _marbleAccumulator = 0;
@@ -377,15 +399,16 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (simulation.Phase != ECombatPhase.Marble)
         {
             // 队列与场上球清空（或提前结束）后由模拟器切到 CardExecution：
-            // 把普攻 / 敌方等自动相位一次推完，再统一播放期间记录的表现事件。
+            // 先把普攻 / 敌方等自动相位一次推完，让结算事件进入表现日志，再决定盘面布局
+            // （有结算过场时要保留主盘面作为背景），最后统一播放期间记录的表现事件。
             _marbleAccumulator = 0;
-            SyncMarbleLayout(simulation);
             simulation.AdvanceAutomaticPhases();
+            SyncMarbleLayout(simulation);
             _ = PlayPendingAsync();
             return;
         }
 
-        if (before != (simulation.Marble.Count, simulation.Marble.ActiveBalls.Count, simulation.MarbleTimeLimitReached))
+        if (before != (simulation.Marble.Count, simulation.Marble.ActiveBalls.Count))
         {
             // 球位移由盘面自行重绘；计数、回收或时限改变时更新伤害预览与操作。
             _marbleMain?.Bind(simulation.Marble);
@@ -402,9 +425,25 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         _marbleLayoutActive = marble;
         if (!marble)
+        {
             ClearPendingState();
+            // 本轮存在弹珠结算过场时，先保留主盘面作为背景，等「Count × 攻击力」播完再收起
+            // （否则盘面会赶在结算动画开始前就消失）。过场结束时由
+            // <see cref="PlayMarbleSettlementRevealAsync"/> 补做实际布局切换。
+            if (_marbleMain is not null && HasPendingSettlementReveal(simulation))
+            {
+                _marbleExitPending = true;
+                _marbleMain.SetInteractive(false);
+                _marbleMain.SetInputLocked(true);
+                return;
+            }
+        }
         ApplyMarbleLayout(marble);
     }
+
+    /// <summary>表现日志里是否还有未播放的弹珠结算揭示事件（决定是否延迟收起主盘面）。</summary>
+    private static bool HasPendingSettlementReveal(CombatSimulation simulation) =>
+        simulation.Presentation.Pending.Any(presentationEvent => presentationEvent is MarbleSettlementRevealEvent);
 
     /// <summary>统一清理所有待选目标 / 待选弃牌上下文，防止残留过时的选牌计划。</summary>
     private void ClearPendingState()
@@ -416,11 +455,14 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     private void ApplyMarbleLayout(bool marble)
     {
+        // 布局一旦真正切换，延迟收起状态即失效（正常流程下由结算过场结束后主动清掉）。
+        _marbleExitPending = false;
         if (marble)
         {
             _marbleSpeed = 1;
             SetMarblePreview(false);
             // 新阶段从"未瞄准"开始：沿用上一阶段的指针位置会让轨迹凭空出现。
+            _marbleMain?.ResetFx();
             _marbleMain?.Board?.CancelAim();
         }
         else
@@ -434,48 +476,69 @@ public partial class CombatWin : BaseWin, ICombatStageView
             }
             if (_btnConfirm != null)
                 _btnConfirm.TooltipText = "";
+            _marbleMain?.ResetFx();
         }
 
-        // 弹珠阶段：主盘展开、手牌收起；敌人 / 队伍技能 / 道具 / 暂停仍在原位可用。
+        // 弹珠阶段：主盘在全局浮层展开、手牌收起（由占位节点保持底栏不变形）；友方/敌方舞台与其余部件布局不动。
         if (_marbleMain != null)
         {
+            _marbleEnterTween?.Kill();
+            _marbleEnterTween = null;
+            MarbleUiMotion.ResetVisual(_marbleMain);
             _marbleMain.Visible = marble;
             _marbleMain.SetInputLocked(_ui?.InputLocked ?? false);
             _marbleMain.SetInteractive(marble);
+            if (marble && IsInsideTree())
+                _marbleEnterTween = MarbleUiMotion.PlaySheetEnter(_marbleMain, offsetY: 22f, duration: 0.32f);
         }
         if (_hand != null)
             _hand.Visible = !marble;
-        if (_allyStage != null)
-            _allyStage.Visible = !marble;
+        if (_handSpacer != null)
+            _handSpacer.Visible = marble;
         if (_marble != null)
-            _marble.Visible = !marble;
+        {
+            // 保持右栏缩略盘面占位不变，避免隐藏它导致 FitScaleBox 重算整屏缩放与偏移。
+            _marble.Modulate = marble ? new Color(1f, 1f, 1f, 0f) : Colors.White;
+            _marble.SetToggleVisible(!marble);
+            // 主盘展开时缩略盘被完全遮住：停止其逐帧重绘与悬停动画，避免隐形盘面空转。
+            _marble.SetRenderingEnabled(!marble);
+        }
         _marbleAccumulator = 0;
     }
 
-    /// <summary>弹珠阶段的操作提示与提前结束按钮（按钮可用性只读 <see cref="CombatSimulation.CanEndMarbleEarly"/>）。</summary>
+    /// <summary>弹珠阶段的操作提示与提前结束按钮（按钮常驻可用，仅输入锁定期间禁用）。</summary>
     private void RefreshMarbleControls(CombatSimulation simulation)
     {
         if (_ui is null)
             return;
 
         var locked = _ui.InputLocked;
-        // 先清掉上一轮分配的预计伤害：Count 变化后分配可能转移到别的敌人，
-        // 未重置的旧目标会把过时的「当前 → 预计剩余」一直留在血条上。
-        for (var i = 0; i < _enemyPool.ActiveCount; i++)
-            _enemyPool.Items[i].HpBar?.ClearMarbleForecast();
+        // 只对本次没有分到 Count 的敌人清除预计伤害：先 Clear 再 Set 会把同一预测值的弹跳动画
+        // 反复打断（每帧刷新时血条数字抖动），因此按目标差值更新。
         var forecast = simulation.NormalAttacks.PreviewMarbles(simulation, simulation.Marble.Count, simulation.MarbleMarkedEnemyIndex);
+        var forecastByEnemy = new Dictionary<int, float>(forecast.Allocations.Count);
         foreach (var allocation in forecast.Allocations)
-            GetEnemyUnit(allocation.EnemyIndex)?.HpBar?.SetMarbleForecast(allocation.RemainingHealth);
+            forecastByEnemy[allocation.EnemyIndex] = allocation.RemainingHealth;
+        for (var i = 0; i < _enemyPool.ActiveCount; i++)
+        {
+            var hpBar = _enemyPool.Items[i].HpBar;
+            if (hpBar is null)
+                continue;
+
+            if (forecastByEnemy.TryGetValue(i, out var remainingHealth))
+                hpBar.SetMarbleForecast(remainingHealth);
+            else
+                hpBar.ClearMarbleForecast();
+        }
         // 选主动技目标期间不能继续发射弹珠：否则弹珠会与待提交的技能目标状态互相干扰。
         _marbleMain?.SetInteractive(!_ui.HasPending);
         _marbleMain?.SetInputLocked(locked);
         if (_btnConfirm != null)
         {
             _btnConfirm.Text = Localization.Tr("UI_COMBAT_MARBLE_END");
-            _btnConfirm.Disabled = locked || !simulation.CanEndMarbleEarly;
-            _btnConfirm.TooltipText = !locked && !simulation.CanEndMarbleEarly
-                ? Localization.Tr("UI_COMBAT_MARBLE_END_LOCKED")
-                : "";
+            // 提前结束按钮不再受清场 / 时长条件限制；只有表现播放、模态等输入锁定期临时禁用。
+            _btnConfirm.Disabled = locked;
+            _btnConfirm.TooltipText = "";
         }
         if (_btnPlayConfirm != null)
         {
@@ -501,7 +564,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (Simulation?.Phase != ECombatPhase.Marble || _ui is { HasPending: true })
             return;
 
-        ApplyCommand(new LaunchMarbleCommand(angleRadians));
+        if (ApplyCommand(new LaunchMarbleCommand(angleRadians)))
+            _marbleMain?.OnMarbleLaunched(angleRadians);
     }
 
     private void OnMarbleAimCancelled()
@@ -509,6 +573,22 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var simulation = Simulation;
         if (simulation is not null)
             RefreshMarbleControls(simulation);
+    }
+
+    private void KillMarbleUiTweens()
+    {
+        _marbleEnterTween?.Kill();
+        _marbleEnterTween = null;
+        _marblePreviewTween?.Kill();
+        _marblePreviewTween = null;
+        _marbleActionTween?.Kill();
+        _marbleActionTween = null;
+        MarbleUiMotion.ResetPulseVisual(_btnConfirm);
+        MarbleUiMotion.ResetPulseVisual(_btnPlayConfirm);
+        // 结算过场是异步临时节点：关闭 / 缓存战斗界面时必须一并回收，避免下次开战残留叠层。
+        if (_marbleSettlementFx is not null && GodotObject.IsInstanceValid(_marbleSettlementFx))
+            _marbleSettlementFx.QueueFree();
+        _marbleSettlementFx = null;
     }
 
     #endregion
@@ -541,8 +621,16 @@ public partial class CombatWin : BaseWin, ICombatStageView
     private async Task PlayPendingAsync()
     {
         var simulation = Simulation;
-        if (simulation is null || _animator is null || _ui is null)
+        if (simulation is null)
             return;
+
+        if (_animator is null || _ui is null)
+        {
+            // 没有表现播放器时也必须完成延迟收起，避免主盘面永久留在屏幕上。
+            if (_marbleExitPending)
+                ApplyMarbleLayout(false);
+            return;
+        }
 
         _director.Enqueue(simulation.Presentation.Drain());
         if (_director.IsPlaying)
@@ -555,6 +643,10 @@ public partial class CombatWin : BaseWin, ICombatStageView
         // 播放期间界面可能已被关闭销毁（战斗结束 / 调试面板结束战斗）：对已释放节点对账会抛异常。
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
             return;
+
+        // 兜底：结算揭示事件缺失（异常 / 被丢弃）时不能让主盘面永远留在屏幕上。
+        if (_marbleExitPending)
+            ApplyMarbleLayout(false);
 
         SetInputLocked(false);
         SyncFromState();
@@ -703,6 +795,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
         {
             _marbleSpeed = _marbleSpeed == 1 ? 2 : 1;
             RefreshMarbleControls(simulation);
+            if (_btnPlayConfirm is not null)
+            {
+                _marbleActionTween?.Kill();
+                var pulseCol = _marbleSpeed > 1 ? new Color("ffd166") : KemoPalette.Accent;
+                _marbleActionTween = MarbleUiMotion.PlayReadyPulse(_btnPlayConfirm, pulseCol, peakScale: 1.11f);
+            }
             return;
         }
         if (simulation is null || _ui is null || !CanConfirmDiscard())
@@ -771,17 +869,60 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     private void OnEndTurn()
     {
-        if (Simulation?.Phase == ECombatPhase.Marble)
+        var simulation = Simulation;
+        if (simulation?.Phase == ECombatPhase.Marble)
         {
-            // 提前结束：按钮可用性由 CanEndMarbleEarly 决定，这里只负责提交指令。
-            // 主动结束会取消弹珠阶段里发起的待选目标（与 ESC 同语义，且此时未支付任何资源）。
-            ClearPendingState();
-            ApplyCommand(new EndMarbleCommand());
+            // 提前结束按钮常驻可用；首次发射前按设置 / 本局豁免决定是否弹提示。
+            _ = EndMarbleEarlyAsync(simulation);
             return;
         }
 
         ClearPendingState();
         ApplyCommand(new EndTurnCommand());
+    }
+
+    /// <summary>
+    /// 弹珠阶段提前结束：尚未发射第一颗弹珠时，除非本局已勾选“不再提醒”或设置里关闭了提示，
+    /// 否则先弹确认框；确认后立即结束（零 Count 按空过结算）。
+    /// </summary>
+    private async Task EndMarbleEarlyAsync(CombatSimulation simulation)
+    {
+        if (simulation.Marble.HasLaunched ||
+            RunRuntime.Current?.MarbleEndPromptSuppressed == true ||
+            RunRuntime.SuppressMarbleEndPromptBySetting)
+        {
+            CommitMarbleEnd(simulation);
+            return;
+        }
+
+        await GlobalModController.OpenAlertAsync(new AlertDlgPayload
+        {
+            TitleKey = "UI_MARBLE_END_PROMPT_TITLE",
+            DescKey = "UI_MARBLE_END_PROMPT_DESC",
+            OkTextKey = "UI_MARBLE_END_PROMPT_OK",
+            CancelTextKey = "UI_ALERT_CANCEL",
+            Time = 0,
+            CheckboxTextKey = "UI_MARBLE_END_PROMPT_DONT_REMIND",
+            OkCallbackWithCheckbox = dontRemindAgain =>
+            {
+                if (dontRemindAgain)
+                    RunRuntime.SuppressMarbleEndPrompt();
+                CommitMarbleEnd(simulation);
+            },
+        });
+    }
+
+    private void CommitMarbleEnd(CombatSimulation simulation)
+    {
+        // 提示期间战斗可能已结束 / 换阶段；只对同一模拟器的弹珠阶段提交。
+        if (!GodotObject.IsInstanceValid(this) || Simulation != simulation ||
+            simulation.Phase != ECombatPhase.Marble)
+        {
+            return;
+        }
+
+        ClearPendingState();
+        ApplyCommand(new EndMarbleCommand());
     }
 
     private void OnTriggerOrbs()
@@ -805,9 +946,20 @@ public partial class CombatWin : BaseWin, ICombatStageView
             CancelCardDrag();
         if (_combatLayout != null)
             _combatLayout.FocusBehaviorRecursive = open ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited;
+        _marblePreviewTween?.Kill();
+        _marblePreviewTween = null;
+        var previewScrim = _marblePreview.GetNodeOrNull<Control>("Dim");
+        MarbleUiMotion.ResetVisual(_marblePreviewPanel);
+        if (previewScrim is not null)
+            previewScrim.Modulate = Colors.White;
+
         _marblePreview.Visible = open;
         if (open)
+        {
             _marblePreviewPanel?.Bind(Simulation?.Marble);
+            if (_marblePreviewPanel is not null && IsInsideTree())
+                _marblePreviewTween = MarbleUiMotion.PlaySheetEnter(_marblePreviewPanel, previewScrim, offsetY: 30f, duration: 0.34f);
+        }
         (open ? _marblePreviewPanel : _marble)?.FocusToggle();
     }
 
@@ -960,7 +1112,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             characterIndex => ResolveCharacterName(simulation, store, characterIndex));
 
         // 弹珠盘面只刷新当前可见面板，避免对隐藏面板做冗余格式化与重绘。
-        if (_marble?.Visible == true)
+        if (_marble?.Visible == true && !inMarblePhase)
             _marble.Bind(simulation.Marble);
         if (_marblePreview?.Visible == true)
             _marblePreviewPanel?.Bind(simulation.Marble);
@@ -1032,7 +1184,6 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (inMarblePhase)
         {
             var pickingAlly = _ui.PendingMode == ECombatPendingMode.PickActiveTarget && Enumerable.Range(0, characters.Count).Any(i => PendingActiveTargetIsLegal(simulation, new CombatTargetRef(ECombatSide.Player, i)));
-            if (_allyStage != null) _allyStage.Visible = pickingAlly;
             if (_marbleMain != null) _marbleMain.Visible = !pickingAlly;
             RefreshMarbleControls(simulation);
         }
@@ -1166,6 +1317,52 @@ public partial class CombatWin : BaseWin, ICombatStageView
         await UnitTweens.FadeAsync(_phaseBanner, 0f, duration * 0.25f);
         if (GodotObject.IsInstanceValid(_phaseBanner))
             _phaseBanner.Visible = false;
+    }
+
+    public async Task PlayMarbleSettlementRevealAsync(MarbleSettlementRevealEvent evt)
+    {
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+            return;
+
+        // 结算过场期间主盘面会保留作背景：优先在可见的主盘面上暂留本轮最终 Count，
+        // 让等待的 1 秒里玩家能看到盘面上的结算前数值。显式排除被透明化 / 隐藏的缩略盘。
+        var sourcePanel = _marbleMain is { Visible: true } && _marbleMain.Modulate.A > 0.5f
+            ? _marbleMain
+            : _marble is { Visible: true } && _marble.Modulate.A > 0.5f
+                ? _marble
+                : null;
+        sourcePanel?.ShowSettlementCount(evt.TotalCount);
+        await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleSettlementPreDelay);
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+            return;
+
+        var layer = _fxLayer ?? this;
+        var fromGlobal = sourcePanel is { Size.X: > 1f, Size.Y: > 1f }
+            ? sourcePanel.StatsGlobalCenter
+            : layer.GetGlobalTransform() * new Vector2(layer.Size.X * 0.88f, layer.Size.Y * 0.24f);
+
+        // 主盘面保留时它的层（MarbleMainLayer）z_index 高于 FxLayer，过场必须抬到盘面之上。
+        if (_marbleSettlementFxScene?.Instantiate() is not MarbleSettlementFxCmp fx)
+        {
+            // 兜底：过场资源缺失时不能把主盘面留在屏幕上。
+            if (_marbleExitPending)
+                ApplyMarbleLayout(false);
+
+            return;
+        }
+
+        fx.ZIndex = MarbleSettlementFxZIndex;
+        _marbleSettlementFx = fx;
+        layer.AddChild(fx);
+        await fx.PlayAsync(fromGlobal, evt, sourcePanel?.SfxPlayer ?? _marbleMain?.SfxPlayer ?? _marble?.SfxPlayer);
+        if (ReferenceEquals(_marbleSettlementFx, fx))
+            _marbleSettlementFx = null;
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+            return;
+
+        // 结算过场结束，弹珠盘随之收起并切回出牌布局。
+        if (_marbleExitPending)
+            ApplyMarbleLayout(false);
     }
 
     public void RebuildEnemies()

@@ -24,7 +24,7 @@ public sealed class ApplyGameplayEffectTests
     [Test]
     public void ApplyGameplayEffect_duration_effect_aggregates_stacks_by_target()
     {
-        var asc = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var asc = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var def = new GameplayEffectDefDto
         {
             Id = "ge.buff.attack",
@@ -36,7 +36,7 @@ public sealed class ApplyGameplayEffectTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 5f },
                 },
@@ -49,13 +49,13 @@ public sealed class ApplyGameplayEffectTests
         Assert.That(second.Success, Is.True);
         Assert.That(asc.ActiveEffects, Has.Count.EqualTo(1));
         Assert.That(asc.ActiveEffects[0].Stacks, Is.EqualTo(2));
-        Assert.That(asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(20f));
+        Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f));
     }
 
     [Test]
     public void RemoveActiveEffect_removes_registered_modifiers()
     {
-        var asc = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var asc = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var def = new GameplayEffectDefDto
         {
             Id = "ge.buff.attack.remove",
@@ -66,7 +66,7 @@ public sealed class ApplyGameplayEffectTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 5f },
                 },
@@ -74,19 +74,19 @@ public sealed class ApplyGameplayEffectTests
         };
         var apply = asc.ApplyGameplayEffect(new GameplayEffectSpec(def, targetAsc: asc));
         Assert.That(apply.Handle, Is.Not.Null);
-        Assert.That(asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(15f));
+        Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(15f));
 
         var removed = asc.RemoveActiveEffect(apply.Handle!.Value);
 
         Assert.That(removed, Is.True);
         Assert.That(asc.ActiveEffects, Is.Empty);
-        Assert.That(asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10f));
+        Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
     }
 
     [Test]
     public void ApplyGameplayEffect_rejects_immediately_expired_duration_effect()
     {
-        var asc = GasTestHelper.CreateAscWithAttributes((AttributeIds.PhysicalAttack, 10f));
+        var asc = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
         var def = new GameplayEffectDefDto
         {
             Id = "ge.zero.duration",
@@ -99,7 +99,7 @@ public sealed class ApplyGameplayEffectTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 5f },
                 },
@@ -111,6 +111,6 @@ public sealed class ApplyGameplayEffectTests
         Assert.That(result.Success, Is.False);
         Assert.That(result.Error, Is.EqualTo("Effect expired immediately."));
         Assert.That(asc.ActiveEffects, Is.Empty);
-        Assert.That(asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10f));
+        Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
     }
 }

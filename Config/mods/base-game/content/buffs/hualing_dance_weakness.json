@@ -9,7 +9,7 @@
   "duration": 1,
   "modifiers": [
     {
-      "attributeId": "PhysicalAttack",
+      "attributeId": "Attack",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
@@ -17,23 +17,7 @@
       }
     },
     {
-      "attributeId": "MagicAttack",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": -30
-      }
-    },
-    {
-      "attributeId": "PhysicalDefense",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": -30
-      }
-    },
-    {
-      "attributeId": "MagicDefense",
+      "attributeId": "Defense",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",

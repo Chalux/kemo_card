@@ -20,9 +20,14 @@ public partial class BaseCharacterItem : Control
     [Export] public bool EnableHoverTip { get; set; }
     [Export] public float TipDelaySec { get; set; } = 0.15f;
     [Export] public TipSide PreferTipSide { get; set; } = TipSide.Right;
+    /// <summary>是否启用悬停轻浮、指针微倾与按压回弹。</summary>
+    [Export] public bool EnableHoverJuice { get; set; } = true;
 
     private CharacterDto? _character;
     private Tween? _tipDelayTween;
+    private Tween? _juiceTween;
+    private Tween? _tiltTween;
+    private bool _hoveredVisual;
     private bool _hoverTipActive;
     private string? _badge;
 
@@ -77,6 +82,8 @@ public partial class BaseCharacterItem : Control
     protected virtual void OnExitTree()
     {
         CancelHoverTipDelay();
+        ResetHoverJuice();
+        _pressed = false;
         KeywordTipService.Current?.HideTips(this);
     }
 
@@ -100,11 +107,18 @@ public partial class BaseCharacterItem : Control
             return;
         }
 
+        if (@event is InputEventMouseMotion motion && EnableHoverJuice && _hoveredVisual && !_pressed && Size.X > 1f)
+        {
+            UpdatePointerTilt(motion.Position.X);
+            return;
+        }
+
         if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } mb && !mb.IsEcho())
         {
             if (mb.Pressed)
             {
                 _pressed = true;
+                RefreshHoverJuice();
                 AcceptEvent();
                 return;
             }
@@ -112,6 +126,7 @@ public partial class BaseCharacterItem : Control
             if (_pressed)
             {
                 _pressed = false;
+                RefreshHoverJuice();
                 switch (ClickAction)
                 {
                     case ECharacterClickAction.OpenDetails:
@@ -155,6 +170,7 @@ public partial class BaseCharacterItem : Control
 
     public void SetData(CharacterDto? character)
     {
+        ResetHoverJuice();
         _character = character;
 
         if (character is null)
@@ -211,6 +227,8 @@ public partial class BaseCharacterItem : Control
 
     private void OnHoverTipEntered()
     {
+        _hoveredVisual = true;
+        RefreshHoverJuice();
         Hovered?.Invoke(this, _character);
 
         if (!EnableHoverTip || _character == null)
@@ -224,11 +242,76 @@ public partial class BaseCharacterItem : Control
 
     private void OnHoverTipExited()
     {
+        _hoveredVisual = false;
+        RefreshHoverJuice();
+        ResetPointerTilt(animate: true);
         Hovered?.Invoke(this, null);
 
         _hoverTipActive = false;
         CancelHoverTipDelay();
         KeywordTipService.Current?.HideTips(this);
+    }
+
+    private void RefreshHoverJuice()
+    {
+        if (!EnableHoverJuice || _character is null)
+            return;
+
+        _juiceTween?.Kill();
+        _juiceTween = UiJuice.PlayInteractiveState(
+            this,
+            hovered: _hoveredVisual,
+            pressed: _pressed,
+            liftY: -4f,
+            hoverScale: 1.045f,
+            pressScale: 0.95f,
+            hoverBright: 1.07f);
+    }
+
+    private void UpdatePointerTilt(float localX)
+    {
+        if (!UiJuice.CanAnimate(this))
+            return;
+
+        UiJuice.EnsureVisualOffset(this);
+        UiJuice.CenterPivot(this);
+        var norm = Math.Clamp((localX / Size.X) * 2f - 1f, -1f, 1f);
+        var targetRad = norm * 0.032f;
+        _tiltTween?.Kill();
+        _tiltTween = CreateTween();
+        _tiltTween.TweenProperty(this, PropertyName.OffsetTransformRotation.ToString(), targetRad, 0.08f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+    }
+
+    private void ResetPointerTilt(bool animate)
+    {
+        _tiltTween?.Kill();
+        _tiltTween = null;
+        if (!animate || !UiJuice.CanAnimate(this))
+        {
+            OffsetTransformRotation = 0f;
+            return;
+        }
+
+        _tiltTween = CreateTween();
+        _tiltTween.TweenProperty(this, PropertyName.OffsetTransformRotation.ToString(), 0f, 0.28f)
+            .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+    }
+
+    private void ResetHoverJuice()
+    {
+        _juiceTween?.Kill();
+        _juiceTween = null;
+        _tiltTween?.Kill();
+        _tiltTween = null;
+        _hoveredVisual = false;
+        if (EnableHoverJuice)
+        {
+            OffsetTransformPosition = Vector2.Zero;
+            OffsetTransformRotation = 0f;
+            OffsetTransformScale = Vector2.One;
+            Modulate = Modulate with { R = 1f, G = 1f, B = 1f };
+        }
     }
 
     private void ScheduleHoverTip()

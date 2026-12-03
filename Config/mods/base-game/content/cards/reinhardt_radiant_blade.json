@@ -4,11 +4,15 @@
   "costType": "Energy",
   "cost": 2,
   "baseValue": 3,
-  "skillRefs": [{ "skillId": "reinhardt_radiant_blade" }],
+  "skillRefs": [
+    {
+      "skillId": "reinhardt_radiant_blade"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 30,
-      "PhysicalAttack": 1
+      "Attack": 1
     }
   },
   "role": "Attack",
@@ -17,7 +21,10 @@
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
-  "tags": ["attack", "exclusive"],
+  "tags": [
+    "attack",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

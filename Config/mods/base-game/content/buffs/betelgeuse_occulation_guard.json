@@ -4,9 +4,17 @@
   "durationType": "Turns",
   "duration": 2,
   "stackRule": "Refresh",
-  "tags": ["buff.active"],
+  "tags": [
+    "buff.active"
+  ],
   "modifiers": [
-    { "attributeId": "PhysicalDefense", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 15 } },
-    { "attributeId": "MagicDefense", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 15 } }
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 15
+      }
+    }
   ]
 }

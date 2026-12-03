@@ -5,7 +5,7 @@
     {
       "element": "Red",
       "kind": "Damage",
-      "damageType": "Magical"
+      "damageType": "Physical"
     }
   ]
 }

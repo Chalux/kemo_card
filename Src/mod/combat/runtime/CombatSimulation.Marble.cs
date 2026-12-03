@@ -7,14 +7,7 @@ namespace KemoCard.Mod.Combat.Runtime;
 
 public sealed partial class CombatSimulation
 {
-    // 首次发射前不计时。暂停时宿主不提交固定步。
-    private int _marbleTicksSinceLaunch = -1;
-    public const int MarbleEarlyEndTicks = 12 * MarblePhysicsConfig.StepsPerSecond;
     public int MarbleMarkedEnemyIndex { get; private set; } = -1;
-    public bool MarbleTimeLimitReached => _marbleTicksSinceLaunch >= MarbleEarlyEndTicks;
-    public bool CanEndMarbleEarly => Phase == ECombatPhase.Marble &&
-        (MarbleTimeLimitReached ||
-         NormalAttacks.CanClearWithMarbles(this, Marble.Count, MarbleMarkedEnemyIndex));
 
     public bool CanUseItemInCurrentPhase(ItemDto item) => Phase == ECombatPhase.Player ||
         Phase == ECombatPhase.Marble && !item.CardPhaseOnly && item.UseSkillRefs.All(reference =>
@@ -24,7 +17,6 @@ public sealed partial class CombatSimulation
 
     internal void BeginMarblePhase()
     {
-        _marbleTicksSinceLaunch = -1;
         MarbleMarkedEnemyIndex = -1;
         var owner = Marble.OwnerSlotIndex;
         if (owner >= 0)
@@ -45,19 +37,26 @@ public sealed partial class CombatSimulation
     {
         if (!Marble.TryLaunch(angle))
             return new(false, "UI_COMBAT_MARBLE_ACTION_INVALID");
-        if (_marbleTicksSinceLaunch < 0)
-            _marbleTicksSinceLaunch = 0;
         return new(true);
     }
 
-    public void StepMarble()
+    public void StepMarble() => StepMarble(events: null);
+
+    /// <summary>
+    /// 推进一个固定物理步；传入 <paramref name="events"/> 时同步收集本步弹珠表现事件（撞钉 / 撞墙 / 离盘 / 合并），
+    /// 与无参重载保持完全一致的物理推进与确定性。
+    /// </summary>
+    public void StepMarble(List<MarbleEvent>? events)
     {
         if (Phase != ECombatPhase.Marble)
             return;
-        if (_marbleTicksSinceLaunch is >= 0 and < MarbleEarlyEndTicks)
-            _marbleTicksSinceLaunch++;
         if (Marble.ActiveBalls.Count > 0)
-            Marble.StepPhysics();
+        {
+            if (events is not null)
+                Marble.StepInto(events);
+            else
+                Marble.StepPhysics();
+        }
         CheckEndConditions();
         if (Phase == ECombatPhase.Marble)
             FinishIfMarblesEmpty();
@@ -71,7 +70,8 @@ public sealed partial class CombatSimulation
 
     internal CombatApplyResult EndMarblesEarly()
     {
-        if (!CanEndMarbleEarly)
+        // 弹珠阶段随时可以提前结束（首次发射前的提示由界面负责，不进逻辑判定）。
+        if (Phase != ECombatPhase.Marble)
             return new(false, "UI_COMBAT_MARBLE_ACTION_INVALID");
         TransitionTo(ECombatPhase.CardExecution);
         return new(true);

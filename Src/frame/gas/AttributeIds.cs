@@ -4,10 +4,11 @@ public static class AttributeIds
 {
     public const string Health = "Health";
     public const string MaxHealth = "MaxHealth";
-    public const string PhysicalAttack = "PhysicalAttack";
-    public const string PhysicalDefense = "PhysicalDefense";
-    public const string MagicAttack = "MagicAttack";
-    public const string MagicDefense = "MagicDefense";
+    /// <summary>攻击（2026-12-02 起物攻/魔攻合并为唯一攻击属性）。</summary>
+    public const string Attack = "Attack";
+
+    /// <summary>防御（2026-12-02 起物防/魔防合并为唯一防御属性）。</summary>
+    public const string Defense = "Defense";
     public const string HealPower = "HealPower";
     public const string MaxEnergy = "MaxEnergy";
     public const string InitialEnergy = "InitialEnergy";
@@ -58,18 +59,6 @@ public static class AttributeIds
     /// 卡牌伤害不受影响——「受到的普通攻击伤害 +25%」这类弱化用它表达。
     /// </summary>
     public const string NormalAttackDamageTakenScale = "NormalAttackDamageTakenScale";
-
-    /// <summary>
-    /// 只对<b>魔法伤害</b>生效的目标受伤倍率（2026-09-26 新增）：
-    /// 魔法伤害额外 × (1 + 本属性)，与 <see cref="DamageTakenScale"/> 同桶加算。
-    /// 物理 / 元素伤害不受影响——「受到的魔法伤害降低 25%」这类弱化用它表达。
-    /// </summary>
-    /// <remarks>
-    /// 与 <see cref="NormalAttackDamageTakenScale"/> 同构：只在伤害包维度为 <c>Magical</c> 时并入加算桶
-    /// （见 <c>DamagePipeline.ResolveTakenScale</c> 与 GAS 公式通道的 <c>DamageExecution</c>）。
-    /// 与其它属性一样，内容侧需要在 <c>content/attributes/</c> 声明同名定义才会有默认值与面板展示。
-    /// </remarks>
-    public const string MagicDamageTakenScale = "MagicDamageTakenScale";
 
     /// <summary>
     /// 普通攻击的<b>额外</b>次数（2026-09-21 新增）：本回合普攻执行次数 = <c>1 + max(0, 本属性)</c>。

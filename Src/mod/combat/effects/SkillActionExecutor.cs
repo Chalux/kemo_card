@@ -378,7 +378,7 @@ public sealed class SkillActionExecutor
         if (!TryGetString(parameters, "gameplayEffectId", out var gameplayEffectId))
             return;
 
-        // 动态攻击系数（"本回合每触发 1 个绿球 +100% 魔攻"）在两条通道上必须同口径，
+        // 动态攻击系数（"本回合每触发 1 个绿球 +100% 攻击"）在两条通道上必须同口径，
         // 因此把覆盖值并进 SetByCaller 后再交给应用器；攻击次数（AttackCount / AttackCountByChain /
         // AttackCountMinusDiscard）同理——它声明的是"打几次"，由 DamageExecution 逐次结算。
         var setByCaller = new Dictionary<string, object>(parameters, StringComparer.Ordinal);

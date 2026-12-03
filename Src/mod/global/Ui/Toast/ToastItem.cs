@@ -1,9 +1,10 @@
 using Godot;
+using KemoCard.Frame.UI;
 
 namespace KemoCard.Mod.Global.Ui.Toast;
 
 /// <summary>
-/// 单条 Toast 节点：负责文案填充与「停留后上移淡出」动画，动画完成回调交给池回收。
+/// 单条 Toast 节点：负责文案填充与「弹入 + 停留后上移淡出」动画，动画完成回调交给池回收。
 /// 位移动画作用于内部视觉容器，避免与父级 <see cref="VBoxContainer"/> 排版互相覆盖。
 /// </summary>
 public partial class ToastItem : Control
@@ -11,6 +12,7 @@ public partial class ToastItem : Control
     [Export] private Control? _visual;
     [Export] private Label? _lblText;
 
+    private Tween? _enterTween;
     private Tween? _tween;
     private Vector2 _baseVisualPosition;
     private bool _capturedBasePosition;
@@ -21,7 +23,7 @@ public partial class ToastItem : Control
         CaptureBasePosition();
     }
 
-    /// <summary>填充翻译后的文案并立即显示（无淡入）。</summary>
+    /// <summary>填充翻译后的文案并播放轻快弹入（借鉴 100bcards 胶囊提示）。</summary>
     public void ShowText(string text)
     {
         StopAndReset();
@@ -30,6 +32,12 @@ public partial class ToastItem : Control
         {
             _lblText.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
             _lblText.Text = text;
+        }
+
+        var target = _visual ?? this;
+        if (UiJuice.CanAnimate(target))
+        {
+            _enterTween = UiJuice.PlaySheetEnter(target, offsetY: 12f, startScale: 0.9f, duration: 0.20f);
         }
     }
 
@@ -48,22 +56,24 @@ public partial class ToastItem : Control
         _tween.TweenInterval(stayMs / 1000f);
         _tween.SetParallel();
         _tween.TweenProperty(target, "modulate:a", 0f, fadeMs / 1000f)
-            .SetTrans(Tween.TransitionType.Sine)
+            .SetTrans(Tween.TransitionType.Cubic)
             .SetEase(Tween.EaseType.In);
         _tween.TweenProperty(target, "position:y", startY - risePx, fadeMs / 1000f)
-            .SetTrans(Tween.TransitionType.Sine)
+            .SetTrans(Tween.TransitionType.Quint)
             .SetEase(Tween.EaseType.Out);
         _tween.Chain().TweenCallback(Callable.From(onRecycle));
     }
 
     public void StopAndReset()
     {
+        _enterTween?.Kill();
+        _enterTween = null;
         _tween?.Kill();
         _tween = null;
-        Modulate = Colors.White;
+        UiJuice.ResetVisual(this);
         if (_visual != null)
         {
-            _visual.Modulate = Colors.White;
+            UiJuice.ResetVisual(_visual);
             if (_capturedBasePosition)
                 _visual.Position = _baseVisualPosition;
         }

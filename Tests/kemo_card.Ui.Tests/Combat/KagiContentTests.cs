@@ -162,7 +162,7 @@ public sealed class KagiContentTests
         sim.Buffs.Apply(sim, Enemy(), "kagi_target_mark");
         Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.DamageTakenScale), Is.EqualTo(0.75f));
         sim.EffectExecutor.ExecuteSkillActionRef(new() { ActionId = "kagi_apply_roar" }, sim, Player(), [Enemy(), Enemy(1)]);
-        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.MagicAttack) == -12), Is.True);
+        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.Attack) == -12), Is.True);
         sim.EffectExecutor.ExecuteSkillActionRef(new() { ActionId = "kagi_ambush_shield" }, sim, Player(), [Player()]);
         sim.EffectExecutor.ExecuteSkillActionRef(new() { ActionId = "kagi_ambush_charge" }, sim, Player(), [Player()]);
         Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(25));
@@ -185,7 +185,7 @@ public sealed class KagiContentTests
         sim.AdvancePhase();
         Assert.That(sim.EnemyTeam.Enemies[1].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(910), "标记先结算，两段(10+20)*1.5");
         Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(1000));
-        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.MagicAttack) == -12), Is.True);
+        Assert.That(sim.EnemyTeam.Enemies.All(e => e.Asc.GetCurrentValue(AttributeIds.Attack) == -12), Is.True);
         Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(25));
         Assert.That(sim.PlayerTeam.Characters[0].SkillCounter, Is.EqualTo(2));
         Assert.That(sim.PlayerTeam.Characters[0].Graveyard, Has.Count.EqualTo(4));
@@ -202,7 +202,7 @@ public sealed class KagiContentTests
             new Dictionary<string, float>
             {
                 [AttributeIds.MaxHealth] = 250, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
-                [AttributeIds.PhysicalAttack] = 20, [AttributeIds.MagicAttack] = 10, [AttributeIds.NormalAttackDamageDealtScale] = -10
+                [AttributeIds.Attack] = 20, [AttributeIds.NormalAttackDamageDealtScale] = -10
             },
             drawPile: index == 0 ? cards?.Reverse().Select((id, i) => new CardRuntimeEntry(id, $"c{i}")) : null,
             skillCounterCap: 20, activeSkillChain: index == 0 ? BaseGameContent.Load().Characters["Kagi"].ActiveSkillChain : null,

@@ -1101,11 +1101,11 @@ CombatWin
 |---|---|---|
 | `HpBarCmp` | 当前 / 最大 + 进度条；`AnimateTo(value)` 供动画过渡 | — |
 | `BuffListCmp` / `BuffIconCmp` | `BuffContainer.Visible` 的图标（`iconPath` 缺失回落短名）、层数、剩余回合 | 悬停显示名字 / 描述（BBCode 渲染，`[url=kw:id]` 关键词高亮）/ 剩余时间（按 `durationType` 分派文案）/ 层数「当前 / 上限」（无上限或可无限叠显示 ∞）；描述引用的关键词效果以附加块列在下方（`KeywordTipService.BuildKeywordEffectTips`）（`ShowCustomTips`） |
-| `PartyMemberCmp` | 名字、物理攻击 / 魔法攻击、物理防御 / 魔法防御、回复量、护盾、已确认标记、本回合普攻/追打标识、**嘲讽 Crosshair**、**已标记卡牌条**（右侧浮层） | 点击切换操控（仅有权控制的槽位；无权 / 播放期禁用）；**悬停：该角色主动技**（每一档 + 当前可释放档高亮）；**常驻「释放」按钮，未准备好或当前不可操作时灰显**（二次确认后释放） |
+| `PartyMemberCmp` | 名字、攻击 / 防御、回复量、护盾、已确认标记、本回合普攻/追打标识、**嘲讽 Crosshair**、**已标记卡牌条**（右侧浮层） | 点击切换操控（仅有权控制的槽位；无权 / 播放期禁用）；**悬停：该角色主动技**（每一档 + 当前可释放档高亮）；**常驻「释放」按钮，未准备好或当前不可操作时灰显**（二次确认后释放） |
 | `AllyUnitCmp` | 边框 + `CharacterPresenter`（有 `presentation` 播序列帧，否则立绘 / 空白）；当前操控 / 已确认 / 合法目标高亮；**嘲讽 Crosshair** | 选目标态点击 = 选为目标；`MoveTo/ReturnHome/Play(anim)` 由动画驱动 |
-| `EnemyUnitCmp` | 边框占位（**预留** `BindPresentation(CharacterPresentationDto?)`，`EnemyDto` 暂无字段）+ 常驻 `HpBarCmp` + 下一行动意图（技能名/行动计数，悬停查看技能说明）+ `BuffListCmp` + **嘲讽 Crosshair**；合法目标高亮；**阵亡即退场**（淡出到全透明后隐藏，存活敌人自动重排，2026-09-26） | 悬停：名字 / 种族·定位 / 剩余生命 / 物理攻击 / 魔法攻击 / 物理防御 / 魔法防御；点击 = 选为目标 |
+| `EnemyUnitCmp` | 边框占位（**预留** `BindPresentation(CharacterPresentationDto?)`，`EnemyDto` 暂无字段）+ 常驻 `HpBarCmp` + 下一行动意图（技能名/行动计数，悬停查看技能说明）+ `BuffListCmp` + **嘲讽 Crosshair**；合法目标高亮；**阵亡即退场**（淡出到全透明后隐藏，存活敌人自动重排，2026-09-26） | 悬停：名字 / 种族·定位 / 剩余生命 / 攻击 / 防御；点击 = 选为目标 |
 | `OrbQueueCmp` | 7 球位 FIFO 上色 + `n/7` + 提示 + 触发按钮；**悬停球位**：球名 + 触发效果（与词典共用同一份正文键 `UI_GLOSSARY_ORB_BODY_*`）+ 产球者（`CombatOrbTips`；产球者取 `OrbInstance.ProducerIndex`，无产球者回落「触发时按全队最高攻击者」） | 触发 → `TriggerOrbsCommand` |
-| `ActorInfoCmp` | 当前操控：名字、元素·定位、能量 可用/当前/上限、`S`/Cap + **主动技状态行**（达标 → 「主动技能可用」/ 满档 → 「主动技能最大」）、物理攻击 / 魔法攻击 / 物理防御 / 魔法防御 + 回复 + 护盾、buff 列表、本回合普攻/追打标识；根节点为 `PanelContainer`（最小尺寸随内容传播，2026-09-26） | **悬停：该角色主动技**（每一档 + 当前可释放档高亮）；**常驻「释放」按钮，未准备好或当前不可操作时灰显**（二次确认后释放） |
+| `ActorInfoCmp` | 当前操控：名字、元素·定位、能量 可用/当前/上限、`S`/Cap + **主动技状态行**（达标 → 「主动技能可用」/ 满档 → 「主动技能最大」）、攻击 / 防御 + 回复 + 护盾、buff 列表、本回合普攻/追打标识；根节点为 `PanelContainer`（最小尺寸随内容传播，2026-09-26） | **悬停：该角色主动技**（每一档 + 当前可释放档高亮）；**常驻「释放」按钮，未准备好或当前不可操作时灰显**（二次确认后释放） |
 | `HandSlotCmp` | 卡面、所属角色和待选高亮。公共手牌按角色及槽位顺序呈扇形排列，空槽收拢，悬停抬起牌面并显示摘要 | 单击或拖动出牌，长按查看详情，主动技能选弃牌时单击切换选择 |
 | `CardPileCmp` | 标题 + 张数 | — |
 
@@ -1119,10 +1119,10 @@ CombatWin
 >
 > **已标记卡牌条与槽位充能（已随即时出牌废止，2026-11-30 清理）**：`MarkedCardIconCmp` 与 `SlotChargeCmp` 死代码及场景文件已删除。
 >
-> **属性行「标签 + 值」成对显示**（2026-09-26）：战斗面板（`ActorInfoCmp` / `PartyMemberCmp`）与敌方悬停的属性
-> 一律按「物理攻击 12 魔法攻击 4」成对呈现，不再用「物攻·魔攻 12 · 4」这类"两标签并列 + 两数值并列"的写法——
-> 数值与标签必须一一对应。文案键 `UI_COMBAT_STAT_PHYSICAL_ATTACK` / `..._MAGIC_ATTACK` / `..._PHYSICAL_DEFENSE` /
-> `..._MAGIC_DEFENSE`（悬停为 `UI_COMBAT_TIP_ATTACK` / `..._DEFENSE`，两个占位符），数值拼接口径在 `CombatUnitFormat`。
+> **属性行「标签 + 值」成对显示**（2026-09-26；2026-12-02 统一为攻击/防御）：
+> 战斗面板（`ActorInfoCmp` / `PartyMemberCmp`）与敌方悬停的属性一律按「攻击 12 · 防御 4」呈现。
+> 文案键 `UI_COMBAT_STAT_ATTACK` / `UI_COMBAT_STAT_DEFENSE`（悬停为 `UI_COMBAT_TIP_ATTACK` / `..._DEFENSE`，
+> 各一个占位符），数值拼接口径在 `CombatUnitFormat`。
 >
 > **主动技提示**（2026-09-27）：悬停队友卡或操控角色面板显示该角色的主动技——**每一档都列出**
 > （名称 + 累计门槛 + 描述，与角色详情 / 卡组编辑共用 `ActiveSkillTextBuilder`），只有当前可释放的档

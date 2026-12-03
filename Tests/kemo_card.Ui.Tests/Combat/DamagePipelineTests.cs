@@ -166,7 +166,6 @@ public sealed class DamagePipelineTests
             Element = EElement.Blue,
             PerOrbAmount = 6f,
             AttackBonusScale = 1f,
-            AttackSource = EOrbAttackSource.Higher,
         },
     };
 
@@ -210,7 +209,7 @@ public sealed class DamagePipelineTests
         var attrs = new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 50f,
-            [AttributeIds.PhysicalAttack] = 10f,
+            [AttributeIds.Attack] = 10f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };

@@ -72,6 +72,9 @@ public sealed partial class RunMod : BaseMod
 
     public int RunSeed { get; set; }
 
+    /// <summary>本局已勾选“弹珠提前结束提示不再提醒”。随 Run 存档保存，开新局 / 换档重置。</summary>
+    public bool MarbleEndPromptSuppressed { get; set; }
+
     public IReadOnlyList<CharacterInstance> CharacterPool => _characterPool;
     public IReadOnlySet<string> CardCollection => _cardCollection;
     public int SharedGold { get; set; }
@@ -253,6 +256,7 @@ public sealed partial class RunMod : BaseMod
             MaxRing = MaxRing,
             Phase = Phase,
             RunSeed = RunSeed,
+            MarbleEndPromptSuppressed = MarbleEndPromptSuppressed,
             CharacterPool = characterPoolDtos,
             CardCollection = _cardCollection.ToList(),
             SharedGold = SharedGold,
@@ -279,6 +283,7 @@ public sealed partial class RunMod : BaseMod
         CurrentRing = dto.CurrentRing;
         MaxRing = dto.MaxRing;
         RunSeed = dto.RunSeed;
+        MarbleEndPromptSuppressed = dto.MarbleEndPromptSuppressed;
         SharedGold = dto.SharedGold;
         Items.Restore(dto.Relics, dto.Consumables);
         Map = dto.Map?.Copy();

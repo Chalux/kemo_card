@@ -13,7 +13,7 @@ public sealed class CombatEffectExecutorExtendedTests
     [Test]
     public void GainResource_adds_energy_to_available_pool_only()
     {
-        var attrs = new CharacterAttributes(10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1);
+        var attrs = new CharacterAttributes(10, 0, 0, 0, 0, 0, 5, 1);
         var character = CharacterBattleInstance.CreateForTests("c0", attrs);
         character.RefillAvailableEnergy();
         var registry = CombatTestHelper.CreateFullRegistry(

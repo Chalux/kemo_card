@@ -111,7 +111,7 @@ public sealed class Phase4RunAndPresentationAlignmentTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 15f },
                 },
@@ -150,7 +150,7 @@ public sealed class Phase4RunAndPresentationAlignmentTests
             {
                 [AttributeIds.MaxHealth] = new() { Id = AttributeIds.MaxHealth, DefaultBase = 0f, AllowNegative = false },
                 [AttributeIds.Health] = new() { Id = AttributeIds.Health, DefaultBase = 0f, AllowNegative = false },
-                [AttributeIds.PhysicalAttack] = new() { Id = AttributeIds.PhysicalAttack, DefaultBase = 0f, AllowNegative = true },
+                [AttributeIds.Attack] = new() { Id = AttributeIds.Attack, DefaultBase = 0f, AllowNegative = true },
                 [AttributeIds.MaxEnergy] = new() { Id = AttributeIds.MaxEnergy, DefaultBase = 5f, AllowNegative = false },
                 [AttributeIds.InitialEnergy] = new() { Id = AttributeIds.InitialEnergy, DefaultBase = 3f, AllowNegative = false },
             },
@@ -192,7 +192,7 @@ public sealed class Phase4RunAndPresentationAlignmentTests
         // 开战验证共享修饰生效，随后战败回滚验证次数完整恢复。
         var sim1 = controller.StartBattle(registry, new HostRng(100, "b1"), 100, battle.Id);
         // 1 张卡提供 1 物攻 + 共享修饰 +15 物攻 = 16。
-        Assert.That(sim1.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.GreaterThanOrEqualTo(15f),
+        Assert.That(sim1.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.GreaterThanOrEqualTo(15f),
             "Run 共享修饰应在 StartBattle 时作为 battleStartSkills 注入生效");
         Assert.That(controller.EndBattle(won: false), Is.True);
         Assert.That(controller.State.SharedModifiers.Select(m => m.Charges).ToArray(), Is.EqualTo(new[] { 0, 1, 2 }),

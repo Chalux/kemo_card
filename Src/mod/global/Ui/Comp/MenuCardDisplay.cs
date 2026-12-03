@@ -17,11 +17,29 @@ public partial class MenuCardDisplay : Control
     [Export] private float _topOffset = 12f;
 
     private readonly UiNodePool<MenuCardProp> _pool = new();
+    private float _floatClock;
 
     public override void _Ready()
     {
         base._Ready();
         RebuildProps();
+    }
+
+    public override void _Process(double delta)
+    {
+        var count = _pool.ActiveCount;
+        if (count == 0 || !IsVisibleInTree())
+            return;
+
+        // 借鉴 100bcards.com 主界面轻盈浮动节奏（纯视觉偏移，不改布局）。
+        _floatClock += (float)Math.Clamp(delta, 0d, 0.05d);
+        for (var i = 0; i < count; i++)
+        {
+            var prop = _pool.Items[i];
+            UiJuice.EnsureVisualOffset(prop);
+            var wave = MathF.Sin(_floatClock * 1.45f + i * 0.72f);
+            prop.OffsetTransformPosition = new Vector2(0f, wave * 5.5f);
+        }
     }
 
     public override void _Notification(int what)

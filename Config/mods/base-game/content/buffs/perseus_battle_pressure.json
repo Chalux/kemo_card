@@ -6,15 +6,7 @@
   "stackRule": "Replace",
   "modifiers": [
     {
-      "attributeId": "PhysicalAttack",
-      "operation": "Add",
-      "magnitude": {
-        "callerName": "amount",
-        "kind": "SetByCaller"
-      }
-    },
-    {
-      "attributeId": "MagicAttack",
+      "attributeId": "Attack",
       "operation": "Add",
       "magnitude": {
         "callerName": "amount",

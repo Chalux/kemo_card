@@ -52,8 +52,8 @@ public sealed class ZeusContentTests
         var cast = sim.TryApply(new CastActiveSkillCommand(0, []));
         Assert.That(cast.Success, Is.True, cast.Error);
         Assert.That(zeus.SkillCounter, Is.Zero);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.EqualTo(defense));
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.MagicDefense), Is.EqualTo(defense));
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(defense));
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(defense));
 
         // 护盾吸收也算受击，反击只能打来源（敌人 1），不能随机打敌人 0。
         zeus.Asc.Attributes.SetCurrentValue(AttributeIds.Shield, 50);
@@ -64,10 +64,10 @@ public sealed class ZeusContentTests
         Assert.That(EnemyHp(sim, 1), Is.EqualTo(500 - counter));
 
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.EqualTo(defense));
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(defense));
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.Zero);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.MagicDefense), Is.Zero);
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.Zero);
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.Zero);
         DamagePipeline.Settle(sim, Enemy(1), Player(), 10);
         sim.FlushOnDamagedHits();
         Assert.That(EnemyHp(sim, 1), Is.EqualTo(500 - counter), "到期后不再反击");
@@ -80,7 +80,7 @@ public sealed class ZeusContentTests
         sim.Buffs.Apply(sim, Player(), "zeus_lord_guard");
         sim.Buffs.Apply(sim, Player(), "zeus_charged_guard");
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find("zeus_lord_guard"), Is.Null);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.EqualTo(20));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(20));
         DamagePipeline.Settle(sim, Enemy(0), Player(), 1);
         DamagePipeline.Settle(sim, Enemy(1), Player(), 1);
         DamagePipeline.Settle(sim, Enemy(1), Player(), 1);
@@ -91,7 +91,7 @@ public sealed class ZeusContentTests
 
     [TestCase(1, 41, 479.5f)]
     [TestCase(3, 43, 437f)]
-    public void Defense_negates_health_loss_but_still_triggers_wrath_and_counterattack(int hits, int magicAttack, float enemyHp)
+    public void Defense_negates_health_loss_but_still_triggers_wrath_and_counterattack(int hits, int attack, float enemyHp)
     {
         using var sim = NewSimulation();
         sim.Buffs.Apply(sim, Player(), "zeus_passive_p2");
@@ -101,7 +101,7 @@ public sealed class ZeusContentTests
             ActionId = "training_dummy_strike", Params = new Dictionary<string, object> { ["Amount"] = 5, ["AttackCount"] = 0 },
         }, sim, Enemy(1), [Player()]);
         sim.FlushOnDamagedHits();
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(40));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(40));
         Assert.That(EnemyHp(sim, 1), Is.EqualTo(500), "显式零次攻击不产生受击事件");
         sim.EffectExecutor.ExecuteSkillActionRef(new SkillActionRefDto
         {
@@ -110,7 +110,7 @@ public sealed class ZeusContentTests
             sim, Enemy(1), [Player()]);
         sim.FlushOnDamagedHits();
         Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(100));
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(magicAttack));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(attack));
         Assert.That(EnemyHp(sim, 0), Is.EqualTo(500));
         Assert.That(EnemyHp(sim, 1), Is.EqualTo(enemyHp));
     }
@@ -129,11 +129,11 @@ public sealed class ZeusContentTests
             DamagePipeline.Settle(sim, Enemy(), Player(), 1);
         sim.FlushOnDamagedHits();
         Assert.That(zeus.Buffs.Find("zeus_wrath")!.Stacks, Is.EqualTo(30));
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(70));
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(70));
         Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(5));
         sim.Buffs.FireWaveStart(sim);
         Assert.That(zeus.Buffs.Find("zeus_wrath"), Is.Null);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(40));
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(40));
         Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(5));
         DamagePipeline.Settle(sim, Player(), Player(), 1);
         sim.FlushOnDamagedHits();
@@ -285,8 +285,7 @@ public sealed class ZeusContentTests
             index == 0 ? "zeus" : $"ally{index}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 25, [AttributeIds.MagicAttack] = 40,
-                [AttributeIds.PhysicalAttack] = 0, [AttributeIds.NormalAttackDamageDealtScale] = -1,
+                [AttributeIds.MaxHealth] = 25, [AttributeIds.Attack] = 40,
                 [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
             },
             drawPile: index == 0 && cardId is not null ? [new CardRuntimeEntry(cardId, "zeus-card")] : null,

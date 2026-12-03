@@ -235,15 +235,14 @@ public sealed class Phase3BuffOrbGasAlignmentTests
     }
 
     [Test]
-    public void Magic_orb_uses_magic_taken_scale_and_all_negative_attack_resolves_producer()
+    public void Orb_uses_general_taken_scale_and_all_negative_attack_resolves_producer()
     {
         var magicOrb = new OrbTypeDto
         {
             Id = "orb.magic_test",
             DisplayNameId = "orb.magic_test",
             Element = EElement.Blue,
-            DamageKind = EDamageKind.Magical,
-            AttackSource = EOrbAttackSource.Magic,
+            DamageKind = EDamageKind.Physical,
             DealsDamage = true,
             PerOrbAmount = 20f,
             AttackBonusScale = 0f,
@@ -251,19 +250,19 @@ public sealed class Phase3BuffOrbGasAlignmentTests
         var registry = CombatTestHelper.CreateFullRegistry(
             orbs: new Dictionary<string, OrbTypeDto>(StringComparer.Ordinal) { [magicOrb.Id] = magicOrb });
         using var sim = NewSim(registry, playerCount: 2, enemyMaxHp: 200f);
-        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.MagicAttack, -10f);
-        sim.PlayerTeam.Characters[1].Asc.SetBaseValue(AttributeIds.MagicAttack, -3f);
+        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Attack, -10f);
+        sim.PlayerTeam.Characters[1].Asc.SetBaseValue(AttributeIds.Attack, -3f);
         sim.PlayerTeam.Characters[1].Asc.SetBaseValue(AttributeIds.DamageDealtScale, 0.5f);
-        sim.EnemyTeam.Enemies[0].Asc.SetBaseValue(AttributeIds.MagicDamageTakenScale, 0.5f);
+        sim.EnemyTeam.Enemies[0].Asc.SetBaseValue(AttributeIds.DamageTakenScale, 0.5f);
 
         // 传入 producerIndex = -1 强制走 ResolveHighestAttackCharacter：全员负攻下应选中 -3 的 1 号（带 +50% 增伤）。
         sim.Orbs.Grant(sim, magicOrb.Id, producerIndex: -1, count: 3);
         var result = sim.Orbs.TriggerManual(sim);
 
         Assert.That(result.Triggered, Is.True);
-        // 每球 20 × (1 + 0.5 增伤 + 0.5 魔法受伤倍率) = 40，共 3 球 = 120 伤害。
+        // 每球 20 × (1 + 0.5 增伤 + 0.5 受伤倍率) = 40，共 3 球 = 120 伤害。
         Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(80f).Within(Epsilon),
-            "魔法球必须吃 MagicDamageTakenScale，且全员负攻下正确选出魔攻最高者（槽位 1）");
+            "全员负攻下正确选出攻击最高者（槽位 1），并正确叠乘增伤与受伤倍率");
     }
 
     [Test]
@@ -328,7 +327,7 @@ public sealed class Phase3BuffOrbGasAlignmentTests
     public void One_turn_ge_fires_on_turn_end_and_mid_turn_tag_unsuspends_ongoing_ge()
     {
         var asc = new AbilitySystemComponent();
-        asc.Attributes.InitAttribute(AttributeIds.PhysicalAttack, 10f);
+        asc.Attributes.InitAttribute(AttributeIds.Attack, 10f);
         var dispatcher = new CountingHookDispatcher();
         asc.HookDispatcher = dispatcher;
 
@@ -352,7 +351,7 @@ public sealed class Phase3BuffOrbGasAlignmentTests
             [
                 new AttributeModifierDefDto
                 {
-                    AttributeId = AttributeIds.PhysicalAttack,
+                    AttributeId = AttributeIds.Attack,
                     Operation = EAttributeModifierOp.Add,
                     Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 25f },
                 },
@@ -361,11 +360,11 @@ public sealed class Phase3BuffOrbGasAlignmentTests
 
         asc.ApplyGameplayEffect(new GameplayEffectSpec(oneTurnGe, targetAsc: asc));
         asc.ApplyGameplayEffect(new GameplayEffectSpec(ongoingGe, targetAsc: asc));
-        Assert.That(asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(10f), "缺少 OngoingRequiredTags 时应休眠");
+        Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f), "缺少 OngoingRequiredTags 时应休眠");
 
         // 回合中补上标签应立刻解除休眠并生效。
         asc.Tags.AddTag("state.enraged");
-        Assert.That(asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(35f), "标签变化应即时刷新 OngoingRequiredTags 休眠状态");
+        Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(35f), "标签变化应即时刷新 OngoingRequiredTags 休眠状态");
 
         asc.OnTurnEnd();
         Assert.That(dispatcher.TurnEndCount, Is.EqualTo(1), "1 回合 GE 到期前必须触发 1 次 OnTurnEnd");
@@ -380,7 +379,7 @@ public sealed class Phase3BuffOrbGasAlignmentTests
             new Dictionary<string, AttributeDefDto>(StringComparer.Ordinal)
             {
                 [AttributeIds.Shield] = new() { Id = AttributeIds.Shield, DefaultBase = 0f, AllowNegative = false, MaxValue = 50f },
-                [AttributeIds.PhysicalAttack] = new() { Id = AttributeIds.PhysicalAttack, DefaultBase = 10f, AllowNegative = true },
+                [AttributeIds.Attack] = new() { Id = AttributeIds.Attack, DefaultBase = 10f, AllowNegative = true },
             },
             new Dictionary<string, float>(StringComparer.Ordinal));
 
@@ -391,9 +390,9 @@ public sealed class Phase3BuffOrbGasAlignmentTests
 
         var h1 = Guid.NewGuid();
         var h2 = Guid.NewGuid();
-        asc.Aggregator.SetModifiersForHandle(AttributeIds.PhysicalAttack, h1, [new AttributeModifier(EAttributeModifierOp.Override, 20f, order: 0, h1)]);
-        asc.Aggregator.SetModifiersForHandle(AttributeIds.PhysicalAttack, h2, [new AttributeModifier(EAttributeModifierOp.Override, 99f, order: 0, h2)]);
-        Assert.That(asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(99f), "同 Order Override 确定性取后注册句柄");
+        asc.Aggregator.SetModifiersForHandle(AttributeIds.Attack, h1, [new AttributeModifier(EAttributeModifierOp.Override, 20f, order: 0, h1)]);
+        asc.Aggregator.SetModifiersForHandle(AttributeIds.Attack, h2, [new AttributeModifier(EAttributeModifierOp.Override, 99f, order: 0, h2)]);
+        Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(99f), "同 Order Override 确定性取后注册句柄");
     }
 
     [Test]
@@ -493,8 +492,7 @@ public sealed class Phase3BuffOrbGasAlignmentTests
             new Dictionary<string, float>(StringComparer.Ordinal)
             {
                 [AttributeIds.MaxHealth] = playerMaxHp,
-                [AttributeIds.PhysicalAttack] = 10f,
-                [AttributeIds.MagicAttack] = 10f,
+                [AttributeIds.Attack] = 10f,
                 [AttributeIds.MaxEnergy] = 10f,
                 [AttributeIds.InitialEnergy] = 10f,
             })).ToArray();

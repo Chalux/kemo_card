@@ -4,12 +4,18 @@
   "maxHp": 30,
   "baseAttributes": {
     "MaxHealth": 30,
-    "PhysicalAttack": 5,
-    "PhysicalDefense": 1
+    "Attack": 5,
+    "Defense": 1
   },
   "element": "None",
   "role": "None",
-  "skillRefs": [{ "skillId": "slime_tackle" }],
+  "skillRefs": [
+    {
+      "skillId": "slime_tackle"
+    }
+  ],
   "artPath": "enemies/slime.png",
-  "tags": ["beast"]
+  "tags": [
+    "beast"
+  ]
 }

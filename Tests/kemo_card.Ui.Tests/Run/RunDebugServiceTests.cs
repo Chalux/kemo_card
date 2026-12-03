@@ -675,7 +675,6 @@ public sealed class RunDebugServiceTests
                     Element = EElement.Blue,
                     PerOrbAmount = 6,
                     AttackBonusScale = 1,
-                    AttackSource = EOrbAttackSource.Higher,
                 },
             },
             Cards = new Dictionary<string, CardDto>(StringComparer.Ordinal)

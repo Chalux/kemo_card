@@ -128,7 +128,7 @@ public sealed class Phase2MarbleAlignmentTests
     [Test]
     public void Tangent_pegs_do_not_merge_while_strictly_overlapping_pegs_chain_merge_with_area_weighted_geometry()
     {
-        var config = MarblePhysicsConfig.Default with { Gravity = 0f, MaxPegRadius = 60f };
+        var config = MarblePhysicsConfig.Default with { Gravity = 0f };
         // p1 与 p2 相切（距 20 == 10 + 10）不合并；p3 放在更右侧，当 p1 膨胀覆盖 p2 后新半径再覆盖 p3 形成三钉连锁合并。
         var p1 = new MarblePegDefinition("p1", new MarbleVec(150f, 260f), 10f, 2,
             new MarblePegEffect("eff.p1", RemainingTriggers: 2));
@@ -165,7 +165,7 @@ public sealed class Phase2MarbleAlignmentTests
     [Test]
     public void Merge_retains_secondary_effect_by_priority_when_primary_has_none_and_clamps_to_walls()
     {
-        var config = MarblePhysicsConfig.Default with { Gravity = 0f, MaxPegRadius = 40f };
+        var config = MarblePhysicsConfig.Default with { Gravity = 0f };
         // 主钉贴近左墙且无附加效果；另两枚同半径钉按点数高者胜出保留效果。
         var primary = new MarblePegDefinition("big", new MarbleVec(20f, 260f), 16f, 1, effect: null);
         var low = new MarblePegDefinition("low", new MarbleVec(46f, 260f), 10f, 2, new MarblePegEffect("eff.low"));
@@ -183,7 +183,7 @@ public sealed class Phase2MarbleAlignmentTests
     [Test]
     public void Merge_depenetrates_enclosed_ball_and_registers_contact_without_scoring()
     {
-        var config = MarblePhysicsConfig.Default with { Gravity = 0f, MaxPegRadius = 50f };
+        var config = MarblePhysicsConfig.Default with { Gravity = 0f };
         var p1 = new MarblePegDefinition("p1", new MarbleVec(140f, 260f), 10f, 2);
         var p2 = new MarblePegDefinition("p2", new MarbleVec(172f, 260f), 10f, 3);
         var board = new MarbleBoard(config, [p1, p2]);
@@ -228,7 +228,7 @@ public sealed class Phase2MarbleAlignmentTests
     [Test]
     public void Simultaneous_hit_effect_scores_before_expanding_peg_and_merging()
     {
-        var config = MarblePhysicsConfig.Default with { Gravity = 0f, MaxPegRadius = 50f };
+        var config = MarblePhysicsConfig.Default with { Gravity = 0f };
         var expanding = new MarblePegDefinition("exp", new MarbleVec(180f, 260f), 10f, 3,
             new MarblePegEffect("eff.expand", RemainingTriggers: 1, ExpandRadiusOnHit: 12f, BonusPointsOnHit: 5));
         var neighbor = new MarblePegDefinition("nbr", new MarbleVec(206f, 260f), 10f, 2);
@@ -286,14 +286,14 @@ public sealed class Phase2MarbleAlignmentTests
         var owner = CharacterBattleInstance.CreateForTests("owner", new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 100f,
-            [AttributeIds.PhysicalAttack] = 10f,
+            [AttributeIds.Attack] = 10f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         });
         var kagi = CharacterBattleInstance.CreateForTests("kagi", new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 100f,
-            [AttributeIds.PhysicalAttack] = 20f,
+            [AttributeIds.Attack] = 20f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         });
@@ -335,8 +335,7 @@ public sealed class Phase2MarbleAlignmentTests
         var owner = CharacterBattleInstance.CreateForTests("owner", new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 100f,
-            [AttributeIds.PhysicalAttack] = -5f,
-            [AttributeIds.MagicAttack] = -10f,
+            [AttributeIds.Attack] = -5f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         });
@@ -344,7 +343,7 @@ public sealed class Phase2MarbleAlignmentTests
         {
             [AttributeIds.MaxHealth] = 10f,
         });
-        enemy.Asc.SetBaseValue(AttributeIds.PhysicalDefense, -20f);
+        enemy.Asc.SetBaseValue(AttributeIds.Defense, -20f);
 
         using var sim = new CombatSimulation(
             new PlayerTeamState([owner], sharedMaxHp: 100),

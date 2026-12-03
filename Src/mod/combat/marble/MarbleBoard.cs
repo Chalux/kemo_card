@@ -11,6 +11,7 @@ public sealed class MarbleBoard
 
     private readonly List<MarbleBall> _balls = [];
     private readonly List<MarblePeg> _pegs = [];
+    private readonly List<IMarblePegHook> _pegHooks = [];
     private readonly MarbleAdvanceResult _stepResult = new();
     private readonly List<string> _detachScratch = [];
     private int _nextBallId;
@@ -188,6 +189,89 @@ public sealed class MarbleBoard
         return true;
     }
 
+    /// <summary>注册撞钉三段式钩子（被球撞击 / 被命中 / 触发记分）。</summary>
+    public void AddPegHook(IMarblePegHook hook)
+    {
+        ArgumentNullException.ThrowIfNull(hook);
+        if (!_pegHooks.Contains(hook))
+            _pegHooks.Add(hook);
+    }
+
+    /// <summary>注销撞钉钩子。</summary>
+    public bool RemovePegHook(IMarblePegHook hook)
+    {
+        ArgumentNullException.ThrowIfNull(hook);
+        return _pegHooks.Remove(hook);
+    }
+
+    /// <summary>
+    /// 外部非弹珠来源（如星星、水滴等飞行道具）命中指定撞钉：
+    /// 仅触发「被命中」与「触发记分」两个钩子并按命中规则增大半径，不触发「被球撞击」。
+    /// </summary>
+    public bool TryTriggerPegHit(
+        string pegId,
+        MarblePegHitSourceKind sourceKind,
+        int multiplierPoints = 1,
+        MarbleVec? position = null,
+        string? sourceId = null,
+        List<MarbleEvent>? events = null)
+    {
+        if (string.IsNullOrWhiteSpace(pegId) || multiplierPoints < 0)
+            return false;
+        if (position is { } pos && !pos.IsFinite)
+            throw new ArgumentOutOfRangeException(nameof(position), "命中坐标必须为有限值。");
+
+        var peg = _pegs.FirstOrDefault(p => string.Equals(p.Id, pegId, StringComparison.Ordinal));
+        if (peg is null)
+            return false;
+
+        var hitPos = position ?? peg.Position;
+        ScoreAndDispatchPegHit(
+            peg,
+            sourceKind,
+            multiplierPoints,
+            hitPos,
+            ballId: null,
+            sourceId: sourceId,
+            events: events);
+
+        var expandedPegIds = new HashSet<string>(StringComparer.Ordinal);
+        if (ApplyPegHitGrowthAndEffect(peg))
+            expandedPegIds.Add(peg.Id);
+        if (expandedPegIds.Count > 0)
+            ResolvePegMergesAndDepenetrate(events, expandedPegIds);
+        return true;
+    }
+
+    /// <summary>
+    /// 非命中效果（如燃烧状态）使指定撞钉触发一次记分：
+    /// 仅触发「触发记分」钩子，不触发「被球撞击」或「被命中」，也不触发命中半径膨胀。
+    /// </summary>
+    public bool TryTriggerPegScore(
+        string pegId,
+        int multiplierPoints = 1,
+        MarblePegScoreTriggerKind triggerKind = MarblePegScoreTriggerKind.Effect,
+        string? sourceId = null,
+        List<MarbleEvent>? events = null)
+    {
+        if (string.IsNullOrWhiteSpace(pegId) || multiplierPoints < 0)
+            return false;
+
+        var peg = _pegs.FirstOrDefault(p => string.Equals(p.Id, pegId, StringComparison.Ordinal));
+        if (peg is null)
+            return false;
+
+        ScoreAndDispatchPegScore(
+            peg,
+            triggerKind,
+            multiplierPoints,
+            peg.Position,
+            ballId: null,
+            sourceId: sourceId,
+            events: events);
+        return true;
+    }
+
     /// <summary>膨胀指定撞钉半径（受 <see cref="MarblePhysicsConfig.MaxPegRadius"/> 约束），必要时触发连锁合并与球位推出。</summary>
     public bool TryExpandPeg(string pegId, float deltaRadius, List<MarbleEvent>? events = null)
     {
@@ -204,7 +288,8 @@ public sealed class MarbleBoard
 
         peg.Radius = nextRadius;
         peg.Position = ClampPegGeometry(peg.Position, peg.Radius);
-        ResolvePegMergesAndDepenetrate(events);
+        var expandedPegIds = new HashSet<string>(StringComparer.Ordinal) { peg.Id };
+        ResolvePegMergesAndDepenetrate(events, expandedPegIds);
         return true;
     }
 
@@ -224,11 +309,13 @@ public sealed class MarbleBoard
 
     /// <summary>
     /// 连锁合并全部严格重叠（dist &lt; r1 + r2，相切保留）的撞钉直至盘面几何稳定，
-    /// 随后把落入新钉内的活跃球沿自由空间推出并将新钉登记进 <c>ContactedPegIds</c>（不计分）。
+    /// 随后把落入膨胀或合并新钉内的活跃球沿自由空间推出并登记进 <c>ContactedPegIds</c>（不计分）。
     /// </summary>
-    private void ResolvePegMergesAndDepenetrate(List<MarbleEvent>? events)
+    private void ResolvePegMergesAndDepenetrate(List<MarbleEvent>? events, HashSet<string>? expandedPegIds = null)
     {
-        var mergedPegIds = new HashSet<string>(StringComparer.Ordinal);
+        var affectedPegIds = expandedPegIds is not null
+            ? new HashSet<string>(expandedPegIds, StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
         var safety = 0;
         while (safety++ < 64)
         {
@@ -247,7 +334,7 @@ public sealed class MarbleBoard
                 anyMerged = true;
                 var merged = MergeComponent(component);
                 nextPegs.Add(merged);
-                mergedPegIds.Add(merged.Id);
+                affectedPegIds.Add(merged.Id);
                 events?.Add(new MarblePegMergedEvent(
                     component.Select(p => p.Id).ToArray(),
                     merged.Id,
@@ -263,8 +350,8 @@ public sealed class MarbleBoard
             _pegs.AddRange(nextPegs);
         }
 
-        if (mergedPegIds.Count > 0)
-            DepenetrateBallsAfterMerge(mergedPegIds);
+        if (affectedPegIds.Count > 0)
+            DepenetrateBallsAfterMerge(affectedPegIds);
     }
 
     private List<List<MarblePeg>> FindOverlappingComponents()
@@ -432,6 +519,16 @@ public sealed class MarbleBoard
     }
 
     /// <summary>
+    /// 推进一个固定物理步并把本步表现事件写入调用方复用的缓冲（跳过折线路径分配），
+    /// 供战斗界面实时驱动粒子、飘字与音效。
+    /// </summary>
+    internal void StepInto(List<MarbleEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        AdvanceStep(events, collectPath: false);
+    }
+
+    /// <summary>
     /// 固定步进的轻量版本：与 <see cref="Step"/> 共用同一推进与合并逻辑，只跳过事件与折线路径分配。
     /// </summary>
     internal void StepPhysics() => AdvanceStep(events: null, collectPath: false);
@@ -441,6 +538,7 @@ public sealed class MarbleBoard
         StepIndex++;
         var stepContacts = new List<MarblePegContact>();
         var removedBalls = new List<MarbleBall>();
+        var collectWallHits = events is not null;
 
         // 1. 按确定性正序推进所有活跃球并结清全部同时命中计分（规格 §12.4）。
         foreach (var ball in _balls)
@@ -453,23 +551,28 @@ public sealed class MarbleBoard
                 scoreContacts: true,
                 collectPath: collectPath,
                 scratch: _stepResult,
-                detachScratch: _detachScratch);
+                detachScratch: _detachScratch,
+                collectWallHits: collectWallHits);
 
             foreach (var contact in advance.PegContacts)
             {
                 stepContacts.Add(contact);
-                // 先以 long 计算乘积与总和，再按 int 上限饱和：避免 int 乘法先溢出。
-                var gained64 = (long)ball.Points * contact.Peg.Points;
-                var gained = SaturateToInt(gained64);
-                Count = SaturateToInt((long)Count + gained64);
-                events?.Add(new MarblePegHitEvent(
-                    ball.Id,
-                    contact.Peg.Id,
+                // 钩子 1：撞钉被球撞击；随后触发钩子 2（被命中）与钩子 3（触发一次记分）。
+                DispatchPegBallStrike(ball, contact.Peg, contact.Position, events);
+                ScoreAndDispatchPegHit(
+                    contact.Peg,
+                    MarblePegHitSourceKind.Ball,
                     ball.Points,
-                    contact.Peg.Points,
-                    gained,
-                    Count,
-                    contact.Position));
+                    contact.Position,
+                    ballId: ball.Id,
+                    sourceId: null,
+                    events: events);
+            }
+
+            if (events is not null)
+            {
+                foreach (var wall in advance.WallContacts)
+                    events.Add(new MarbleWallHitEvent(ball.Id, wall.Position, wall.Normal, wall.ImpactSpeed));
             }
 
             if (advance.LeftBoard)
@@ -501,24 +604,147 @@ public sealed class MarbleBoard
             ApplyStepPegEffectsAndMerge(stepContacts, events);
     }
 
+    private void DispatchPegBallStrike(MarbleBall ball, MarblePeg peg, MarbleVec position, List<MarbleEvent>? events)
+    {
+        events?.Add(new MarblePegBallStruckEvent(ball.Id, peg.Id, position));
+        if (_pegHooks.Count == 0)
+            return;
+
+        var context = new MarblePegBallStrikeContext(this, ball, peg, position);
+        foreach (var hook in _pegHooks.ToArray())
+            hook.OnPegStruckByBall(in context);
+    }
+
+    private void ScoreAndDispatchPegHit(
+        MarblePeg peg,
+        MarblePegHitSourceKind sourceKind,
+        int multiplierPoints,
+        MarbleVec position,
+        int? ballId,
+        string? sourceId,
+        List<MarbleEvent>? events)
+    {
+        // 先以 long 计算乘积与总和，再按 int 上限饱和：避免 int 乘法先溢出。
+        var pegPoints = peg.Points;
+        var gained64 = (long)multiplierPoints * pegPoints;
+        var gained = SaturateToInt(gained64);
+        Count = SaturateToInt((long)Count + gained64);
+
+        events?.Add(new MarblePegHitEvent(
+            ballId ?? -1,
+            peg.Id,
+            multiplierPoints,
+            pegPoints,
+            gained,
+            Count,
+            position,
+            sourceKind,
+            sourceId));
+        events?.Add(new MarblePegScoredEvent(
+            peg.Id,
+            multiplierPoints,
+            pegPoints,
+            gained,
+            Count,
+            position,
+            MarblePegScoreTriggerKind.Hit,
+            ballId,
+            sourceId));
+
+        if (_pegHooks.Count > 0)
+        {
+            var hooks = _pegHooks.ToArray();
+            var hitContext = new MarblePegHitContext(this, peg, sourceKind, multiplierPoints, position, ballId, sourceId);
+            foreach (var hook in hooks)
+                hook.OnPegHit(in hitContext);
+
+            var scoreContext = new MarblePegScoreContext(
+                this,
+                peg,
+                MarblePegScoreTriggerKind.Hit,
+                multiplierPoints,
+                pegPoints,
+                gained,
+                Count,
+                position,
+                ballId,
+                sourceId);
+            foreach (var hook in hooks)
+                hook.OnPegScored(in scoreContext);
+        }
+    }
+
+    private void ScoreAndDispatchPegScore(
+        MarblePeg peg,
+        MarblePegScoreTriggerKind triggerKind,
+        int multiplierPoints,
+        MarbleVec position,
+        int? ballId,
+        string? sourceId,
+        List<MarbleEvent>? events)
+    {
+        var pegPoints = peg.Points;
+        var gained64 = (long)multiplierPoints * pegPoints;
+        var gained = SaturateToInt(gained64);
+        Count = SaturateToInt((long)Count + gained64);
+
+        events?.Add(new MarblePegScoredEvent(
+            peg.Id,
+            multiplierPoints,
+            pegPoints,
+            gained,
+            Count,
+            position,
+            triggerKind,
+            ballId,
+            sourceId));
+
+        if (_pegHooks.Count > 0)
+        {
+            var scoreContext = new MarblePegScoreContext(
+                this,
+                peg,
+                triggerKind,
+                multiplierPoints,
+                pegPoints,
+                gained,
+                Count,
+                position,
+                ballId,
+                sourceId);
+            foreach (var hook in _pegHooks.ToArray())
+                hook.OnPegScored(in scoreContext);
+        }
+    }
+
     private void ApplyStepPegEffectsAndMerge(List<MarblePegContact> contacts, List<MarbleEvent>? events)
     {
-        var geometryChanged = false;
+        var expandedPegIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var contact in contacts)
         {
             var peg = contact.Peg;
-            if (!_pegs.Contains(peg) || peg.AttachedEffect is not { } effect)
+            if (!_pegs.Contains(peg))
                 continue;
 
+            if (ApplyPegHitGrowthAndEffect(peg))
+                expandedPegIds.Add(peg.Id);
+        }
+
+        if (expandedPegIds.Count > 0)
+            ResolvePegMergesAndDepenetrate(events, expandedPegIds);
+    }
+
+    private bool ApplyPegHitGrowthAndEffect(MarblePeg peg)
+    {
+        var expanded = false;
+        var totalExpand = Config.PegRadiusGrowthOnHit;
+        if (peg.AttachedEffect is { } effect)
+        {
             if (effect.BonusPointsOnHit > 0)
                 peg.Points = SaturateToInt((long)peg.Points + effect.BonusPointsOnHit);
 
-            if (effect.ExpandRadiusOnHit > 0f && peg.Radius < Config.MaxPegRadius)
-            {
-                peg.Radius = MathF.Min(Config.MaxPegRadius, peg.Radius + effect.ExpandRadiusOnHit);
-                peg.Position = ClampPegGeometry(peg.Position, peg.Radius);
-                geometryChanged = true;
-            }
+            if (effect.ExpandRadiusOnHit > 0f)
+                totalExpand += effect.ExpandRadiusOnHit;
 
             if (effect.RemainingTriggers is { } triggers)
             {
@@ -527,8 +753,18 @@ public sealed class MarbleBoard
             }
         }
 
-        if (geometryChanged)
-            ResolvePegMergesAndDepenetrate(events);
+        if (totalExpand > 0f && peg.Radius < Config.MaxPegRadius)
+        {
+            var nextRadius = MathF.Min(Config.MaxPegRadius, peg.Radius + totalExpand);
+            if (nextRadius > peg.Radius)
+            {
+                peg.Radius = nextRadius;
+                peg.Position = ClampPegGeometry(peg.Position, peg.Radius);
+                expanded = true;
+            }
+        }
+
+        return expanded;
     }
 
     /// <summary>把 long 口径的累计值按 int 上下限饱和，作为点数 / 事件增量的统一口径。</summary>

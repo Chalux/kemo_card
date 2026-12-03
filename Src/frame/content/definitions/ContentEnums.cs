@@ -244,21 +244,18 @@ public enum EElement
 }
 
 /// <summary>
-/// 伤害的"类型"维度（与 <see cref="EElement"/> 正交的另一维）：物理 / 魔法 / 元素。
+/// 伤害的"类型"维度（与 <see cref="EElement"/> 正交的另一维）：物理 / 元素。
 /// </summary>
 /// <remarks>
-/// 物理与魔法走攻防公式（<c>攻击力 − 目标对应防御</c>，见战斗规格「伤害包管线」）；
-/// <see cref="Elemental"/> 是"既非物理也非魔法"的纯属性伤害（充能球的元素球、元素类效果），
-/// 不吃物防/魔防。元素维度单独由 <see cref="EElement"/> 表达：物理/魔法攻击也可以带元素标签
-/// （普通攻击 = 物/魔之一 + 攻击者元素）。
+/// 物理走统一攻防公式（<c>Attack − Defense</c>，见战斗规格「伤害包管线」）；2026-12-02 起魔法维度已移除。
+/// <see cref="Elemental"/> 是"不吃攻防"的纯属性伤害（充能球的元素球、元素类效果）。
+/// 元素维度单独由 <see cref="EElement"/> 表达：物理攻击也可以带元素标签。
 /// </remarks>
 public enum EDamageKind
 {
     Elemental,
 
     Physical,
-
-    Magical,
 }
 
 public enum ERole

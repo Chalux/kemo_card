@@ -17,11 +17,19 @@ public partial class HpBarCmp : BaseCmp
 
     private int _current;
     private int _max;
+    private int _lastForecastHp = -1;
     private Color? _fillColor;
     private Color? _underlayColor;
+    private Tween? _forecastTween;
 
     public int Current => _current;
     public int Max => _max;
+
+    protected override void OnExitTree()
+    {
+        _forecastTween?.Kill();
+        _forecastTween = null;
+    }
 
     #region 血条颜色与数值
 
@@ -92,10 +100,41 @@ public partial class HpBarCmp : BaseCmp
             ? Math.Max(0, (int)MathF.Ceiling(MathF.Max(0f, remainingHealth)))
             : 0;
         _lblValue.Text = $"{_current} → {predicted} / {_max}";
+
+        var lethal = predicted == 0 && _current > 0;
+        var damaged = predicted < _current;
+        _lblValue.SelfModulate = lethal
+            ? KemoPalette.TextDanger
+            : damaged ? KemoPalette.Accent : Colors.White;
+
+        if (_lastForecastHp != predicted && damaged && IsInsideTree())
+        {
+            _forecastTween?.Kill();
+            _forecastTween = MarbleUiMotion.PlayScorePop(
+                _lblValue,
+                lethal ? KemoPalette.Danger : KemoPalette.Accent,
+                peakScale: lethal ? 1.16f : 1.09f,
+                duration: 0.24f);
+        }
+
+        _lastForecastHp = predicted;
     }
 
     /// <summary>清除弹珠预计伤害预览，恢复为「当前 / 最大」。</summary>
-    public void ClearMarbleForecast() => RefreshLabel();
+    public void ClearMarbleForecast()
+    {
+        _forecastTween?.Kill();
+        _forecastTween = null;
+        _lastForecastHp = -1;
+        if (_lblValue != null)
+        {
+            _lblValue.SelfModulate = Colors.White;
+            _lblValue.Scale = Vector2.One;
+            _lblValue.Modulate = Colors.White;
+        }
+
+        RefreshLabel();
+    }
 
     public async Task AnimateToAsync(int current, int max, float duration)
     {

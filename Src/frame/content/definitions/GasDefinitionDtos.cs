@@ -33,7 +33,7 @@ public enum EMagnitudeKind
     /// <summary>
     /// 按<b>队伍生命上限</b>缩放（2026-09-25 新增）：<c>flat + floor(队伍生命上限 × ratio)</c>。
     /// 在 buff 实例创建（卡牌/技能结算）时取值一次并缓存，之后不随队伍生命上限变化——
-    /// 「+1 物防，叠加 3% 队伍生命上限的数值（向下取整，仅在卡牌执行时取数值）」。
+    /// 「+1 防御，叠加 3% 队伍生命上限的数值（向下取整，仅在卡牌执行时取数值）」。
     /// </summary>
     TeamMaxHealthScaled,
 }
@@ -118,7 +118,7 @@ public sealed class ExecutionDefDto
     public string Kind { get; init; } = "Damage";
 
     /// <summary>
-    /// 伤害维度①：<c>Physical</c>（默认）/ <c>Magical</c> / <c>Elemental</c>；
+    /// 伤害维度①：<c>Physical</c>（默认）/ <c>Elemental</c>；
     /// 旧内容也接受直接写属性名（等价于物理 + 该属性）。见 <see cref="DamageTypeParser"/>。
     /// </summary>
     [JsonPropertyName("damageType")]
@@ -133,15 +133,15 @@ public sealed class ExecutionDefDto
 
     /// <summary>
     /// 源攻击力系数（2026-09-21 新增）：缺省 <c>1.0</c> = 100% 攻击力，即历史口径。
-    /// 「3 + 25% 物攻」这类卡填 <c>0.25</c>。只缩放攻击力，<c>Amount</c> 与 <c>Damage</c> 属性不受影响。
+    /// 「3 + 25% 攻击」这类卡填 <c>0.25</c>。只缩放攻击力，<c>Amount</c> 与 <c>Damage</c> 属性不受影响。
     /// </summary>
     [JsonPropertyName("attackScale")]
     public float AttackScale { get; init; } = 1f;
 
     /// <summary>
-    /// 攻击力来源属性覆盖（2026-09-24 新增）：非空时用它作为"源攻击力"，而不是按 <see cref="DamageType"/>
-    /// 取物攻/魔攻——「6 + 100% 回复量的魔法伤害」即 <c>attackAttribute: "HealPower"</c>；
-    /// 防御侧仍按 <see cref="DamageType"/> 取（魔法 → 魔防），元素维度不变。属性 id 取自 <c>content/attributes/</c>。
+    /// 攻击力来源属性覆盖（2026-09-24 新增）：非空时用它作为"源攻击力"，而不是使用统一的 <c>Attack</c>
+    /// ——「6 + 100% 回复量的伤害」即 <c>attackAttribute: "HealPower"</c>；
+    /// 防御侧仍取统一 <c>Defense</c>，元素维度不变。属性 id 取自 <c>content/attributes/</c>。
     /// </summary>
     [JsonPropertyName("attackAttribute")]
     public string AttackAttribute { get; init; } = "";

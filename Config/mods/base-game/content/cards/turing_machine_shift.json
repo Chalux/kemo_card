@@ -4,11 +4,15 @@
   "costType": "Energy",
   "cost": 3,
   "baseValue": 12,
-  "skillRefs": [{ "skillId": "turing_machine_shift" }],
+  "skillRefs": [
+    {
+      "skillId": "turing_machine_shift"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 20,
-      "PhysicalDefense": 2
+      "Defense": 2
     }
   },
   "role": "Attack",
@@ -17,7 +21,11 @@
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
-  "tags": ["attack", "debuff", "exclusive"],
+  "tags": [
+    "attack",
+    "debuff",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

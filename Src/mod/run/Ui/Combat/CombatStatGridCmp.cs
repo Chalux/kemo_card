@@ -17,10 +17,8 @@ public partial class CombatStatGridCmp : GridContainer
 
     public static readonly IReadOnlyList<CombatStatDescriptor> DefaultStats =
     [
-        new("UI_COMBAT_STAT_PHYSICAL_ATTACK", CombatUnitFormat.PhysicalAttack),
-        new("UI_COMBAT_STAT_MAGIC_ATTACK", CombatUnitFormat.MagicAttack),
-        new("UI_COMBAT_STAT_PHYSICAL_DEFENSE", CombatUnitFormat.PhysicalDefense),
-        new("UI_COMBAT_STAT_MAGIC_DEFENSE", CombatUnitFormat.MagicDefense),
+        new("UI_COMBAT_STAT_ATTACK", CombatUnitFormat.Attack),
+        new("UI_COMBAT_STAT_DEFENSE", CombatUnitFormat.Defense),
         new("UI_COMBAT_STAT_HEAL", CombatUnitFormat.Heal),
         new("UI_COMBAT_STAT_SHIELD", CombatUnitFormat.Shield),
     ];

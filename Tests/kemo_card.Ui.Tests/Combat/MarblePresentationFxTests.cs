@@ -1,0 +1,173 @@
+using KemoCard.Mod.Combat.Commands;
+using KemoCard.Mod.Combat.Marble;
+using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Run.Ui.CombatUi;
+using NUnit.Framework;
+
+namespace KemoCard.Ui.Tests.Combat;
+
+/// <summary>
+/// 弹珠表现层与事件透传回归：验证 <c>StepMarble(events)</c> 与无参物理步进完全一致、
+/// 撞墙事件正常发出，以及 <see cref="MarbleBoardFx"/> 的连击档位、撞钉弹性/热度、飘字合并与上限裁剪。
+/// </summary>
+[TestFixture]
+public sealed class MarblePresentationFxTests
+{
+    [Test]
+    public void StepMarble_with_event_sink_matches_headless_stepping_and_emits_wall_and_peg_hits()
+    {
+        using var plain = CombatSimulationTestBuilder.PlayerPhaseWithHand();
+        using var observed = CombatSimulationTestBuilder.PlayerPhaseWithHand();
+
+        plain.TryApply(new EndTurnCommand());
+        observed.TryApply(new EndTurnCommand());
+        Assert.That(plain.Phase, Is.EqualTo(ECombatPhase.Marble));
+        Assert.That(observed.Phase, Is.EqualTo(ECombatPhase.Marble));
+
+        // 斜向上射出以同时覆盖顶墙反弹与撞钉计分。
+        const float angle = -1.25f;
+        Assert.That(plain.TryApply(new LaunchMarbleCommand(angle)).Success, Is.True);
+        Assert.That(observed.TryApply(new LaunchMarbleCommand(angle)).Success, Is.True);
+
+        var collected = new List<MarbleEvent>();
+        for (var i = 0; i < 240 && plain.Phase == ECombatPhase.Marble; i++)
+        {
+            plain.StepMarble();
+            observed.StepMarble(collected);
+
+            Assert.That(observed.Marble.StepIndex, Is.EqualTo(plain.Marble.StepIndex));
+            Assert.That(observed.Marble.Count, Is.EqualTo(plain.Marble.Count));
+            Assert.That(observed.Marble.ActiveBalls, Has.Count.EqualTo(plain.Marble.ActiveBalls.Count));
+            if (plain.Marble.ActiveBalls.Count > 0)
+            {
+                Assert.That(observed.Marble.ActiveBalls[0].Position.X,
+                    Is.EqualTo(plain.Marble.ActiveBalls[0].Position.X).Within(1e-4f));
+                Assert.That(observed.Marble.ActiveBalls[0].Position.Y,
+                    Is.EqualTo(plain.Marble.ActiveBalls[0].Position.Y).Within(1e-4f));
+            }
+        }
+
+        Assert.That(collected.OfType<MarbleWallHitEvent>(), Is.Not.Empty, "向上发射反弹顶墙必须产出撞墙表现事件");
+        Assert.That(collected.OfType<MarblePegHitEvent>(), Is.Not.Empty, "该发射角必须命中撞钉并产出命中表现事件");
+    }
+
+    [Test]
+    public void Board_fx_escalates_combo_tiers_and_respects_all_effect_caps()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        var fx = new MarbleBoardFx();
+        fx.TriggerLaunch(runtime.Config.LaunchOrigin, 1.2f, runtime.Config.BallRadius);
+        Assert.That(fx.LauncherRecoil, Is.GreaterThan(0f));
+        Assert.That(fx.Shockwaves, Is.Not.Empty);
+
+        var peg = runtime.Pegs[0];
+        var events = new List<MarbleEvent>();
+        for (var i = 1; i <= 20; i++)
+        {
+            events.Add(new MarblePegHitEvent(
+                BallId: 1,
+                PegId: peg.Id,
+                BallPoints: 1,
+                PegPoints: 2,
+                Gained: 2,
+                TotalCount: i * 2,
+                Position: peg.Position + new MarbleVec(0f, -peg.Radius)));
+            events.Add(new MarbleWallHitEvent(1, new MarbleVec(8f, 120f), new MarbleVec(1f, 0f), 500f));
+        }
+
+        fx.ConsumeEvents(events, runtime);
+
+        Assert.That(fx.ComboCount, Is.EqualTo(20));
+        Assert.That(fx.ComboTier, Is.EqualTo(4), "15 连击以上应进入最高 UR 彩虹档");
+        Assert.That(fx.Shockwaves.Count, Is.LessThanOrEqualTo(MarbleBoardFx.MaxShockwaves));
+        Assert.That(fx.Sparks.Count, Is.LessThanOrEqualTo(MarbleBoardFx.MaxSparks));
+        Assert.That(fx.Popups.Count, Is.LessThanOrEqualTo(MarbleBoardFx.MaxPopups));
+        Assert.That(fx.WallPulses.Count, Is.LessThanOrEqualTo(MarbleBoardFx.MaxWallPulses));
+        Assert.That(fx.Popups.Single().Value, Is.EqualTo(40), "同位置连续密集命中应合并飘字避免糊屏");
+
+        var pegState = fx.GetPegState(peg.Id);
+        Assert.That(pegState, Is.Not.Null);
+        Assert.That(pegState!.Flash, Is.GreaterThan(0f));
+        Assert.That(pegState.Heat, Is.GreaterThan(0.5f));
+        Assert.That(pegState.ScaleVelocity, Is.GreaterThan(0f));
+
+        // 冷却后特效与连击应平滑归零。
+        for (var step = 0; step < 240; step++)
+            fx.Update(0.025f, runtime, isAiming: false, aimAngleRadians: null);
+
+        Assert.That(fx.ComboCount, Is.Zero);
+        Assert.That(fx.Shockwaves, Is.Empty);
+        Assert.That(fx.Sparks, Is.Empty);
+        Assert.That(fx.Popups, Is.Empty);
+        Assert.That(fx.ShakeIntensity, Is.Zero);
+    }
+
+    [Test]
+    public void Board_fx_handles_merge_and_ball_exit_events_cleanly()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        Assert.That(runtime.TryLaunch(1.35f), Is.True);
+
+        var fx = new MarbleBoardFx();
+        fx.Update(0.016f, runtime, isAiming: false, aimAngleRadians: null);
+        var ballId = runtime.ActiveBalls[0].Id;
+        Assert.That(fx.GetBallState(ballId), Is.Not.Null);
+
+        fx.ConsumeEvents(
+        [
+            new MarblePegMergedEvent(["peg-0", "peg-1"], "merged-1", new MarbleVec(180f, 220f), 18f, 5),
+            new MarbleBallLeftEvent(ballId, 5),
+        ], runtime);
+
+        Assert.That(fx.GetBallState(ballId), Is.Null, "离盘后应清理该球拖尾状态");
+        Assert.That(fx.BottomGatePulse, Is.GreaterThan(0f), "离盘应触发底部出口光幕脉冲");
+        Assert.That(fx.Popups.Any(p => p.IsMerge && p.Value == 5), Is.True, "撞钉合并应弹出合并提示飘字");
+        Assert.That(fx.ScreenFlashTier, Is.EqualTo(4));
+        Assert.That(fx.TimeScale, Is.LessThan(1f), "合并应触发顿帧放慢物理推进");
+    }
+
+    [Test]
+    public void Board_fx_tally_accumulates_per_shot_then_slams_and_fades()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        Assert.That(runtime.TryLaunch(1.35f), Is.True);
+        var ballId = runtime.ActiveBalls[0].Id;
+        var peg = runtime.Pegs[0];
+
+        var fx = new MarbleBoardFx();
+        fx.ConsumeEvents(
+        [
+            new MarblePegHitEvent(ballId, peg.Id, 1, 3, 3, 3, peg.Position),
+            new MarblePegHitEvent(ballId, peg.Id, 1, 9, 9, 12, peg.Position),
+        ], runtime);
+
+        Assert.That(fx.TallyLive, Is.True);
+        Assert.That(fx.TallyTarget, Is.EqualTo(12));
+        Assert.That(fx.TallyHits, Is.EqualTo(2));
+        Assert.That(fx.GetPegState(peg.Id)!.Lit, Is.EqualTo(1f));
+        Assert.That(fx.TimeScale, Is.EqualTo(MarbleBoardFx.HitStopTimeScale), "大额命中应触发顿帧");
+
+        // 球仍在场：累加器持续计数，滚动值追上目标，撞钉保持点亮。
+        for (var i = 0; i < 30; i++)
+            fx.Update(0.016f, runtime, isAiming: false, aimAngleRadians: null);
+        Assert.That(fx.TallyDisplay, Is.EqualTo(12f).Within(0.01f));
+        Assert.That(fx.TimeScale, Is.EqualTo(1f));
+        Assert.That(fx.GetPegState(peg.Id)!.Lit, Is.EqualTo(1f));
+
+        // 全部离场：定格砸落 → 停留后淡出，点亮熄灭。
+        var empty = new MarbleRuntime();
+        empty.BeginTurn(1, 3);
+        fx.Update(0.016f, empty, isAiming: false, aimAngleRadians: null);
+        Assert.That(fx.TallyLive, Is.False);
+        Assert.That(fx.TallySlam, Is.GreaterThan(0.9f));
+        Assert.That(fx.TallyAlpha, Is.EqualTo(1f));
+
+        for (var i = 0; i < 500; i++)
+            fx.Update(0.016f, empty, isAiming: false, aimAngleRadians: null);
+        Assert.That(fx.TallyAlpha, Is.Zero);
+        Assert.That(fx.HasActiveEffects, Is.False);
+    }
+}

@@ -1443,7 +1443,7 @@ public sealed class ContentDefinitionValidator
 
     /// <summary>
     /// 伤害执行的 <c>damageType</c> / <c>element</c> 必须可解析：运行期 <c>DamageTypeParser</c> 对未知取值
-    /// 是"回落物理无属性"的静默行为，写错一个字母就会让法术卡按物防结算，必须在内容准入阶段拦下。
+    /// 是"回落物理无属性"的静默行为，写错一个字母就会让伤害按统一 Attack − Defense 结算，必须在内容准入阶段拦下。
     /// </summary>
     private static void ValidateDamageExecutions(
         GameplayEffectDefDto gameplayEffect,

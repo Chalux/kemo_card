@@ -51,16 +51,16 @@ public static class BuiltinCombatConditions
     public const string OrbTriggered = "OrbTriggered";
 
     /// <summary>
-    /// 「条件主体上一回合受到过魔法伤害」（2026-09-26 新增）：<b>无参数</b>。
+    /// 「条件主体上一回合受到过敌方伤害」（2026-09-26 新增）：<b>无参数</b>。
     /// </summary>
     /// <remarks>
     /// 上下文保留主体的阵营与索引（效果条件 = 来源，目标筛选 = 候选，Buff 休眠 = 持有者）；
     /// 非玩家主体与无模拟上下文一律不通过。记账口径与 <c>onDamaged</c> 一致：
-    /// 玩家槽位 + 敌方来源 + 非自我结算的魔法伤害（护盾完全抵消也算"挨了这一下"）。
+    /// 玩家槽位 + 敌方来源 + 非自我结算的敌方伤害（护盾完全抵消也算"挨了这一下"）。
     /// 账期由回合边界滚动——上一回合记的账在下一回合开始时转入可读账（爱因斯坦被动2 用它）。
     /// 目标筛选逐候选查询，敌方来源不能借用同索引的玩家账本。
     /// </remarks>
-    public const string TookMagicDamageLastTurn = "TookMagicDamageLastTurn";
+    public const string TookDamageLastTurn = "TookDamageLastTurn";
 
     /// <summary>存活敌人中是否存在指定 Buff 标签；params: { tag, exists? }。</summary>
     public const string EnemyHasBuffTag = "EnemyHasBuffTag";
@@ -110,11 +110,11 @@ public static class BuiltinCombatConditions
             CheckOrbTriggered));
 
         registry.Register(CondTypeHandler.Create<ICombatCondContext, NoArgs>(
-            TookMagicDamageLastTurn,
-            "COND_TOOK_MAGIC_DAMAGE_SHORT",
-            "COND_TOOK_MAGIC_DAMAGE_LONG",
+            TookDamageLastTurn,
+            "COND_TOOK_DAMAGE_SHORT",
+            "COND_TOOK_DAMAGE_LONG",
             TryParseNoArgs,
-            CheckTookMagicDamageLastTurn));
+            CheckTookDamageLastTurn));
     }
 
     private sealed record CardPlayedArgs(int Count, int ElementFlags);
@@ -373,7 +373,7 @@ public static class BuiltinCombatConditions
 
     #endregion
 
-    #region TookMagicDamageLastTurn（上一回合的魔法受击账）
+    #region TookDamageLastTurn（上一回合的受击账）
 
     /// <summary>无参数条件的占位载荷（<see cref="CondTypeHandler"/> 需要一个 <c>TArgs</c>）。</summary>
     private sealed record NoArgs;
@@ -407,8 +407,8 @@ public static class BuiltinCombatConditions
     /// 条件主体由上下文携带：效果读取来源，筛选读取候选，Buff 休眠读取持有者。
     /// 非玩家主体与无模拟上下文的容器恒为 false。
     /// </summary>
-    private static LeafEvalData CheckTookMagicDamageLastTurn(NoArgs _, ICombatCondContext context) =>
-        new() { Passed = context.SubjectTookMagicDamageLastTurn() };
+    private static LeafEvalData CheckTookDamageLastTurn(NoArgs _, ICombatCondContext context) =>
+        new() { Passed = context.SubjectTookDamageLastTurn() };
 
     #endregion
 

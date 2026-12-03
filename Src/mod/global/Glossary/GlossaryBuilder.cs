@@ -37,7 +37,6 @@ public static class GlossaryBuilder
     /// <summary>充能球正文键（按伤害类型/是否纯效果球取一条）。</summary>
     public const string OrbBodyElementalKey = "UI_GLOSSARY_ORB_BODY_ELEMENTAL";
     public const string OrbBodyPhysicalKey = "UI_GLOSSARY_ORB_BODY_PHYSICAL";
-    public const string OrbBodyMagicalKey = "UI_GLOSSARY_ORB_BODY_MAGICAL";
     public const string OrbBodySupportKey = "UI_GLOSSARY_ORB_BODY_SUPPORT";
 
     /// <summary>
@@ -104,7 +103,6 @@ public static class GlossaryBuilder
         return orb.DamageKind switch
         {
             EDamageKind.Physical => OrbBodyPhysicalKey,
-            EDamageKind.Magical => OrbBodyMagicalKey,
             _ => OrbBodyElementalKey,
         };
     }

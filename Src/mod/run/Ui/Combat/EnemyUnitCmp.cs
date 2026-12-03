@@ -43,6 +43,8 @@ public partial class EnemyUnitCmp : BaseCmp
     private EnemyUnit? _unit;
     private EnemyDto? _definition;
     private bool _targetable;
+    private bool _marbleMarked;
+    private Tween? _marbleMarkTween;
 
     protected override void OnReady()
     {
@@ -67,6 +69,8 @@ public partial class EnemyUnitCmp : BaseCmp
 
     protected override void OnExitTree()
     {
+        _marbleMarkTween?.Kill();
+        _marbleMarkTween = null;
         KeywordTipService.Current?.HideTips(this);
     }
 
@@ -132,11 +136,35 @@ public partial class EnemyUnitCmp : BaseCmp
         MouseDefaultCursorShape = _targetable ? CursorShape.PointingHand : CursorShape.Arrow;
     }
 
-    /// <summary>弹珠阶段的敌方标记（点击切换分配目标）；只改标记图标，不影响血条 / 目标高亮。</summary>
+    /// <summary>弹珠阶段的敌方标记（点击切换分配目标）；切换选中时播放 100bcards 风格弹入与呼吸脉冲。</summary>
     public void SetMarbleMarked(bool marked)
     {
-        if (_marbleMark != null)
-            _marbleMark.Visible = marked;
+        var changed = _marbleMarked != marked;
+        _marbleMarked = marked;
+        if (_marbleMark == null)
+            return;
+
+        _marbleMark.Visible = marked;
+        if (!marked)
+        {
+            _marbleMarkTween?.Kill();
+            _marbleMarkTween = null;
+            _marbleMark.Scale = Vector2.One;
+            return;
+        }
+
+        if (changed && IsInsideTree())
+        {
+            _marbleMarkTween?.Kill();
+            _marbleMarkTween = MarbleUiMotion.PlayMarkPop(_marbleMark, () =>
+            {
+                if (_marbleMarked && _marbleMark is not null && _marbleMark.Visible)
+                {
+                    _marbleMarkTween?.Kill();
+                    _marbleMarkTween = MarbleUiMotion.PlayMarkBreath(_marbleMark);
+                }
+            });
+        }
     }
 
     /// <summary>敌方嘲讽标识：是否显示 Crosshair（判定见 <see cref="CombatTauntMarks.ResolveEnemies"/>）。</summary>
@@ -192,12 +220,10 @@ public partial class EnemyUnitCmp : BaseCmp
         }
         lines.Add(string.Format(
             Localization.Tr("UI_COMBAT_TIP_ATTACK"),
-            CombatUnitFormat.PhysicalAttack(_unit.Asc),
-            CombatUnitFormat.MagicAttack(_unit.Asc)));
+            CombatUnitFormat.Attack(_unit.Asc)));
         lines.Add(string.Format(
             Localization.Tr("UI_COMBAT_TIP_DEFENSE"),
-            CombatUnitFormat.PhysicalDefense(_unit.Asc),
-            CombatUnitFormat.MagicDefense(_unit.Asc)));
+            CombatUnitFormat.Defense(_unit.Asc)));
 
         KeywordTipService.Current?.ShowCustomTips(this, [(title, string.Join("\n", lines))], TipSide.Left);
     }

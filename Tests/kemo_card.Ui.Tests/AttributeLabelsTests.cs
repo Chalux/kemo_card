@@ -12,13 +12,13 @@ namespace KemoCard.Ui.Tests;
 public sealed class AttributeLabelsTests
 {
     private const string MaxHealth = "MaxHealth";
-    private const string PhysicalAttack = "PhysicalAttack";
+    private const string Attack = "Attack";
 
     /// <summary>内容侧翻译：只认识两个测试键，其余按 <c>Localization.Tr</c> 的约定回显键名。</summary>
     private static string Translate(string key) => key switch
     {
         "attr.max_health.name" => "最大生命",
-        "attr.physical_attack.name" => "物攻",
+        "attr.attack.name" => "攻击",
         _ => key,
     };
 
@@ -36,15 +36,14 @@ public sealed class AttributeLabelsTests
         var values = new Dictionary<string, float>(StringComparer.Ordinal)
         {
             ["UnknownAttr"] = 1f,
-            [PhysicalAttack] = 2f,
+            [Attack] = 2f,
             [MaxHealth] = 20f,
-            [AttributeIds.MagicAttack] = 1f,
         };
 
         var ordered = AttributeLabels.Order(values).Select(pair => pair.Key).ToArray();
 
-        Assert.That(ordered, Is.EqualTo(new[] { MaxHealth, PhysicalAttack, AttributeIds.MagicAttack, "UnknownAttr" }),
-            "核心面板属性按 最大生命 → 物攻 → … 的顺序，未知属性排在最后");
+        Assert.That(ordered, Is.EqualTo(new[] { MaxHealth, Attack, "UnknownAttr" }),
+            "核心面板属性按 最大生命 → 攻击 → … 的顺序，未知属性排在最后");
     }
 
     [Test]
@@ -52,13 +51,13 @@ public sealed class AttributeLabelsTests
     {
         var values = new Dictionary<string, float>(StringComparer.Ordinal)
         {
-            [PhysicalAttack] = 2f,
+            [Attack] = 2f,
             [MaxHealth] = 20f,
         };
 
         var text = AttributeLabels.FormatContributions(values, Translate);
 
-        Assert.That(text, Is.EqualTo("最大生命 +20 · 物攻 +2"),
+        Assert.That(text, Is.EqualTo("最大生命 +20 · 攻击 +2"),
             "正数补 +，展示顺序与 Order 一致");
     }
 
@@ -68,9 +67,9 @@ public sealed class AttributeLabelsTests
         Assert.That(
             AttributeLabels.FormatContributions(new Dictionary<string, float>(StringComparer.Ordinal)
             {
-                [PhysicalAttack] = -1f,
+                [Attack] = -1f,
             }, Translate),
-            Is.EqualTo("物攻 -1"));
+            Is.EqualTo("攻击 -1"));
 
         Assert.That(
             AttributeLabels.FormatContributions(new Dictionary<string, float>(StringComparer.Ordinal), Translate),

@@ -186,6 +186,6 @@ public partial class OrbQueueCmp : BaseCmp
         if (orbType.Element != EElement.None && CardUiDefinitions.TryGetElementColor(orbType.Element, out var color))
             return color;
 
-        return orbType.DamageKind == EDamageKind.Magical ? KemoPalette.Accent : KemoPalette.PanelBorder;
+        return KemoPalette.PanelBorder;
     }
 }

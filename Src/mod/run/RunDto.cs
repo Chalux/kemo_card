@@ -71,6 +71,9 @@ public sealed record RunDto
     public ERunPhase Phase { get; init; } = ERunPhase.Init;
     public int RunSeed { get; init; }
 
+    /// <summary>本局已勾选“弹珠提前结束提示不再提醒”（随存档恢复）。</summary>
+    public bool MarbleEndPromptSuppressed { get; init; }
+
     public List<CharacterPoolEntryDto> CharacterPool { get; init; } = [];
     public List<string> CardCollection { get; init; } = [];
     public int SharedGold { get; init; }

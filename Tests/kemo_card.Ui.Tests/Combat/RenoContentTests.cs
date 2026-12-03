@@ -100,8 +100,8 @@ public sealed class RenoContentTests
         Assert.That(ally.Duration, Is.EqualTo(3));
         Assert.That(
             ally.Modifiers.Select(modifier => modifier.AttributeId),
-            Is.EqualTo(new[] { "PhysicalAttack", "MagicAttack" }));
-        Assert.That(ally.Modifiers.All(modifier => modifier.Magnitude.Scalar == 12f), Is.True, "物攻·魔攻 +12");
+            Is.EqualTo(new[] { "Attack" }));
+        Assert.That(ally.Modifiers.All(modifier => modifier.Magnitude.Scalar == 12f), Is.True, "攻击 +12");
 
         var self = definitions.Buffs[BoonSelfBuff];
         Assert.That(self.Duration, Is.EqualTo(3));
@@ -255,8 +255,8 @@ public sealed class RenoContentTests
         Assert.That(buff.Conditions[0].Kind, Is.EqualTo("IdentityMatch"));
         Assert.That(
             buff.Modifiers.Select(modifier => modifier.AttributeId),
-            Is.EqualTo(new[] { "PhysicalAttack", "MagicAttack" }));
-        Assert.That(buff.Modifiers.All(modifier => modifier.Magnitude.Scalar == 12f), Is.True, "物攻·魔攻 +12");
+            Is.EqualTo(new[] { "Attack" }));
+        Assert.That(buff.Modifiers.All(modifier => modifier.Magnitude.Scalar == 12f), Is.True, "攻击 +12");
 
         // 治疗加成走 onApply 挂一个独立的团队 buff。
         Assert.That(buff.Hooks.OnApply, Has.Count.EqualTo(1));
@@ -422,16 +422,16 @@ public sealed class RenoContentTests
     {
         using var sim = BuildPlayerPhase(BlessingCard);
         var target = sim.PlayerTeam.Characters[1];
-        var physicalBefore = target.Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
-        var magicBefore = target.Asc.GetCurrentValue(AttributeIds.MagicAttack);
+        var physicalBefore = target.Asc.GetCurrentValue(AttributeIds.Attack);
+        var magicBefore = target.Asc.GetCurrentValue(AttributeIds.Attack);
 
         MarkAndExecute(sim, BlessingCard, [Player(1)]);
 
         var buff = target.Buffs.Find("reno_blessing");
         Assert.That(buff, Is.Not.Null, "被点名的队友应获得祝福");
         Assert.That(buff!.RemainingTurns, Is.EqualTo(2));
-        Assert.That(target.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(physicalBefore + 12f).Within(0.001f));
-        Assert.That(target.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(magicBefore + 12f).Within(0.001f));
+        Assert.That(target.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(physicalBefore + 12f).Within(0.001f));
+        Assert.That(target.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(magicBefore + 12f).Within(0.001f));
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find("reno_blessing"), Is.Null, "没被点名的角色不发");
     }
 
@@ -457,14 +457,14 @@ public sealed class RenoContentTests
     {
         using var sim = BuildPlayerPhase(RoarCard);
         var reno = sim.PlayerTeam.Characters[0];
-        var physicalBefore = reno.Asc.GetCurrentValue(AttributeIds.PhysicalAttack);
+        var physicalBefore = reno.Asc.GetCurrentValue(AttributeIds.Attack);
 
         MarkAndExecute(sim, RoarCard, [Self()]);
 
         foreach (var character in sim.PlayerTeam.Characters)
             Assert.That(character.Buffs.Find(RoarBuff), Is.Not.Null, "己方全体都该拿到咆哮");
 
-        Assert.That(reno.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(physicalBefore + 50f).Within(0.001f));
+        Assert.That(reno.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(physicalBefore + 50f).Within(0.001f));
         Assert.That(
             reno.Asc.GetCurrentValue(AttributeIds.PhysicalCardAttackCount),
             Is.EqualTo(1f).Within(0.001f),
@@ -515,7 +515,8 @@ public sealed class RenoContentTests
         var without = PlayCardDamage(attack, withRoar: false, cardId: "turing_machine_shift");
         var with = PlayCardDamage(attack, withRoar: true, cardId: "turing_machine_shift");
 
-        Assert.That(with, Is.EqualTo(without).Within(0.001f), "魔法卡不吃物理卡牌次数加成");
+        Assert.That(with, Is.EqualTo(without + 50f).Within(0.001f),
+            "咆哮统一给攻击 +50；魔法卡不吃物理卡牌次数加成，只多这 50 点攻击");
     }
 
     /// <summary>打完一张卡后敌人掉了多少血（同场景，便于差分）。</summary>
@@ -564,8 +565,7 @@ public sealed class RenoContentTests
             new Dictionary<string, float>(StringComparer.Ordinal)
             {
                 [AttributeIds.MaxHealth] = 50f,
-                [AttributeIds.PhysicalAttack] = attack,
-                [AttributeIds.MagicAttack] = attack,
+                [AttributeIds.Attack] = attack,
                 [AttributeIds.MaxEnergy] = 10f,
                 [AttributeIds.InitialEnergy] = 10f,
             },
@@ -603,7 +603,7 @@ public sealed class RenoContentTests
         {
             [AttributeIds.MaxHealth] = 50f,
             [AttributeIds.HealPower] = HealPowerForTests,
-            [AttributeIds.PhysicalAttack] = 10f,
+            [AttributeIds.Attack] = 10f,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };

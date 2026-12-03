@@ -10,15 +10,7 @@
         "scalar": -8,
         "kind": "Scalar"
       },
-      "attributeId": "PhysicalAttack",
-      "operation": "Add"
-    },
-    {
-      "magnitude": {
-        "scalar": -8,
-        "kind": "Scalar"
-      },
-      "attributeId": "MagicAttack",
+      "attributeId": "Attack",
       "operation": "Add"
     }
   ],

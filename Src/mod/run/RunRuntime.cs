@@ -3,6 +3,7 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.Scripting;
 using KemoCard.Frame.UI;
+using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Run.Debug;
 using KemoCard.Mod.Run.Save;
 
@@ -19,6 +20,20 @@ public static class RunRuntime
     private static RunSaveService? _saveService;
 
     public static RunController? Current => _current;
+
+    /// <summary>全局设置是否关闭了“弹珠提前结束提示”（默认 false = 仍弹出）。</summary>
+    public static bool SuppressMarbleEndPromptBySetting =>
+        AppRoot.IsInitialized &&
+        AppRoot.Services.GlobalController.TryGetSetting(
+            GameSettingKeys.SuppressMarbleEndPrompt, out var raw) &&
+        string.Equals(raw, "1", StringComparison.Ordinal);
+
+    /// <summary>记录本局不再提醒弹珠提前结束。</summary>
+    public static void SuppressMarbleEndPrompt()
+    {
+        if (_current is not null)
+            _current.MarbleEndPromptSuppressed = true;
+    }
     public static Adventure.RunAdventureService? CreateAdventureService() => _current is null ? null
         : new(_current, AppRoot.Services.ContentModPipeline.Registry);
 

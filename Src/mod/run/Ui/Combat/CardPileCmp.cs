@@ -1,15 +1,19 @@
 using Godot;
 using KemoCard.Fixed.Godot;
+using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
-/// <summary>牌堆（卡组 / 墓地）：标题 + 张数。标题键在场景里配置。</summary>
+/// <summary>牌堆（卡组 / 墓地）：标题 + 张数。张数变化时触发轻脆过冲弹跳。</summary>
 public partial class CardPileCmp : BaseCmp
 {
     [Export] private Label? _lblTitle;
     [Export] private Label? _lblCount;
     [Export] public string TitleKey { get; set; } = "";
+
+    private int _lastCount = -1;
+    private Tween? _popTween;
 
     protected override void OnReady()
     {
@@ -17,9 +21,27 @@ public partial class CardPileCmp : BaseCmp
             _lblTitle.Text = Localization.Tr(TitleKey);
     }
 
+    protected override void OnExitTree()
+    {
+        _popTween?.Kill();
+        _popTween = null;
+        _lastCount = -1;
+        if (_lblCount is not null)
+            _lblCount.Scale = Vector2.One;
+    }
+
     public void SetCount(int count)
     {
         if (_lblCount != null)
+        {
             _lblCount.Text = count.ToString();
+            if (_lastCount >= 0 && _lastCount != count && IsVisibleInTree())
+            {
+                _popTween?.Kill();
+                _popTween = UiJuice.PlayPop(_lblCount, peakScale: 1.2f, duration: 0.22f);
+            }
+        }
+
+        _lastCount = count;
     }
 }

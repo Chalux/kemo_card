@@ -5,10 +5,16 @@
   "element": "None",
   "role": "Defense",
   "skillRefs": [],
-  "buffRefs": [{ "buffId": "training_dummy_regeneration" }],
+  "buffRefs": [
+    {
+      "buffId": "training_dummy_regeneration"
+    }
+  ],
   "baseAttributes": {
-    "PhysicalDefense": 0,
-    "MagicDefense": 0
+    "Defense": 0
   },
-  "tags": ["training", "dummy"]
+  "tags": [
+    "training",
+    "dummy"
+  ]
 }

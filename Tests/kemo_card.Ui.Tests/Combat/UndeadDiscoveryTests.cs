@@ -31,10 +31,8 @@ public sealed class UndeadDiscoveryTests
             var enemy = registry.Store.Enemies[id];
             Assert.That(enemy.Element, Is.EqualTo(EElement.Blue));
             Assert.That(enemy.Race, Is.EqualTo(ERace.Undead | ERace.Unknown));
-            Assert.That(enemy.BaseAttributes[AttributeIds.MagicAttack], Is.EqualTo(attack));
-            Assert.That(enemy.BaseAttributes[AttributeIds.PhysicalAttack], Is.Zero);
-            Assert.That(enemy.BaseAttributes[AttributeIds.PhysicalDefense], Is.Zero);
-            Assert.That(enemy.BaseAttributes[AttributeIds.MagicDefense], Is.Zero);
+            Assert.That(enemy.BaseAttributes[AttributeIds.Attack], Is.EqualTo(attack));
+            Assert.That(enemy.BaseAttributes[AttributeIds.Defense], Is.Zero);
             Assert.That(enemy.LifeBars.Select(bar => bar.MaxHp), Is.EqualTo(bars));
         }
     }
@@ -53,7 +51,7 @@ public sealed class UndeadDiscoveryTests
         foreach (var character in sim.PlayerTeam.Characters)
         {
             character.Asc.SetBaseValue(AttributeIds.Shield, 99999);
-            character.Asc.SetBaseValue(AttributeIds.MagicDefense, 99999);
+            character.Asc.SetBaseValue(AttributeIds.Defense, 99999);
             character.Asc.SetBaseValue(AttributeIds.DamageTakenScale, 5);
             sim.Buffs.Apply(sim, new(ECombatSide.Player, sim.PlayerTeam.Characters.ToList().IndexOf(character)), "test.mechanism-immunity");
         }
@@ -117,8 +115,8 @@ public sealed class UndeadDiscoveryTests
         Turn(sim);
         foreach (var character in sim.PlayerTeam.Characters)
         {
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(-10));
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(-10));
+            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(-10));
+            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(-10));
             Assert.That(character.Buffs.Find("evil_thought_attack_down")!.RemainingTurns, Is.EqualTo(1));
         }
         var hp = sim.PlayerTeam.SharedHp;

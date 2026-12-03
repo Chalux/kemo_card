@@ -4,11 +4,15 @@
   "costType": "Energy",
   "cost": 3,
   "baseValue": 12,
-  "skillRefs": [{ "skillId": "chalux_orca_ice_rush" }],
+  "skillRefs": [
+    {
+      "skillId": "chalux_orca_ice_rush"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 20,
-      "PhysicalAttack": 2
+      "Attack": 2
     }
   },
   "role": "Attack",
@@ -17,7 +21,10 @@
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
-  "tags": ["attack", "exclusive"],
+  "tags": [
+    "attack",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

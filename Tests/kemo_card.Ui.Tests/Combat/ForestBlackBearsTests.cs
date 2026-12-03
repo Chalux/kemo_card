@@ -32,8 +32,8 @@ public sealed class ForestBlackBearsTests
         {
             Assert.That(definition.Element, Is.EqualTo(EElement.Yellow));
             Assert.That(definition.Race, Is.EqualTo(ERace.Animal));
-            foreach (var attribute in new[] { AttributeIds.PhysicalAttack, AttributeIds.MagicAttack,
-                         AttributeIds.PhysicalDefense, AttributeIds.MagicDefense })
+            foreach (var attribute in new[] { AttributeIds.Attack, AttributeIds.Attack,
+                         AttributeIds.Defense, AttributeIds.Defense })
                 Assert.That(definition.BaseAttributes[attribute], Is.Zero);
         }
         var battle = registry.Store.Battles["forest_black_bears"];
@@ -123,9 +123,9 @@ public sealed class ForestBlackBearsTests
             Execute(sim, 0, "bear_elite_roar");
         var enemy = sim.EnemyTeam.Enemies[0];
         Assert.That(enemy.Buffs.Find("bear_roar")!.Stacks, Is.EqualTo(20));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.EqualTo(100));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(100));
         Assert.That(sim.Buffs.Dispel(sim, new(ECombatSide.Enemy, 0), "bear_roar"), Is.EqualTo(1));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.PhysicalAttack), Is.Zero);
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.Zero);
     }
 
     #endregion
@@ -185,11 +185,11 @@ public sealed class ForestBlackBearsTests
         events = Execute(sim, 0, "bear_leader_triple");
         Assert.That(events.OfType<DamageDealtEvent>().Select(hit => hit.Amount), Is.EqualTo(new[] { 47f, 53f, 59f }));
         Assert.That(character.Buffs.All.Count(buff => buff.Def.Id == "bear_armor_break"), Is.EqualTo(5));
-        Assert.That(character.Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.EqualTo(-30));
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(-30));
         sim.Buffs.FireTurnEnd(sim);
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(character.Buffs.All.Count(buff => buff.Def.Id == "bear_armor_break"), Is.EqualTo(3));
-        Assert.That(character.Asc.GetCurrentValue(AttributeIds.PhysicalDefense), Is.EqualTo(-18));
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(-18));
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(character.Buffs.Find("bear_armor_break"), Is.Null);
     }

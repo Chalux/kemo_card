@@ -138,6 +138,9 @@ public sealed partial class CombatSimulation : IDisposable
     /// <summary>充能球回合结束产出（平局随机）独立随机流。</summary>
     internal HostRng OrbRng { get; }
 
+    /// <summary>弹珠开战随机抽取预设撞钉点位的独立随机流。</summary>
+    internal HostRng MarbleRng { get; }
+
     public CombatSimulation(
         PlayerTeamState playerTeam,
         EnemyTeamState enemyTeam,
@@ -174,12 +177,18 @@ public sealed partial class CombatSimulation : IDisposable
         RetargetRng = new HostRng(runSeed, "combat.retarget");
         DiscardRng = new HostRng(runSeed, "combat.discard");
         OrbRng = new HostRng(runSeed, "combat.orb");
+        MarbleRng = new HostRng(runSeed, "combat.marble");
         EffectExecutor = new CombatEffectExecutor(definitions);
         Buffs = new BuffRuntime(definitions, EffectExecutor);
         EffectExecutor.AttachBuffRuntime(Buffs);
         Orbs = new OrbRuntime(definitions);
         NormalAttacks = new NormalAttackRuntime();
-        Marble = new MarbleRuntime();
+        var marbleConfig = MarblePhysicsConfig.Default;
+        var initialPegs = MarbleBoardLayout.CreateRandomPegs(
+            marbleConfig,
+            marbleConfig.InitialPegCount,
+            MarbleRng.NextInt);
+        Marble = new MarbleRuntime(marbleConfig, initialPegs);
         DomainManager = new TeamDomainManager(this);
         EffectLifecycle = new CombatEffectLifecycle(this);
         EnemyLifeBars = new EnemyLifeBarRuntime(this);
@@ -438,48 +447,47 @@ public sealed partial class CombatSimulation : IDisposable
 
     #endregion
 
-    #region 魔法受击账（TookMagicDamageLastTurn 条件）
+    #region 受击账（TookDamageLastTurn 条件）
 
-    /// <summary>本回合受到魔法伤害的玩家角色槽位。</summary>
-    private readonly HashSet<int> _magicDamagedThisTurn = [];
+    /// <summary>本回合受到敌方伤害的玩家角色槽位。</summary>
+    private readonly HashSet<int> _damagedThisTurn = [];
 
-    /// <summary>上一回合受到魔法伤害的玩家角色槽位（回合边界由本回合账滚动而来）。</summary>
-    private readonly HashSet<int> _magicDamagedLastTurn = [];
+    /// <summary>上一回合受到敌方伤害的玩家角色槽位（回合边界由本回合账滚动而来）。</summary>
+    private readonly HashSet<int> _damagedLastTurn = [];
 
     /// <summary>
-    /// 记一次玩家角色的魔法受击。调用点与 onDamaged 记账同处（<c>DamagePipeline.NotifyAfter</c>：
-    /// 玩家槽位 + 敌方来源 + 非自我结算），只多一个"伤害维度 = 魔法"的门闩；
-    /// 同一角色一回合内多次受击只记一次（条件是布尔语义）。
+    /// 记一次玩家角色的敌方受击。调用点与 onDamaged 记账同处（<c>DamagePipeline.NotifyAfter</c>：
+    /// 玩家槽位 + 敌方来源 + 非自我结算）；同一角色一回合内多次受击只记一次（条件是布尔语义）。
     /// </summary>
-    internal void RecordMagicDamageTaken(int characterIndex)
+    internal void RecordDamageTaken(int characterIndex)
     {
         if (characterIndex < 0 || characterIndex >= PlayerTeam.Characters.Count)
             return;
 
-        _magicDamagedThisTurn.Add(characterIndex);
+        _damagedThisTurn.Add(characterIndex);
     }
 
     /// <summary>
-    /// 回合边界滚动魔法受击账：本回合账转为"上一回合"账，新回合从零累计
+    /// 回合边界滚动受击账：本回合账转为"上一回合"账，新回合从零累计
     /// （与 <see cref="ResetOrbsTriggeredThisTurn"/> 同一时点，由 <c>CombatTurnCoordinator.BeginNext</c> 调用）。
     /// </summary>
     /// <remarks>
-    /// 必须双缓冲：条件语义是"<b>上一回合</b>受到过魔法伤害"，若像球数统计那样单账在回合开始清零，
+    /// 必须双缓冲：条件语义是"<b>上一回合</b>受到过伤害"，若像球数统计那样单账在回合开始清零，
     /// 上回合的记录会在被读取之前就抹掉，条件永远为假。滚动发生在 <c>Start()</c> 之前，
     /// 因此回合开始的钩子（如爱因斯坦被动2 的 onTurnStart）读到的是上一回合的账。
     /// </remarks>
-    internal void RollMagicDamageTurnLedger()
+    internal void RollDamageTurnLedger()
     {
-        _magicDamagedLastTurn.Clear();
-        _magicDamagedLastTurn.UnionWith(_magicDamagedThisTurn);
-        _magicDamagedThisTurn.Clear();
+        _damagedLastTurn.Clear();
+        _damagedLastTurn.UnionWith(_damagedThisTurn);
+        _damagedThisTurn.Clear();
     }
 
-    /// <summary>该槽位角色上一回合是否受到过魔法伤害（<c>TookMagicDamageLastTurn</c> 条件读它）。</summary>
-    public bool TookMagicDamageLastTurn(int characterIndex) =>
+    /// <summary>该槽位角色上一回合是否受到过敌方伤害（<c>TookDamageLastTurn</c> 条件读它）。</summary>
+    public bool TookDamageLastTurn(int characterIndex) =>
         characterIndex >= 0 &&
         characterIndex < PlayerTeam.Characters.Count &&
-        _magicDamagedLastTurn.Contains(characterIndex);
+        _damagedLastTurn.Contains(characterIndex);
 
     #endregion
 
@@ -538,7 +546,7 @@ public sealed partial class CombatSimulation : IDisposable
     /// <remarks>
     /// 账期必须与<b>回合边界</b>对齐。这个统计曾经挂在 <see cref="TakePlayedThisTurn"/>（回合结束产球时）
     /// 一起清，但产球会即时触发并再次记账，于是"上一回合结束产出的球"被算进了下一回合——
-    /// 于是「本回合每触发 1 个绿球 +100% 魔攻」会凭空多算。改到回合开始清，语义回到
+    /// 于是「本回合每触发 1 个绿球 +100% 攻击」会凭空多算。改到回合开始清，语义回到
     /// "本回合内触发的球"；回合结束产出的球发生在全部卡牌结算之后，本就不该归给任何一回合的卡牌。
     /// </remarks>
     internal void ResetOrbsTriggeredThisTurn() => _orbsTriggeredThisTurn.Clear();

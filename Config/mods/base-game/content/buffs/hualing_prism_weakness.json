@@ -9,7 +9,7 @@
   "duration": 2,
   "modifiers": [
     {
-      "attributeId": "MagicDefense",
+      "attributeId": "Defense",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",

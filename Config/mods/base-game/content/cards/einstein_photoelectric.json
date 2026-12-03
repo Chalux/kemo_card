@@ -4,10 +4,14 @@
   "costType": "Energy",
   "cost": 5,
   "baseValue": 30,
-  "skillRefs": [{ "skillId": "einstein_photoelectric" }],
+  "skillRefs": [
+    {
+      "skillId": "einstein_photoelectric"
+    }
+  ],
   "stats": {
     "attributes": {
-      "MagicAttack": 3,
+      "Attack": 3,
       "MaxHealth": 10
     }
   },
@@ -17,7 +21,10 @@
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
-  "tags": ["attack", "exclusive"],
+  "tags": [
+    "attack",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

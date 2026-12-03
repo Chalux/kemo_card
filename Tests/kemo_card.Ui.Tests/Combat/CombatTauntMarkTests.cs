@@ -111,8 +111,7 @@ public sealed class CombatTauntMarkTests
                 new Dictionary<string, float>(StringComparer.Ordinal)
                 {
                     [AttributeIds.MaxHealth] = 100f,
-                    [AttributeIds.PhysicalAttack] = 10f,
-                    [AttributeIds.MagicAttack] = 10f,
+                    [AttributeIds.Attack] = 10f,
                     [AttributeIds.MaxEnergy] = 10f,
                     [AttributeIds.InitialEnergy] = 10f,
                 },

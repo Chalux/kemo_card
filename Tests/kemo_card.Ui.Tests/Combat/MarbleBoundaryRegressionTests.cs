@@ -29,8 +29,9 @@ public sealed class MarbleBoundaryRegressionTests
         Assert.That(first.TotalCount, Is.EqualTo(int.MaxValue));
         Assert.That(runtime.Count, Is.EqualTo(int.MaxValue));
 
-        // 累计值已经饱和后继续命中，仍必须保持 int 上限而不是回绕。
-        Assert.That(runtime.TrySpawnActive(spec, spawn, new MarbleVec(0f, 60f)), Is.True);
+        // 累计值已经饱和后继续命中（第一次命中后撞钉半径已膨胀，按最新半径定位），仍必须保持 int 上限而不是回绕。
+        var secondSpawn = new MarbleVec(180f, 260f - (8f + runtime.Pegs[0].Radius + config.ContactEpsilon + 0.25f));
+        Assert.That(runtime.TrySpawnActive(spec, secondSpawn, new MarbleVec(0f, 60f)), Is.True);
         var second = runtime.Step().Events.OfType<MarblePegHitEvent>().Single();
         Assert.That(second.Gained, Is.EqualTo(int.MaxValue));
         Assert.That(second.TotalCount, Is.EqualTo(int.MaxValue));

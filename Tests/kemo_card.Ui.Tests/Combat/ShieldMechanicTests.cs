@@ -145,7 +145,7 @@ public sealed class ShieldMechanicTests
                 new Dictionary<string, float>(StringComparer.Ordinal)
                 {
                     [AttributeIds.MaxHealth] = 50f,
-                    [AttributeIds.PhysicalAttack] = 10f,
+                    [AttributeIds.Attack] = 10f,
                 }))
             .ToArray();
 

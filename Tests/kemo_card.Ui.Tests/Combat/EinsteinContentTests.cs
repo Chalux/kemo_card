@@ -187,23 +187,23 @@ public sealed class EinsteinContentTests
     {
         var definitions = BaseGameContent.Load();
 
-        AssertCardStats(definitions, MassEnergyCard, magicAttack: 2, maxHealth: 20);
-        AssertCardStats(definitions, RelativityCard, magicAttack: 0, maxHealth: 40);
-        AssertCardStats(definitions, PhotoelectricCard, magicAttack: 3, maxHealth: 10);
-        AssertCardStats(definitions, CondensateCard, magicAttack: 0, maxHealth: 40);
+        AssertCardStats(definitions, MassEnergyCard, attack: 2, maxHealth: 20);
+        AssertCardStats(definitions, RelativityCard, attack: 0, maxHealth: 40);
+        AssertCardStats(definitions, PhotoelectricCard, attack: 3, maxHealth: 10);
+        AssertCardStats(definitions, CondensateCard, attack: 0, maxHealth: 40);
     }
 
     private static void AssertCardStats(
         KemoCard.Frame.Content.ModDefinitionsBundle definitions,
         string cardId,
-        int magicAttack,
+        int attack,
         int maxHealth)
     {
         var card = definitions.Cards[cardId];
         Assert.That(card.Stats, Is.Not.Null, $"{cardId} 缺少 stats");
         Assert.That(
-            card.Stats!.Attributes.GetValueOrDefault(AttributeIds.MagicAttack),
-            Is.EqualTo(magicAttack),
+            card.Stats!.Attributes.GetValueOrDefault(AttributeIds.Attack),
+            Is.EqualTo(attack),
             $"{cardId} 魔攻加成");
         Assert.That(
             card.Stats.Attributes.GetValueOrDefault(AttributeIds.MaxHealth),
@@ -247,15 +247,15 @@ public sealed class EinsteinContentTests
     }
 
     [Test]
-    public void Passive_two_reduces_magic_damage_and_has_the_last_turn_draw_hook()
+    public void Passive_two_reduces_damage_and_has_the_last_turn_draw_hook()
     {
         var definitions = BaseGameContent.Load();
         var buff = definitions.Buffs["einstein_passive_p2"];
 
         var modifier = buff.Modifiers.Single();
-        Assert.That(modifier.AttributeId, Is.EqualTo("MagicDamageTakenScale"));
+        Assert.That(modifier.AttributeId, Is.EqualTo(AttributeIds.DamageTakenScale));
         Assert.That(modifier.Operation, Is.EqualTo(EAttributeModifierOp.Add));
-        Assert.That(modifier.Magnitude.Scalar, Is.EqualTo(-0.25f), "魔法伤害降低 25%");
+        Assert.That(modifier.Magnitude.Scalar, Is.EqualTo(-0.25f), "受到伤害降低 25%");
 
         Assert.That(buff.Hooks.OnTurnStart, Has.Count.EqualTo(1), "回合开始结算额外抽牌");
         var hook = buff.Hooks.OnTurnStart[0];
@@ -264,7 +264,7 @@ public sealed class EinsteinContentTests
         var effect = definitions.Effects["einstein_p2_extra_draw"];
         Assert.That(effect.Kind, Is.EqualTo(EEffectKind.ModifyDrawCount));
         Assert.That(effect.Conditions, Has.Count.EqualTo(1));
-        Assert.That(effect.Conditions[0].Kind, Is.EqualTo("TookMagicDamageLastTurn"));
+        Assert.That(effect.Conditions[0].Kind, Is.EqualTo("TookDamageLastTurn"));
     }
 
     [Test]
@@ -313,7 +313,7 @@ public sealed class EinsteinContentTests
 
         Assert.That(
             buff.Modifiers.Select(modifier => modifier.AttributeId),
-            Is.EqualTo(new[] { "MagicAttack", "HealPower" }));
+            Is.EqualTo(new[] { "Attack", "HealPower" }));
         Assert.That(buff.Modifiers.All(modifier => modifier.Magnitude.Scalar == 6f), Is.True, "+6 魔攻 / +6 恢复量");
     }
 
@@ -347,14 +347,14 @@ public sealed class EinsteinContentTests
     {
         using var sim = BuildPlayerPhase(RelativityCard);
         var caster = sim.PlayerTeam.Characters[0];
-        var before = caster.Asc.GetCurrentValue(AttributeIds.MagicAttack);
+        var before = caster.Asc.GetCurrentValue(AttributeIds.Attack);
 
         MarkAndExecute(sim, RelativityCard, [Self()]);
 
         var buff = caster.Buffs.Find(RelativityBuff);
         Assert.That(buff, Is.Not.Null, "相对时空 buff 未挂上");
         Assert.That(buff!.RemainingTurns, Is.EqualTo(3));
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.MagicAttack), Is.EqualTo(before + 12f).Within(0.001f));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(before + 12f).Within(0.001f));
     }
 
     [Test]
@@ -427,21 +427,21 @@ public sealed class EinsteinContentTests
 
     #region 端到端：被动
 
-    /// <summary>被动2 的魔法减伤只作用于魔法伤害，不作用于物理伤害。</summary>
+    /// <summary>被动2 的减伤进入通用受伤倍率桶。</summary>
     [Test]
-    public void Passive_two_magic_reduction_applies_to_magic_but_not_physical()
+    public void Passive_two_damage_reduction_enters_general_taken_scale()
     {
         var registry = BaseGameContent.BuildRegistry();
         using var sim = BuildPlayerPhase(MassEnergyCard, registry);
         var caster = sim.PlayerTeam.Characters[0];
 
-        var before = caster.Asc.GetCurrentValue(AttributeIds.MagicDamageTakenScale);
+        var before = caster.Asc.GetCurrentValue(AttributeIds.DamageTakenScale);
         sim.Buffs.Apply(sim, Player(0), "einstein_passive_p2");
 
         Assert.That(
-            caster.Asc.GetCurrentValue(AttributeIds.MagicDamageTakenScale),
+            caster.Asc.GetCurrentValue(AttributeIds.DamageTakenScale),
             Is.EqualTo(before - 0.25f).Within(0.001f),
-            "魔法减伤 -25% 进入属性聚合");
+            "减伤 -25% 进入属性聚合");
     }
 
     #endregion
@@ -557,7 +557,7 @@ public sealed class EinsteinContentTests
         new Dictionary<string, float>(StringComparer.Ordinal)
         {
             [AttributeIds.MaxHealth] = 50f,
-            [AttributeIds.MagicAttack] = MagicAttackForTests,
+            [AttributeIds.Attack] = MagicAttackForTests,
             [AttributeIds.MaxEnergy] = 10f,
             [AttributeIds.InitialEnergy] = 10f,
         };

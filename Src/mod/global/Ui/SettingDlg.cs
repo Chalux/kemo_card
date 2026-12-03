@@ -29,6 +29,7 @@ public partial class SettingDlg : BaseDlg
     private SettingDropdownRow? _resolutionRow;
     private SettingToggleRow? _vsyncRow;
     private SettingDropdownRow? _maxFpsRow;
+    private SettingToggleRow? _suppressMarbleEndPromptRow;
     private SettingDropdownRow? _languageRow;
     private readonly Dictionary<int, (SettingToggleRow Mute, SettingSliderRow Volume)> _audioRows = [];
     private readonly Dictionary<int, int> _pendingBusVolumes = [];
@@ -47,6 +48,7 @@ public partial class SettingDlg : BaseDlg
 
     private bool _pendingVSync = DisplaySettingKeys.DefaultVSync;
     private int _pendingMaxFps = DisplaySettingKeys.DefaultMaxFps;
+    private bool _pendingSuppressMarbleEndPrompt = GameSettingKeys.DefaultSuppressMarbleEndPrompt;
     private int _pendingMuteFlag = AudioSettingKeys.DefaultMuteFlag;
     private string _pendingLanguage = LocaleSettingKeys.DefaultLanguage;
 
@@ -81,6 +83,13 @@ public partial class SettingDlg : BaseDlg
             Binder.Bind(() => _maxFpsRow.ValueChanged += OnMaxFpsChanged, () => _maxFpsRow.ValueChanged -= OnMaxFpsChanged);
         }
 
+        if (_suppressMarbleEndPromptRow != null)
+        {
+            Binder.Bind(
+                () => _suppressMarbleEndPromptRow.ValueChanged += OnSuppressMarbleEndPromptChanged,
+                () => _suppressMarbleEndPromptRow.ValueChanged -= OnSuppressMarbleEndPromptChanged);
+        }
+
         foreach (var bus in AudioBusRegistry.All)
         {
             if (!_audioRows.TryGetValue(bus.BusIndex, out var pair))
@@ -108,6 +117,10 @@ public partial class SettingDlg : BaseDlg
         var settings = Facade<GlobalModController>().Snapshot.Settings;
         var display = DisplaySettingsParser.Parse(settings);
         var muteFlag = ReadIntSetting(settings, AudioSettingKeys.MuteFlag, AudioSettingKeys.DefaultMuteFlag);
+        var suppressMarbleEndPrompt = ReadIntSetting(
+            settings,
+            GameSettingKeys.SuppressMarbleEndPrompt,
+            GameSettingKeys.DefaultSuppressMarbleEndPrompt ? 1 : 0) != 0;
 
         PopulateOptions();
 
@@ -120,6 +133,7 @@ public partial class SettingDlg : BaseDlg
         _resolutionRow?.SetSelectedId(display.ResolutionId, notify: false);
         _vsyncRow?.SetValue(display.VSync, animate: false, notify: false);
         _maxFpsRow?.SetSelectedId(display.MaxFps.ToString(), notify: false);
+        _suppressMarbleEndPromptRow?.SetValue(suppressMarbleEndPrompt, animate: false, notify: false);
         foreach (var bus in AudioBusRegistry.All)
         {
             var volume = ReadIntSetting(settings, bus.SettingKey, AudioSettingKeys.DefaultVolumePercent);
@@ -137,6 +151,7 @@ public partial class SettingDlg : BaseDlg
         _confirmedResolution = display.ResolutionId;
         _pendingVSync = display.VSync;
         _pendingMaxFps = display.MaxFps;
+        _pendingSuppressMarbleEndPrompt = suppressMarbleEndPrompt;
         _pendingMuteFlag = muteFlag;
         _pendingLanguage = display.LanguageCode;
         _displayConfirmBusy = false;
@@ -157,11 +172,13 @@ public partial class SettingDlg : BaseDlg
         if (_rowsBuilt || _rowContainer == null)
             return;
 
-        var created = new List<Control>(4 + AudioBusRegistry.All.Count * 2);
+        var created = new List<Control>(5 + AudioBusRegistry.All.Count * 2);
         var windowModeRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_WINDOW_MODE", created);
         var resolutionRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_RESOLUTION", created);
         var vsyncRow = CreateRow<SettingToggleRow>(_toggleRowScene, "UI_SETTING_VSYNC", created);
         var maxFpsRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_MAX_FPS", created);
+        var suppressMarbleEndPromptRow = CreateRow<SettingToggleRow>(
+            _toggleRowScene, "UI_SETTING_SUPPRESS_MARBLE_END_PROMPT", created);
 
         var audioRows = new List<(int BusIndex, SettingToggleRow Mute, SettingSliderRow Volume)>(AudioBusRegistry.All.Count);
         foreach (var bus in AudioBusRegistry.All)
@@ -175,7 +192,8 @@ public partial class SettingDlg : BaseDlg
         var languageRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_LANGUAGE", created);
 
         if (windowModeRow is null || resolutionRow is null || vsyncRow is null || maxFpsRow is null
-            || languageRow is null || audioRows.Count != AudioBusRegistry.All.Count)
+            || suppressMarbleEndPromptRow is null || languageRow is null
+            || audioRows.Count != AudioBusRegistry.All.Count)
         {
             // 任一行创建失败时不留下孤儿节点，也不锁存 _rowsBuilt：下次打开设置会重试。
             foreach (var row in created)
@@ -194,6 +212,7 @@ public partial class SettingDlg : BaseDlg
         _resolutionRow = resolutionRow;
         _vsyncRow = vsyncRow;
         _maxFpsRow = maxFpsRow;
+        _suppressMarbleEndPromptRow = suppressMarbleEndPromptRow;
         foreach (var (busIndex, muteRow, volumeRow) in audioRows)
             _audioRows[busIndex] = (muteRow, volumeRow);
         _languageRow = languageRow;
@@ -300,6 +319,14 @@ public partial class SettingDlg : BaseDlg
 
         _pendingMaxFps = fps;
         Engine.MaxFps = fps;
+    }
+
+    private void OnSuppressMarbleEndPromptChanged(bool suppressed)
+    {
+        if (_suppressApply)
+            return;
+
+        _pendingSuppressMarbleEndPrompt = suppressed;
     }
 
     private void OnVolumeChanged(int busIndex, double value)
@@ -437,6 +464,11 @@ public partial class SettingDlg : BaseDlg
         var changes = new List<string>();
         SetSettingLogged(gc, DisplaySettingKeys.VSync, _pendingVSync ? "1" : "0", changes);
         SetSettingLogged(gc, DisplaySettingKeys.MaxFps, _pendingMaxFps.ToString(), changes);
+        SetSettingLogged(
+            gc,
+            GameSettingKeys.SuppressMarbleEndPrompt,
+            _pendingSuppressMarbleEndPrompt ? "1" : "0",
+            changes);
         foreach (var bus in AudioBusRegistry.All)
         {
             var volume = _pendingBusVolumes.GetValueOrDefault(bus.BusIndex, AudioSettingKeys.DefaultVolumePercent);

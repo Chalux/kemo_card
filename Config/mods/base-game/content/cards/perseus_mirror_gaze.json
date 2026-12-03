@@ -11,9 +11,8 @@
   ],
   "stats": {
     "attributes": {
-      "MaxHealth": 20,
-      "MagicDefense": 1,
-      "PhysicalDefense": 1
+      "MaxHealth": 30,
+      "Defense": 1
     }
   },
   "role": "Attack",
