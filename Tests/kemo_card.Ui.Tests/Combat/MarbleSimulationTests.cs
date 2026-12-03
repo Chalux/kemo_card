@@ -442,19 +442,21 @@ public sealed class MarbleSimulationTests
     {
         var queue = new MarbleQueue();
         queue.Enqueue(new MarbleBallSpec(1, 8f));
-        queue.Enqueue(new MarbleBallSpec(7, 12f));
+        queue.Enqueue(new MarbleBallSpec(7, 12f, MarbleColor.Pink));
 
         static string Translate(string key) => key switch
         {
-            "UI_MARBLE_QUEUE_ENTRY" => "{0}. P{1} R{2}",
+            "UI_MARBLE_QUEUE_ENTRY" => "{0}. {1} P{2} R{3}",
             "UI_MARBLE_QUEUE_EMPTY" => "empty",
+            "UI_MARBLE_COLOR_NONE" => "White",
+            "UI_MARBLE_COLOR_PINK" => "Pink",
             _ => key,
         };
 
-        Assert.That(MarbleQueueText.Format(queue, Translate), Is.EqualTo("1. P1 R8\n2. P7 R12"));
+        Assert.That(MarbleQueueText.Format(queue, Translate), Is.EqualTo("1. White P1 R8\n2. Pink P7 R12"));
         Assert.That(MarbleQueueText.Format(new MarbleQueue(), Translate), Is.EqualTo("empty"));
-        Assert.That(MarbleQueueText.FormatEntry(3, new MarbleBallSpec(2, 9.5f), Translate),
-            Is.EqualTo("3. P2 R9.5"));
+        Assert.That(MarbleQueueText.FormatEntry(3, new MarbleBallSpec(2, 9.5f, MarbleColor.Blue), Translate),
+            Is.EqualTo("3. UI_MARBLE_COLOR_BLUE P2 R9.5"));
     }
 
     [Test]

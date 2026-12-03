@@ -26,6 +26,8 @@ public sealed class MarbleBall
 
     public float Radius => Spec.Radius;
 
+    public MarbleColor Color => Spec.Color;
+
     public MarbleVec Position { get; internal set; }
 
     public MarbleVec Velocity { get; internal set; }

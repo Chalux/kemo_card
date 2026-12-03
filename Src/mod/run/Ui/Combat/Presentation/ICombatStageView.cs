@@ -46,6 +46,9 @@ public interface ICombatStageView
     /// <summary>顶部相位横幅短暂显示。</summary>
     Task ShowPhaseBannerAsync(string text, float duration);
 
+    /// <summary>弹珠阶段结束后的前摇停顿与 Balatro 风格「治疗点数 × 回复量 = 总治疗」结算动画。</summary>
+    Task PlayMarbleHealSettlementRevealAsync(MarbleHealSettlementRevealEvent evt) => Task.CompletedTask;
+
     /// <summary>弹珠阶段结束后的前摇停顿与 Balatro 风格「Count × 攻击力 = 结果」结算动画。</summary>
     Task PlayMarbleSettlementRevealAsync(MarbleSettlementRevealEvent evt) => Task.CompletedTask;
 

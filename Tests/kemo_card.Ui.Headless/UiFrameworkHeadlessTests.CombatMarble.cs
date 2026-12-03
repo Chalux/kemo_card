@@ -74,9 +74,9 @@ public partial class UiFrameworkHeadlessTests
             var board = panel.GetNode<MarbleBoardCmp>("Margin/VBox/Board");
             Require(panel.GetNode<Label>("Margin/VBox/Header/Title").Text == "Marble Board",
                 "thumbnail title key was not resolved");
-            Require(stats.Text == "Count 0 · Queue 3 · Live 0 / 20", $"marble stats mismatch: {stats.Text}");
+            Require(stats.Text == "Count 0 · Heal 0 · Queue 3 · Live 0 / 20", $"marble stats mismatch: {stats.Text}");
             Require(
-                queue.Text == "1. Points 1 · Radius 8\n2. Points 1 · Radius 8\n3. Points 7 · Radius 12",
+                queue.Text == "1. White · Points 1 · Radius 8\n2. White · Points 1 · Radius 8\n3. White · Points 7 · Radius 12",
                 $"queue order / attributes mismatch: {queue.Text}");
             Require(board.Runtime == simulation.Marble && board.Size.Y >= 100, "thumbnail board was not bound or laid out");
             Require(panel.GetNode<Button>("Margin/VBox/Header/BtnToggle").Text == "Enlarge",

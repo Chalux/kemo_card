@@ -18,6 +18,13 @@ public sealed class CombatPresentationDirector
     /// <summary>尚未播放的事件数。</summary>
     public int PendingCount => _queue.Count;
 
+    /// <summary>检查待播放队列里是否存在满足条件的事件。</summary>
+    public bool HasPending(Func<CombatPresentationEvent, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        return _queue.Any(predicate);
+    }
+
     /// <summary>队列排空、播放循环退出时触发（每次 <see cref="PlayAsync"/> 结束一次）。</summary>
     public event Action? Drained;
 

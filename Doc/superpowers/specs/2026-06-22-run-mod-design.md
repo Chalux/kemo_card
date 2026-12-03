@@ -1168,6 +1168,7 @@ CombatWin
 - **敌人阵亡即退场**（2026-09-26）：`EnemyUnitCmp.Refresh` 对 `IsAlive == false` 的敌人直接 `Visible = false`（死亡表现先由 `FadeOutAsync` 淡到全透明），释放 HBox 占位、存活敌人自动重排；不再保留 35% 透明度的"幽灵"。逻辑侧同时"全灭即结算"（战斗规格 §2.1 / §12.2）。
 - **事件到达时模拟器已推进到该批次的终态**（逻辑同步跑完才播动画），因此"按状态重绘"只能画终值；凡是被后续结算覆盖掉的增量，必须由事件载荷提供。例：`OrbGainedEvent` 带 `QueueCount` / `OrbTypeId`，满员自动触发已把队列清空，界面只能用载荷单独上色这一格（`PaintOrb`），不能读队列。
 - `CombatWin` 流程：`TryApply` 成功 → `Simulation.AdvanceAutomaticPhases()`（把卡牌执行 / 敌方相位同步推进到回到玩家阶段或终局；状态机本身只切相位不自动执行）→ `Enqueue(Simulation.Presentation.Drain())` → 若未在播放则锁输入（只刷可交互态，**不对账**，否则动画没有落差可播）并 `PlayAsync` → 播完 `SyncFromState()` 全量对账 → 胜负判定。
+- **弹珠 6 色表现、血条预览与双结算过场（2026-12-03）**：`MarbleBoardCmp` 按 `MarbleColor` 6 色（白/红/黄/绿/蓝/粉，替换原点数阶梯着色）渲染球体、拖尾、撞钉、冲击波与飘字，并在 `MarblePanelCmp` 统计栏 / `MarbleQueueText` 待发队列中同步展示双计数与弹珠颜色；弹珠阶段中 `HpBarCmp` 在己方共享血条上实时预览 `HealCount` 预计回血；阶段结束同时存在治疗与普攻两段揭示过场时，主盘面留在背景上等 1 次 `MarbleSettlementPreDelay` 后先播粉色治疗过场，紧接直接播普攻过场（跳过第二次前摇等待），两段播完后再收起主盘面并按舞台事件流依次播回血与攻击动作。
 
 ### 14.5 明确后置项
 

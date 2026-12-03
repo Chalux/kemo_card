@@ -120,6 +120,30 @@ public partial class HpBarCmp : BaseCmp
         _lastForecastHp = predicted;
     }
 
+    /// <summary>在共享血条上预览弹珠治疗后的预计血量（<c>当前 → 预计 / 最大</c>）。</summary>
+    public void SetMarbleHealForecast(int predictedHealth)
+    {
+        if (_lblValue == null)
+            return;
+
+        var predicted = Math.Clamp(predictedHealth, 0, _max);
+        var healed = predicted > _current;
+        _lblValue.Text = $"{_current} → {predicted} / {_max}";
+        _lblValue.SelfModulate = healed ? new Color("ff8bd6") : new Color("7cf2a6");
+
+        if (_lastForecastHp != predicted && IsInsideTree())
+        {
+            _forecastTween?.Kill();
+            _forecastTween = MarbleUiMotion.PlayScorePop(
+                _lblValue,
+                new Color("ff6ec7"),
+                peakScale: healed ? 1.10f : 1.06f,
+                duration: 0.24f);
+        }
+
+        _lastForecastHp = predicted;
+    }
+
     /// <summary>清除弹珠预计伤害预览，恢复为「当前 / 最大」。</summary>
     public void ClearMarbleForecast()
     {

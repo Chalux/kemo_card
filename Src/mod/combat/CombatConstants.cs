@@ -30,4 +30,9 @@ public static class CombatConstants
     /// 调到 0 可临时关闭普攻的伤害（仍会执行并消耗本回合的普攻机会）。
     /// </summary>
     public const float NormalAttackScale = 1.0f;
+
+    /// <summary>
+    /// 弹珠治疗的单点回复量缩放系数：1 = 100% 回复量（<c>HealPower</c>）。
+    /// </summary>
+    public const float MarbleHealScale = 1.0f;
 }

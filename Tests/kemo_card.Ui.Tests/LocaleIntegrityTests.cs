@@ -125,6 +125,7 @@ public sealed class LocaleIntegrityTests
             Path.Combine("Src", "mod", "global", "Ui", "CharacterDetailsDlg.cs"),
             Path.Combine("Src", "mod", "global", "Ui", "ActiveSkillTextBuilder.cs"),
             Path.Combine("Src", "mod", "run", "Ui", "Combat", "CombatActiveSkillTips.cs"),
+            Path.Combine("Src", "mod", "run", "Ui", "Combat", "MarbleQueueText.cs"),
             Path.Combine("Src", "mod", "global", "Ui", "CodexDlg.cs"),
         ];
 

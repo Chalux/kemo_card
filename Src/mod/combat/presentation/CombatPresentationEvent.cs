@@ -87,6 +87,16 @@ public sealed record BuffStacksChangedEvent(BuffHolderRef Holder, string BuffId,
 public sealed record BuffRemovedEvent(BuffHolderRef Holder, string BuffId) : CombatPresentationEvent;
 
 /// <summary>
+/// 弹珠阶段治疗结算前的 治疗点数 × 回复量 表现事件：
+/// 只要治疗点数与有效回复量均大于 0（无视当前是否满血），即发出用于播放粉色 Balatro 风格乘法过场动画。
+/// </summary>
+public sealed record MarbleHealSettlementRevealEvent(
+    int CharacterIndex,
+    int TotalHealCount,
+    float HealPower,
+    float Result) : CombatPresentationEvent;
+
+/// <summary>
 /// 弹珠阶段结算前的点数 × 攻击力表现事件：在首包 <see cref="NormalAttackStrikeEvent"/> 之前发出，
 /// 界面先等待 1 秒，再把右上角 Count 移到屏幕中间偏左并播放 Balatro 风格的乘法结算动画。
 /// </summary>

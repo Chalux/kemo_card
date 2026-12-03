@@ -50,11 +50,17 @@ public sealed class MarbleBoardFx
 
     // ── 单发伤害累加器（哥布林弹珠式：本发弹珠飞行期间的总得分滚动计数，落袋时「砸」一下定格） ──
 
-    /// <summary>本发累计得分目标值（逻辑真值，来自撞钉事件的 Gained 累加）。</summary>
+    /// <summary>本发累计普攻得分目标值（逻辑真值，来自非粉色撞击 Gained 累加）。</summary>
     public int TallyTarget { get; private set; }
 
-    /// <summary>滚动显示值（向目标值平滑追赶，制造数字飞涨感）。</summary>
+    /// <summary>普攻滚动显示值（向目标值平滑追赶，制造数字飞涨感）。</summary>
     public float TallyDisplay { get; private set; }
+
+    /// <summary>本发累计治疗得分目标值（逻辑真值，来自粉色撞击 Gained 累加）。</summary>
+    public int HealTallyTarget { get; private set; }
+
+    /// <summary>治疗滚动显示值（向目标值平滑追赶）。</summary>
+    public float HealTallyDisplay { get; private set; }
 
     /// <summary>本发命中次数。</summary>
     public int TallyHits { get; private set; }
@@ -72,6 +78,9 @@ public sealed class MarbleBoardFx
 
     /// <summary>累加器整体透明度（计数中恒为 1，定格后停留一会再淡出）。</summary>
     public float TallyAlpha => TallyLive ? 1f : Math.Clamp(_tallyHold / 0.45f, 0f, 1f);
+
+    /// <summary>是否有任意单发累加数值可展示。</summary>
+    public bool HasAnyTally => TallyTarget > 0 || HealTallyTarget > 0;
 
     /// <summary>累加器档位：分值越高颜色越炽烈（0 青 → 4 彩虹）。</summary>
     public int TallyTier => TallyTarget switch
@@ -160,6 +169,8 @@ public sealed class MarbleBoardFx
         BottomGatePulse = 0f;
         TallyTarget = 0;
         TallyDisplay = 0f;
+        HealTallyTarget = 0;
+        HealTallyDisplay = 0f;
         TallyHits = 0;
         TallyPop = 0f;
         TallySlam = 0f;
@@ -257,6 +268,7 @@ public sealed class MarbleBoardFx
         var pegX = peg?.Position.X ?? hit.Position.X;
         var pegY = peg?.Position.Y ?? hit.Position.Y;
         var pegRadius = peg?.Radius ?? (runtime?.Config.PegRadius ?? 12f);
+        var effectColor = hit.IsHeal ? MarbleColor.Pink : (peg?.Color ?? hit.PegColor);
 
         // 撞钉弹性挤压与定向回弹。
         var pegState = GetOrCreatePeg(hit.PegId);
@@ -267,16 +279,21 @@ public sealed class MarbleBoardFx
         pegState.ScaleVelocity += 7.5f + MathF.Min(3.4f, tier * 0.85f);
         pegState.ScaleOffset = MathF.Max(pegState.ScaleOffset, 0.18f);
 
-        // 单发累加器：新一发的首次命中重新开局，之后持续滚动累加。
+        // 单发累加器：新一发的首次命中重新开局，之后按普攻 / 治疗分流滚动累加。
         if (!TallyLive)
         {
             TallyTarget = 0;
             TallyDisplay = 0f;
+            HealTallyTarget = 0;
+            HealTallyDisplay = 0f;
             TallyHits = 0;
             TallySlam = 0f;
             TallyLive = true;
         }
-        TallyTarget = (int)Math.Clamp((long)TallyTarget + hit.Gained, 0, int.MaxValue);
+        if (hit.IsHeal)
+            HealTallyTarget = (int)Math.Clamp((long)HealTallyTarget + hit.Gained, 0, int.MaxValue);
+        else
+            TallyTarget = (int)Math.Clamp((long)TallyTarget + hit.Gained, 0, int.MaxValue);
         TallyHits++;
         TallyPop = 1f;
         _tallyHold = 0f;
@@ -310,6 +327,7 @@ public sealed class MarbleBoardFx
             Tier = tier,
             Thickness = 2.2f + tier * 0.5f,
             IsDouble = tier >= 2 || hit.Gained >= 6,
+            Color = effectColor,
         });
         AddShockwave(new ShockwaveFx
         {
@@ -321,6 +339,7 @@ public sealed class MarbleBoardFx
             Tier = tier,
             Thickness = 0f,
             IsFlash = true,
+            Color = effectColor,
         });
 
         // 方向性火花与星芒粒子爆发。
@@ -340,11 +359,12 @@ public sealed class MarbleBoardFx
                 Tier = tier,
                 Gravity = 420f,
                 IsStar = i % 3 == 0 || tier >= 3,
+                Color = effectColor,
             });
         }
 
         // 加分飘字（高频密集命中时邻近合并，防止糊屏）。
-        AddOrCoalescePopup(pegX, pegY - pegRadius * 0.85f, hit.Gained, tier, isMerge: false);
+        AddOrCoalescePopup(pegX, pegY - pegRadius * 0.85f, hit.Gained, tier, isMerge: false, effectColor, hit.IsHeal);
 
         // 分级微震与闪光（100bcards 阶梯式张力）。
         var shake = tier switch
@@ -380,6 +400,7 @@ public sealed class MarbleBoardFx
         var pegX = peg?.Position.X ?? scored.Position.X;
         var pegY = peg?.Position.Y ?? scored.Position.Y;
         var pegRadius = peg?.Radius ?? (runtime?.Config.PegRadius ?? 12f);
+        var effectColor = scored.IsHeal ? MarbleColor.Pink : (peg?.Color ?? scored.PegColor);
 
         var pegState = GetOrCreatePeg(scored.PegId);
         pegState.Flash = MathF.Max(pegState.Flash, 0.85f);
@@ -391,16 +412,21 @@ public sealed class MarbleBoardFx
         {
             TallyTarget = 0;
             TallyDisplay = 0f;
+            HealTallyTarget = 0;
+            HealTallyDisplay = 0f;
             TallyHits = 0;
             TallySlam = 0f;
             TallyLive = true;
         }
-        TallyTarget = (int)Math.Clamp((long)TallyTarget + scored.Gained, 0, int.MaxValue);
+        if (scored.IsHeal)
+            HealTallyTarget = (int)Math.Clamp((long)HealTallyTarget + scored.Gained, 0, int.MaxValue);
+        else
+            TallyTarget = (int)Math.Clamp((long)TallyTarget + scored.Gained, 0, int.MaxValue);
         TallyHits++;
         TallyPop = 1f;
         _tallyHold = 0f;
 
-        AddOrCoalescePopup(pegX, pegY - pegRadius * 0.85f, scored.Gained, tier, isMerge: false);
+        AddOrCoalescePopup(pegX, pegY - pegRadius * 0.85f, scored.Gained, tier, isMerge: false, effectColor, scored.IsHeal);
     }
 
     private void HandleWallHit(MarbleWallHitEvent wall)
@@ -462,6 +488,7 @@ public sealed class MarbleBoardFx
             Tier = 4,
             Thickness = 3.4f,
             IsDouble = true,
+            Color = merged.ResultColor,
         });
 
         for (var i = 0; i < 18; i++)
@@ -479,10 +506,11 @@ public sealed class MarbleBoardFx
                 Tier = 4,
                 Gravity = 220f,
                 IsStar = true,
+                Color = merged.ResultColor,
             });
         }
 
-        AddOrCoalescePopup(merged.Position.X, merged.Position.Y - merged.Radius, merged.Points, tier: 4, isMerge: true);
+        AddOrCoalescePopup(merged.Position.X, merged.Position.Y - merged.Radius, merged.Points, tier: 4, isMerge: true, merged.ResultColor, isHeal: false);
         AddShake(5.5f);
         ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.38f);
         ScreenFlashTier = 4;
@@ -651,6 +679,17 @@ public sealed class MarbleBoardFx
             TallyDisplay = TallyTarget;
         }
 
+        var healDiff = HealTallyTarget - HealTallyDisplay;
+        if (healDiff > 0f)
+        {
+            var healStep = MathF.Max(healDiff * MathF.Min(1f, dt * 11f), dt * 24f);
+            HealTallyDisplay = MathF.Min(HealTallyTarget, HealTallyDisplay + healStep);
+        }
+        else
+        {
+            HealTallyDisplay = HealTallyTarget;
+        }
+
         if (TallyLive)
         {
             if (!hasActiveBalls)
@@ -659,7 +698,7 @@ public sealed class MarbleBoardFx
                 TallyLive = false;
                 TallySlam = 1f;
                 _tallyHold = 1.6f;
-                if (TallyTarget >= 18)
+                if ((long)TallyTarget + HealTallyTarget >= 18)
                     AddShake(2.2f + TallyTier * 0.6f);
             }
         }
@@ -867,14 +906,14 @@ public sealed class MarbleBoardFx
         _wallPulses.Add(pulse);
     }
 
-    private void AddOrCoalescePopup(float x, float y, int gained, int tier, bool isMerge)
+    private void AddOrCoalescePopup(float x, float y, int gained, int tier, bool isMerge, MarbleColor color, bool isHeal)
     {
         if (!isMerge)
         {
             for (var i = _popups.Count - 1; i >= 0; i--)
             {
                 var existing = _popups[i];
-                if (existing.IsMerge || existing.Age > 0.08f)
+                if (existing.IsMerge || existing.IsHeal != isHeal || existing.Age > 0.08f)
                     continue;
                 var dx = existing.X - x;
                 var dy = existing.Y - y;
@@ -904,6 +943,8 @@ public sealed class MarbleBoardFx
             Value = gained,
             Tier = tier,
             IsMerge = isMerge,
+            IsHeal = isHeal,
+            Color = color,
         });
     }
 
@@ -1003,6 +1044,7 @@ public sealed class MarbleBoardFx
         public bool IsDouble;
         /// <summary>实心白色闪光核（命中瞬间爆亮），不画描边环。</summary>
         public bool IsFlash;
+        public MarbleColor Color;
     }
 
     public struct SparkFx
@@ -1017,6 +1059,7 @@ public sealed class MarbleBoardFx
         public float Gravity;
         public int Tier;
         public bool IsStar;
+        public MarbleColor Color;
     }
 
     public struct ScorePopupFx
@@ -1030,6 +1073,8 @@ public sealed class MarbleBoardFx
         public int Value;
         public int Tier;
         public bool IsMerge;
+        public bool IsHeal;
+        public MarbleColor Color;
     }
 
     public struct WallPulseFx

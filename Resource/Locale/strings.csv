@@ -360,9 +360,15 @@ UI_MARBLE_PANEL_TITLE,弹珠盘面,Marble Board
 UI_MARBLE_PREVIEW_TITLE,弹珠盘面预览,Marble Board Preview
 UI_MARBLE_PREVIEW_OPEN,放大,Enlarge
 UI_MARBLE_PREVIEW_CLOSE,关闭,Close
-UI_MARBLE_STATS,本轮点数 {0} · 待发 {1} · 场上 {2} / {3},Count {0} · Queue {1} · Live {2} / {3}
+UI_MARBLE_STATS,普攻 {0} · 治疗 {1} · 待发 {2} · 场上 {3} / {4},Count {0} · Heal {1} · Queue {2} · Live {3} / {4}
 UI_MARBLE_QUEUE_EMPTY,暂无待发弹珠,No queued marbles
-UI_MARBLE_QUEUE_ENTRY,{0}. 点数 {1} · 半径 {2},{0}. Points {1} · Radius {2}
+UI_MARBLE_QUEUE_ENTRY,{0}. {1} · 点数 {2} · 半径 {3},{0}. {1} · Points {2} · Radius {3}
+UI_MARBLE_COLOR_NONE,白色,White
+UI_MARBLE_COLOR_RED,红色,Red
+UI_MARBLE_COLOR_YELLOW,黄色,Yellow
+UI_MARBLE_COLOR_GREEN,绿色,Green
+UI_MARBLE_COLOR_BLUE,蓝色,Blue
+UI_MARBLE_COLOR_PINK,粉色,Pink
 UI_MARBLE_PHASE_TITLE,弹珠阶段,Marble Phase
 UI_COMBAT_MARBLE_END,提前结束,End Marbles
 UI_COMBAT_MARBLE_HINT_AIM,移动指针瞄准，左键发射；右键或 ESC 取消瞄准,Aim with the pointer and left click to launch (right click or ESC cancels)
@@ -374,6 +380,9 @@ UI_MARBLE_MERGE,合并 {0},MERGE {0}
 UI_MARBLE_CALC_COUNT,点数,COUNT
 UI_MARBLE_CALC_ATK,攻击,ATK
 UI_MARBLE_CALC_TOTAL,总伤害,TOTAL
+UI_MARBLE_CALC_HEAL_COUNT,治疗点数,HEAL
+UI_MARBLE_CALC_HEAL_POWER,回复量,HEAL PWR
+UI_MARBLE_CALC_HEAL_TOTAL,总治疗,TOTAL HEAL
 UI_MARBLE_END_PROMPT_TITLE,提前结束弹珠,End Marble Phase Early
 UI_MARBLE_END_PROMPT_DESC,还没有发射任何弹珠，仍要提前结束本轮弹珠阶段吗？,No marble has been launched yet. End this marble phase early anyway?
 UI_MARBLE_END_PROMPT_DONT_REMIND,本局不再提醒,Don't remind again

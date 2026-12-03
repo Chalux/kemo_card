@@ -23,6 +23,12 @@ public partial class MarbleBoardCmp : BaseCmp
     private static readonly Color TierEmerald = new("5cf29a");
     private static readonly Color TierGold = new("ffd166");
     private static readonly Color TierRose = new("ff6b9d");
+    private static readonly Color MarbleWhite = new("eef6ff");
+    private static readonly Color MarbleRed = new("ff3b30");
+    private static readonly Color MarbleYellow = new("ffd43b");
+    private static readonly Color MarbleGreen = new("38e57d");
+    private static readonly Color MarbleBlue = new("38bdf8");
+    private static readonly Color MarblePink = new("ff6ec7");
     private static readonly Color DeepBoardBg = new("141026");
     private static readonly Color BoardTopColor = new("251c46");
     private static readonly Color BoardBottomColor = new("0c0a1a");
@@ -335,7 +341,7 @@ public partial class MarbleBoardCmp : BaseCmp
 
         var alpha = _fx.AimAlpha;
         MarbleBallSpec? head = runtime.Queue.Count > 0 ? runtime.Queue[0] : null;
-        var tint = BallTint(head?.Points ?? 1);
+        var tint = ResolveMarbleColor(head?.Color ?? MarbleColor.None);
         var points = path.PathPoints;
         if (points.Count > 1)
         {
@@ -404,7 +410,7 @@ public partial class MarbleBoardCmp : BaseCmp
         MarbleBallSpec? head = runtime is { Queue.Count: > 0 } ? runtime.Queue[0] : null;
         var headRadius = head?.Radius ?? config.BallRadius;
         var launchRadius = MathF.Max(3f, headRadius * scale);
-        var tint = BallTint(head?.Points ?? 1);
+        var tint = ResolveMarbleColor(head?.Color ?? MarbleColor.None);
 
         var dir = new Vector2(MathF.Cos(_fx.LauncherAngle), MathF.Sin(_fx.LauncherAngle));
         var recoilVec = -dir * (_fx.LauncherRecoil * MathF.Max(4f, launchRadius * 0.7f));
@@ -468,15 +474,17 @@ public partial class MarbleBoardCmp : BaseCmp
             var lit = state?.Lit ?? 0f;
             var isAimed = string.Equals(peg.Id, aimedPegId, StringComparison.Ordinal);
 
-            var baseColor = ResolvePegColor(peg.Points, heat);
+            var baseColor = ResolveMarbleColor(peg.Color);
             // 未命中时略沉稳，命中后点亮变亮；闪光瞬间冲白。
-            var restColor = LerpColor(baseColor.Darkened(0.12f), baseColor.Lightened(0.22f), lit);
+            var restColor = LerpColor(baseColor.Darkened(0.10f), baseColor.Lightened(0.24f), lit);
             var bodyColor = flash > 0.01f ? LerpColor(restColor, Colors.White, Math.Clamp(flash * 0.85f, 0f, 1f)) : restColor;
 
-            // 发光光晕：点亮 / 闪光 / 附带效果。
+            // 发光光晕：点亮 / 闪光 / 附带效果 / 粉色治疗微光。
             if (!Compact)
             {
-                var glow = lit * 0.7f + flash * 0.9f + (peg.AttachedEffect is not null ? 0.22f : 0f);
+                var glow = lit * 0.7f + flash * 0.9f + heat * 0.18f +
+                    (peg.AttachedEffect is not null ? 0.22f : 0f) +
+                    (peg.Color == MarbleColor.Pink ? 0.14f : 0f);
                 DrawSoftGlow(center, radius, baseColor, glow);
             }
 
@@ -503,6 +511,14 @@ public partial class MarbleBoardCmp : BaseCmp
             DrawCircle(center + new Vector2(0f, MathF.Max(1.2f, radius * 0.18f)), radius, new Color(0.02f, 0.01f, 0.06f, 0.45f), true);
             DrawCircle(center, radius, LerpColor(baseColor.Darkened(0.5f), baseColor.Darkened(0.2f), lit), true, -1f, true);
             DrawCircle(center + new Vector2(0f, -radius * 0.06f), radius * 0.82f, bodyColor, true, -1f, true);
+            if (peg.Color == MarbleColor.Pink && radius >= 6f)
+            {
+                var crossLen = radius * 0.38f;
+                var crossWidth = MathF.Max(1.2f, radius * 0.14f);
+                var crossColor = WithAlpha(Colors.White, 0.24f + lit * 0.18f);
+                DrawLine(center + new Vector2(-crossLen, 0f), center + new Vector2(crossLen, 0f), crossColor, crossWidth, true);
+                DrawLine(center + new Vector2(0f, -crossLen), center + new Vector2(0f, crossLen), crossColor, crossWidth, true);
+            }
             if (radius >= 6f)
             {
                 DrawCircle(
@@ -545,7 +561,7 @@ public partial class MarbleBoardCmp : BaseCmp
             var state = _fx.GetBallState(ball.Id);
             var center = map(ball.Position);
             var radius = MathF.Max(1.8f, ball.Radius * scale);
-            var tint = BallTint(ball.Points);
+            var tint = ResolveMarbleColor(ball.Color);
 
             // 1. 彩色渐隐拖尾：外层柔光 + 内层由档位色过渡到白色的核心，接缝处补圆。
             if (state is { Trail.Count: > 1 })
@@ -642,14 +658,15 @@ public partial class MarbleBoardCmp : BaseCmp
             var center = map(new MarbleVec(wave.X, wave.Y));
             var radius = Mathf.Lerp(wave.StartRadius, wave.EndRadius, eased) * scale;
 
+            var baseTint = wave.Color == MarbleColor.None ? TierColor(wave.Tier) : ResolveMarbleColor(wave.Color);
             if (wave.IsFlash)
             {
                 // 命中瞬间的白色闪光核。
-                DrawCircle(center, radius, WithAlpha(LerpColor(TierColor(wave.Tier), Colors.White, 0.75f), fade * 0.9f), true);
+                DrawCircle(center, radius, WithAlpha(LerpColor(baseTint, Colors.White, 0.75f), fade * 0.9f), true);
                 continue;
             }
 
-            var color = LerpColor(TierColor(wave.Tier), Colors.White, 0.3f);
+            var color = LerpColor(baseTint, Colors.White, 0.3f);
             var width = MathF.Max(1f, wave.Thickness * (1f - t * 0.6f));
             if (!Compact)
                 DrawArc(center, radius, 0f, Mathf.Tau, 32, WithAlpha(color, fade * 0.25f), width * 3f, true);
@@ -676,7 +693,8 @@ public partial class MarbleBoardCmp : BaseCmp
             var fade = 1f - t * t;
             var pos = map(new MarbleVec(spark.X, spark.Y));
             var size = MathF.Max(1.1f, spark.Size * (1f - t * 0.5f) * sizeScale);
-            var col = WithAlpha(LerpColor(TierColor(spark.Tier), Colors.White, 0.25f + (1f - t) * 0.45f), fade);
+            var sparkTint = spark.Color == MarbleColor.None ? TierColor(spark.Tier) : ResolveMarbleColor(spark.Color);
+            var col = WithAlpha(LerpColor(sparkTint, Colors.White, 0.25f + (1f - t) * 0.45f), fade);
 
             if (spark.IsStar)
             {
@@ -739,37 +757,66 @@ public partial class MarbleBoardCmp : BaseCmp
             // 固定离散字号 + 变换缩放：大额加分字更大。
             var fontSize = popup.IsMerge ? 22 : 16 + Math.Min(4, popup.Tier) * 2 + (popup.Value >= 6 ? 2 : 0);
             var textSize = font.GetStringSize(text, HorizontalAlignment.Left, -1f, fontSize);
-            var tierColor = TierColor(popup.Tier);
+            var popupColor = popup.IsHeal
+                ? MarblePink
+                : popup.Color != MarbleColor.None
+                    ? ResolveMarbleColor(popup.Color)
+                    : TierColor(popup.Tier);
             var wobble = MathF.Sin(popup.Age * 22f) * (1f - t) * 0.08f;
 
             DrawSetTransform(pos, wobble, new Vector2(popScale, popScale));
             var baseline = new Vector2(-textSize.X * 0.5f, fontSize * 0.34f);
             DrawStringOutline(font, baseline, text, HorizontalAlignment.Left, -1f, fontSize, 5, WithAlpha(OutlineColor, alpha * 0.92f));
-            DrawString(font, baseline, text, HorizontalAlignment.Left, -1f, fontSize, WithAlpha(LerpColor(tierColor, Colors.White, 0.2f), alpha));
+            DrawString(font, baseline, text, HorizontalAlignment.Left, -1f, fontSize, WithAlpha(LerpColor(popupColor, Colors.White, 0.2f), alpha));
             DrawSetTransform(Vector2.Zero);
         }
     }
 
     /// <summary>
-    /// 单发伤害累加器：盘面顶部中央的大号滚动数字。每次命中弹跳摇摆，球全部离场时放大后「砸」回原位并冲出光环，
-    /// 随后停留淡出。档位色随累计值升级（青 → 绿 → 金 → 粉 → 彩虹）。
+    /// 单发累加器：盘面顶部中央的大号滚动数字（支持普攻与粉色治疗双显示）。每次命中弹跳摇摆，
+    /// 球全部离场时放大后「砸」回原位并冲出光环，随后停留淡出。
     /// </summary>
     private void DrawTally(Rect2 boardRect, Font? font)
     {
-        if (font is null || _fx.TallyTarget <= 0)
+        if (font is null || !_fx.HasAnyTally)
             return;
 
         var alpha = _fx.TallyAlpha;
         if (alpha <= 0.01f)
             return;
 
-        var value = (int)MathF.Round(_fx.TallyDisplay);
-        var tier = _fx.TallyTier;
-        var color = TierColor(tier);
+        var hasAttack = _fx.TallyTarget > 0;
+        var hasHeal = _fx.HealTallyTarget > 0;
+        var centerX = boardRect.GetCenter().X;
+        var spread = hasAttack && hasHeal ? MathF.Min(78f, boardRect.Size.X * 0.16f) : 0f;
+
+        if (hasAttack)
+        {
+            var value = (int)MathF.Round(_fx.TallyDisplay);
+            DrawSingleTally(
+                font,
+                new Vector2(centerX - spread, boardRect.Position.Y),
+                value,
+                TierColor(_fx.TallyTier),
+                alpha);
+        }
+
+        if (hasHeal)
+        {
+            var healValue = (int)MathF.Round(_fx.HealTallyDisplay);
+            DrawSingleTally(
+                font,
+                new Vector2(centerX + spread, boardRect.Position.Y),
+                healValue,
+                MarblePink,
+                alpha);
+        }
+    }
+
+    private void DrawSingleTally(Font font, Vector2 topAnchor, int value, Color color, float alpha)
+    {
         var pop = _fx.TallyPop;
         var slam = _fx.TallySlam;
-
-        // 字号按数量级分 3 档（固定字号避免字体缓存膨胀），连续感交给缩放。
         var fontSize = value >= 100 ? 52 : value >= 20 ? 44 : 36;
         var magnitude = MathF.Min(1f, MathF.Log2(value + 1f) / 7f);
         var scaleMul = (0.85f + magnitude * 0.25f) * (1f + pop * 0.3f + slam * slam * 0.55f);
@@ -777,9 +824,8 @@ public partial class MarbleBoardCmp : BaseCmp
 
         var text = value.ToString(CultureInfo.InvariantCulture);
         var textSize = font.GetStringSize(text, HorizontalAlignment.Left, -1f, fontSize);
-        var center = new Vector2(boardRect.GetCenter().X, boardRect.Position.Y + 16f + fontSize * 0.75f);
+        var center = new Vector2(topAnchor.X, topAnchor.Y + 16f + fontSize * 0.75f);
 
-        // 背后柔光与落袋冲击环。
         DrawSoftGlow(center, (textSize.X * 0.5f + fontSize * 0.2f) * scaleMul * 0.75f, color, (0.35f + pop * 0.4f + slam * 0.6f) * alpha);
         if (slam > 0.01f)
         {
@@ -877,29 +923,15 @@ public partial class MarbleBoardCmp : BaseCmp
         DrawPolygon(_quad, _quadColors);
     }
 
-    private static Color ResolvePegColor(int points, float heat)
+    /// <summary>弹珠与撞钉的 6 色调色板（独立于点数阶梯）。</summary>
+    private static Color ResolveMarbleColor(MarbleColor color) => color switch
     {
-        var baseColor = points switch
-        {
-            >= 6 => TierRose,
-            >= 4 => TierGold,
-            >= 2 => TierEmerald,
-            _ => KemoPalette.Accent,
-        };
-        if (heat <= 0.05f)
-            return baseColor;
-
-        var warmTarget = points >= 4 ? TierRose : TierGold;
-        return LerpColor(baseColor, warmTarget, Math.Clamp(heat * 0.38f, 0f, 0.5f));
-    }
-
-    /// <summary>弹珠颜色按点数分档；1 点基础球为冷白蓝。</summary>
-    private static Color BallTint(int points) => points switch
-    {
-        >= 6 => TierRose,
-        >= 4 => TierGold,
-        >= 2 => TierEmerald,
-        _ => LerpColor(KemoPalette.Accent, Colors.White, 0.55f),
+        MarbleColor.Red => MarbleRed,
+        MarbleColor.Yellow => MarbleYellow,
+        MarbleColor.Green => MarbleGreen,
+        MarbleColor.Blue => MarbleBlue,
+        MarbleColor.Pink => MarblePink,
+        _ => MarbleWhite,
     };
 
     /// <summary>档位色：0 青 / 1 绿 / 2 金 / 3 粉 / 4 彩虹流光（随时间循环色相）。</summary>

@@ -24,9 +24,12 @@ public sealed class MarbleRuntime
     private readonly MarbleBoard _board;
     private readonly MarbleQueue _queue;
 
-    public MarbleRuntime(MarblePhysicsConfig? config = null, IEnumerable<MarblePegDefinition>? pegs = null)
+    public MarbleRuntime(
+        MarblePhysicsConfig? config = null,
+        IEnumerable<MarblePegDefinition>? pegs = null,
+        Func<int, int, int>? nextInt = null)
     {
-        _board = new MarbleBoard(config, pegs);
+        _board = new MarbleBoard(config, pegs, nextInt);
         _queue = new MarbleQueue(_board.Config.MaxBallRadius);
     }
 
@@ -36,8 +39,13 @@ public sealed class MarbleRuntime
 
     public IReadOnlyList<MarbleBall> ActiveBalls => _board.ActiveBalls;
 
-    /// <summary>本轮累计点数（每轮从 0 开始，不跨波继承；饱和到 <see cref="int.MaxValue"/>）。</summary>
+    /// <summary>本轮累计普攻点数（每轮从 0 开始，不跨波继承；饱和到 <see cref="int.MaxValue"/>）。</summary>
     public int Count => _board.Count;
+
+    /// <summary>本轮累计治疗点数（每轮从 0 开始，不跨波继承；饱和到 <see cref="int.MaxValue"/>）。</summary>
+    public int HealCount => _board.HealCount;
+
+    internal bool TryMarkHealSettled() => _board.TryMarkHealSettled();
 
     public int StepIndex => _board.StepIndex;
 
@@ -219,6 +227,17 @@ public sealed class MarbleRuntime
     public bool TrySpawnActive(MarbleBallSpec spec, MarbleVec position, MarbleVec velocity, string? ignorePegId = null) =>
         _board.TrySpawnActive(spec, position, velocity, ignorePegId);
 
+    /// <summary>场上分裂/衍生一颗球：默认继承母球颜色，可通过 <paramref name="colorOverride"/> 显式覆写。</summary>
+    public bool TrySpawnSplit(
+        MarbleBall parent,
+        int points,
+        float radius,
+        MarbleVec position,
+        MarbleVec velocity,
+        string? ignorePegId = null,
+        MarbleColor? colorOverride = null) =>
+        _board.TrySpawnSplit(parent, points, radius, position, velocity, ignorePegId, colorOverride);
+
     /// <summary>注册撞钉三段式钩子（被球撞击 / 被命中 / 触发记分）。</summary>
     public void AddPegHook(IMarblePegHook hook) => _board.AddPegHook(hook);
 
@@ -235,8 +254,9 @@ public sealed class MarbleRuntime
         int multiplierPoints = 1,
         MarbleVec? position = null,
         string? sourceId = null,
-        List<MarbleEvent>? events = null) =>
-        _board.TryTriggerPegHit(pegId, sourceKind, multiplierPoints, position, sourceId, events);
+        List<MarbleEvent>? events = null,
+        MarbleColor sourceColor = MarbleColor.None) =>
+        _board.TryTriggerPegHit(pegId, sourceKind, multiplierPoints, position, sourceId, events, sourceColor);
 
     /// <summary>
     /// 非命中效果（如燃烧状态）使指定撞钉触发一次记分：
@@ -247,8 +267,9 @@ public sealed class MarbleRuntime
         int multiplierPoints = 1,
         MarblePegScoreTriggerKind triggerKind = MarblePegScoreTriggerKind.Effect,
         string? sourceId = null,
-        List<MarbleEvent>? events = null) =>
-        _board.TryTriggerPegScore(pegId, multiplierPoints, triggerKind, sourceId, events);
+        List<MarbleEvent>? events = null,
+        MarbleColor sourceColor = MarbleColor.None) =>
+        _board.TryTriggerPegScore(pegId, multiplierPoints, triggerKind, sourceId, events, sourceColor);
 
     /// <summary>动态新增撞钉（严格重叠时自动连锁合并并推出受影响活跃球）。</summary>
     public bool TryAddPeg(MarblePegDefinition definition) => _board.TryAddPeg(definition);

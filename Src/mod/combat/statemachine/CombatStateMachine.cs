@@ -367,7 +367,7 @@ public sealed class CombatStateMachine
 
     private static void ResolveEndPlayerTurn(CombatSimulation simulation)
     {
-        simulation.NormalAttacks.SettleMarbles(simulation, simulation.Marble.Count, simulation.MarbleMarkedEnemyIndex);
+        simulation.NormalAttacks.SettleMarblePhase(simulation);
         simulation.FlushOnDamagedHits();
         simulation.CheckEndConditions();
         if (simulation.Phase == ECombatPhase.CardExecution)

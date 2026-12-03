@@ -589,11 +589,15 @@ activeSkillChain: [
 - **发射口**：悬空于顶部下方，留出至少大于最大球半径及保护距离的空间；固定发射速率，玩家只调整角度，**不限制角度**。发射口与初始出射路径留保护区，撞钉不得覆盖。
 - **速度与碰撞**：基础撞钉 / 墙壁碰撞有轻微动能损失（恢复系数 < 1），预留碰撞增能接口；有最高速度钳制与单步连续碰撞迭代上限。
 - **预设点位池与开战随机生成**：盘面在靠近盘底区域（距底部出口留出安全缓冲）预设 **7×5（35 个）** 撞钉点位（初始撞钉基础点数统一为 **1**，避开三面墙与发射口保护区）；每场战斗开始时通过独立确定性随机流（`combat.marble`，由 `RunSeed` 派生）无放回随机抽取固定 **18 枚** 生成初始撞钉；每轮基础发放 **2 颗弹珠**（初始弹珠点数统一为 **1**）。撞钉布局及「本场战斗持续」效果跨回合、跨波继承；换波不重置盘面；重置盘面通过后续专属技能 / 效果原语（如 `ResetMarbleBoard`）接入 Boss 出场或切条。
-- **多球**：活跃球之间默认互不碰撞（相互穿透），仅与墙壁和撞钉碰撞；每颗球独立维护位置、速度、半径、点数、`ContactedPegIds` 与困球计时。
+- **6 色颜色模型与元素映射（2026-12-03）**：
+  - 独立枚举 `MarbleColor`：`None`（无颜色 / 白色）、`Red`（红）、`Yellow`（黄）、`Green`（绿）、`Blue`（蓝）、`Pink`（粉）。与 `EElement` 之间提供双向映射（`Red/Yellow/Green/Blue` 与单一元素一一对应；`None` / `Pink` 映射为 `EElement.None`；多元素复合 flags 不静默丢位）；红/黄/绿/蓝四色专属盘面效果暂未实装。
+  - **默认颜色与随机生成**：基础发放及未显式指定颜色的入队弹珠默认 `MarbleColor.None`（白色）；场上分裂/衍生弹珠未显式覆写颜色时默认继承母球颜色。开战抽取 18 枚撞钉、战斗中动态新增撞钉（未显式指定颜色时）及 `ResetBoard` 重置盘面时，统一从 `[Red, Yellow, Green, Blue, Pink]` 5 色中经 `MarbleRng` 均匀随机（各 20%，无保底，不含白色）；瞄准预测不消耗随机流。
+- **多球**：活跃球之间默认互不碰撞（相互穿透），仅与墙壁和撞钉碰撞；每颗球独立维护位置、速度、半径、点数、颜色、`ContactedPegIds` 与困球计时。
 - **计分与三段式撞钉钩子**：撞钉交互拆分为三个独立钩子，供后续非弹珠飞行道具（如星星、水滴）与状态效果（如燃烧）接入：
   1. **撞钉被球撞击（`OnPegStruckByBall`）**：仅弹珠本体物理接触撞钉时触发，随后触发「撞钉被命中」。
   2. **撞钉被命中（`OnPegHit`）**：弹珠或非弹珠飞行道具命中撞钉时触发；先触发一次记分，再按配置（`PegRadiusGrowthOnHit`，受 `MaxPegRadius` 约束）增大撞钉半径并执行撞钉附加效果与重叠合并 / 球位推出。
-  3. **撞钉触发一次记分（`OnPegScored`）**：每次记分增加 `来源点数 × 撞钉点数` 的整数 `Count`；既可由命中触发，也可由燃烧等非命中效果单独触发（非命中记分不触发「被球撞击」「被命中」与命中半径增大）。
+  3. **撞钉触发一次记分（`OnPegScored`）**：每次记分增加 `来源点数 × 撞钉点数` 的整数增量；既可由命中触发，也可由燃烧等非命中效果单独触发（非命中记分不触发「被球撞击」「被命中」与命中半径增大）。
+  - **双 `Count` 粉色分流（2026-12-03）**：盘面同时维护本轮普攻 `Count` 与治疗 `HealCount`（均每回合清零，不跨回合/跨波继承）。在以上全部记分路径中，只要**来源颜色或撞钉颜色任意一方为 `MarbleColor.Pink`**，本次增量计入 **`HealCount`** 且不增加普攻 `Count`（双粉不翻倍，按 1 倍计）；否则计入普攻 `Count`。
   墙壁反弹不计分。持续贴合去重：中心距 `<= r_ball + r_peg + eps` 且钉 ID 不在集合内时计分；仅当后续物理步严格 `> r_ball + r_peg + detachMargin` 才移出。同一步同时接触多枚不同钉各计一次。
 - **瞄准预测**：读取发射前盘面快照，按真实 1/60s 步长复用实弹的重力、碰撞、擦边容差与同时接触规则，跳过命中效果与随机数；路径按折返累计至显示上限或离盘截断，并绘制首次碰撞落点。飞行中变径 / 增钉 / 合并会使实弹偏离预览；下一颗待发射时按最新盘面重算。
 
@@ -601,6 +605,7 @@ activeSkillChain: [
 
 - **触发**：膨胀导致两枚及以上撞钉圆盘重叠时合并；恰好相切保留。
 - **几何与点数**：合并后点数为各钉之和；中心按面积加权平均；半径取 `min(最大半径, √Σr²)`；同时重叠的一组一次合并，若新钉继续重叠则连续合并至稳定，新钉圆心 / 半径受三面墙裁剪。
+- **颜色合并（2026-12-03）**：按**参与本次合并的非白色撞钉数量加权随机**（如 2 红 + 1 粉则红 2/3、粉 1/3）；`None`（白色）不参与候选，**仅当参与合并的撞钉全部为 `None` 时**结果才为 `None`。若有效非白候选全为同一颜色（或全白），直接保留且**不消耗随机数**；连锁合并每轮先确定新钉颜色再以单枚撞钉参与下一轮合并。
 - **附加效果**：合并后新钉 **最多保留 1 份**附加效果（含剩余次数 / 期限）。优先保留主钉（半径最大；平手点数高；再平手生成序号早）的效果；主钉无效果时按同优先级从其它被合并钉中选 1 份。
 - **球位合法化**：合并本身不计命中。连锁合并稳定并完成墙壁裁剪后，若活跃球落入新钉内部，沿最近且优先朝向非墙壁自由空间的法线移出并做墙壁裁剪；同时将新钉加入该球 `ContactedPegIds`，待严格脱离后再接触才计分。
 
@@ -609,11 +614,17 @@ activeSkillChain: [
 **提前结束按钮常驻可用**（2026-12-03 起）：弹珠阶段不再有“当前伤害已足够 / 12 秒时长门槛”等显示或可用条件；除表现播放、模态弹窗等输入锁定期外，按钮始终可点击。按钮可用后仍可继续发射或等待弹跳积累 `Count`。
 
 - **首次发射前的确认提示**：若本阶段尚未实际发射过任何弹珠，点击时先弹确认框（“还没有发射任何弹珠，仍要提前结束本轮弹珠阶段吗？”）。弹窗带“本局不再提醒”勾选；勾选并确认后本局后续不再弹。设置项 `game.suppress_marble_end_prompt` 可全局关闭该提示，**默认关闭**（即默认弹出）。取消不结束阶段。
-- **境界一致性**：点击结束时，在 1/60s 物理步边界结清该步全部命中，再回收全部活跃球、放弃剩余待发球并锁定最终 `Count`。手动结束与最后一球离盘同时发生时只结算一次。飞行途中若因撞钉效果 / 技能 / 消耗品导致敌方全灭，立刻中断、回收并按清波 / 判胜结算。
-- **困球回收**：弹珠不设生命周期，允许无限反弹。每颗球独立监测：连续约 **3 秒**（按模拟时间 / 固定物理步累计）几乎无移动即认定困球（结合位移、实际行进距离与观察窗口活动范围，区分高速往返与缓慢持续运动）。接近阈值（约 1.5 秒）时界面给出微弱闪烁 / 进度环提示；恢复有效运动即重置，暂停停表。回收保留已得 `Count`，先结清退场触发，再处理剩余球或阶段结束。
+- **境界一致性**：点击结束时，在 1/60s 物理步边界结清该步全部命中，再回收全部活跃球、放弃剩余待发球并锁定最终 `Count` / `HealCount`。手动结束与最后一球离盘同时发生时只结算一次。飞行途中若因撞钉效果 / 技能 / 消耗品导致敌方全灭，立刻中断、回收并按清波 / 判胜结算；若此时已有 `HealCount > 0`，先**静默结算**已累计的治疗到队伍共享血量（不播结算过场）后再换波或判胜。
+- **困球回收**：弹珠不设生命周期，允许无限反弹。每颗球独立监测：连续约 **3 秒**（按模拟时间 / 固定物理步累计）几乎无移动即认定困球（结合位移、实际行进距离与观察窗口活动范围，区分高速往返与缓慢持续运动）。接近阈值（约 1.5 秒）时界面给出微弱闪烁 / 进度环提示；恢复有效运动即重置，暂停停表。回收保留已得 `Count` / `HealCount`，先结清退场触发，再处理剩余球或阶段结束。
 
-### 12.7 轮值普攻伤害与追打
+### 12.7 轮值普攻伤害、追打与弹珠治疗结算
 
+- **结算先后顺序（2026-12-03）**：弹珠阶段结束进入 `CardExecution` 后，**先结算本轮弹珠治疗，再结算轮值普攻与追打**。
+- **弹珠治疗结算（2026-12-03）**：
+  - 治疗归属本轮轮值角色（`(TurnNumber - 1) % 队伍人数`，被封印角色仍正常轮值）；「治疗量 / 回复量」统一读取 **`HealPower`**。
+  - 单点有效治疗：`max(0, HealPower × MarbleHealScale) × max(0, 1 + HealingDealtScale)`（默认 `MarbleHealScale = 1.0`，吃轮值角色治疗输出倍率，不吃卡牌连携与充能球加成）；总治疗量 `HealCount × 单点有效治疗`。
+  - 仅写入玩家队伍共享生命账本，超出 `MaxHp` 的溢出部分直接截断（不转护盾）。
+  - `HealCount <= 0` 或有效回复量 `<= 0` 时跳过治疗结算与揭示过场；`HealCount > 0` 且有效回复量 `> 0` 时，**无论当前队伍是否已满血均发出 `MarbleHealSettlementRevealEvent`**（仅实际写入血量 `> 0` 时发 `HealedEvent`）。
 - **类型**：2026-12-02 起物攻/魔攻统一为 `Attack`、物防/魔防统一为 `Defense`；轮值普攻固定 `Kind = Physical`，附带角色全部 `Element`，结算时扣目标 `Defense`。
 - **基础伤害**：对每个分到 `Count` 的目标，`max(0, Count × Attack × NormalAttackScale − Defense)`，再乘加算倍率桶：
   ```
@@ -624,7 +635,7 @@ activeSkillChain: [
 - **`NormalAttackCount`**：自身为轮值角色时，本轮基础发射球数 `+N`（进入弹珠阶段时按该属性追加待发球）。
 - **追打 `trait.follow_up`**：非轮值队友持有追打时，最终 `Count` 锁定并完成分配后，先结算轮值角色基础普攻，再对每个分到 `Count` 且 **仍存活且未处于换条免疫** 的目标追加 `Count × 追打者 Attack × 追打%`；按追打者全部元素与目标 `Defense` 结算，应用普攻加算倍率并走 `DamagePipeline`。多个追打取最高百分比；轮值角色自身不触发；已被基础普攻打死或已触发换条保护的目标跳过。**结算揭示的「Count × 攻击力」也已计入追打者折算攻击力（归属者 Attack + Σ 追打者 Attack × 追打%）。**
 - **`NormalAttackShieldGainScale`**：按本次弹珠普攻实际造成的敌方生命损失转化护盾。
-- **辅助转化预留**：治疗 / 辅助角色把 `Count` 转化为治疗或团队增益的机制留待后续重做。
+- **四原色扩展预留**：红 / 黄 / 绿 / 蓝四色弹珠与撞钉的专属盘面效果留待后续实现。
 
 ### 12.8 嘲讽约束、Count 分配与预览
 
@@ -1613,6 +1624,7 @@ P2 与 P4 均采用受击口径，防御或护盾完全抵消也触发；自身�
 | `HealedEvent` | `Source, Target, Amount, HpAfter, MaxHp` | `CombatEffectExecutor.ApplyHeal`（账本 / 敌方两支）、`GameplayEffectApplicator` 吸血分支、`SharedHpSettlement.RunOnLedger` / `RunOnTarget`（GE 写入产生回血时补记；Amount ≤ 0 不发） |
 | `BuffAppliedEvent` / `BuffStacksChangedEvent` / `BuffRemovedEvent` | `Holder(BuffHolderRef), BuffId, Stacks` | `BuffRuntime.StackOrAdd`（新建 / 叠层 / 替换）、`Dispel`、`FireTurnEnd` 到期移除 |
 | `NormalAttackStrikeEvent` | `CharacterIndex, Kind, Element, IsOwnerStrike, Targets` | 弹珠结算 `SettleMarbles` 在基础普攻 / 每名追打者伤害循环前发出（界面先播前冲，其后的 `DamageDealtEvent` 逐目标跟随） |
+| `MarbleHealSettlementRevealEvent` | `CharacterIndex, TotalHealCount, HealPower, Result` | `SettleMarblePhase` / `SettleMarbleHeal` 在 `HealCount > 0` 且有效回复量 `> 0` 时发出（2026-12-03，无视当前是否满血）；同回合双揭示时与 `MarbleSettlementRevealEvent` 连续排在舞台 `HealedEvent` 与 `NormalAttackStrikeEvent` 之前，供主盘面连续播放两段过场后再播回血与攻击动作 |
 | `MarbleSettlementRevealEvent` | `CharacterIndex, TotalCount, Attack, Kind, Element, Result` | `SettleMarbles` 在任何 `NormalAttackStrikeEvent` 之前发出（2026-12-02）：界面先等待 `MarbleSettlementPreDelay`，再播「Count × 总攻击力 = 结果」过场；`Attack` 为归属者 + 追打者折算后的总攻击力 |
 | `MarblePegBallStruckEvent` / `MarblePegHitEvent` / `MarblePegScoredEvent` / `MarbleWallHitEvent` / `MarblePegMergedEvent` / `MarbleBallLeftEvent` / `MarbleBallStuckEvent` | 撞钉 id、球 id、点数、累计 `Count`、来源类别 / 坐标等值 | `MarbleBoard.StepInto` / `AdvanceStep`：随固定物理步写入调用方缓冲（2026-12-02），仅供界面粒子 / 飘字 / 音效，不参与逻辑 |
 | `EnemyActionStartedEvent` / `EnemyActionEndedEvent` | `EnemyIndex, SkillId` | `ExecuteEnemyPhase` 设 `IntentSkillId` 后 / `ExecuteEnemySkill` 返回后 |

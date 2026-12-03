@@ -14,18 +14,24 @@ public sealed class MarbleBoard
     private readonly List<IMarblePegHook> _pegHooks = [];
     private readonly MarbleAdvanceResult _stepResult = new();
     private readonly List<string> _detachScratch = [];
+    private readonly Func<int, int, int> _nextInt;
     private int _nextBallId;
     private int _nextPegSpawnOrder;
     private int _nextMergedPegId;
+    private bool _healSettledThisRound;
 
-    public MarbleBoard(MarblePhysicsConfig? config = null, IEnumerable<MarblePegDefinition>? pegs = null)
+    public MarbleBoard(
+        MarblePhysicsConfig? config = null,
+        IEnumerable<MarblePegDefinition>? pegs = null,
+        Func<int, int, int>? nextInt = null)
     {
         Config = config ?? MarblePhysicsConfig.Default;
         Config.Validate();
+        _nextInt = nextInt ?? CreateDefaultNextInt();
 
         var definitions = pegs?.ToList() ?? MarbleBoardLayout.CreateDefaultPegs(Config).ToList();
         foreach (var definition in definitions)
-            _pegs.Add(new MarblePeg(definition, _nextPegSpawnOrder++));
+            _pegs.Add(CreatePeg(definition));
         ValidatePegs();
     }
 
@@ -35,8 +41,11 @@ public sealed class MarbleBoard
 
     public IReadOnlyList<MarbleBall> ActiveBalls => _balls;
 
-    /// <summary>本轮累计点数（每轮从 0 开始，不跨波继承；达到 <see cref="int.MaxValue"/> 后饱和）。</summary>
+    /// <summary>本轮累计普攻点数（每轮从 0 开始，不跨波继承；达到 <see cref="int.MaxValue"/> 后饱和）。</summary>
     public int Count { get; private set; }
+
+    /// <summary>本轮累计治疗点数（每轮从 0 开始，不跨波继承；达到 <see cref="int.MaxValue"/> 后饱和）。</summary>
+    public int HealCount { get; private set; }
 
     /// <summary>累计物理步数（诊断 / 界面闪烁节拍；跨轮不清零）。</summary>
     public int StepIndex { get; private set; }
@@ -48,6 +57,16 @@ public sealed class MarbleBoard
     {
         RecallBalls();
         Count = 0;
+        HealCount = 0;
+        _healSettledThisRound = false;
+    }
+
+    internal bool TryMarkHealSettled()
+    {
+        if (_healSettledThisRound)
+            return false;
+        _healSettledThisRound = true;
+        return true;
     }
 
     /// <summary>重置盘面撞钉（预留供 Boss 出场/切条技能 <c>ResetMarbleBoard</c> 调用）。</summary>
@@ -56,10 +75,31 @@ public sealed class MarbleBoard
         RecallBalls();
         _pegs.Clear();
         _nextPegSpawnOrder = 0;
-        var definitions = pegs?.ToList() ?? MarbleBoardLayout.CreateDefaultPegs(Config).ToList();
+        // 重置盘面也走本盘面的确定性随机流，保证同种子布局与 5 色撞钉可复现。
+        var definitions = pegs?.ToList()
+            ?? MarbleBoardLayout.CreateRandomPegs(Config, Config.InitialPegCount, _nextInt).ToList();
         foreach (var definition in definitions)
-            _pegs.Add(new MarblePeg(definition, _nextPegSpawnOrder++));
+            _pegs.Add(CreatePeg(definition));
         ValidatePegs();
+    }
+
+    private MarblePeg CreatePeg(MarblePegDefinition definition)
+    {
+        var color = definition.Color ?? MarbleColorRules.PickRandomPegColor(_nextInt);
+        return new MarblePeg(definition, _nextPegSpawnOrder++, color);
+    }
+
+    private static Func<int, int, int> CreateDefaultNextInt()
+    {
+        var state = 0x6D2B79F5u;
+        return (minInclusive, maxExclusive) =>
+        {
+            var span = (uint)(maxExclusive - minInclusive);
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            return minInclusive + (int)(state % span);
+        };
     }
 
     internal void RecallBalls() => _balls.Clear();
@@ -87,6 +127,24 @@ public sealed class MarbleBoard
         LegalizeSpawn(ball);
         _balls.Add(ball);
         return true;
+    }
+
+    /// <summary>
+    /// 场上分裂/衍生一颗新弹珠：未显式覆写颜色时默认继承母球（<paramref name="parent"/>）的颜色。
+    /// </summary>
+    public bool TrySpawnSplit(
+        MarbleBall parent,
+        int points,
+        float radius,
+        MarbleVec position,
+        MarbleVec velocity,
+        string? ignorePegId = null,
+        MarbleColor? colorOverride = null)
+    {
+        ArgumentNullException.ThrowIfNull(parent);
+        var color = colorOverride ?? parent.Color;
+        var spec = new MarbleBallSpec(points, radius, color);
+        return TrySpawnActive(spec, position, velocity, ignorePegId);
     }
 
     /// <summary>发射口出射：由 <see cref="MarbleRuntime.TryLaunch"/> 在队列出队后调用。</summary>
@@ -183,7 +241,8 @@ public sealed class MarbleBoard
             return false;
 
         var clamped = ClampPegGeometry(definition.Position, definition.Radius);
-        var peg = new MarblePeg(definition.Id, clamped, definition.Radius, definition.Points, _nextPegSpawnOrder++, definition.Effect);
+        var color = definition.Color ?? MarbleColorRules.PickRandomPegColor(_nextInt);
+        var peg = new MarblePeg(definition.Id, clamped, definition.Radius, definition.Points, _nextPegSpawnOrder++, definition.Effect, color);
         _pegs.Add(peg);
         ResolvePegMergesAndDepenetrate(events);
         return true;
@@ -214,10 +273,12 @@ public sealed class MarbleBoard
         int multiplierPoints = 1,
         MarbleVec? position = null,
         string? sourceId = null,
-        List<MarbleEvent>? events = null)
+        List<MarbleEvent>? events = null,
+        MarbleColor sourceColor = MarbleColor.None)
     {
         if (string.IsNullOrWhiteSpace(pegId) || multiplierPoints < 0)
             return false;
+        MarbleColorRules.Validate(sourceColor, nameof(sourceColor));
         if (position is { } pos && !pos.IsFinite)
             throw new ArgumentOutOfRangeException(nameof(position), "命中坐标必须为有限值。");
 
@@ -233,6 +294,7 @@ public sealed class MarbleBoard
             hitPos,
             ballId: null,
             sourceId: sourceId,
+            sourceColor: sourceColor,
             events: events);
 
         var expandedPegIds = new HashSet<string>(StringComparer.Ordinal);
@@ -252,10 +314,12 @@ public sealed class MarbleBoard
         int multiplierPoints = 1,
         MarblePegScoreTriggerKind triggerKind = MarblePegScoreTriggerKind.Effect,
         string? sourceId = null,
-        List<MarbleEvent>? events = null)
+        List<MarbleEvent>? events = null,
+        MarbleColor sourceColor = MarbleColor.None)
     {
         if (string.IsNullOrWhiteSpace(pegId) || multiplierPoints < 0)
             return false;
+        MarbleColorRules.Validate(sourceColor, nameof(sourceColor));
 
         var peg = _pegs.FirstOrDefault(p => string.Equals(p.Id, pegId, StringComparison.Ordinal));
         if (peg is null)
@@ -268,6 +332,7 @@ public sealed class MarbleBoard
             peg.Position,
             ballId: null,
             sourceId: sourceId,
+            sourceColor: sourceColor,
             events: events);
         return true;
     }
@@ -340,7 +405,8 @@ public sealed class MarbleBoard
                     merged.Id,
                     merged.Position,
                     merged.Radius,
-                    merged.Points));
+                    merged.Points,
+                    merged.Color));
             }
 
             if (!anyMerged)
@@ -435,6 +501,7 @@ public sealed class MarbleBoard
             }
         }
 
+        var mergedColor = MarbleColorRules.PickMergedPegColor(component, _nextInt);
         var mergedId = $"merged-{++_nextMergedPegId}";
         return new MarblePeg(
             mergedId,
@@ -442,7 +509,8 @@ public sealed class MarbleBoard
             mergedRadius,
             SaturateToInt(totalPoints),
             primary.SpawnOrder,
-            retainedEffect);
+            retainedEffect,
+            mergedColor);
     }
 
     private MarbleVec ClampPegGeometry(MarbleVec center, float radius)
@@ -515,7 +583,7 @@ public sealed class MarbleBoard
     {
         var events = new List<MarbleEvent>();
         AdvanceStep(events, collectPath: true);
-        return new MarbleStepResult(events, Count, _balls.Count);
+        return new MarbleStepResult(events, Count, _balls.Count, HealCount);
     }
 
     /// <summary>
@@ -566,6 +634,7 @@ public sealed class MarbleBoard
                     contact.Position,
                     ballId: ball.Id,
                     sourceId: null,
+                    sourceColor: ball.Color,
                     events: events);
             }
 
@@ -578,7 +647,7 @@ public sealed class MarbleBoard
             if (advance.LeftBoard)
             {
                 removedBalls.Add(ball);
-                events?.Add(new MarbleBallLeftEvent(ball.Id, Count));
+                events?.Add(new MarbleBallLeftEvent(ball.Id, Count, HealCount));
                 continue;
             }
 
@@ -592,7 +661,7 @@ public sealed class MarbleBoard
                 Config.StuckPathTolerance))
             {
                 removedBalls.Add(ball);
-                events?.Add(new MarbleBallStuckEvent(ball.Id, Count));
+                events?.Add(new MarbleBallStuckEvent(ball.Id, Count, HealCount));
             }
         }
 
@@ -622,13 +691,19 @@ public sealed class MarbleBoard
         MarbleVec position,
         int? ballId,
         string? sourceId,
+        MarbleColor sourceColor,
         List<MarbleEvent>? events)
     {
         // 先以 long 计算乘积与总和，再按 int 上限饱和：避免 int 乘法先溢出。
         var pegPoints = peg.Points;
+        var pegColor = peg.Color;
+        var isHeal = MarbleColorRules.IsPinkInteraction(sourceColor, pegColor);
         var gained64 = (long)multiplierPoints * pegPoints;
         var gained = SaturateToInt(gained64);
-        Count = SaturateToInt((long)Count + gained64);
+        if (isHeal)
+            HealCount = SaturateToInt((long)HealCount + gained64);
+        else
+            Count = SaturateToInt((long)Count + gained64);
 
         events?.Add(new MarblePegHitEvent(
             ballId ?? -1,
@@ -639,7 +714,11 @@ public sealed class MarbleBoard
             Count,
             position,
             sourceKind,
-            sourceId));
+            sourceId,
+            isHeal,
+            HealCount,
+            sourceColor,
+            pegColor));
         events?.Add(new MarblePegScoredEvent(
             peg.Id,
             multiplierPoints,
@@ -649,12 +728,27 @@ public sealed class MarbleBoard
             position,
             MarblePegScoreTriggerKind.Hit,
             ballId,
-            sourceId));
+            sourceId,
+            isHeal,
+            HealCount,
+            sourceColor,
+            pegColor));
 
         if (_pegHooks.Count > 0)
         {
             var hooks = _pegHooks.ToArray();
-            var hitContext = new MarblePegHitContext(this, peg, sourceKind, multiplierPoints, position, ballId, sourceId);
+            var hitContext = new MarblePegHitContext(
+                this,
+                peg,
+                sourceKind,
+                multiplierPoints,
+                position,
+                ballId,
+                sourceId,
+                sourceColor,
+                isHeal,
+                Count,
+                HealCount);
             foreach (var hook in hooks)
                 hook.OnPegHit(in hitContext);
 
@@ -668,7 +762,10 @@ public sealed class MarbleBoard
                 Count,
                 position,
                 ballId,
-                sourceId);
+                sourceId,
+                sourceColor,
+                isHeal,
+                HealCount);
             foreach (var hook in hooks)
                 hook.OnPegScored(in scoreContext);
         }
@@ -681,12 +778,18 @@ public sealed class MarbleBoard
         MarbleVec position,
         int? ballId,
         string? sourceId,
+        MarbleColor sourceColor,
         List<MarbleEvent>? events)
     {
         var pegPoints = peg.Points;
+        var pegColor = peg.Color;
+        var isHeal = MarbleColorRules.IsPinkInteraction(sourceColor, pegColor);
         var gained64 = (long)multiplierPoints * pegPoints;
         var gained = SaturateToInt(gained64);
-        Count = SaturateToInt((long)Count + gained64);
+        if (isHeal)
+            HealCount = SaturateToInt((long)HealCount + gained64);
+        else
+            Count = SaturateToInt((long)Count + gained64);
 
         events?.Add(new MarblePegScoredEvent(
             peg.Id,
@@ -697,7 +800,11 @@ public sealed class MarbleBoard
             position,
             triggerKind,
             ballId,
-            sourceId));
+            sourceId,
+            isHeal,
+            HealCount,
+            sourceColor,
+            pegColor));
 
         if (_pegHooks.Count > 0)
         {
@@ -711,7 +818,10 @@ public sealed class MarbleBoard
                 Count,
                 position,
                 ballId,
-                sourceId);
+                sourceId,
+                sourceColor,
+                isHeal,
+                HealCount);
             foreach (var hook in _pegHooks.ToArray())
                 hook.OnPegScored(in scoreContext);
         }

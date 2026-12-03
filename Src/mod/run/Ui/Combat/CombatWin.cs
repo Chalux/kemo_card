@@ -85,6 +85,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     private double _marbleAccumulator;
     private bool _marbleLayoutActive;
     private bool _marbleExitPending;
+    private bool _marbleRevealPreDelayPlayed;
 
     /// <summary>弹珠结算过场的绘制层级：高于 MarbleMainLayer（z_index = 4），保证保留盘面时过场仍在其上。</summary>
     private const int MarbleSettlementFxZIndex = 6;
@@ -373,7 +374,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (!IsVisibleInTree() || RunUiController.IsPauseMenuOpen())
             return;
 
-        var before = (simulation.Marble.Count, simulation.Marble.ActiveBalls.Count);
+        var before = (simulation.Marble.Count, simulation.Marble.HealCount, simulation.Marble.ActiveBalls.Count);
         // 2× 倍速仅加速场上球飞行物理，无球瞄准期按 1× 推进提前结束倒计时。
         var speed = simulation.Marble.ActiveBalls.Count > 0 ? _marbleSpeed : 1;
         // 顿帧：大额命中 / 合并时盘面表现层短暂放慢物理推进速率（只改变实时节奏，不改变任何物理结果）。
@@ -408,7 +409,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
         }
 
-        if (before != (simulation.Marble.Count, simulation.Marble.ActiveBalls.Count))
+        if (before != (simulation.Marble.Count, simulation.Marble.HealCount, simulation.Marble.ActiveBalls.Count))
         {
             // 球位移由盘面自行重绘；计数、回收或时限改变时更新伤害预览与操作。
             _marbleMain?.Bind(simulation.Marble);
@@ -443,7 +444,10 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     /// <summary>表现日志里是否还有未播放的弹珠结算揭示事件（决定是否延迟收起主盘面）。</summary>
     private static bool HasPendingSettlementReveal(CombatSimulation simulation) =>
-        simulation.Presentation.Pending.Any(presentationEvent => presentationEvent is MarbleSettlementRevealEvent);
+        simulation.Presentation.Pending.Any(IsMarbleSettlementReveal);
+
+    private static bool IsMarbleSettlementReveal(CombatPresentationEvent presentationEvent) =>
+        presentationEvent is MarbleSettlementRevealEvent or MarbleHealSettlementRevealEvent;
 
     /// <summary>统一清理所有待选目标 / 待选弃牌上下文，防止残留过时的选牌计划。</summary>
     private void ClearPendingState()
@@ -457,6 +461,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     {
         // 布局一旦真正切换，延迟收起状态即失效（正常流程下由结算过场结束后主动清掉）。
         _marbleExitPending = false;
+        _marbleRevealPreDelayPlayed = false;
         if (marble)
         {
             _marbleSpeed = 1;
@@ -467,7 +472,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
         else
         {
-            // 离开弹珠阶段时立刻清掉敌人 ◎ 标记与血条 → 预测。
+            // 离开弹珠阶段时立刻清掉敌人 ◎ 标记与双方血条 → 预测。
+            _sharedHp?.ClearMarbleForecast();
             for (var i = 0; i < _enemyPool.ActiveCount; i++)
             {
                 var enemy = _enemyPool.Items[i];
@@ -529,6 +535,15 @@ public partial class CombatWin : BaseWin, ICombatStageView
                 hpBar.SetMarbleForecast(remainingHealth);
             else
                 hpBar.ClearMarbleForecast();
+        }
+
+        if (_sharedHp is not null)
+        {
+            var healForecast = simulation.NormalAttacks.PreviewMarbleHeal(simulation, simulation.Marble.HealCount);
+            if (healForecast.TotalHealCount > 0 && healForecast.RawTotalHeal > 0f)
+                _sharedHp.SetMarbleHealForecast(healForecast.HpAfter);
+            else
+                _sharedHp.ClearMarbleForecast();
         }
         // 选主动技目标期间不能继续发射弹珠：否则弹珠会与待提交的技能目标状态互相干扰。
         _marbleMain?.SetInteractive(!_ui.HasPending);
@@ -1319,22 +1334,45 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _phaseBanner.Visible = false;
     }
 
-    public async Task PlayMarbleSettlementRevealAsync(MarbleSettlementRevealEvent evt)
+    public Task PlayMarbleHealSettlementRevealAsync(MarbleHealSettlementRevealEvent evt) =>
+        PlayMarbleSettlementRevealCoreAsync(
+            // 此时 Marble.Count/HealCount 可能已被下一回合的 BeginTurn 清零：显示用本轮结算快照。
+            Simulation?.NormalAttacks.LastMarbleSettlement?.TotalCount ?? 0,
+            evt.TotalHealCount,
+            isHeal: true,
+            (fx, fromGlobal, sfx) => fx.PlayHealAsync(fromGlobal, evt, sfx));
+
+    public Task PlayMarbleSettlementRevealAsync(MarbleSettlementRevealEvent evt) =>
+        PlayMarbleSettlementRevealCoreAsync(
+            evt.TotalCount,
+            Simulation?.NormalAttacks.LastMarbleHealSettlement?.TotalHealCount ?? 0,
+            isHeal: false,
+            (fx, fromGlobal, sfx) => fx.PlayAsync(fromGlobal, evt, sfx));
+
+    private async Task PlayMarbleSettlementRevealCoreAsync(
+        int count,
+        int healCount,
+        bool isHeal,
+        Func<MarbleSettlementFxCmp, Vector2, AudioStreamPlayer?, Task> playFx)
     {
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
             return;
 
-        // 结算过场期间主盘面会保留作背景：优先在可见的主盘面上暂留本轮最终 Count，
-        // 让等待的 1 秒里玩家能看到盘面上的结算前数值。显式排除被透明化 / 隐藏的缩略盘。
+        // 结算过场期间主盘面会保留作背景：优先在可见的主盘面上暂留本轮最终 Count / HealCount。
+        // 同回合连播治疗 + 普攻两段过场时，只在第一段前等待 MarbleSettlementPreDelay，第二段紧接开播。
         var sourcePanel = _marbleMain is { Visible: true } && _marbleMain.Modulate.A > 0.5f
             ? _marbleMain
             : _marble is { Visible: true } && _marble.Modulate.A > 0.5f
                 ? _marble
                 : null;
-        sourcePanel?.ShowSettlementCount(evt.TotalCount);
-        await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleSettlementPreDelay);
-        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
-            return;
+        sourcePanel?.ShowSettlementCount(count, healCount, isHeal);
+        if (!_marbleRevealPreDelayPlayed)
+        {
+            _marbleRevealPreDelayPlayed = true;
+            await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleSettlementPreDelay);
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                return;
+        }
 
         var layer = _fxLayer ?? this;
         var fromGlobal = sourcePanel is { Size.X: > 1f, Size.Y: > 1f }
@@ -1344,8 +1382,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         // 主盘面保留时它的层（MarbleMainLayer）z_index 高于 FxLayer，过场必须抬到盘面之上。
         if (_marbleSettlementFxScene?.Instantiate() is not MarbleSettlementFxCmp fx)
         {
-            // 兜底：过场资源缺失时不能把主盘面留在屏幕上。
-            if (_marbleExitPending)
+            // 兜底：过场资源缺失且队列里没有后续揭示事件时收起主盘面。
+            if (_marbleExitPending && !_director.HasPending(IsMarbleSettlementReveal))
                 ApplyMarbleLayout(false);
 
             return;
@@ -1354,14 +1392,14 @@ public partial class CombatWin : BaseWin, ICombatStageView
         fx.ZIndex = MarbleSettlementFxZIndex;
         _marbleSettlementFx = fx;
         layer.AddChild(fx);
-        await fx.PlayAsync(fromGlobal, evt, sourcePanel?.SfxPlayer ?? _marbleMain?.SfxPlayer ?? _marble?.SfxPlayer);
+        await playFx(fx, fromGlobal, sourcePanel?.SfxPlayer ?? _marbleMain?.SfxPlayer ?? _marble?.SfxPlayer);
         if (ReferenceEquals(_marbleSettlementFx, fx))
             _marbleSettlementFx = null;
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
             return;
 
-        // 结算过场结束，弹珠盘随之收起并切回出牌布局。
-        if (_marbleExitPending)
+        // 全部结算揭示过场都播完后，才收起主盘面并切回出牌布局。
+        if (_marbleExitPending && !_director.HasPending(IsMarbleSettlementReveal))
             ApplyMarbleLayout(false);
     }
 

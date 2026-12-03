@@ -3,8 +3,8 @@ namespace KemoCard.Mod.Combat.Marble;
 /// <summary>盘面上的一枚撞钉（支持运行期膨胀、增点、单份附加效果与重叠合并，规格 §12.5）。</summary>
 public sealed class MarblePeg
 {
-    internal MarblePeg(MarblePegDefinition definition, int spawnOrder)
-        : this(definition.Id, definition.Position, definition.Radius, definition.Points, spawnOrder, definition.Effect)
+    internal MarblePeg(MarblePegDefinition definition, int spawnOrder, MarbleColor resolvedColor)
+        : this(definition.Id, definition.Position, definition.Radius, definition.Points, spawnOrder, definition.Effect, resolvedColor)
     {
     }
 
@@ -14,7 +14,8 @@ public sealed class MarblePeg
         float radius,
         int points,
         int spawnOrder,
-        MarblePegEffect? attachedEffect = null)
+        MarblePegEffect? attachedEffect = null,
+        MarbleColor color = MarbleColor.None)
     {
         Id = id;
         Position = position;
@@ -22,6 +23,7 @@ public sealed class MarblePeg
         Points = points;
         SpawnOrder = spawnOrder;
         AttachedEffect = attachedEffect;
+        Color = color;
     }
 
     public string Id { get; }
@@ -31,6 +33,9 @@ public sealed class MarblePeg
     public float Radius { get; internal set; }
 
     public int Points { get; internal set; }
+
+    /// <summary>撞钉当前颜色。</summary>
+    public MarbleColor Color { get; internal set; }
 
     /// <summary>生成序号：合并平手时按更早生成者取主钉。</summary>
     public int SpawnOrder { get; }

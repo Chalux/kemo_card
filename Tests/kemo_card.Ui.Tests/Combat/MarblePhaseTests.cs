@@ -27,7 +27,7 @@ public sealed class MarblePhaseTests
             var hitPoint = new MarbleVec(
                 config.LaunchOrigin.X + dir.X * config.LaunchSpeed * t,
                 config.LaunchOrigin.Y + dir.Y * config.LaunchSpeed * t + 0.5f * config.Gravity * t * t);
-            sim.Marble.ResetBoard([new MarblePegDefinition("test-single-peg", hitPoint, config.PegRadius, 1)]);
+            sim.Marble.ResetBoard([new MarblePegDefinition("test-single-peg", hitPoint, config.PegRadius, 1, color: MarbleColor.Red)]);
         }
 
         var angle = firstAngle;
@@ -64,7 +64,7 @@ public sealed class MarblePhaseTests
         var config = sim.Marble.Config;
         var origin = config.LaunchOrigin;
         var targetPeg = sim.Marble.Pegs
-            .Where(p => MathF.Abs(p.Position.X - origin.X) > 20f)
+            .Where(p => p.Color != MarbleColor.Pink && MathF.Abs(p.Position.X - origin.X) > 20f)
             .OrderBy(p => p.Position.Y)
             .ThenBy(p => MathF.Abs(p.Position.X - origin.X))
             .First();

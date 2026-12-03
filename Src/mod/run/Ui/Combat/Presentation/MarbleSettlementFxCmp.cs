@@ -22,6 +22,12 @@ public partial class MarbleSettlementFxCmp : BaseCmp
     private static readonly Color PhysMultBorder = new("ff5478");
     private static readonly Color ResultBg = new("1d142b");
     private static readonly Color ResultBorder = new("ffd166");
+    private static readonly Color HealChipBg = new("3b1236");
+    private static readonly Color HealChipBorder = new("ff6ec7");
+    private static readonly Color HealMultBg = new("18382e");
+    private static readonly Color HealMultBorder = new("5cf29a");
+    private static readonly Color HealResultBg = new("2b1230");
+    private static readonly Color HealResultBorder = new("ff8bd6");
     private static readonly Color OutlineColor = new(0.04f, 0.02f, 0.10f, 0.94f);
 
     private static readonly Vector2 ChipSize = new(148f, 76f);
@@ -38,7 +44,8 @@ public partial class MarbleSettlementFxCmp : BaseCmp
     private readonly StyleBoxFlat _resultBox = CreateCardStyle(ResultBg, ResultBorder, borderWidth: 3, cornerRadius: 14);
 
     private AudioStreamPlayer? _sfx;
-    private MarbleSettlementRevealEvent? _evt;
+    private bool _hasReveal;
+    private float _targetResult;
     private Vector2 _fromLocal;
     private Vector2 _anchor;
     private float _elapsed;
@@ -51,7 +58,11 @@ public partial class MarbleSettlementFxCmp : BaseCmp
     private string _totalCaption = "";
     private string _countText = "";
     private string _attackText = "";
+    private Color _chipBg = ChipBg;
+    private Color _chipAccent = ChipBorder;
     private Color _multAccent = PhysMultBorder;
+    private Color _resultBg = ResultBg;
+    private Color _resultAccent = ResultBorder;
 
     private static float T1 => CombatAnimationTiming.MarbleSettlementCountFly;
     private static float T2 => T1 + CombatAnimationTiming.MarbleSettlementMultPop;
@@ -78,12 +89,62 @@ public partial class MarbleSettlementFxCmp : BaseCmp
         return clamped.ToString("0.#", CultureInfo.InvariantCulture);
     }
 
-    public Task PlayAsync(Vector2 fromGlobal, MarbleSettlementRevealEvent evt, AudioStreamPlayer? sfx = null)
+    public Task PlayAsync(Vector2 fromGlobal, MarbleSettlementRevealEvent evt, AudioStreamPlayer? sfx = null) =>
+        PlayCoreAsync(
+            fromGlobal,
+            evt.TotalCount,
+            evt.Attack,
+            evt.Result,
+            Localization.Tr("UI_MARBLE_CALC_COUNT"),
+            Localization.Tr("UI_MARBLE_CALC_ATK"),
+            Localization.Tr("UI_MARBLE_CALC_TOTAL"),
+            ChipBg,
+            ChipBorder,
+            PhysMultBg,
+            PhysMultBorder,
+            ResultBg,
+            ResultBorder,
+            sfx);
+
+    /// <summary>播放粉色治疗主题的 Balatro 风格「治疗点数 × 回复量 = 总治疗」过场动效。</summary>
+    public Task PlayHealAsync(Vector2 fromGlobal, MarbleHealSettlementRevealEvent evt, AudioStreamPlayer? sfx = null) =>
+        PlayCoreAsync(
+            fromGlobal,
+            evt.TotalHealCount,
+            evt.HealPower,
+            evt.Result,
+            Localization.Tr("UI_MARBLE_CALC_HEAL_COUNT"),
+            Localization.Tr("UI_MARBLE_CALC_HEAL_POWER"),
+            Localization.Tr("UI_MARBLE_CALC_HEAL_TOTAL"),
+            HealChipBg,
+            HealChipBorder,
+            HealMultBg,
+            HealMultBorder,
+            HealResultBg,
+            HealResultBorder,
+            sfx);
+
+    private Task PlayCoreAsync(
+        Vector2 fromGlobal,
+        int totalCount,
+        float factor,
+        float result,
+        string countCaption,
+        string factorCaption,
+        string totalCaption,
+        Color chipBg,
+        Color chipAccent,
+        Color multBg,
+        Color multAccent,
+        Color resultBg,
+        Color resultAccent,
+        AudioStreamPlayer? sfx)
     {
         if (!IsInsideTree())
             return Task.CompletedTask;
 
-        _evt = evt;
+        _hasReveal = true;
+        _targetResult = result;
         _sfx = sfx;
         _elapsed = 0f;
         _playing = true;
@@ -106,15 +167,24 @@ public partial class MarbleSettlementFxCmp : BaseCmp
         // 屏幕中间偏左：避开右侧敌方与底部手牌，聚焦在己方与中央交界处。
         _anchor = new Vector2(area.X * 0.36f, area.Y * 0.44f);
 
-        _countCaption = Localization.Tr("UI_MARBLE_CALC_COUNT");
-        _attackCaption = Localization.Tr("UI_MARBLE_CALC_ATK");
-        _totalCaption = Localization.Tr("UI_MARBLE_CALC_TOTAL");
-        _countText = evt.TotalCount.ToString(CultureInfo.InvariantCulture);
-        _attackText = FormatNumber(evt.Attack);
+        _countCaption = countCaption;
+        _attackCaption = factorCaption;
+        _totalCaption = totalCaption;
+        _countText = totalCount.ToString(CultureInfo.InvariantCulture);
+        _attackText = FormatNumber(factor);
 
-        _multAccent = PhysMultBorder;
-        _multBox.BgColor = PhysMultBg;
+        _chipBg = chipBg;
+        _chipAccent = chipAccent;
+        _multAccent = multAccent;
+        _resultBg = resultBg;
+        _resultAccent = resultAccent;
+
+        _chipBox.BgColor = _chipBg;
+        _chipBox.BorderColor = _chipAccent;
+        _multBox.BgColor = multBg;
         _multBox.BorderColor = _multAccent;
+        _resultBox.BgColor = _resultBg;
+        _resultBox.BorderColor = _resultAccent;
 
         QueueRedraw();
         return _completion.Task;
@@ -122,7 +192,7 @@ public partial class MarbleSettlementFxCmp : BaseCmp
 
     public override void _Process(double delta)
     {
-        if (!_playing || _evt is null)
+        if (!_playing || !_hasReveal)
             return;
 
         var dt = (float)Math.Clamp(delta, 0d, 0.1d);
@@ -156,7 +226,7 @@ public partial class MarbleSettlementFxCmp : BaseCmp
 
     public override void _Draw()
     {
-        if (!_playing || _evt is null)
+        if (!_playing || !_hasReveal)
             return;
 
         var font = GetThemeDefaultFont();
@@ -207,7 +277,7 @@ public partial class MarbleSettlementFxCmp : BaseCmp
         var countRot = Mathf.Lerp(0.14f, -0.025f, flyEase) + (countLandT > 0f && countLandT < 1f ? MathF.Sin(countLandT * MathF.Tau) * 0.07f * (1f - countLandT) : 0f);
         var countFlash = MathF.Max(pairFlash, countLandT is > 0f and < 0.6f ? 1f - countLandT / 0.6f : 0f);
 
-        DrawChipCard(font, countPos, ChipSize, _chipBox, ChipBorder, _countCaption, _countText, countScale, countRot, globalAlpha, countFlash);
+        DrawChipCard(font, countPos, ChipSize, _chipBox, _chipAccent, _countCaption, _countText, countScale, countRot, globalAlpha, countFlash);
 
         // 2) × 乘号与攻击力筹码。
         if (_elapsed >= T1)
@@ -233,7 +303,7 @@ public partial class MarbleSettlementFxCmp : BaseCmp
         {
             var resT = Math.Clamp(slamElapsed / MathF.Max(0.001f, T4 - T3), 0f, 1f);
             var rollT = EaseOutCubic(Math.Clamp(slamElapsed / MathF.Max(0.001f, (T4 - T3) * 0.78f), 0f, 1f));
-            var displayValue = _evt.Result * rollT;
+            var displayValue = _targetResult * rollT;
             var resultText = FormatNumber(displayValue);
 
             var holdBreath = _elapsed >= T4 ? 0.03f * MathF.Sin((_elapsed - T4) * 9f) : 0f;
@@ -248,7 +318,7 @@ public partial class MarbleSettlementFxCmp : BaseCmp
                 var waveFade = (1f - waveT) * (1f - waveT) * globalAlpha;
                 var outerR = Mathf.Lerp(42f, 195f, EaseOutCubic(waveT));
                 var innerR = Mathf.Lerp(26f, 132f, EaseOutCubic(Math.Clamp(waveT * 1.15f, 0f, 1f)));
-                DrawArc(resultHome, outerR, 0f, Mathf.Tau, 48, WithAlpha(ResultBorder, waveFade * 0.88f), 4.2f * (1f - waveT * 0.6f), true);
+                DrawArc(resultHome, outerR, 0f, Mathf.Tau, 48, WithAlpha(_resultAccent, waveFade * 0.88f), 4.2f * (1f - waveT * 0.6f), true);
                 DrawArc(resultHome, innerR, 0f, Mathf.Tau, 40, WithAlpha(Colors.White, waveFade * 0.75f), 2.4f, true);
             }
 
@@ -304,14 +374,14 @@ public partial class MarbleSettlementFxCmp : BaseCmp
         if (alpha <= 0.01f || scale <= 0.01f)
             return;
 
-        DrawSoftGlow(center, 22f * scale, ResultBorder, 0.35f * alpha);
+        DrawSoftGlow(center, 22f * scale, _resultAccent, 0.35f * alpha);
         DrawSetTransform(center, rotation, new Vector2(scale, scale));
         const int glyphSize = 36;
         const string glyph = "×";
         var textSize = font.GetStringSize(glyph, HorizontalAlignment.Left, -1f, glyphSize);
         var baseline = new Vector2(-textSize.X * 0.5f, glyphSize * 0.34f);
         DrawStringOutline(font, baseline, glyph, HorizontalAlignment.Left, -1f, glyphSize, 7, WithAlpha(OutlineColor, alpha));
-        DrawString(font, baseline, glyph, HorizontalAlignment.Left, -1f, glyphSize, WithAlpha(ResultBorder, alpha));
+        DrawString(font, baseline, glyph, HorizontalAlignment.Left, -1f, glyphSize, WithAlpha(_resultAccent, alpha));
         DrawSetTransform(Vector2.Zero);
     }
 
@@ -329,29 +399,29 @@ public partial class MarbleSettlementFxCmp : BaseCmp
         if (alpha <= 0.01f || scale <= 0.01f)
             return;
 
-        DrawSoftGlow(center, size.X * 0.48f * scale, ResultBorder, (0.48f + flash * 0.65f) * alpha);
+        DrawSoftGlow(center, size.X * 0.48f * scale, _resultAccent, (0.48f + flash * 0.65f) * alpha);
 
         DrawSetTransform(center, rotation, new Vector2(scale, scale));
         var rect = new Rect2(-size * 0.5f, size);
 
-        _resultBox.BgColor = ResultBg with { A = 0.96f * alpha };
-        _resultBox.BorderColor = WithAlpha(ResultBorder.Lerp(Colors.White, flash * 0.7f), alpha);
+        _resultBox.BgColor = _resultBg with { A = 0.96f * alpha };
+        _resultBox.BorderColor = WithAlpha(_resultAccent.Lerp(Colors.White, flash * 0.7f), alpha);
         _resultBox.ShadowColor = new Color(0f, 0f, 0f, 0.55f * alpha);
         DrawStyleBox(_resultBox, rect);
 
         if (flash > 0.02f)
-            DrawRect(rect.Grow(-4f), WithAlpha(ResultBorder.Lerp(Colors.White, 0.6f), flash * 0.42f * alpha), filled: true);
+            DrawRect(rect.Grow(-4f), WithAlpha(_resultAccent.Lerp(Colors.White, 0.6f), flash * 0.42f * alpha), filled: true);
 
         const int captionSize = 13;
         var captionPos = new Vector2(rect.Position.X, rect.Position.Y + 21f);
         DrawStringOutline(font, captionPos, caption, HorizontalAlignment.Center, size.X, captionSize, 3, WithAlpha(OutlineColor, alpha));
-        DrawString(font, captionPos, caption, HorizontalAlignment.Center, size.X, captionSize, WithAlpha(ResultBorder.Lerp(Colors.White, 0.35f), alpha));
+        DrawString(font, captionPos, caption, HorizontalAlignment.Center, size.X, captionSize, WithAlpha(_resultAccent.Lerp(Colors.White, 0.35f), alpha));
 
         const int valueSize = 46;
         var valuePos = new Vector2(rect.Position.X, rect.Position.Y + 71f);
         DrawStringOutline(font, valuePos + new Vector2(0f, 3f), value, HorizontalAlignment.Center, size.X, valueSize, 9, WithAlpha(OutlineColor, alpha * 0.65f));
         DrawStringOutline(font, valuePos, value, HorizontalAlignment.Center, size.X, valueSize, 7, WithAlpha(OutlineColor, alpha));
-        DrawString(font, valuePos, value, HorizontalAlignment.Center, size.X, valueSize, WithAlpha(ResultBorder.Lerp(Colors.White, 0.25f + flash * 0.6f), alpha));
+        DrawString(font, valuePos, value, HorizontalAlignment.Center, size.X, valueSize, WithAlpha(_resultAccent.Lerp(Colors.White, 0.25f + flash * 0.6f), alpha));
 
         DrawSetTransform(Vector2.Zero);
     }
@@ -366,8 +436,8 @@ public partial class MarbleSettlementFxCmp : BaseCmp
             var speed = 150f + (i % 4) * 55f;
             var color = (i % 3) switch
             {
-                0 => ResultBorder,
-                1 => ChipBorder,
+                0 => _resultAccent,
+                1 => _chipAccent,
                 _ => _multAccent,
             };
             _sparks.Add(new Spark

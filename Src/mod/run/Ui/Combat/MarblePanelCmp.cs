@@ -43,8 +43,8 @@ public partial class MarblePanelCmp : BaseCmp
             ? _lblStats.GetGlobalTransform() * (_lblStats.Size * 0.5f)
             : GetGlobalTransform() * new Vector2(Size.X * 0.5f, MathF.Min(Size.Y * 0.25f, 36f));
 
-    /// <summary>结算前摇期间在右上角面板暂留本轮最终 Count，等待 1 秒后由此起飞。</summary>
-    public void ShowSettlementCount(int count)
+    /// <summary>结算前摇期间在右上角面板暂留本轮最终 Count / HealCount，等待 1 秒后由此起飞。</summary>
+    public void ShowSettlementCount(int count, int healCount = 0, bool isHeal = false)
     {
         if (_lblStats is null)
             return;
@@ -56,19 +56,24 @@ public partial class MarblePanelCmp : BaseCmp
             CultureInfo.InvariantCulture,
             Localization.Tr("UI_MARBLE_STATS"),
             Math.Max(0, count),
+            Math.Max(0, healCount),
             0,
             0,
             maxLive);
         if (IsVisibleInTree())
         {
             _statsPopTween?.Kill();
-            _statsPopTween = MarbleUiMotion.PlayScorePop(_lblStats, new Color("ffd166"), peakScale: 1.14f);
+            _statsPopTween = MarbleUiMotion.PlayScorePop(
+                _lblStats,
+                isHeal ? new Color("ff6ec7") : new Color("ffd166"),
+                peakScale: 1.14f);
         }
     }
 
     private readonly MarbleAudioSynth _audio = new();
     private MarbleRuntime? _boundRuntime;
     private int _lastCount = -1;
+    private int _lastHealCount = -1;
     private int _lastQueueCount = -1;
     private bool _interactive;
     private bool _inputLocked;
@@ -143,6 +148,7 @@ public partial class MarblePanelCmp : BaseCmp
     {
         _board?.ResetFx();
         _lastCount = -1;
+        _lastHealCount = -1;
         _lastQueueCount = -1;
         KillUiTweens();
         MarbleUiMotion.ResetVisual(_lblStats);
@@ -222,6 +228,7 @@ public partial class MarblePanelCmp : BaseCmp
         if (runtime is null)
         {
             _lastCount = -1;
+            _lastHealCount = -1;
             _lastQueueCount = -1;
             if (_lblStats != null)
                 _lblStats.Text = "";
@@ -236,16 +243,24 @@ public partial class MarblePanelCmp : BaseCmp
                 CultureInfo.InvariantCulture,
                 Localization.Tr("UI_MARBLE_STATS"),
                 runtime.Count,
+                runtime.HealCount,
                 runtime.Queue.Count,
                 runtime.ActiveBalls.Count,
                 Math.Min(runtime.Config.MaxActiveBalls, MarblePhysicsConfig.MaxActiveBallsLimit));
 
-            if (sameRuntime && _lastCount >= 0 && runtime.Count > _lastCount && IsVisibleInTree())
+            if (sameRuntime && IsVisibleInTree())
             {
-                var delta = runtime.Count - _lastCount;
-                var flashCol = delta >= 6 ? new Color("ffd166") : KemoPalette.Accent;
-                _statsPopTween?.Kill();
-                _statsPopTween = MarbleUiMotion.PlayScorePop(_lblStats, flashCol, peakScale: delta >= 6 ? 1.15f : 1.09f);
+                var atkDelta = _lastCount >= 0 ? runtime.Count - _lastCount : 0;
+                var healDelta = _lastHealCount >= 0 ? runtime.HealCount - _lastHealCount : 0;
+                if (atkDelta > 0 || healDelta > 0)
+                {
+                    var flashCol = healDelta > 0 && healDelta >= atkDelta
+                        ? new Color("ff6ec7")
+                        : atkDelta >= 6 ? new Color("ffd166") : KemoPalette.Accent;
+                    var peak = Math.Max(atkDelta, healDelta) >= 6 ? 1.15f : 1.09f;
+                    _statsPopTween?.Kill();
+                    _statsPopTween = MarbleUiMotion.PlayScorePop(_lblStats, flashCol, peakScale: peak);
+                }
             }
         }
 
@@ -262,6 +277,7 @@ public partial class MarblePanelCmp : BaseCmp
         }
 
         _lastCount = runtime.Count;
+        _lastHealCount = runtime.HealCount;
         _lastQueueCount = runtime.Queue.Count;
     }
 

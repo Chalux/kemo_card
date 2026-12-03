@@ -6,7 +6,13 @@ namespace KemoCard.Mod.Combat.Marble;
 /// </summary>
 public sealed record MarblePegDefinition
 {
-    public MarblePegDefinition(string id, MarbleVec position, float radius, int points, MarblePegEffect? effect = null)
+    public MarblePegDefinition(
+        string id,
+        MarbleVec position,
+        float radius,
+        int points,
+        MarblePegEffect? effect = null,
+        MarbleColor? color = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         if (!position.IsFinite)
@@ -15,12 +21,15 @@ public sealed record MarblePegDefinition
             throw new ArgumentOutOfRangeException(nameof(radius), "撞钉半径必须为正有限值。");
         if (points < 0)
             throw new ArgumentOutOfRangeException(nameof(points), "撞钉点数不能为负。");
+        if (color is { } explicitColor)
+            MarbleColorRules.Validate(explicitColor, nameof(color));
 
         Id = id;
         Position = position;
         Radius = radius;
         Points = points;
         Effect = effect;
+        Color = color;
     }
 
     public string Id { get; }
@@ -34,4 +43,7 @@ public sealed record MarblePegDefinition
 
     /// <summary>可选的初始附加效果（单钉至多 1 份，规格 §12.5）。</summary>
     public MarblePegEffect? Effect { get; }
+
+    /// <summary>显式指定的撞钉颜色；为 <c>null</c> 时由盘面在生成时从 5 色池随机抽取。</summary>
+    public MarbleColor? Color { get; }
 }

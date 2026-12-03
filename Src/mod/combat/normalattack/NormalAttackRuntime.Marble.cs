@@ -159,13 +159,22 @@ public sealed partial class NormalAttackRuntime
     /// 以本轮累计 <c>Count</c> 结算轮值普攻：分配、基础普攻一包 / 目标、追打与转盾。
     /// <c>count</c> 为零时完全空过（不写伤害、不发命中事件）；不调用旧的全自动普攻。
     /// </summary>
-    public void SettleMarbles(CombatSimulation simulation, int count, int markedEnemyIndex)
+    public void SettleMarbles(CombatSimulation simulation, int count, int markedEnemyIndex) =>
+        SettleMarbles(simulation, count, markedEnemyIndex, deferredHealEvent: null);
+
+    private void SettleMarbles(
+        CombatSimulation simulation,
+        int count,
+        int markedEnemyIndex,
+        HealedEvent? deferredHealEvent)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
         var plan = BuildPlan(simulation, count, markedEnemyIndex);
         if (plan.SlotIndex < 0 || plan.Attacks.Count == 0)
         {
+            if (deferredHealEvent is not null)
+                simulation.Presentation.Emit(deferredHealEvent);
             LastMarbleSettlement = ToSettlement(plan);
             return;
         }
@@ -187,6 +196,8 @@ public sealed partial class NormalAttackRuntime
             plan.Kind,
             plan.Element,
             rawTotal));
+        if (deferredHealEvent is not null)
+            simulation.Presentation.Emit(deferredHealEvent);
 
         // 基础普攻：全部目标先各结一包（表现事件先于伤害事件）。
         simulation.Presentation.Emit(new NormalAttackStrikeEvent(

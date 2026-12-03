@@ -30,7 +30,7 @@
 
 ## 进行中计划（`Doc/superpowers/plans/`）
 
-**当前没有进行中的计划。** 原有三条计划（条件判断系统、故事选择与 Run 基础壳、Run 存档闭环 + Toast 组件）对应功能均已落地，权威规则已并入活规格（见上表与 [AGENT.md §4](AGENT.md)），计划正文已 `git mv` 进归档。
+- `2026-11-30-combat-flow-audit-and-alignment-implementation-plan.md`
 
 新计划放此目录；完成后 `git mv` 至归档并更新引用。
 
@@ -40,6 +40,7 @@
 
 - 规格归档：[archive/superpowers/specs/](archive/superpowers/specs/)
 - 计划归档：[archive/superpowers/plans/](archive/superpowers/plans/)
+- 弹珠与撞钉颜色及治疗 Count 设计（2026-12-03 已并入战斗规格 §12 / §16 与 Run 规格 §14）：[2026-12-03-marble-color-and-heal-design.md](archive/superpowers/plans/2026-12-03-marble-color-and-heal-design.md)
 
 常用交接（已归档，仍可参考）：
 

@@ -188,7 +188,7 @@ public sealed partial class CombatSimulation : IDisposable
             marbleConfig,
             marbleConfig.InitialPegCount,
             MarbleRng.NextInt);
-        Marble = new MarbleRuntime(marbleConfig, initialPegs);
+        Marble = new MarbleRuntime(marbleConfig, initialPegs, MarbleRng.NextInt);
         DomainManager = new TeamDomainManager(this);
         EffectLifecycle = new CombatEffectLifecycle(this);
         EnemyLifeBars = new EnemyLifeBarRuntime(this);
@@ -593,7 +593,11 @@ public sealed partial class CombatSimulation : IDisposable
         if (!continuePlayerTurn)
         {
             if (Phase == ECombatPhase.Marble)
+            {
+                if (Marble.HealCount > 0)
+                    NormalAttacks.SettleMarbleHeal(this, Marble.HealCount, emitReveal: false);
                 TransitionTo(ECombatPhase.WaveTransition);
+            }
             ResolveTurnEnd();
             if (PlayerTeam.IsDefeated)
             {
@@ -639,6 +643,8 @@ public sealed partial class CombatSimulation : IDisposable
 
         if (decision.Kind == EEndDecisionKind.Victory || (EnemyTeam.AllDefeated && !HasMoreWaves))
         {
+            if (Phase == ECombatPhase.Marble && Marble.HealCount > 0)
+                NormalAttacks.SettleMarbleHeal(this, Marble.HealCount, emitReveal: false);
             TransitionTo(ECombatPhase.Victory);
             return true;
         }

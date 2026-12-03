@@ -124,11 +124,13 @@ public static class MarbleBoardLayout
         for (var i = 0; i < clamped; i++)
         {
             var slot = PresetSlots[indices[i]];
+            var color = MarbleColorRules.PickRandomPegColor(nextInt);
             result[i] = new MarblePegDefinition(
                 $"peg-{i}",
                 new MarbleVec(width * slot.XRatio, height * slot.YRatio),
                 radius,
-                slot.Points);
+                slot.Points,
+                color: color);
         }
 
         return result;

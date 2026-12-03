@@ -30,7 +30,11 @@ public readonly record struct MarblePegHitContext(
     int MultiplierPoints,
     MarbleVec Position,
     int? BallId = null,
-    string? SourceId = null);
+    string? SourceId = null,
+    MarbleColor SourceColor = MarbleColor.None,
+    bool IsHeal = false,
+    int TotalCount = 0,
+    int TotalHealCount = 0);
 
 /// <summary>钩子 3 上下文：撞钉触发一次记分（命中计分或燃烧等非命中状态效果计分均会触发）。</summary>
 public readonly record struct MarblePegScoreContext(
@@ -43,7 +47,10 @@ public readonly record struct MarblePegScoreContext(
     int TotalCount,
     MarbleVec Position,
     int? BallId = null,
-    string? SourceId = null);
+    string? SourceId = null,
+    MarbleColor SourceColor = MarbleColor.None,
+    bool IsHeal = false,
+    int TotalHealCount = 0);
 
 /// <summary>
 /// 撞钉三段式钩子接口：
