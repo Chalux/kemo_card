@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/SettingDropdownRow.tscn" id="3_dropdown"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/SettingToggleRow.tscn" id="4_toggle"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/SettingSliderRow.tscn" id="5_slider"]
-[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/menu-ruins.png" id="6_bg"]
 
 [node name="SettingDlg" type="Control" node_paths=PackedStringArray("_tabs", "_rowContainer")]
 texture_filter = 1
@@ -16,96 +15,102 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_olhfn")
-_tabs = NodePath("Margin/VBox/TabContainer")
-_rowContainer = NodePath("Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Center/Sheet/SettingVBoxContainer")
+_tabs = NodePath("Window/Margin/VBox/TabContainer")
+_rowContainer = NodePath("Window/Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Sheet/SettingVBoxContainer")
 _dropdownRowScene = ExtResource("3_dropdown")
 _toggleRowScene = ExtResource("4_toggle")
 _sliderRowScene = ExtResource("5_slider")
 
-[node name="Bg" type="Panel" parent="."]
+[node name="Scrim" type="Panel" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_type_variation = &"ModalScrim"
+
+[node name="Window" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -410.0
+offset_top = -290.0
+offset_right = 410.0
+offset_bottom = 290.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"DialogSurface"
+
+[node name="Ribbon" type="Panel" parent="Window"]
+self_modulate = Color(1.25, 1.05, 0.85, 1)
+layout_mode = 1
+anchors_preset = 0
+offset_left = 24.0
+offset_top = 12.0
+offset_right = 72.0
+offset_bottom = 16.0
 mouse_filter = 2
-theme_type_variation = &"PageBg"
+theme_type_variation = &"DialogAccent"
 
-[node name="Backdrop" type="TextureRect" parent="."]
-modulate = Color(1, 1, 1, 0.14)
-texture_filter = 1
+[node name="Margin" type="MarginContainer" parent="Window"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("6_bg")
-expand_mode = 1
-stretch_mode = 6
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
 
-[node name="Margin" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 28
-
-[node name="VBox" type="VBoxContainer" parent="Margin"]
+[node name="VBox" type="VBoxContainer" parent="Window/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="TopBar" type="HBoxContainer" parent="Margin/VBox"]
-custom_minimum_size = Vector2(0, 48)
+[node name="TopBar" type="HBoxContainer" parent="Window/Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Margin/VBox/TopBar"]
+[node name="Title" type="Label" parent="Window/Margin/VBox/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_type_variation = &"Title"
 text = "UI_MENU_SETTINGS"
 
-[node name="CloseBtn" parent="Margin/VBox/TopBar" instance=ExtResource("2_close")]
+[node name="CloseBtn" parent="Window/Margin/VBox/TopBar" instance=ExtResource("2_close")]
 layout_mode = 2
 
-[node name="TabContainer" type="TabContainer" parent="Margin/VBox"]
+[node name="TabContainer" type="TabContainer" parent="Window/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 current_tab = 0
 
-[node name="UI_MENU_MAIN_SETTING" type="MarginContainer" parent="Margin/VBox/TabContainer"]
+[node name="UI_MENU_MAIN_SETTING" type="MarginContainer" parent="Window/Margin/VBox/TabContainer"]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
 metadata/_tab_index = 0
 
-[node name="ScrollContainer" type="ScrollContainer" parent="Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING"]
+[node name="ScrollContainer" type="ScrollContainer" parent="Window/Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Center" type="HBoxContainer" parent="Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer"]
+[node name="Sheet" type="PanelContainer" parent="Window/Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 1
-
-[node name="Sheet" type="PanelContainer" parent="Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Center"]
-custom_minimum_size = Vector2(760, 0)
-layout_mode = 2
 size_flags_vertical = 0
 theme_type_variation = &"SunkenContainer"
 
-[node name="SettingVBoxContainer" type="VBoxContainer" parent="Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Center/Sheet"]
+[node name="SettingVBoxContainer" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Sheet"]
 layout_mode = 2
 theme_override_constants/separation = 0

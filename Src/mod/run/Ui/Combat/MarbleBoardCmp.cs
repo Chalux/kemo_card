@@ -544,22 +544,32 @@ public partial class MarbleBoardCmp : BaseCmp
                 continue;
 
             var label = peg.Points.ToString(CultureInfo.InvariantCulture);
-            if (radius < 5.5f)
+            var drawCenter = center.Round();
+            if (radius < 8f)
             {
-                DrawString(font, center + new Vector2(radius + 2f, 3f),
-                    label, fontSize: 10,
-                    modulate: GetThemeColor("font_color", "Label"));
+                DrawPixelDigits(drawCenter, label, pixelSize: 1f, Colors.White, OutlineColor);
                 continue;
             }
 
-            var fontSize = Mathf.Clamp((int)(peg.Radius * scale * 1.18f), 9, 20);
-            var labelScale = Math.Clamp(scaleMul, 0.8f, 1.4f);
-            DrawSetTransform(center, 0f, new Vector2(labelScale, labelScale));
-            var textPos = new Vector2(-radius / labelScale, fontSize * 0.36f);
-            var width = radius * 2f / labelScale;
-            DrawStringOutline(font, textPos, label, HorizontalAlignment.Center, width, fontSize, 3, OutlineColor);
-            DrawString(font, textPos, label, HorizontalAlignment.Center, width, fontSize, Colors.White);
-            DrawSetTransform(Vector2.Zero);
+            // 像素字体仅使用 12px 整数倍字号并对齐像素坐标，避免非整数倍缩放发糊。
+            var fontSize = peg.Radius * scale >= 17f ? 24 : 12;
+            var textSize = font.GetStringSize(label, HorizontalAlignment.Left, -1f, fontSize);
+            var ascent = font.GetAscent(fontSize);
+            var baselineOffset = new Vector2(-textSize.X * 0.5f, ascent - textSize.Y * 0.5f).Round();
+            if (MathF.Abs(scaleMul - 1f) > 0.01f)
+            {
+                var labelScale = Math.Clamp(scaleMul, 0.8f, 1.4f);
+                DrawSetTransform(drawCenter, 0f, new Vector2(labelScale, labelScale));
+                DrawStringOutline(font, baselineOffset, label, HorizontalAlignment.Left, -1f, fontSize, 2, OutlineColor);
+                DrawString(font, baselineOffset, label, HorizontalAlignment.Left, -1f, fontSize, Colors.White);
+                DrawSetTransform(Vector2.Zero);
+            }
+            else
+            {
+                var textPos = (drawCenter + baselineOffset).Round();
+                DrawStringOutline(font, textPos, label, HorizontalAlignment.Left, -1f, fontSize, 2, OutlineColor);
+                DrawString(font, textPos, label, HorizontalAlignment.Left, -1f, fontSize, Colors.White);
+            }
         }
     }
 
@@ -1007,6 +1017,68 @@ public partial class MarbleBoardCmp : BaseCmp
     private static Color LerpColor(Color a, Color b, float t) => a.Lerp(b, Math.Clamp(t, 0f, 1f));
 
     private static Color WithAlpha(Color color, float alpha) => new(color.R, color.G, color.B, Math.Clamp(alpha, 0f, 1f));
+
+    private static readonly byte[][] PixelDigitMasks =
+    [
+        [0b111, 0b101, 0b101, 0b101, 0b111], // 0
+        [0b010, 0b110, 0b010, 0b010, 0b111], // 1
+        [0b111, 0b001, 0b111, 0b100, 0b111], // 2
+        [0b111, 0b001, 0b111, 0b001, 0b111], // 3
+        [0b101, 0b101, 0b111, 0b001, 0b001], // 4
+        [0b111, 0b100, 0b111, 0b001, 0b111], // 5
+        [0b111, 0b100, 0b111, 0b101, 0b111], // 6
+        [0b111, 0b001, 0b001, 0b010, 0b010], // 7
+        [0b111, 0b101, 0b111, 0b101, 0b111], // 8
+        [0b111, 0b101, 0b111, 0b001, 0b111], // 9
+    ];
+
+    /// <summary>在极小撞钉上绘制 3×5 整数像素点阵数字，避免矢量/像素字体缩小时发糊。</summary>
+    private void DrawPixelDigits(Vector2 center, string text, float pixelSize, Color color, Color outlineColor)
+    {
+        if (string.IsNullOrEmpty(text))
+            return;
+
+        var glyphCount = text.Length;
+        var totalWidth = glyphCount * 3f * pixelSize + MathF.Max(0, glyphCount - 1) * pixelSize;
+        var totalHeight = 5f * pixelSize;
+        var origin = (center - new Vector2(totalWidth * 0.5f, totalHeight * 0.5f)).Round();
+
+        // 先绘制 4 邻接描边，再绘制前景像素，确保在亮色撞钉上也清晰可读。
+        for (var pass = 0; pass < 2; pass++)
+        {
+            var cursorX = origin.X;
+            foreach (var ch in text)
+            {
+                if (ch is >= '0' and <= '9')
+                {
+                    var rows = PixelDigitMasks[ch - '0'];
+                    for (var y = 0; y < 5; y++)
+                    {
+                        var mask = rows[y];
+                        for (var x = 0; x < 3; x++)
+                        {
+                            if ((mask & (1 << (2 - x))) == 0)
+                                continue;
+
+                            var px = cursorX + x * pixelSize;
+                            var py = origin.Y + y * pixelSize;
+                            if (pass == 0)
+                            {
+                                DrawRect(new Rect2(px - pixelSize, py, pixelSize * 3f, pixelSize), outlineColor, true);
+                                DrawRect(new Rect2(px, py - pixelSize, pixelSize, pixelSize * 3f), outlineColor, true);
+                            }
+                            else
+                            {
+                                DrawRect(new Rect2(px, py, pixelSize, pixelSize), color, true);
+                            }
+                        }
+                    }
+                }
+
+                cursorX += 4f * pixelSize;
+            }
+        }
+    }
 
     #endregion
 }

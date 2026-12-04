@@ -4,7 +4,7 @@
 
 [node name="SettingToggleRow" type="PanelContainer" node_paths=PackedStringArray("NameLabel", "Track", "Knob")]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_type_variation = &"SettingRow"
 script = ExtResource("1_toggle")

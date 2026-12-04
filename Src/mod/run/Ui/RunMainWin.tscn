@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Items/RunItemBannerCmp.tscn" id="3_items"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/RunAdventureCmp.tscn" id="4_adventure"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/map-ruins.png" id="5_bg"]
+[ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="6_atmo"]
 
 [node name="RunMainWin" type="Control" node_paths=PackedStringArray("_items", "_adventure", "_lblStory", "_lblPhase", "_lblRing", "_lblSeed", "_lblGold", "_btnSave", "_btnSaveExit", "_btnQuickLoad", "_btnAbandon", "_btnDebug", "_btnTeam")]
 texture_filter = 1
@@ -30,6 +31,7 @@ _btnDebug = NodePath("Margin/Body/Footer/BtnDebug")
 _btnTeam = NodePath("Margin/Body/Header/Bar/BtnTeam")
 
 [node name="Bg" type="Panel" parent="."]
+light_mask = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -40,7 +42,8 @@ mouse_filter = 2
 theme_type_variation = &"PageBg"
 
 [node name="Backdrop" type="TextureRect" parent="."]
-modulate = Color(1, 1, 1, 0.12)
+modulate = Color(0.75, 0.72, 0.88, 0.28)
+light_mask = 2
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
@@ -60,18 +63,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
 
 [node name="Body" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="Header" type="PanelContainer" parent="Margin/Body"]
 layout_mode = 2
-theme_type_variation = &"HudStrip"
+theme_type_variation = &"HudBar"
 
 [node name="Bar" type="HFlowContainer" parent="Margin/Body/Header"]
 layout_mode = 2
@@ -200,3 +203,9 @@ theme_override_colors/font_hover_color = Color(1, 0.72, 0.78, 1)
 text = "UI_RUN_ABANDON"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
+
+[node name="Atmosphere" parent="." instance=ExtResource("6_atmo")]
+layout_mode = 1
+KeyLightEnergy = 1.05
+RimLightEnergy = 0.75
+VignetteStrength = 0.36

@@ -1,0 +1,69 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.cs" id="1_rig"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Theme/light_radial_soft.tres" id="2_light"]
+[ext_resource type="Shader" path="res://Src/mod/global/Ui/Comp/UiVignette.gdshader" id="3_vignette"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+resource_local_to_scene = true
+shader = ExtResource("3_vignette")
+shader_parameter/tint = Color(0.03, 0.02, 0.07, 1)
+shader_parameter/strength = 0.38
+shader_parameter/softness = 0.55
+
+[sub_resource type="Gradient" id="Gradient_motes"]
+offsets = PackedFloat32Array(0, 0.25, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0)
+
+[node name="UiAtmosphereRig" type="Control" node_paths=PackedStringArray("_keyLight", "_rimLight", "_vignette", "_motes")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+clip_contents = true
+script = ExtResource("1_rig")
+_keyLight = NodePath("KeyLight")
+_rimLight = NodePath("RimLight")
+_vignette = NodePath("Vignette")
+_motes = NodePath("Motes")
+
+[node name="KeyLight" type="PointLight2D" parent="."]
+color = Color(1, 0.72, 0.36, 1)
+energy = 1.15
+range_item_cull_mask = 2
+texture = ExtResource("2_light")
+texture_scale = 3.2
+
+[node name="RimLight" type="PointLight2D" parent="."]
+color = Color(0.46, 0.42, 1, 1)
+energy = 0.85
+range_item_cull_mask = 2
+texture = ExtResource("2_light")
+texture_scale = 3.2
+
+[node name="Vignette" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_vignette")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Motes" type="CPUParticles2D" parent="."]
+amount = 18
+lifetime = 6.5
+preprocess = 2.0
+emission_shape = 3
+emission_rect_extents = Vector2(640, 360)
+gravity = Vector2(0, -10)
+initial_velocity_min = 4.0
+initial_velocity_max = 14.0
+scale_amount_min = 2.0
+scale_amount_max = 4.5
+color = Color(1.35, 1.12, 0.72, 0.55)
+color_ramp = SubResource("Gradient_motes")

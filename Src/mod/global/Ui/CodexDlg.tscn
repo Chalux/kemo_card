@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" uid="uid://c6tqm743fyjtl" path="res://Src/mod/global/Ui/Comp/BasePager.tscn" id="4_egqms"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseCharacterItem.tscn" id="5_charitem"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="6_kbtn"]
-[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/menu-ruins.png" id="7_bg"]
 
 [node name="CodexDlg" type="Control" node_paths=PackedStringArray("_tabContainer", "_tabCard", "_obField", "_obOp", "_obVal", "_itemListConditions", "_btnAdd", "_btnSearch", "_iptTxtFilter", "_gridCardList", "_pager", "_tabCharacter", "_obCharField", "_obCharOp", "_obCharVal", "_itemListCharConditions", "_btnCharAdd", "_btnCharSearch", "_iptCharTxtFilter", "_gridCharList", "_charPager", "_tabBattle", "_iptBattleTxtFilter", "_listBattles", "_rtBattleDetail")]
 texture_filter = 1
@@ -17,280 +16,291 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_x5fxm")
-_tabContainer = NodePath("Margin/VBox/TabContainer")
-_tabCard = NodePath("Margin/VBox/TabContainer/UI_CARD")
-_obField = NodePath("Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors/OBCardTypeSelector")
-_obOp = NodePath("Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors/OBCardOperateSelector")
-_obVal = NodePath("Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors/OBCardValSelector")
-_itemListConditions = NodePath("Margin/VBox/TabContainer/UI_CARD/Filter/VBox/ItemListConditions")
-_btnAdd = NodePath("Margin/VBox/TabContainer/UI_CARD/Filter/VBox/BAdd")
-_btnSearch = NodePath("Margin/VBox/TabContainer/UI_CARD/Filter/VBox/BtnSearch")
-_iptTxtFilter = NodePath("Margin/VBox/TabContainer/UI_CARD/Filter/VBox/IptTxtFilter")
-_gridCardList = NodePath("Margin/VBox/TabContainer/UI_CARD/Results/Scroll/Center/GridContainerCardList")
+_tabContainer = NodePath("Window/Margin/VBox/TabContainer")
+_tabCard = NodePath("Window/Margin/VBox/TabContainer/UI_CARD")
+_obField = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors/OBCardTypeSelector")
+_obOp = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors/OBCardOperateSelector")
+_obVal = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors/OBCardValSelector")
+_itemListConditions = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/ItemListConditions")
+_btnAdd = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/BAdd")
+_btnSearch = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/BtnSearch")
+_iptTxtFilter = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/IptTxtFilter")
+_gridCardList = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Results/Scroll/Center/GridContainerCardList")
 _cardItemScene = ExtResource("3_tnh6y")
-_pager = NodePath("Margin/VBox/TabContainer/UI_CARD/Results/BasePager")
-_tabCharacter = NodePath("Margin/VBox/TabContainer/UI_CHARACTER")
-_obCharField = NodePath("Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors/OBCharFieldSelector")
-_obCharOp = NodePath("Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors/OBCharOpSelector")
-_obCharVal = NodePath("Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors/OBCharValSelector")
-_itemListCharConditions = NodePath("Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/ItemListConditions")
-_btnCharAdd = NodePath("Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/BAdd")
-_btnCharSearch = NodePath("Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/BtnSearch")
-_iptCharTxtFilter = NodePath("Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/IptTxtFilter")
-_gridCharList = NodePath("Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll/Center/GridContainerCharList")
+_pager = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Results/BasePager")
+_tabCharacter = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER")
+_obCharField = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors/OBCharFieldSelector")
+_obCharOp = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors/OBCharOpSelector")
+_obCharVal = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors/OBCharValSelector")
+_itemListCharConditions = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/ItemListConditions")
+_btnCharAdd = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/BAdd")
+_btnCharSearch = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/BtnSearch")
+_iptCharTxtFilter = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/IptTxtFilter")
+_gridCharList = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll/Center/GridContainerCharList")
 _charItemScene = ExtResource("5_charitem")
-_charPager = NodePath("Margin/VBox/TabContainer/UI_CHARACTER/Results/BasePager")
-_tabBattle = NodePath("Margin/VBox/TabContainer/UI_BATTLE")
-_iptBattleTxtFilter = NodePath("Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox/IptTxtFilter")
-_listBattles = NodePath("Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox/ListBattles")
-_rtBattleDetail = NodePath("Margin/VBox/TabContainer/UI_BATTLE/Detail/RTDetail")
+_charPager = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Results/BasePager")
+_tabBattle = NodePath("Window/Margin/VBox/TabContainer/UI_BATTLE")
+_iptBattleTxtFilter = NodePath("Window/Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox/IptTxtFilter")
+_listBattles = NodePath("Window/Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox/ListBattles")
+_rtBattleDetail = NodePath("Window/Margin/VBox/TabContainer/UI_BATTLE/Detail/RTDetail")
 
-[node name="Bg" type="Panel" parent="."]
+[node name="Scrim" type="Panel" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_type_variation = &"ModalScrim"
+
+[node name="Window" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -550.0
+offset_top = -315.0
+offset_right = 550.0
+offset_bottom = 315.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"DialogSurface"
+
+[node name="Ribbon" type="Panel" parent="Window"]
+self_modulate = Color(1.25, 1.05, 0.85, 1)
+layout_mode = 1
+anchors_preset = 0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 68.0
+offset_bottom = 16.0
 mouse_filter = 2
-theme_type_variation = &"PageBg"
+theme_type_variation = &"DialogAccent"
 
-[node name="Backdrop" type="TextureRect" parent="."]
-modulate = Color(1, 1, 1, 0.14)
-texture_filter = 1
+[node name="Margin" type="MarginContainer" parent="Window"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("7_bg")
-expand_mode = 1
-stretch_mode = 6
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
 
-[node name="Margin" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 28
-
-[node name="VBox" type="VBoxContainer" parent="Margin"]
+[node name="VBox" type="VBoxContainer" parent="Window/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="TopBar" type="HBoxContainer" parent="Margin/VBox"]
-custom_minimum_size = Vector2(0, 48)
+[node name="TopBar" type="HBoxContainer" parent="Window/Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Margin/VBox/TopBar"]
+[node name="Title" type="Label" parent="Window/Margin/VBox/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 30
 text = "UI_CODEX_TITLE"
 
-[node name="CloseBtn" parent="Margin/VBox/TopBar" instance=ExtResource("2_close")]
+[node name="CloseBtn" parent="Window/Margin/VBox/TopBar" instance=ExtResource("2_close")]
 layout_mode = 2
 
-[node name="TabContainer" type="TabContainer" parent="Margin/VBox"]
+[node name="TabContainer" type="TabContainer" parent="Window/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 18
 current_tab = 0
 
-[node name="UI_CARD" type="HBoxContainer" parent="Margin/VBox/TabContainer"]
+[node name="UI_CARD" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 14
 metadata/_tab_index = 0
 
-[node name="Filter" type="PanelContainer" parent="Margin/VBox/TabContainer/UI_CARD"]
-custom_minimum_size = Vector2(280, 0)
+[node name="Filter" type="PanelContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD"]
+custom_minimum_size = Vector2(248, 0)
 layout_mode = 2
 theme_type_variation = &"SunkenContainer"
 
-[node name="VBox" type="VBoxContainer" parent="Margin/VBox/TabContainer/UI_CARD/Filter"]
+[node name="VBox" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Selectors" type="VBoxContainer" parent="Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
+[node name="Selectors" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="OBCardTypeSelector" type="OptionButton" parent="Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors"]
-custom_minimum_size = Vector2(0, 38)
+[node name="OBCardTypeSelector" type="OptionButton" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
-[node name="OBCardOperateSelector" type="OptionButton" parent="Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors"]
-custom_minimum_size = Vector2(0, 38)
+[node name="OBCardOperateSelector" type="OptionButton" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
-[node name="OBCardValSelector" type="OptionButton" parent="Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors"]
-custom_minimum_size = Vector2(0, 38)
+[node name="OBCardValSelector" type="OptionButton" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
-[node name="BAdd" type="Button" parent="Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
-custom_minimum_size = Vector2(0, 40)
+[node name="BAdd" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "UI_OP_ADD"
 script = ExtResource("6_kbtn")
 
-[node name="ItemListConditions" type="ItemList" parent="Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
+[node name="ItemListConditions" type="ItemList" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="IptTxtFilter" type="LineEdit" parent="Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
-custom_minimum_size = Vector2(0, 40)
+[node name="IptTxtFilter" type="LineEdit" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 placeholder_text = "UI_CODEX_TXT_FILTER"
 
-[node name="BtnSearch" type="Button" parent="Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="BtnSearch" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "UI_SEARCH"
 script = ExtResource("6_kbtn")
 Primary = true
 
-[node name="Results" type="VBoxContainer" parent="Margin/VBox/TabContainer/UI_CARD"]
+[node name="Results" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="Scroll" type="ScrollContainer" parent="Margin/VBox/TabContainer/UI_CARD/Results"]
+[node name="Scroll" type="ScrollContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD/Results"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Center" type="HBoxContainer" parent="Margin/VBox/TabContainer/UI_CARD/Results/Scroll"]
+[node name="Center" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD/Results/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="GridContainerCardList" type="GridContainer" parent="Margin/VBox/TabContainer/UI_CARD/Results/Scroll/Center"]
+[node name="GridContainerCardList" type="GridContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD/Results/Scroll/Center"]
 layout_mode = 2
-theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 18
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
 columns = 4
 
-[node name="BasePager" parent="Margin/VBox/TabContainer/UI_CARD/Results" instance=ExtResource("4_egqms")]
+[node name="BasePager" parent="Window/Margin/VBox/TabContainer/UI_CARD/Results" instance=ExtResource("4_egqms")]
 layout_mode = 2
 
-[node name="UI_CHARACTER" type="HBoxContainer" parent="Margin/VBox/TabContainer"]
+[node name="UI_CHARACTER" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 14
 metadata/_tab_index = 1
 
-[node name="Filter" type="PanelContainer" parent="Margin/VBox/TabContainer/UI_CHARACTER"]
-custom_minimum_size = Vector2(280, 0)
+[node name="Filter" type="PanelContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER"]
+custom_minimum_size = Vector2(248, 0)
 layout_mode = 2
 theme_type_variation = &"SunkenContainer"
 
-[node name="VBox" type="VBoxContainer" parent="Margin/VBox/TabContainer/UI_CHARACTER/Filter"]
+[node name="VBox" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Selectors" type="VBoxContainer" parent="Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
+[node name="Selectors" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="OBCharFieldSelector" type="OptionButton" parent="Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors"]
-custom_minimum_size = Vector2(0, 38)
+[node name="OBCharFieldSelector" type="OptionButton" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
-[node name="OBCharOpSelector" type="OptionButton" parent="Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors"]
-custom_minimum_size = Vector2(0, 38)
+[node name="OBCharOpSelector" type="OptionButton" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
-[node name="OBCharValSelector" type="OptionButton" parent="Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors"]
-custom_minimum_size = Vector2(0, 38)
+[node name="OBCharValSelector" type="OptionButton" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
-[node name="BAdd" type="Button" parent="Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
-custom_minimum_size = Vector2(0, 40)
+[node name="BAdd" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "UI_OP_ADD"
 script = ExtResource("6_kbtn")
 
-[node name="ItemListConditions" type="ItemList" parent="Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
+[node name="ItemListConditions" type="ItemList" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="IptTxtFilter" type="LineEdit" parent="Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
-custom_minimum_size = Vector2(0, 40)
+[node name="IptTxtFilter" type="LineEdit" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 placeholder_text = "UI_CODEX_CHAR_TXT_FILTER"
 
-[node name="BtnSearch" type="Button" parent="Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="BtnSearch" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "UI_SEARCH"
 script = ExtResource("6_kbtn")
 Primary = true
 
-[node name="Results" type="VBoxContainer" parent="Margin/VBox/TabContainer/UI_CHARACTER"]
+[node name="Results" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="Scroll" type="ScrollContainer" parent="Margin/VBox/TabContainer/UI_CHARACTER/Results"]
+[node name="Scroll" type="ScrollContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Results"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Center" type="HBoxContainer" parent="Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll"]
+[node name="Center" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="GridContainerCharList" type="GridContainer" parent="Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll/Center"]
+[node name="GridContainerCharList" type="GridContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll/Center"]
 layout_mode = 2
-theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 18
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
 columns = 4
 
-[node name="BasePager" parent="Margin/VBox/TabContainer/UI_CHARACTER/Results" instance=ExtResource("4_egqms")]
+[node name="BasePager" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Results" instance=ExtResource("4_egqms")]
 layout_mode = 2
 
-[node name="UI_BATTLE" type="HBoxContainer" parent="Margin/VBox/TabContainer"]
+[node name="UI_BATTLE" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 14
 metadata/_tab_index = 2
 
-[node name="Filter" type="PanelContainer" parent="Margin/VBox/TabContainer/UI_BATTLE"]
-custom_minimum_size = Vector2(280, 0)
+[node name="Filter" type="PanelContainer" parent="Window/Margin/VBox/TabContainer/UI_BATTLE"]
+custom_minimum_size = Vector2(248, 0)
 layout_mode = 2
 theme_type_variation = &"SunkenContainer"
 
-[node name="VBox" type="VBoxContainer" parent="Margin/VBox/TabContainer/UI_BATTLE/Filter"]
+[node name="VBox" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_BATTLE/Filter"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="IptTxtFilter" type="LineEdit" parent="Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox"]
-custom_minimum_size = Vector2(0, 40)
+[node name="IptTxtFilter" type="LineEdit" parent="Window/Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 placeholder_text = "UI_BATTLE_TXT_FILTER"
 clear_button_enabled = true
 
-[node name="ListBattles" type="ItemList" parent="Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox"]
+[node name="ListBattles" type="ItemList" parent="Window/Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 allow_reselect = true
 
-[node name="Detail" type="PanelContainer" parent="Margin/VBox/TabContainer/UI_BATTLE"]
+[node name="Detail" type="PanelContainer" parent="Window/Margin/VBox/TabContainer/UI_BATTLE"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SunkenContainer"
 
-[node name="RTDetail" type="RichTextLabel" parent="Margin/VBox/TabContainer/UI_BATTLE/Detail"]
+[node name="RTDetail" type="RichTextLabel" parent="Window/Margin/VBox/TabContainer/UI_BATTLE/Detail"]
 layout_mode = 2
 theme_override_font_sizes/normal_font_size = 18
 theme_override_font_sizes/bold_font_size = 20

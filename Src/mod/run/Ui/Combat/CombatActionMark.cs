@@ -24,8 +24,8 @@ public enum ECombatActionMark
 public static class CombatActionMarks
 {
     /// <summary>
-    /// 某槽位本回合的标识：归属者恒为「普攻」（归属者持有追打也不重复出手，故不给追打标识），
-    /// 其余持有追打者显示「追打」，都没有则 <see cref="ECombatActionMark.None"/>。
+    /// 某槽位本回合的标识：当回合轮值角色改由战场最前方站位直观体现，不再显示「普攻」文字标记
+    /// （归属者持有追打也不重复出手，故同样不给追打标识）；其余持有追打者显示「追打」。
     /// </summary>
     public static ECombatActionMark Resolve(CombatSimulation simulation, int slotIndex)
     {
@@ -36,7 +36,7 @@ public static class CombatActionMarks
             return ECombatActionMark.None;
 
         if (slotIndex == simulation.NormalAttacks.ResolveSlotIndex(simulation))
-            return ECombatActionMark.NormalAttack;
+            return ECombatActionMark.None;
 
         return FollowUpAttack.ResolvePercent(characters[slotIndex]) > 0f
             ? ECombatActionMark.FollowUp

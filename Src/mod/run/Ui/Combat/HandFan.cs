@@ -5,10 +5,10 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 /// <summary>仅排列有牌的槽位，子节点顺序始终对应角色与战斗槽位。</summary>
 public partial class HandFan : Container
 {
-    [Export] private float _maxFanAngleDeg = 14f;
-    [Export] private float _angleStepDeg = 4.5f;
+    [Export] private float _maxFanAngleDeg = 10f;
+    [Export] private float _angleStepDeg = 3.5f;
     [Export] private float _maxOverlapRatio = 0.86f;
-    [Export] private float _arcDropFactor = 1.35f;
+    [Export] private float _arcDropFactor = 1.1f;
 
     private readonly List<HandSlotCmp> _visibleCards = [];
 

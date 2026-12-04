@@ -4,7 +4,7 @@
 
 [node name="KeywordTipPanel" type="PanelContainer" node_paths=PackedStringArray("_txtTitle", "_txtDesc")]
 texture_filter = 1
-custom_minimum_size = Vector2(200, 0)
+custom_minimum_size = Vector2(228, 0)
 mouse_filter = 2
 theme_type_variation = &"TipSurface"
 script = ExtResource("1_panel")
@@ -15,9 +15,9 @@ _txtDesc = NodePath("Margin/VBox/Desc")
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 10
+theme_override_constants/margin_top = 9
 theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_bottom = 9
 
 [node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
@@ -25,14 +25,15 @@ mouse_filter = 2
 theme_override_constants/separation = 4
 
 [node name="Title" type="Label" parent="Margin/VBox"]
-custom_minimum_size = Vector2(176, 0)
+custom_minimum_size = Vector2(204, 0)
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.48, 1)
 theme_override_font_sizes/font_size = 16
 text = "Title"
 autowrap_mode = 3
 
 [node name="Desc" type="RichTextLabel" parent="Margin/VBox"]
-custom_minimum_size = Vector2(176, 0)
+custom_minimum_size = Vector2(204, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"QuietText"

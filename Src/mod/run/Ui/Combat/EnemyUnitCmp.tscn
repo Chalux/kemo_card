@@ -26,6 +26,7 @@ _crosshair = NodePath("Crosshair")
 
 [node name="Highlight" type="Panel" parent="."]
 visible = false
+self_modulate = Color(1.3, 1.15, 0.85, 1)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -125,6 +126,7 @@ mouse_filter = 2
 
 [node name="MarbleMark" type="Label" parent="."]
 visible = false
+self_modulate = Color(1.35, 1.05, 0.45, 1)
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -148,7 +150,7 @@ offset_top = 4.0
 offset_right = 28.0
 offset_bottom = 28.0
 mouse_filter = 2
-self_modulate = Color(0.545, 0.18, 0.227, 1)
+self_modulate = Color(1.4, 0.45, 0.55, 1)
 texture = ExtResource("5_crosshair")
 expand_mode = 1
 stretch_mode = 5

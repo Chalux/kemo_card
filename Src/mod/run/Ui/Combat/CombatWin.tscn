@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://Resource/Asset/Ui/Arcade/run_backdrops.tres" id="17_backdrops"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/WaterBubbleCmp.tscn" id="18_bubble"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/MarbleSettlementFxCmp.tscn" id="19_settle_fx"]
+[ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="20_atmo"]
 
 [node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_orbs", "_actor", "_deck", "_hand", "_handSpacer", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground")]
 texture_filter = 1
@@ -39,7 +40,7 @@ _enemyStage = NodePath("FitScale/Root/Middle/Arena/Stage/EnemyStage")
 _enemyScene = ExtResource("7_enemy")
 _btnPause = NodePath("FitScale/Root/Header/Row/BtnPause")
 _orbs = NodePath("FitScale/Root/Middle/RightRail/Orbs")
-_actor = NodePath("FitScale/Root/BottomBar/Actor")
+_actor = NodePath("FitScale/Root/Middle/PartyRail/Actor")
 _deck = NodePath("FitScale/Root/BottomBar/Deck")
 _hand = NodePath("FitScale/Root/BottomBar/Hand")
 _handSpacer = NodePath("FitScale/Root/BottomBar/HandSpacer")
@@ -79,10 +80,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 12.0
-offset_right = -16.0
-offset_bottom = -12.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -95,11 +96,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="Header" type="PanelContainer" parent="FitScale/Root"]
 layout_mode = 2
-theme_type_variation = &"HudStrip"
+theme_type_variation = &"HudBar"
 
 [node name="Row" type="HBoxContainer" parent="FitScale/Root/Header"]
 layout_mode = 2
@@ -147,10 +148,10 @@ EnableHoverScale = false
 [node name="Middle" type="HBoxContainer" parent="FitScale/Root"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="PartyRail" type="VBoxContainer" parent="FitScale/Root/Middle"]
-custom_minimum_size = Vector2(190, 0)
+custom_minimum_size = Vector2(204, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 
@@ -164,6 +165,10 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
+[node name="Actor" parent="FitScale/Root/Middle/PartyRail" instance=ExtResource("9_actor")]
+layout_mode = 2
+size_flags_vertical = 8
+
 [node name="Arena" type="PanelContainer" parent="FitScale/Root/Middle"]
 texture_filter = 1
 layout_mode = 2
@@ -172,11 +177,23 @@ mouse_filter = 2
 theme_type_variation = &"ArenaFrame"
 
 [node name="Backdrop" type="TextureRect" parent="FitScale/Root/Middle/Arena"]
+light_mask = 2
+self_modulate = Color(0.78, 0.75, 0.88, 1)
 texture_filter = 1
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
+
+[node name="ArenaAtmosphere" parent="FitScale/Root/Middle/Arena" instance=ExtResource("20_atmo")]
+layout_mode = 2
+KeyLightColor = Color(1, 0.76, 0.4, 1)
+KeyLightEnergy = 1.15
+KeyLightAnchor = Vector2(0.26, 0.45)
+RimLightColor = Color(0.78, 0.36, 0.95, 1)
+RimLightEnergy = 1.05
+RimLightAnchor = Vector2(0.78, 0.42)
+VignetteStrength = 0.32
 
 [node name="Stage" type="HBoxContainer" parent="FitScale/Root/Middle/Arena"]
 layout_mode = 2
@@ -208,12 +225,9 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="BottomBar" type="HBoxContainer" parent="FitScale/Root"]
-custom_minimum_size = Vector2(0, 208)
+custom_minimum_size = Vector2(0, 196)
 layout_mode = 2
 theme_override_constants/separation = 10
-
-[node name="Actor" parent="FitScale/Root/BottomBar" instance=ExtResource("9_actor")]
-layout_mode = 2
 
 [node name="Deck" parent="FitScale/Root/BottomBar" instance=ExtResource("10_pile")]
 layout_mode = 2
@@ -221,17 +235,19 @@ size_flags_vertical = 4
 TitleKey = "UI_COMBAT_DECK"
 
 [node name="Hand" type="Container" parent="FitScale/Root/BottomBar"]
-custom_minimum_size = Vector2(460, 214)
+custom_minimum_size = Vector2(600, 200)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
 mouse_filter = 2
 script = ExtResource("14_fan")
 
 [node name="HandSpacer" type="Control" parent="FitScale/Root/BottomBar"]
 visible = false
-custom_minimum_size = Vector2(460, 214)
+custom_minimum_size = Vector2(600, 200)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
 mouse_filter = 2
 
 [node name="Grave" parent="FitScale/Root/BottomBar" instance=ExtResource("10_pile")]
@@ -240,7 +256,7 @@ size_flags_vertical = 4
 TitleKey = "UI_COMBAT_GRAVEYARD"
 
 [node name="Actions" type="VBoxContainer" parent="FitScale/Root/BottomBar"]
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(140, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 2
@@ -280,6 +296,7 @@ mouse_filter = 2
 
 [node name="PhaseBanner" type="Label" parent="."]
 visible = false
+self_modulate = Color(1.22, 1.12, 0.95, 1)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -367,7 +384,7 @@ grow_vertical = 2
 mouse_filter = 0
 
 [node name="Panel" parent="MarblePreview/Center" instance=ExtResource("16_marble")]
-custom_minimum_size = Vector2(620, 660)
+custom_minimum_size = Vector2(560, 580)
 layout_mode = 2
 Compact = false
 TitleKey = "UI_MARBLE_PREVIEW_TITLE"

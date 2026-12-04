@@ -7,8 +7,10 @@ public static class KemoPalette
 {
     public static readonly Color SurfaceSunken = new("1c1734");
     public static readonly Color PanelBorder = new("8269af");
-    public static readonly Color Accent = new("54eac9");
-    public static readonly Color AccentDim = new("3cb9ad");
+    public static readonly Color Accent = new("f2a33a");
+    public static readonly Color AccentDim = new("c97a22");
+    /// <summary>治疗/回复语义色，与交互强调色分离，避免回复数字被误读为普通高亮。</summary>
+    public static readonly Color Heal = new("56c779");
     public static readonly Color Danger = new("fb7189");
     public static readonly Color TextSecondary = new("c2b2e0");
     public static readonly Color TextDanger = new("ff8ca0");

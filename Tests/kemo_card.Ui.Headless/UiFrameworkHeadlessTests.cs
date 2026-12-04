@@ -430,7 +430,7 @@ public partial class UiFrameworkHeadlessTests : Node
                 map.GetNode<Container>("Scroll/Options").GetChildren().OfType<KemoCard.Mod.Run.Ui.Items.RunOptionCmp>().Where(o => o.Visible).ToArray();
             Require(!Select(0).Disabled && !Select(1).Disabled && Node(0, 0).Disabled && Node(0, 1).Disabled
                 && map.GetNode<Button>("Map/Routes/Boss").Disabled, "map must require an explicit route selection first");
-            Require(Node(0, 2).Text.Contains("150"), "visible reward must be written on the route before selection");
+            Require(Node(0, 2).TooltipText.Contains("150"), "visible reward must be written on the route before selection");
             Select(0).EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
             Require(Select(0).Disabled && Select(1).Disabled && !Node(0, 0).Disabled && !Node(0, 1).Disabled
@@ -442,7 +442,7 @@ public partial class UiFrameworkHeadlessTests : Node
             claimRow.GetNode<Button>("Button").EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
             Require(controller.State.SharedGold == 150, "visible gold reward must be granted exactly once");
-            Require(Node(0, 2).Disabled && Node(0, 2).Text.Contains("✓") && !Node(0, 0).Disabled,
+            Require(Node(0, 2).Disabled && Node(0, 2).TooltipText.Contains("✓") && !Node(0, 0).Disabled,
                 "last displayed event can be completed first but cannot be repeated");
             controller.State.SharedGold = 0;
             Node(0, 0).EmitSignal(BaseButton.SignalName.Pressed);
@@ -456,7 +456,7 @@ public partial class UiFrameworkHeadlessTests : Node
             Require(!row.GetNode<Button>("Button").Disabled, "event option did not unlock when requirements became satisfied");
             row.GetNode<Button>("Button").EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
-            Require(Node(0, 0).Text.Contains("✓") && !Node(0, 1).Disabled && Node(1, 0).Disabled,
+            Require(Node(0, 0).TooltipText.Contains("✓") && !Node(0, 1).Disabled && Node(1, 0).Disabled,
                 "event completion must disable that event and preserve access to the shop");
             Require(!map.GetNode<Button>("Map/Routes/Boss").Disabled, "both events should unlock the boss without a shop visit");
             Node(0, 1).EmitSignal(BaseButton.SignalName.Pressed);
@@ -465,7 +465,7 @@ public partial class UiFrameworkHeadlessTests : Node
                 "empty shop framework must have a working leave action");
             map.GetNode<Button>("Leave").EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
-            Require(!Node(0, 1).Disabled && !Node(0, 1).Text.Contains("✓"), "shop must remain available after leaving");
+            Require(!Node(0, 1).Disabled && !Node(0, 1).TooltipText.Contains("✓"), "shop must remain available after leaving");
             Node(0, 1).EmitSignal(BaseButton.SignalName.Pressed);
             map.Bind(service);
             Require(map.GetNode<Button>("Leave").Visible && map.GetNode<Button>("Map/Routes/Boss").Disabled,
@@ -507,7 +507,7 @@ public partial class UiFrameworkHeadlessTests : Node
                 map.Bind(service);
                 await NextFramesAsync();
                 var visible = map.GetNodeButton(0, 2)!;
-                var label = visible.Text;
+                var label = visible.TooltipText;
                 if (kind == EVisibleEventKind.RolePack)
                     Require(label.Contains("5") && label.Contains(KemoCard.Mod.Global.Ui.CharacterIdentityLabels.Role(ERole.Attack, KemoCard.Fixed.Godot.Localization.Tr)),
                         "single-role pack must reveal its role and five-card count on the route");
@@ -527,7 +527,7 @@ public partial class UiFrameworkHeadlessTests : Node
                         "card pack must preview every awarded card");
                 options[0].GetNode<Button>("Button").EmitSignal(BaseButton.SignalName.Pressed);
                 map.Bind(service);
-                Require(visible.Disabled && visible.Text.Contains("✓"), "claimed visible reward must become single-use");
+                Require(visible.Disabled && visible.TooltipText.Contains("✓"), "claimed visible reward must become single-use");
                 Require(kind == EVisibleEventKind.RelicChoice ? controller.State.SharedGold == 150 && controller.State.Items.Relics.Count == 0 :
                     controller.State.CardCollection.Count == (kind == EVisibleEventKind.RolePack ? service.RolePackSize : service.AllRolesPackSize),
                     "reward did not grant exactly the intended contents");
@@ -578,8 +578,8 @@ public partial class UiFrameworkHeadlessTests : Node
             Require(frame.Encloses(LocalRect(map.GetNodeButton(0, 0)!))
                 && frame.Encloses(LocalRect(map.GetNodeButton(0, 2)!)),
                 "route frame must enclose the route's own node buttons");
-            Require(frame.Position.X >= LocalRect(select).End.X - 0.5f,
-                "route frame must start after the select button instead of covering it");
+            Require(!frame.Intersects(LocalRect(select)),
+                "route frame must not cover the select button");
 
             // 节点最小尺寸变化会让分支容器重排，而连线层自身尺寸不变；
             // 只有订阅了容器的 sort_children 才会重新请求重绘，否则连线会停在旧坐标。
@@ -594,7 +594,7 @@ public partial class UiFrameworkHeadlessTests : Node
             var resorted = lines.ComputeWiring(0, surface).Frame;
             Require(resorted.Encloses(LocalRect(map.GetNodeButton(0, 0)!))
                 && resorted.Encloses(LocalRect(map.GetNodeButton(0, 2)!))
-                && resorted.Position.X >= LocalRect(select).End.X - 0.5f,
+                && !resorted.Intersects(LocalRect(select)),
                 "route frame did not follow the re-sorted buttons");
         }
         finally { map.QueueFree(); await NextFramesAsync(); }

@@ -187,7 +187,7 @@ public partial class UiFrameworkHeadlessTests
             await NextFramesAsync();
 
             var rootBox = window.GetNode<Control>("FitScale/Root");
-            var actor = window.GetNode<Control>("FitScale/Root/BottomBar/Actor");
+            var actor = window.GetNode<Control>("FitScale/Root/Middle/PartyRail/Actor");
             var baseScale = rootBox.Scale;
             var basePos = rootBox.Position;
             var baseSize = rootBox.Size;

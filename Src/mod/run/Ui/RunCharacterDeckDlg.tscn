@@ -4,7 +4,6 @@
 [ext_resource type="Script" uid="uid://dy6h20orv3a5a" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Script" uid="uid://dfkgx3jci17w8" path="res://Src/mod/global/Ui/VirtualList.cs" id="3_vlist"]
 [ext_resource type="PackedScene" uid="uid://c4e8o1dsbyc7e" path="res://Src/mod/global/Ui/Comp/BaseCardItem.tscn" id="4_carditem"]
-[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/map-ruins.png" id="5_bg"]
 
 [node name="RunCharacterDeckDlg" type="Control" unique_id=1670807035 node_paths=PackedStringArray("_lblTitle", "_btnClose", "_lblDeckCaption", "_deckTabs", "_btnNewDeck", "_lblDeckCount", "_deckList", "_lblPoolCaption", "_poolList", "_btnDeploy", "_lblStatus", "_activeSkillBox", "_rtActiveSkill", "_passiveBox", "_rtPassives")]
 texture_filter = 1
@@ -15,47 +14,58 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_dlg")
-_lblTitle = NodePath("Layout/Rail/Margin/VBox/LblTitle")
-_btnClose = NodePath("Layout/Rail/Margin/VBox/BtnClose")
-_lblDeckCaption = NodePath("Layout/Content/VBox/DeckRow/LblDeckCaption")
-_deckTabs = NodePath("Layout/Content/VBox/DeckRow/DeckTabs")
-_btnNewDeck = NodePath("Layout/Content/VBox/DeckRow/BtnNewDeck")
-_lblDeckCount = NodePath("Layout/Content/VBox/Body/Left/LeftHeader/LblDeckCount")
-_deckList = NodePath("Layout/Content/VBox/Body/Left/DeckList")
-_lblPoolCaption = NodePath("Layout/Content/VBox/Body/Right/LblPoolCaption")
-_poolList = NodePath("Layout/Content/VBox/Body/Right/PoolList")
-_btnDeploy = NodePath("Layout/Rail/Margin/VBox/BtnDeploy")
-_lblStatus = NodePath("Layout/Rail/Margin/VBox/LblStatus")
-_activeSkillBox = NodePath("Layout/Rail/Margin/VBox/ActiveSkillBox")
-_rtActiveSkill = NodePath("Layout/Rail/Margin/VBox/ActiveSkillBox/VBox/RTActiveSkill")
-_passiveBox = NodePath("Layout/Rail/Margin/VBox/PassiveBox")
-_rtPassives = NodePath("Layout/Rail/Margin/VBox/PassiveBox/VBox/RTPassives")
+_lblTitle = NodePath("Window/Layout/Rail/Margin/VBox/LblTitle")
+_btnClose = NodePath("Window/Layout/Rail/Margin/VBox/BtnClose")
+_lblDeckCaption = NodePath("Window/Layout/Content/VBox/DeckRow/LblDeckCaption")
+_deckTabs = NodePath("Window/Layout/Content/VBox/DeckRow/DeckTabs")
+_btnNewDeck = NodePath("Window/Layout/Content/VBox/DeckRow/BtnNewDeck")
+_lblDeckCount = NodePath("Window/Layout/Content/VBox/Body/Left/LeftHeader/LblDeckCount")
+_deckList = NodePath("Window/Layout/Content/VBox/Body/Left/DeckList")
+_lblPoolCaption = NodePath("Window/Layout/Content/VBox/Body/Right/LblPoolCaption")
+_poolList = NodePath("Window/Layout/Content/VBox/Body/Right/PoolList")
+_btnDeploy = NodePath("Window/Layout/Rail/Margin/VBox/BtnDeploy")
+_lblStatus = NodePath("Window/Layout/Rail/Margin/VBox/LblStatus")
+_activeSkillBox = NodePath("Window/Layout/Rail/Margin/VBox/ActiveSkillBox")
+_rtActiveSkill = NodePath("Window/Layout/Rail/Margin/VBox/ActiveSkillBox/VBox/RTActiveSkill")
+_passiveBox = NodePath("Window/Layout/Rail/Margin/VBox/PassiveBox")
+_rtPassives = NodePath("Window/Layout/Rail/Margin/VBox/PassiveBox/VBox/RTPassives")
 
-[node name="Bg" type="Panel" parent="." unique_id=899097034]
+[node name="Scrim" type="Panel" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-theme_type_variation = &"PageBg"
+theme_type_variation = &"ModalScrim"
 
-[node name="Backdrop" type="TextureRect" parent="."]
-modulate = Color(1, 1, 1, 0.12)
-texture_filter = 1
+[node name="Window" type="Panel" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -570.0
+offset_top = -320.0
+offset_right = 570.0
+offset_bottom = 320.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("5_bg")
-expand_mode = 1
-stretch_mode = 6
+theme_type_variation = &"DialogSurface"
 
-[node name="Layout" type="HBoxContainer" parent="." unique_id=1241441019]
+[node name="Ribbon" type="Panel" parent="Window"]
+self_modulate = Color(1.25, 1.05, 0.85, 1)
+layout_mode = 1
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = 66.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_type_variation = &"DialogAccent"
+
+[node name="Layout" type="HBoxContainer" parent="Window" unique_id=1241441019]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -64,48 +74,48 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 0
 
-[node name="Rail" type="PanelContainer" parent="Layout" unique_id=250792391]
-custom_minimum_size = Vector2(300, 0)
+[node name="Rail" type="PanelContainer" parent="Window/Layout" unique_id=250792391]
+custom_minimum_size = Vector2(268, 0)
 layout_mode = 2
 theme_type_variation = &"Rail"
 
-[node name="Margin" type="MarginContainer" parent="Layout/Rail" unique_id=1420207735]
+[node name="Margin" type="MarginContainer" parent="Window/Layout/Rail" unique_id=1420207735]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
 
-[node name="VBox" type="VBoxContainer" parent="Layout/Rail/Margin" unique_id=385124846]
+[node name="VBox" type="VBoxContainer" parent="Window/Layout/Rail/Margin" unique_id=385124846]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LblTitle" type="Label" parent="Layout/Rail/Margin/VBox" unique_id=274210691]
-custom_minimum_size = Vector2(240, 0)
+[node name="LblTitle" type="Label" parent="Window/Layout/Rail/Margin/VBox" unique_id=274210691]
+custom_minimum_size = Vector2(232, 0)
 layout_mode = 2
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
 
-[node name="Rule" type="HSeparator" parent="Layout/Rail/Margin/VBox" unique_id=124696890]
+[node name="Rule" type="HSeparator" parent="Window/Layout/Rail/Margin/VBox" unique_id=124696890]
 layout_mode = 2
 
-[node name="ActiveSkillBox" type="PanelContainer" parent="Layout/Rail/Margin/VBox"]
+[node name="ActiveSkillBox" type="PanelContainer" parent="Window/Layout/Rail/Margin/VBox"]
 layout_mode = 2
 theme_type_variation = &"SunkenContainer"
 
-[node name="VBox" type="VBoxContainer" parent="Layout/Rail/Margin/VBox/ActiveSkillBox"]
+[node name="VBox" type="VBoxContainer" parent="Window/Layout/Rail/Margin/VBox/ActiveSkillBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="LblActiveSkillCaption" type="Label" parent="Layout/Rail/Margin/VBox/ActiveSkillBox/VBox"]
+[node name="LblActiveSkillCaption" type="Label" parent="Window/Layout/Rail/Margin/VBox/ActiveSkillBox/VBox"]
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 14
 text = "UI_CHARACTER_ACTIVE_SKILL_TITLE"
 
-[node name="RTActiveSkill" type="RichTextLabel" parent="Layout/Rail/Margin/VBox/ActiveSkillBox/VBox"]
-custom_minimum_size = Vector2(0, 110)
+[node name="RTActiveSkill" type="RichTextLabel" parent="Window/Layout/Rail/Margin/VBox/ActiveSkillBox/VBox"]
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 theme_override_font_sizes/normal_font_size = 13
 theme_override_font_sizes/bold_font_size = 13
@@ -116,23 +126,23 @@ bbcode_enabled = true
 fit_content = false
 scroll_active = true
 
-[node name="PassiveBox" type="PanelContainer" parent="Layout/Rail/Margin/VBox"]
-custom_minimum_size = Vector2(0, 160)
+[node name="PassiveBox" type="PanelContainer" parent="Window/Layout/Rail/Margin/VBox"]
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"SunkenContainer"
 
-[node name="VBox" type="VBoxContainer" parent="Layout/Rail/Margin/VBox/PassiveBox"]
+[node name="VBox" type="VBoxContainer" parent="Window/Layout/Rail/Margin/VBox/PassiveBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="LblPassivesCaption" type="Label" parent="Layout/Rail/Margin/VBox/PassiveBox/VBox"]
+[node name="LblPassivesCaption" type="Label" parent="Window/Layout/Rail/Margin/VBox/PassiveBox/VBox"]
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 14
 text = "UI_CHARACTER_PASSIVES_TITLE"
 
-[node name="RTPassives" type="RichTextLabel" parent="Layout/Rail/Margin/VBox/PassiveBox/VBox"]
+[node name="RTPassives" type="RichTextLabel" parent="Window/Layout/Rail/Margin/VBox/PassiveBox/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/normal_font_size = 13
@@ -144,92 +154,92 @@ bbcode_enabled = true
 fit_content = false
 scroll_active = true
 
-[node name="Spacer" type="Control" parent="Layout/Rail/Margin/VBox" unique_id=643311015]
+[node name="Spacer" type="Control" parent="Window/Layout/Rail/Margin/VBox" unique_id=643311015]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
-[node name="LblStatus" type="Label" parent="Layout/Rail/Margin/VBox" unique_id=906977722]
-custom_minimum_size = Vector2(240, 0)
+[node name="LblStatus" type="Label" parent="Window/Layout/Rail/Margin/VBox" unique_id=906977722]
+custom_minimum_size = Vector2(232, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
-[node name="BtnDeploy" type="Button" parent="Layout/Rail/Margin/VBox" unique_id=1157520995]
-custom_minimum_size = Vector2(0, 50)
+[node name="BtnDeploy" type="Button" parent="Window/Layout/Rail/Margin/VBox" unique_id=1157520995]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "UI_TEAM_DEPLOY"
 script = ExtResource("2_kbtn")
 Primary = true
 
-[node name="BtnClose" type="Button" parent="Layout/Rail/Margin/VBox" unique_id=309905519]
-custom_minimum_size = Vector2(0, 44)
+[node name="BtnClose" type="Button" parent="Window/Layout/Rail/Margin/VBox" unique_id=309905519]
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_type_variation = &"Ghost"
 text = "UI_TEAM_CLOSE"
 script = ExtResource("2_kbtn")
 
-[node name="Content" type="MarginContainer" parent="Layout" unique_id=1993091417]
+[node name="Content" type="MarginContainer" parent="Window/Layout" unique_id=1993091417]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
 
-[node name="VBox" type="VBoxContainer" parent="Layout/Content" unique_id=691082320]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="DeckRow" type="HBoxContainer" parent="Layout/Content/VBox" unique_id=1767097634]
+[node name="VBox" type="VBoxContainer" parent="Window/Layout/Content" unique_id=691082320]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LblDeckCaption" type="Label" parent="Layout/Content/VBox/DeckRow" unique_id=271970649]
+[node name="DeckRow" type="HBoxContainer" parent="Window/Layout/Content/VBox" unique_id=1767097634]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LblDeckCaption" type="Label" parent="Window/Layout/Content/VBox/DeckRow" unique_id=271970649]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 
-[node name="DeckTabs" type="TabBar" parent="Layout/Content/VBox/DeckRow" unique_id=489308154]
+[node name="DeckTabs" type="TabBar" parent="Window/Layout/Content/VBox/DeckRow" unique_id=489308154]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 8
 
-[node name="BtnNewDeck" type="Button" parent="Layout/Content/VBox/DeckRow" unique_id=222179342]
+[node name="BtnNewDeck" type="Button" parent="Window/Layout/Content/VBox/DeckRow" unique_id=222179342]
 custom_minimum_size = Vector2(150, 40)
 layout_mode = 2
 size_flags_vertical = 4
 text = "UI_TEAM_NEW_DECK"
 script = ExtResource("2_kbtn")
 
-[node name="Body" type="HBoxContainer" parent="Layout/Content/VBox" unique_id=1930599519]
+[node name="Body" type="HBoxContainer" parent="Window/Layout/Content/VBox" unique_id=1930599519]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
-[node name="Left" type="VBoxContainer" parent="Layout/Content/VBox/Body" unique_id=2122582278]
-custom_minimum_size = Vector2(360, 0)
+[node name="Left" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body" unique_id=2122582278]
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="LeftHeader" type="HBoxContainer" parent="Layout/Content/VBox/Body/Left" unique_id=1501201804]
+[node name="LeftHeader" type="HBoxContainer" parent="Window/Layout/Content/VBox/Body/Left" unique_id=1501201804]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="LblLeftCaption" type="Label" parent="Layout/Content/VBox/Body/Left/LeftHeader" unique_id=255218235]
+[node name="LblLeftCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Left/LeftHeader" unique_id=255218235]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 17
 text = "UI_TEAM_DECK_CAPTION"
 
-[node name="LblDeckCount" type="Label" parent="Layout/Content/VBox/Body/Left/LeftHeader" unique_id=1077192039]
+[node name="LblDeckCount" type="Label" parent="Window/Layout/Content/VBox/Body/Left/LeftHeader" unique_id=1077192039]
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 15
 horizontal_alignment = 2
 
-[node name="DeckList" type="Control" parent="Layout/Content/VBox/Body/Left" unique_id=2123686648 node_paths=PackedStringArray("ScrollArea")]
+[node name="DeckList" type="Control" parent="Window/Layout/Content/VBox/Body/Left" unique_id=2123686648 node_paths=PackedStringArray("ScrollArea")]
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("3_vlist")
@@ -239,7 +249,7 @@ ItemSize = 208.0
 Spacing = 10.0
 FlowLayout = true
 
-[node name="Scroll" type="ScrollContainer" parent="Layout/Content/VBox/Body/Left/DeckList" unique_id=1464232371]
+[node name="Scroll" type="ScrollContainer" parent="Window/Layout/Content/VBox/Body/Left/DeckList" unique_id=1464232371]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -247,17 +257,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Right" type="VBoxContainer" parent="Layout/Content/VBox/Body" unique_id=1554286866]
-custom_minimum_size = Vector2(360, 0)
+[node name="Right" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body" unique_id=1554286866]
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="LblPoolCaption" type="Label" parent="Layout/Content/VBox/Body/Right" unique_id=1020997323]
+[node name="LblPoolCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Right" unique_id=1020997323]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 
-[node name="PoolList" type="Control" parent="Layout/Content/VBox/Body/Right" unique_id=50602466 node_paths=PackedStringArray("ScrollArea")]
+[node name="PoolList" type="Control" parent="Window/Layout/Content/VBox/Body/Right" unique_id=50602466 node_paths=PackedStringArray("ScrollArea")]
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("3_vlist")
@@ -267,7 +277,7 @@ ItemSize = 208.0
 Spacing = 10.0
 FlowLayout = true
 
-[node name="Scroll" type="ScrollContainer" parent="Layout/Content/VBox/Body/Right/PoolList" unique_id=123046070]
+[node name="Scroll" type="ScrollContainer" parent="Window/Layout/Content/VBox/Body/Right/PoolList" unique_id=123046070]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

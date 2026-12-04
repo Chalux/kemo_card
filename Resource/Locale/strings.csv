@@ -930,6 +930,10 @@ UI_MAP_EVENT,事件,Event
 UI_MAP_SHOP,商店,Shop
 UI_MAP_BOSS,挑战 BOSS,Fight BOSS
 UI_MAP_CONTINUE,继续前进,Continue
+UI_MAP_NODE_GOLD,金币,Gold
+UI_MAP_NODE_ROLE_PACK,角色包,Card Pack
+UI_MAP_NODE_ALL_PACK,全职业包,All Pack
+UI_MAP_NODE_RELIC,遗物,Relic
 UI_MAP_NEXT_RING,进入下一环,Next ring
 UI_MAP_FINISHED,已完成最后一环,Final ring complete
 UI_MAP_RING_COMPLETE,本环战斗已完成，可以进入下一环。,This ring is complete. Proceed to the next ring.

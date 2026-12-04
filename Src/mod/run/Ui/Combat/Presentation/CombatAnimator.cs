@@ -257,14 +257,14 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             if (enemy is null)
                 return;
 
-            SpawnNumber(CenterOf(enemy), $"+{amount}", KemoPalette.Accent);
+            SpawnNumber(CenterOf(enemy), $"+{amount}", KemoPalette.Heal);
             await (enemy.HpBar?.AnimateToAsync(evt.HpAfter, evt.MaxHp, CombatAnimationTiming.HpBar) ?? Task.CompletedTask);
             return;
         }
 
         var shared = _view!.SharedHpBar;
         if (shared is not null)
-            SpawnNumber(CenterOf(shared), $"+{amount}", KemoPalette.Accent);
+            SpawnNumber(CenterOf(shared), $"+{amount}", KemoPalette.Heal);
         await Task.WhenAll(
             shared?.AnimateToAsync(evt.HpAfter, evt.MaxHp, CombatAnimationTiming.HpBar) ?? Task.CompletedTask,
             PlayAllyActionAsync(evt.Target, "buff"));

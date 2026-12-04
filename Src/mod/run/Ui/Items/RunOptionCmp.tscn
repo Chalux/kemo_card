@@ -9,12 +9,12 @@ script = ExtResource("1")
 _button = NodePath("Button")
 _details = NodePath("Details")
 [node name="Button" type="Button" parent="."]
-custom_minimum_size = Vector2(180, 42)
+custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
 script = ExtResource("2")
 EnableHoverScale = false
 [node name="Details" type="Label" parent="."]
-custom_minimum_size = Vector2(320, 0)
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"Caption"

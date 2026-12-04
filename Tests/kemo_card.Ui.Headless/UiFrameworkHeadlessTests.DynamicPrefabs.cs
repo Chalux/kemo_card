@@ -191,13 +191,13 @@ public partial class UiFrameworkHeadlessTests
             await NextFramesAsync();
 
             // CodexDlg 场景内不得预摆静态格子。
-            var cardGrid = codex.GetNode<Container>("Margin/VBox/TabContainer/UI_CARD/Results/Scroll/Center/GridContainerCardList");
-            var charGrid = codex.GetNode<Container>("Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll/Center/GridContainerCharList");
+            var cardGrid = codex.GetNode<Container>("Window/Margin/VBox/TabContainer/UI_CARD/Results/Scroll/Center/GridContainerCardList");
+            var charGrid = codex.GetNode<Container>("Window/Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll/Center/GridContainerCharList");
             Require(cardGrid.GetChildCount() == 0 && charGrid.GetChildCount() == 0,
                 "CodexDlg scene must not contain pre-placed static item slots");
 
             // SettingDlg 场景内不得预摆静态设置行。
-            var settingBox = setting.GetNode<Container>("Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Center/Sheet/SettingVBoxContainer");
+            var settingBox = setting.GetNode<Container>("Window/Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Sheet/SettingVBoxContainer");
             Require(settingBox.GetChildCount() == 0,
                 "SettingDlg scene must start empty and instantiate rows dynamically in InitEvent/OnOpen");
 

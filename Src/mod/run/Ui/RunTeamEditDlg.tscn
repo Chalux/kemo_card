@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/CharacterPresenter.tscn" id="4_presenter"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseCharacterItem.tscn" id="5_charitem"]
 [ext_resource type="PackedScene" uid="uid://c4e8o1dsbyc7e" path="res://Src/mod/global/Ui/Comp/BaseCardItem.tscn" id="6_carditem"]
-[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/map-ruins.png" id="7_bg"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/ally-token.png" id="8_fallback"]
 
 [node name="RunTeamEditDlg" type="Control" unique_id=328732083 node_paths=PackedStringArray("_lblTitle", "_btnClose", "_slotTabs", "_lblCurrentCaption", "_currentHolder", "_currentCharacter", "_btnUnassign", "_lblPoolCaption", "_poolList", "_presenter", "_lblName", "_lblInfo", "_lblAttrs", "_activeSkillBox", "_rtActiveSkill", "_passiveBox", "_rtPassives", "_lblDeckCaption", "_deckStrip", "_lblStatus")]
@@ -18,52 +17,63 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_dlg")
-_lblTitle = NodePath("Layout/Rail/Margin/VBox/LblTitle")
-_btnClose = NodePath("Layout/Rail/Margin/VBox/BtnClose")
-_slotTabs = NodePath("Layout/Content/VBox/SlotTabs")
-_lblCurrentCaption = NodePath("Layout/Rail/Margin/VBox/LblCurrentCaption")
-_currentHolder = NodePath("Layout/Rail/Margin/VBox/CurrentHolder")
-_currentCharacter = NodePath("Layout/Rail/Margin/VBox/CurrentHolder/CurrentCharacter")
-_btnUnassign = NodePath("Layout/Rail/Margin/VBox/BtnUnassign")
-_lblPoolCaption = NodePath("Layout/Content/VBox/Body/Center/LblPoolCaption")
-_poolList = NodePath("Layout/Content/VBox/Body/Center/PoolList")
-_presenter = NodePath("Layout/Content/VBox/Body/Right/VBox/Preview/Presenter")
-_lblName = NodePath("Layout/Content/VBox/Body/Right/VBox/Preview/LblName")
-_lblInfo = NodePath("Layout/Content/VBox/Body/Right/VBox/Preview/LblInfo")
-_lblAttrs = NodePath("Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox/LblAttrs")
-_activeSkillBox = NodePath("Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox")
-_rtActiveSkill = NodePath("Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox/RtActiveSkill")
-_passiveBox = NodePath("Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox")
-_rtPassives = NodePath("Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox/RtPassives")
-_lblDeckCaption = NodePath("Layout/Content/VBox/Body/Right/VBox/LblDeckCaption")
-_deckStrip = NodePath("Layout/Content/VBox/Body/Right/VBox/DeckStrip")
-_lblStatus = NodePath("Layout/Rail/Margin/VBox/LblStatus")
+_lblTitle = NodePath("Window/Layout/Rail/Margin/VBox/LblTitle")
+_btnClose = NodePath("Window/Layout/Rail/Margin/VBox/BtnClose")
+_slotTabs = NodePath("Window/Layout/Content/VBox/SlotTabs")
+_lblCurrentCaption = NodePath("Window/Layout/Rail/Margin/VBox/LblCurrentCaption")
+_currentHolder = NodePath("Window/Layout/Rail/Margin/VBox/CurrentHolder")
+_currentCharacter = NodePath("Window/Layout/Rail/Margin/VBox/CurrentHolder/CurrentCharacter")
+_btnUnassign = NodePath("Window/Layout/Rail/Margin/VBox/BtnUnassign")
+_lblPoolCaption = NodePath("Window/Layout/Content/VBox/Body/Center/LblPoolCaption")
+_poolList = NodePath("Window/Layout/Content/VBox/Body/Center/PoolList")
+_presenter = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/Presenter")
+_lblName = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/LblName")
+_lblInfo = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/LblInfo")
+_lblAttrs = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox/LblAttrs")
+_activeSkillBox = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox")
+_rtActiveSkill = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox/RtActiveSkill")
+_passiveBox = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox")
+_rtPassives = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox/RtPassives")
+_lblDeckCaption = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/LblDeckCaption")
+_deckStrip = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/DeckStrip")
+_lblStatus = NodePath("Window/Layout/Rail/Margin/VBox/LblStatus")
 
-[node name="Bg" type="Panel" parent="." unique_id=1307442161]
+[node name="Scrim" type="Panel" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-theme_type_variation = &"PageBg"
+theme_type_variation = &"ModalScrim"
 
-[node name="Backdrop" type="TextureRect" parent="."]
-modulate = Color(1, 1, 1, 0.12)
-texture_filter = 1
+[node name="Window" type="Panel" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -570.0
+offset_top = -320.0
+offset_right = 570.0
+offset_bottom = 320.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("7_bg")
-expand_mode = 1
-stretch_mode = 6
+theme_type_variation = &"DialogSurface"
 
-[node name="Layout" type="HBoxContainer" parent="." unique_id=1685084383]
+[node name="Ribbon" type="Panel" parent="Window"]
+self_modulate = Color(1.25, 1.05, 0.85, 1)
+layout_mode = 1
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = 66.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_type_variation = &"DialogAccent"
+
+[node name="Layout" type="HBoxContainer" parent="Window" unique_id=1685084383]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -72,39 +82,39 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 0
 
-[node name="Rail" type="PanelContainer" parent="Layout" unique_id=1179990099]
-custom_minimum_size = Vector2(300, 0)
+[node name="Rail" type="PanelContainer" parent="Window/Layout" unique_id=1179990099]
+custom_minimum_size = Vector2(264, 0)
 layout_mode = 2
 theme_type_variation = &"Rail"
 
-[node name="Margin" type="MarginContainer" parent="Layout/Rail" unique_id=2385851]
+[node name="Margin" type="MarginContainer" parent="Window/Layout/Rail" unique_id=2385851]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
 
-[node name="VBox" type="VBoxContainer" parent="Layout/Rail/Margin" unique_id=1046988348]
+[node name="VBox" type="VBoxContainer" parent="Window/Layout/Rail/Margin" unique_id=1046988348]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LblTitle" type="Label" parent="Layout/Rail/Margin/VBox" unique_id=827995003]
+[node name="LblTitle" type="Label" parent="Window/Layout/Rail/Margin/VBox" unique_id=827995003]
 layout_mode = 2
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 
-[node name="Rule" type="HSeparator" parent="Layout/Rail/Margin/VBox" unique_id=140064538]
+[node name="Rule" type="HSeparator" parent="Window/Layout/Rail/Margin/VBox" unique_id=140064538]
 layout_mode = 2
 
-[node name="LblCurrentCaption" type="Label" parent="Layout/Rail/Margin/VBox" unique_id=1351460754]
+[node name="LblCurrentCaption" type="Label" parent="Window/Layout/Rail/Margin/VBox" unique_id=1351460754]
 layout_mode = 2
 theme_type_variation = &"Caption"
 
-[node name="CurrentHolder" type="Control" parent="Layout/Rail/Margin/VBox" unique_id=1122973193]
-custom_minimum_size = Vector2(0, 216)
+[node name="CurrentHolder" type="Control" parent="Window/Layout/Rail/Margin/VBox" unique_id=1122973193]
+custom_minimum_size = Vector2(0, 212)
 layout_mode = 2
 
-[node name="CurrentCharacter" parent="Layout/Rail/Margin/VBox/CurrentHolder" unique_id=813667909 instance=ExtResource("5_charitem")]
+[node name="CurrentCharacter" parent="Window/Layout/Rail/Margin/VBox/CurrentHolder" unique_id=813667909 instance=ExtResource("5_charitem")]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -115,61 +125,61 @@ offset_right = 80.0
 offset_bottom = 212.0
 grow_horizontal = 2
 
-[node name="BtnUnassign" type="Button" parent="Layout/Rail/Margin/VBox" unique_id=782232374]
-custom_minimum_size = Vector2(0, 44)
+[node name="BtnUnassign" type="Button" parent="Window/Layout/Rail/Margin/VBox" unique_id=782232374]
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "UI_TEAM_UNASSIGN"
 script = ExtResource("2_kbtn")
 
-[node name="Spacer" type="Control" parent="Layout/Rail/Margin/VBox" unique_id=1178559626]
+[node name="Spacer" type="Control" parent="Window/Layout/Rail/Margin/VBox" unique_id=1178559626]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="LblStatus" type="Label" parent="Layout/Rail/Margin/VBox" unique_id=1594415807]
-custom_minimum_size = Vector2(240, 0)
+[node name="LblStatus" type="Label" parent="Window/Layout/Rail/Margin/VBox" unique_id=1594415807]
+custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
-[node name="BtnClose" type="Button" parent="Layout/Rail/Margin/VBox" unique_id=1676939387]
-custom_minimum_size = Vector2(0, 44)
+[node name="BtnClose" type="Button" parent="Window/Layout/Rail/Margin/VBox" unique_id=1676939387]
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_type_variation = &"Ghost"
 text = "UI_TEAM_CLOSE"
 script = ExtResource("2_kbtn")
 
-[node name="Content" type="MarginContainer" parent="Layout" unique_id=466628619]
+[node name="Content" type="MarginContainer" parent="Window/Layout" unique_id=466628619]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
 
-[node name="VBox" type="VBoxContainer" parent="Layout/Content" unique_id=1206619159]
+[node name="VBox" type="VBoxContainer" parent="Window/Layout/Content" unique_id=1206619159]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="SlotTabs" type="TabBar" parent="Layout/Content/VBox" unique_id=1904615791]
+[node name="SlotTabs" type="TabBar" parent="Window/Layout/Content/VBox" unique_id=1904615791]
 layout_mode = 2
 
-[node name="Body" type="HBoxContainer" parent="Layout/Content/VBox" unique_id=966376850]
+[node name="Body" type="HBoxContainer" parent="Window/Layout/Content/VBox" unique_id=966376850]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
-[node name="Center" type="VBoxContainer" parent="Layout/Content/VBox/Body" unique_id=1976142163]
-custom_minimum_size = Vector2(380, 0)
+[node name="Center" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body" unique_id=1976142163]
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="LblPoolCaption" type="Label" parent="Layout/Content/VBox/Body/Center" unique_id=2036215025]
+[node name="LblPoolCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Center" unique_id=2036215025]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 
-[node name="PoolList" type="Control" parent="Layout/Content/VBox/Body/Center" unique_id=1217157172 node_paths=PackedStringArray("ScrollArea")]
+[node name="PoolList" type="Control" parent="Window/Layout/Content/VBox/Body/Center" unique_id=1217157172 node_paths=PackedStringArray("ScrollArea")]
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("3_vlist")
@@ -179,7 +189,7 @@ ItemSize = 208.0
 Spacing = 10.0
 FlowLayout = true
 
-[node name="Scroll" type="ScrollContainer" parent="Layout/Content/VBox/Body/Center/PoolList" unique_id=1895894381]
+[node name="Scroll" type="ScrollContainer" parent="Window/Layout/Content/VBox/Body/Center/PoolList" unique_id=1895894381]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -187,31 +197,31 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Right" type="PanelContainer" parent="Layout/Content/VBox/Body" unique_id=1688110307]
-custom_minimum_size = Vector2(440, 0)
+[node name="Right" type="PanelContainer" parent="Window/Layout/Content/VBox/Body" unique_id=1688110307]
+custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 theme_type_variation = &"SunkenContainer"
 
-[node name="VBox" type="VBoxContainer" parent="Layout/Content/VBox/Body/Right" unique_id=1109565138]
+[node name="VBox" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body/Right" unique_id=1109565138]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Preview" type="VBoxContainer" parent="Layout/Content/VBox/Body/Right/VBox" unique_id=893271519]
+[node name="Preview" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox" unique_id=893271519]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 6
 
-[node name="Presenter" parent="Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=162115224 instance=ExtResource("4_presenter")]
-custom_minimum_size = Vector2(0, 120)
+[node name="Presenter" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=162115224 instance=ExtResource("4_presenter")]
+custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 FallbackPortrait = ExtResource("8_fallback")
 
-[node name="LblName" type="Label" parent="Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=566190417]
+[node name="LblName" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=566190417]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 21
 horizontal_alignment = 1
 
-[node name="LblInfo" type="Label" parent="Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=1205366773]
+[node name="LblInfo" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=1205366773]
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
@@ -219,75 +229,75 @@ theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Rule" type="HSeparator" parent="Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=788363965]
+[node name="Rule" type="HSeparator" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=788363965]
 layout_mode = 2
 
-[node name="SplitRow" type="HBoxContainer" parent="Layout/Content/VBox/Body/Right/VBox/Preview"]
+[node name="SplitRow" type="HBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 12
 
-[node name="AttrPanel" type="VBoxContainer" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow"]
+[node name="AttrPanel" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow"]
 custom_minimum_size = Vector2(133, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.35
 theme_override_constants/separation = 4
 
-[node name="AttrScroll" type="ScrollContainer" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel"]
+[node name="AttrScroll" type="ScrollContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="AttrBox" type="VBoxContainer" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll"]
+[node name="AttrBox" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="LblAttrsCaption" type="Label" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox"]
+[node name="LblAttrsCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox"]
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 14
 text = "UI_CHARACTER_ATTRS_TITLE"
 
-[node name="LblAttrs" type="Label" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox" unique_id=1663793200]
+[node name="LblAttrs" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox" unique_id=1663793200]
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
-[node name="VSep" type="VSeparator" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow"]
+[node name="VSep" type="VSeparator" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow"]
 layout_mode = 2
 
-[node name="SkillPanel" type="VBoxContainer" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow"]
-custom_minimum_size = Vector2(247, 0)
+[node name="SkillPanel" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow"]
+custom_minimum_size = Vector2(236, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.65
 theme_override_constants/separation = 4
 
-[node name="SkillScroll" type="ScrollContainer" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel"]
+[node name="SkillScroll" type="ScrollContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="SkillBox" type="VBoxContainer" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll"]
+[node name="SkillBox" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="ActiveSkillBox" type="VBoxContainer" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox"]
+[node name="ActiveSkillBox" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="LblActiveSkillCaption" type="Label" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox"]
+[node name="LblActiveSkillCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox"]
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 14
 text = "UI_CHARACTER_ACTIVE_SKILL_TITLE"
 
-[node name="RtActiveSkill" type="RichTextLabel" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox"]
+[node name="RtActiveSkill" type="RichTextLabel" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox"]
 layout_mode = 2
 theme_override_font_sizes/normal_font_size = 13
 theme_override_font_sizes/bold_font_size = 13
@@ -298,17 +308,17 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
-[node name="PassiveBox" type="VBoxContainer" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox"]
+[node name="PassiveBox" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="LblPassivesCaption" type="Label" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox"]
+[node name="LblPassivesCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox"]
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 14
 text = "UI_CHARACTER_PASSIVES_TITLE"
 
-[node name="RtPassives" type="RichTextLabel" parent="Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox"]
+[node name="RtPassives" type="RichTextLabel" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox"]
 layout_mode = 2
 theme_override_font_sizes/normal_font_size = 13
 theme_override_font_sizes/bold_font_size = 13
@@ -319,12 +329,12 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
-[node name="LblDeckCaption" type="Label" parent="Layout/Content/VBox/Body/Right/VBox" unique_id=1184252619]
+[node name="LblDeckCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox" unique_id=1184252619]
 layout_mode = 2
 theme_type_variation = &"Caption"
 
-[node name="DeckStrip" type="Control" parent="Layout/Content/VBox/Body/Right/VBox" unique_id=149055605 node_paths=PackedStringArray("ScrollArea")]
-custom_minimum_size = Vector2(0, 222)
+[node name="DeckStrip" type="Control" parent="Window/Layout/Content/VBox/Body/Right/VBox" unique_id=149055605 node_paths=PackedStringArray("ScrollArea")]
+custom_minimum_size = Vector2(0, 210)
 layout_mode = 2
 script = ExtResource("3_vlist")
 ScrollArea = NodePath("Scroll")
@@ -333,7 +343,7 @@ ItemSize = 160.0
 Spacing = 10.0
 IsVertical = false
 
-[node name="Scroll" type="ScrollContainer" parent="Layout/Content/VBox/Body/Right/VBox/DeckStrip" unique_id=1484007277]
+[node name="Scroll" type="ScrollContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/DeckStrip" unique_id=1484007277]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

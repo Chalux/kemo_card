@@ -54,12 +54,12 @@ public partial class HandSlotCmp : BaseCmp
     private void UpdateLift(bool animate)
     {
         var lifted = _hovered || _dragging;
-        var offset = lifted ? new Vector2(0f, -24f).Rotated(-Rotation) : Vector2.Zero;
+        var offset = lifted ? new Vector2(0f, -40f).Rotated(-Rotation) : Vector2.Zero;
         var rotation = lifted ? -Rotation : 0f;
-        var scale = Vector2.One * (lifted ? 1.13f : 1f);
+        var scale = Vector2.One * (lifted ? 1.28f : 1f);
         var bright = lifted ? 1.06f : 1f;
         var targetModulate = new Color(bright, bright, bright, Modulate.A);
-        ZIndex = lifted ? 2 : 0;
+        ZIndex = lifted ? 20 : 0;
         _liftTween?.Kill();
         if (!animate)
         {

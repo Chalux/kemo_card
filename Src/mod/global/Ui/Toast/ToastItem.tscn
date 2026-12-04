@@ -4,7 +4,7 @@
 
 [node name="ToastItem" type="Control" node_paths=PackedStringArray("_visual", "_lblText")]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("1_toastitem")
@@ -21,7 +21,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(360, 42)
+custom_minimum_size = Vector2(260, 38)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"ToastSurface"

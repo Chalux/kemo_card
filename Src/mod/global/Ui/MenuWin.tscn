@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dy6h20orv3a5a" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/menu-ruins.png" id="3_background"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/MenuCardDisplay.tscn" id="4_cards"]
+[ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="5_atmo"]
 
 [node name="MenuDlg" type="Control" node_paths=PackedStringArray("StartBtn", "LoadBtn", "SettingsBtn", "CodexBtn", "QuitBtn")]
 texture_filter = 1
@@ -21,6 +22,8 @@ CodexBtn = NodePath("Layout/Rail/Margin/Nav/CodexBtn")
 QuitBtn = NodePath("Layout/Rail/Margin/Nav/QuitBtn")
 
 [node name="Backdrop" type="TextureRect" parent="."]
+light_mask = 2
+self_modulate = Color(0.76, 0.72, 0.86, 1)
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
@@ -33,6 +36,15 @@ texture = ExtResource("3_background")
 expand_mode = 1
 stretch_mode = 6
 
+[node name="Atmosphere" parent="." instance=ExtResource("5_atmo")]
+layout_mode = 1
+KeyLightColor = Color(1, 0.74, 0.36, 1)
+KeyLightEnergy = 1.25
+KeyLightAnchor = Vector2(0.66, 0.44)
+RimLightColor = Color(0.46, 0.38, 1, 1)
+RimLightAnchor = Vector2(0.14, 0.78)
+VignetteStrength = 0.4
+
 [node name="Layout" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -43,15 +55,15 @@ grow_vertical = 2
 theme_override_constants/separation = 0
 
 [node name="Rail" type="PanelContainer" parent="Layout"]
-custom_minimum_size = Vector2(380, 0)
+custom_minimum_size = Vector2(348, 0)
 layout_mode = 2
 theme_type_variation = &"MenuVeil"
 
 [node name="Margin" type="MarginContainer" parent="Layout/Rail"]
 layout_mode = 2
-theme_override_constants/margin_left = 56
+theme_override_constants/margin_left = 40
 theme_override_constants/margin_top = 48
-theme_override_constants/margin_right = 28
+theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 48
 
 [node name="Nav" type="VBoxContainer" parent="Layout/Rail/Margin"]

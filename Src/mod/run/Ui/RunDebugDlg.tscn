@@ -58,16 +58,29 @@ theme_type_variation = &"ModalScrim"
 
 [node name="Panel" type="Panel" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 120.0
-offset_top = 60.0
-offset_right = -120.0
-offset_bottom = -60.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -480.0
+offset_top = -290.0
+offset_right = 480.0
+offset_bottom = 290.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"DialogSurface"
+
+[node name="Ribbon" type="Panel" parent="Panel"]
+self_modulate = Color(1.25, 1.05, 0.85, 1)
+layout_mode = 1
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 66.0
+offset_bottom = 14.0
+mouse_filter = 2
+theme_type_variation = &"DialogAccent"
 
 [node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 1
@@ -76,10 +89,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
 
 [node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
 layout_mode = 2
@@ -92,7 +105,8 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="Panel/Margin/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 28
+theme_type_variation = &"Title"
+theme_override_font_sizes/font_size = 24
 text = "UI_DEBUG_TITLE"
 
 [node name="SlotLabel" type="Label" parent="Panel/Margin/VBox/Header"]
@@ -361,7 +375,7 @@ theme_override_font_sizes/font_size = 18
 autowrap_mode = 3
 
 [node name="Log" type="RichTextLabel" parent="Panel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 140)
+custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 bbcode_enabled = true
 scroll_following = true

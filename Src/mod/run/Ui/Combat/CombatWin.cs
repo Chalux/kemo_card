@@ -93,6 +93,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     private Tween? _marblePreviewTween;
     private Tween? _marbleActionTween;
     private MarbleSettlementFxCmp? _marbleSettlementFx;
+    private int _lastFormationFrontSlot = -1;
 
     private static CombatSimulation? Simulation => RunRuntime.Current?.Simulation;
 
@@ -236,6 +237,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _enemyPool.ForEach(enemy => enemy.Clicked = null);
         KillMarbleUiTweens();
         _director.Clear();
+        _lastFormationFrontSlot = -1;
     }
 
     protected override void OnOpen()
@@ -249,6 +251,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
 
         _endHandled = false;
+        _lastFormationFrontSlot = -1;
         if (_stageBackground is not null)
             _stageBackground.Texture = _backdrops?.GetBattle(simulation.Battle?.Id);
         _ui = CombatUiState.CreateLocal(simulation.PlayerTeam.Characters.Count);
@@ -1018,6 +1021,81 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var characters = simulation.PlayerTeam.Characters;
         _allyPool.Sync(characters, (ally, character, i) =>
             ally.Bind(i, character, ResolveCharacter(store, character.DefinitionId)));
+        SyncAllyFormation(simulation, animate: false);
+    }
+
+    /// <summary>
+    /// 按回合轮值顺序重排 <see cref="_allyStage"/> 子节点位置：当回合轮值角色始终站在最前方（最右侧），
+    /// 回合切换时原最前方角色自动换回最后方（最左侧），其余角色顺次前移。仅改视觉顺序，不改逻辑槽位。
+    /// </summary>
+    private void SyncAllyFormation(CombatSimulation simulation, bool animate)
+    {
+        if (_allyStage is null || _allyPool.ActiveCount <= 0)
+            return;
+
+        var count = _allyPool.ActiveCount;
+        var frontSlot = simulation.NormalAttacks.ResolveSlotIndex(simulation);
+        if (frontSlot < 0 || frontSlot >= count)
+            return;
+
+        var shouldAnimate = animate && _lastFormationFrontSlot >= 0 && _lastFormationFrontSlot != frontSlot;
+        Vector2[]? oldPositions = null;
+        if (shouldAnimate)
+        {
+            oldPositions = new Vector2[count];
+            for (var i = 0; i < count; i++)
+                oldPositions[i] = _allyPool.Items[i].GlobalPosition;
+        }
+
+        var order = CombatStageFormation.BuildVisualOrder(count, frontSlot);
+        for (var pos = 0; pos < order.Length; pos++)
+        {
+            var slotIndex = order[pos];
+            var ally = _allyPool.Items[slotIndex];
+            if (ally.GetParent() == _allyStage)
+                _allyStage.MoveChild(ally, pos);
+        }
+
+        _lastFormationFrontSlot = frontSlot;
+
+        if (shouldAnimate && oldPositions is not null)
+        {
+            _allyStage.QueueSort();
+            Callable.From(() => AnimateFormationShift(oldPositions)).CallDeferred();
+        }
+    }
+
+    private void AnimateFormationShift(Vector2[] oldPositions)
+    {
+        var count = Math.Min(oldPositions.Length, _allyPool.ActiveCount);
+        for (var i = 0; i < count; i++)
+        {
+            var ally = _allyPool.Items[i];
+            if (!GodotObject.IsInstanceValid(ally) || !UiJuice.CanAnimate(ally))
+                continue;
+
+            var delta = oldPositions[i] - ally.GlobalPosition;
+            if (delta.LengthSquared() < 1f)
+                continue;
+
+            // OffsetTransformPosition 处于节点局部坐标系；FitScaleBox 缩放下需把全局位移折算回局部尺度，
+            // 否则起手位置会偏离旧槽位（与 UnitTweens.MoveToAsync 的处理一致）。
+            var canvasScale = ally.GetGlobalTransformWithCanvas().Scale;
+            var scaleX = MathF.Abs(canvasScale.X) > 1e-4f ? canvasScale.X : 1f;
+            var scaleY = MathF.Abs(canvasScale.Y) > 1e-4f ? canvasScale.Y : 1f;
+            var localDelta = new Vector2(delta.X / scaleX, delta.Y / scaleY);
+
+            UiJuice.EnsureVisualOffset(ally);
+            ally.OffsetTransformPosition = localDelta;
+            var tween = ally.CreateTween();
+            tween.TweenProperty(
+                ally,
+                Control.PropertyName.OffsetTransformPosition.ToString(),
+                Vector2.Zero,
+                0.28f)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.Out);
+        }
     }
 
     /// <summary>全量按模拟器状态重绘；播放期间也会调用一次（锁输入后的禁用态）。</summary>
@@ -1073,7 +1151,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             member.SetSkillRelease(canRelease);
         });
 
-        // 友方舞台：按实际队伍人数动态池化 + 高亮 + 嘲讽标识。
+        // 友方舞台：按实际队伍人数动态池化 + 高亮 + 嘲讽标识 + 回合站位轮换。
         _allyPool.Sync(characters, (ally, character, i) =>
         {
             ally.Bind(i, character, ResolveCharacter(store, character.DefinitionId));
@@ -1083,6 +1161,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             ally.SetHighlight(i == controlled, targetable);
             ally.SetTauntMark(i < tauntMarks.Length && tauntMarks[i]);
         });
+        SyncAllyFormation(simulation, animate: true);
 
         // 敌方舞台：除数量外同时核对每个槽位绑定的 RuntimeId，确保 1→1 换波也能立即重绑节点。
         var enemies = simulation.EnemyTeam.Enemies;
