@@ -13,7 +13,7 @@
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": 25
+        "scalar": 10
       }
     }
   ]

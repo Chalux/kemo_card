@@ -2,7 +2,7 @@
   "displayNameId": "card.reinhardt_blade.name",
   "element": 8,
   "costType": "Energy",
-  "cost": 2,
+  "cost": 1,
   "baseValue": 3,
   "skillRefs": [
     {

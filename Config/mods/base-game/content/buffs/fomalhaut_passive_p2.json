@@ -1,20 +1,26 @@
 {
   "displayNameId": "buff.fomalhaut_passive_p2.name",
-  "descId": "buff.fomalhaut_passive_p2.desc",
+  "descId": "buff.fomalhaut_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable"
   ],
-  "modifiers": [
-    {
-      "attributeId": "NormalAttackCount",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 1
+  "hooks": {
+    "onOrbTriggered": [
+      {
+        "effectId": "fh_p2_followup_stack",
+        "params": {
+          "hookTargets": "self"
+        }
+      },
+      {
+        "effectId": "fh_p2_recolor_pegs",
+        "params": {
+          "hookTargets": "self"
+        }
       }
-    }
-  ]
+    ]
+  }
 }

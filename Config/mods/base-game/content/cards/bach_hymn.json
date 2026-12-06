@@ -2,7 +2,7 @@
   "displayNameId": "card.bach_hymn.name",
   "element": 4,
   "costType": "Energy",
-  "cost": 2,
+  "cost": 1,
   "baseValue": 0,
   "skillRefs": [
     {
@@ -21,7 +21,6 @@
   "targetScope": "Self",
   "targetCount": 1,
   "tags": [
-    "buff",
     "exclusive"
   ],
   "rarity": "Exclusive",

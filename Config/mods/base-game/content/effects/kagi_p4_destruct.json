@@ -1,0 +1,14 @@
+{
+  "kind": "Destruction",
+  "conditions": [
+    {
+      "kind": "EnemyHasBuffTag",
+      "params": {
+        "tag": "debuff.marked"
+      }
+    }
+  ],
+  "params": {
+    "amount": 12
+  }
+}

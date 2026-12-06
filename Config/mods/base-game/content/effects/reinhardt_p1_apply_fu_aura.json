@@ -1,0 +1,6 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "reinhardt_p1_fu_aura"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "GainResource",
+  "params": {
+    "resource": "skillcounter",
+    "amount": 2,
+    "hookTargets": "allies",
+    "targetFilter": {
+      "excludeSelf": true,
+      "condition": {
+        "kind": "IdentityMatch",
+        "params": {
+          "elementAny": [
+            "Blue"
+          ],
+          "raceAny": [
+            "Human",
+            "Academic"
+          ]
+        }
+      }
+    }
+  }
+}

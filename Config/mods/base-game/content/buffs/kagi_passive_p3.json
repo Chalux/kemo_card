@@ -12,16 +12,18 @@
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 2,
           "targetFilter": {
             "self": true
-          },
-          "amount": 2
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -30,14 +32,15 @@
                 ]
               }
             }
-          },
-          "amount": 2
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -46,8 +49,24 @@
                 ]
               }
             }
-          },
-          "amount": 2
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Demon"
+                ]
+              }
+            }
+          }
         }
       }
     ],
@@ -55,17 +74,20 @@
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 2,
+          "turnInterval": 8,
           "targetFilter": {
             "self": true
-          },
-          "amount": 2,
-          "turnInterval": 8
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 1,
+          "turnInterval": 8,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -74,15 +96,16 @@
                 ]
               }
             }
-          },
-          "amount": 2,
-          "turnInterval": 8
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 1,
+          "turnInterval": 8,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -91,9 +114,25 @@
                 ]
               }
             }
-          },
-          "amount": 2,
-          "turnInterval": 8
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Demon"
+                ]
+              }
+            }
+          }
         }
       }
     ]

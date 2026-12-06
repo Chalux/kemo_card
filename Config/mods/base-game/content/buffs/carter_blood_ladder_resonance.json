@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.carter_blood_ladder_resonance.name",
+  "descId": "buff.carter_blood_ladder_resonance.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "tags": [
+    "buff.active"
+  ],
+  "hooks": {
+    "onMarbleSettled": [
+      {
+        "effectId": "carter_blood_resonance_shield"
+      }
+    ]
+  }
+}

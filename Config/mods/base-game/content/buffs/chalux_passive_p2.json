@@ -2,6 +2,18 @@
   "descId": "buff.chalux_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
-  "chainElementInject": [{ "add": ["Red"] }]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "NormalAttackTeamMaxHpScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.03
+      }
+    }
+  ]
 }

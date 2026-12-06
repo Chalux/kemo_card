@@ -238,6 +238,13 @@ public sealed class CombatEffectExecutor
             case EEffectKind.GainShield:
             case EEffectKind.ModifyDrawCountByDiscard:
             case EEffectKind.DispelDebuffs:
+            case EEffectKind.Destruction:
+            case EEffectKind.FireLaser:
+            case EEffectKind.EnqueueMarbleBall:
+            case EEffectKind.ModifyMarbleBoard:
+            case EEffectKind.ModifyCardCost:
+            case EEffectKind.ModifyCrescendo:
+            case EEffectKind.DetonateBuff:
                 _skillActionExecutor.ExecuteLegacyAction(kind, effect, effectRef, mergedParams, simulation, source, targets, depth);
                 break;
             case EEffectKind.ApplyBuff:
@@ -278,18 +285,12 @@ public sealed class CombatEffectExecutor
         SkillActionExecutor.ApplyBuffAction(simulation, source, targets, parameters);
     }
 
-    /// <summary>授予充能球：params.orbTypeId 必填、params.count 可选（默认 1）；产球者 = 来源角色。</summary>
+    /// <summary>授予充能球：与 <see cref="SkillActionExecutor.GainOrbAction"/> 共用统一口径。</summary>
     private static void ApplyGainOrb(
         CombatSimulation simulation,
         CombatTargetRef source,
-        IReadOnlyDictionary<string, object> parameters)
-    {
-        if (!BuffActionParams.TryGetString(parameters, "orbTypeId", out var orbTypeId))
-            return;
-
-        var count = BuffActionParams.ReadInt(parameters, "count", 1);
-        simulation.Orbs.Grant(simulation, orbTypeId, BuffActionParams.ResolveProducerIndex(source), count);
-    }
+        IReadOnlyDictionary<string, object> parameters) =>
+        SkillActionExecutor.GainOrbAction(simulation, source, parameters);
 
     /// <summary>
     /// 按本回合出牌数授予充能球：数量 = <c>max(0, 出牌数 × perCard + offset)</c>（缺省 perCard 1 / offset 0）。
@@ -427,6 +428,7 @@ public sealed class CombatEffectExecutor
             DamageScaling.ApplyAttackScaleOverride(sim, parameters, setByCaller);
             // 解析后的总次数覆盖同名参数（ByChain / MinusDiscard 声明的是"来源"，不是次数本身）。
             DamageScaling.ApplyAttackCountOverride(sim, source, parameters, setByCaller);
+            DamageScaling.ApplyDynamicDamageParams(sim, source, parameters, setByCaller);
             if (_gameplayEffectApplicator.TryApplyToTargets(sim, source, targets, gameplayEffectId, setByCaller, out var suppressFallback) ||
                 suppressFallback)
             {
@@ -435,23 +437,31 @@ public sealed class CombatEffectExecutor
         }
 
         // 直伤路径与 GAS 通道同口径（见 DamageScaling）：增伤 + 目标受伤增加同桶加算，连携单独乘算。
-        var sourceDealtScale =
-            CombatGasBridge.ResolveTargetAsc(sim, source)?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
-        sourceDealtScale += DamageScaling.ResolveCardDamageBonus(sim, source);
+        var category = DamageScaling.ResolveDamageCategory(sim, parameters);
+        var sourceAsc = CombatGasBridge.ResolveTargetAsc(sim, source);
+        var sourceDealtScale = sourceAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
+        if (category == EDamageCategory.Card)
+            sourceDealtScale += DamageScaling.ResolveCardDamageBonus(sim, source);
+        else if (category == EDamageCategory.Skill)
+            sourceDealtScale += (sourceAsc?.GetCurrentValue(AttributeIds.SkillDamageDealtScale) ?? 0f) + sim.TurnTeamSkillDamageBonus;
+        else if (category == EDamageCategory.Counter)
+            sourceDealtScale += sourceAsc?.GetCurrentValue(AttributeIds.CounterDamageDealtScale) ?? 0f;
         var chainMultiplier = DamageScaling.ChainMultiplier(sim.CurrentChainBonus);
+        var cSkillScale = sim.IsInCSkillContext ? MathF.Max(0f, sim.CurrentCSkillPowerScale) : 1f;
         // 伤害维度：直伤通道自身不带维度声明，按所引用 GE 的声明取（元素 / 物理）。
         var damageType = ResolveDeclaredDamageType(gameplayEffectId);
 
         foreach (var target in targets)
         {
-            var takenScale = DamagePipeline.ResolveTakenScale(sim, target, damageType.Kind);
+            var takenScale = DamagePipeline.ResolveTakenScale(sim, target, damageType.Kind, category);
             var dealt = amount *
                 DamageScaling.CombineBonuses(sourceDealtScale, takenScale) *
-                chainMultiplier;
+                chainMultiplier *
+                cSkillScale;
 
             // 逐次结算（每次都是一次独立的伤害事件；数额逐次相同）。
             for (var hit = 0; hit < attackCount; hit++)
-                DamagePipeline.Settle(sim, source, target, dealt, effectId, damageType.Kind, damageType.Element);
+                DamagePipeline.Settle(sim, source, target, dealt, effectId, damageType.Kind, damageType.Element, category: category);
         }
     }
     /// <summary>
@@ -493,9 +503,15 @@ public sealed class CombatEffectExecutor
         IReadOnlyDictionary<string, object> parameters)
     {
         var amount = ContentParameters.ReadFloat(parameters, "amount", 0f);
+        amount += sim.CurrentCCount * ContentParameters.ReadFloat(parameters, "perCCount", 0f);
+        amount += sim.DiscardedCountThisTurn * ContentParameters.ReadFloat(parameters, "perDiscarded", 0f);
+        if (parameters.ContainsKey("perOrbTriggered"))
+            amount += sim.CountOrbsTriggeredThisTurn(0) * ContentParameters.ReadFloat(parameters, "perOrbTriggered", 0f);
         // 治疗吃源侧治疗强度（与伤害加 100% 源攻击同构），再吃连携加成；DamageDealtScale 不影响治疗。
         // healPowerScale（2026-09-25）：治疗强度占比，缺省 1（全额）；0 = 不吃回复量（「回复 12 + 0% 回复量」）。
-        var healPowerScale = MathF.Max(0f, ContentParameters.ReadFloat(parameters, "healPowerScale", 1f));
+        var healPowerScale = MathF.Max(0f,
+            ContentParameters.ReadFloat(parameters, "healPowerScale", 1f) +
+            sim.CurrentCCount * ContentParameters.ReadFloat(parameters, "perCCountHealPowerScale", 0f));
         var sourceAsc = CombatGasBridge.ResolveTargetAsc(sim, source);
         var sourceHealPower = sourceAsc?.GetCurrentValue(AttributeIds.HealPower) ?? 0f;
         amount = MathF.Max(0f, amount + sourceHealPower * healPowerScale);
@@ -505,7 +521,15 @@ public sealed class CombatEffectExecutor
         amount *= MathF.Max(0f, 1f + healingDealtScale + sim.CurrentOrbHealingBonus);
         if (sim.CurrentChainBonus > 0f)
             amount *= 1f + sim.CurrentChainBonus;
-        var healableTargets = RejectSlotHealTargets(sim, targets);
+        if (sim.IsInCSkillContext)
+            amount *= MathF.Max(0f, sim.CurrentCSkillPowerScale);
+        var cap = ContentParameters.ReadFloat(parameters, "cap", 0f);
+        if (cap > 0f)
+            amount = MathF.Min(amount, cap);
+        var resolvedTargets = BuffActionParams.HasTargetSelector(parameters)
+            ? CombatTargetSelector.Resolve(sim, source, parameters)
+            : targets;
+        var healableTargets = RejectSlotHealTargets(sim, resolvedTargets);
         if (healableTargets.Count == 0)
             return;
 

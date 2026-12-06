@@ -1,16 +1,12 @@
 {
-  "displayNameId": "skill.xuanyu_aerial_patrol.name",
+  "displayNameId": "card.xuanyu_aerial_patrol.name",
   "descId": "skill.xuanyu_aerial_patrol.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
-  },
-  "effectRefs": [
+  "actionRefs": [
     {
-      "effectId": "xuanyu_apply_patrol"
+      "actionId": "xuanyu_ap_buff"
     },
     {
-      "effectId": "xuanyu_patrol_shield"
+      "actionId": "xuanyu_ap_shield"
     }
   ]
 }

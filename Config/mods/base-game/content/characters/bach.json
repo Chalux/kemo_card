@@ -2,11 +2,20 @@
   "displayNameId": "char.bach.name",
   "element": "Green",
   "role": "Attack",
-  "race": ["Human", "God"],
+  "race": [
+    "Human",
+    "God"
+  ],
   "skillRefs": [],
   "activeSkillChain": [
-    { "skillId": "bach_heavenly_revelation", "cooldown": 6 },
-    { "skillId": "bach_charge_two", "cooldown": 4 }
+    {
+      "skillId": "bach_heavenly_revelation",
+      "cooldown": 6
+    },
+    {
+      "skillId": "bach_charge_two",
+      "cooldown": 4
+    }
   ],
   "cards": [
     "bach_cantata",
@@ -17,10 +26,25 @@
   "maxEnergy": 8,
   "initialEnergy": 3,
   "passives": [
-    { "buffId": "bach_passive_p1" },
-    { "buffId": "bach_passive_p2" },
-    { "buffId": "bach_passive_p3" },
-    { "buffId": "bach_passive_p4" }
+    {
+      "requiredStars": 1,
+      "buffId": "bach_passive_p1"
+    },
+    {
+      "requiredStars": 1,
+      "buffId": "bach_passive_p3"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "bach_passive_p2"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "bach_passive_p4"
+    }
   ],
-  "tags": ["starter"]
+  "tags": [
+    "starter"
+  ],
+  "cSkillId": "bach_c_skill"
 }

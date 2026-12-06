@@ -1,9 +1,9 @@
 {
   "displayNameId": "enemy.black_bear.name",
   "descId": "enemy.black_bear.desc",
-  "maxHp": 600,
+  "maxHp": 800,
   "baseAttributes": {
-    "MaxHealth": 600,
+    "MaxHealth": 800,
     "Attack": 0,
     "Defense": 0
   },
@@ -12,7 +12,7 @@
   "role": "None",
   "lifeBars": [
     {
-      "maxHp": 600,
+      "maxHp": 800,
       "actionSequence": [
         {
           "skillId": "bear_double_strike",

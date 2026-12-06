@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.einstein_peg_card_buff.name",
+  "descId": "buff.einstein_peg_card_buff.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "CardDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.15
+      }
+    }
+  ]
+}

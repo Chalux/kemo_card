@@ -1,9 +1,9 @@
 {
   "displayNameId": "enemy.black_bear_leader.name",
   "descId": "enemy.black_bear_leader.desc",
-  "maxHp": 1200,
+  "maxHp": 1100,
   "baseAttributes": {
-    "MaxHealth": 1200,
+    "MaxHealth": 1100,
     "Attack": 0,
     "Defense": 0
   },
@@ -12,7 +12,7 @@
   "role": "None",
   "lifeBars": [
     {
-      "maxHp": 1200,
+      "maxHp": 1100,
       "actionSequence": [
         {
           "skillId": "bear_leader_double",
@@ -34,7 +34,7 @@
       ]
     },
     {
-      "maxHp": 1500,
+      "maxHp": 1300,
       "actionSequence": [
         {
           "skillId": "bear_leader_fury",

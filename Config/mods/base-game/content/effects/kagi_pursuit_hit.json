@@ -1,0 +1,7 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "kagi_physical_damage",
+    "amount": 25
+  }
+}

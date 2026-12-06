@@ -1,7 +1,8 @@
 {
+  "displayNameId": "buff.kagi_hunting.name",
+  "descId": "buff.kagi_hunting.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "hidden": true,
   "tags": [
     "buff.passive",
     "buff.undispellable"
@@ -10,14 +11,21 @@
     {
       "kind": "EnemyHasBuffTag",
       "params": {
-        "tag": "debuff.marked",
-        "exists": true
+        "tag": "debuff.marked"
       }
     }
   ],
   "modifiers": [
     {
-      "attributeId": "DamageDealtScale",
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    },
+    {
+      "attributeId": "NormalAttackDamageDealtScale",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",

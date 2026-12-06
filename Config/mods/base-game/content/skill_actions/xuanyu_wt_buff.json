@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "xuanyu_wt_stance",
+    "hookTargets": "self"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "Heal",
+  "conditions": [
+    {
+      "kind": "PlayedCardCostAtLeast",
+      "params": {
+        "cost": 3
+      }
+    }
+  ],
+  "params": {
+    "amount": 12,
+    "healPowerScale": 0.5
+  }
+}

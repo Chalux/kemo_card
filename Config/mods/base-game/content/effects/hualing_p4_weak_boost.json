@@ -1,0 +1,16 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "SettledCardMatches",
+      "params": {
+        "cardTypeAny": [
+          "Weak"
+        ]
+      }
+    }
+  ],
+  "params": {
+    "buffId": "hualing_p4_card_boost"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "xuanyu_p4_na_buff"
+  }
+}

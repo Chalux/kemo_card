@@ -53,6 +53,21 @@ public sealed class DamageExecution : IExecutionCalculation
     /// <summary>由宿主卡牌上下文提供的卡牌专属增伤；区间外为 0。</summary>
     public const string SetByCallerCardDamageBonus = "CardDamageBonus";
 
+    /// <summary>技能类伤害增伤（由宿主填入源角色 SkillDamageDealtScale）。</summary>
+    public const string SetByCallerSkillDamageBonus = "SkillDamageBonus";
+
+    /// <summary>反击类伤害增伤（由宿主填入源角色 CounterDamageDealtScale）。</summary>
+    public const string SetByCallerCounterDamageBonus = "CounterDamageBonus";
+
+    /// <summary>无视目标防御比例 [0, 1]。</summary>
+    public const string SetByCallerIgnoreDefenseRatio = "IgnoreDefenseRatio";
+
+    /// <summary>额外注入的固定基础伤害（如队伍最大生命比例折算、C 技定值倍率）。</summary>
+    public const string SetByCallerFlatDamageBonus = "FlatDamageBonus";
+
+    /// <summary>目标侧类别受伤倍率增加（由宿主按卡牌/技能/反击类别写入）。</summary>
+    public const string SetByCallerExtraDamageTakenBonus = "ExtraDamageTakenBonus";
+
     public string Kind => DamageKind;
 
     public void Execute(ExecutionDefDto executionDef, GameplayEffectSpec spec, AbilitySystemComponent targetAsc)
@@ -78,10 +93,21 @@ public sealed class DamageExecution : IExecutionCalculation
         var sourceDealtScale = spec.SourceAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
         if (spec.SetByCaller.TryGetValue(SetByCallerCardDamageBonus, out var cardBonus))
             sourceDealtScale += cardBonus;
+        if (spec.SetByCaller.TryGetValue(SetByCallerSkillDamageBonus, out var skillBonus))
+            sourceDealtScale += skillBonus;
+        if (spec.SetByCaller.TryGetValue(SetByCallerCounterDamageBonus, out var counterBonus))
+            sourceDealtScale += counterBonus;
         var chainBonus = spec.SetByCaller.TryGetValue(SetByCallerChainBonusScale, out var bonus) ? bonus : 0f;
         var damageTakenScale = targetAsc.GetCurrentValue(AttributeIds.DamageTakenScale);
+        if (spec.SetByCaller.TryGetValue(SetByCallerExtraDamageTakenBonus, out var extraTaken))
+            damageTakenScale += extraTaken;
+        var ignoreDefRatio = spec.SetByCaller.TryGetValue(SetByCallerIgnoreDefenseRatio, out var ratio)
+            ? Math.Clamp(ratio, 0f, 1f)
+            : 0f;
+        targetDefense *= 1f - ignoreDefRatio;
+        var flatBonus = spec.SetByCaller.TryGetValue(SetByCallerFlatDamageBonus, out var fb) ? fb : 0f;
         var amountFromCaller = spec.SetByCaller.TryGetValue(SetByCallerAmount, out var amount) ? amount : 0f;
-        var baseDamage = MathF.Max(0f, amountFromCaller + sourceAttack + sourceDamageBonus - targetDefense);
+        var baseDamage = MathF.Max(0f, amountFromCaller + flatBonus + sourceAttack + sourceDamageBonus - targetDefense);
         // 战斗规格「增伤与受伤增加一律加算」：源侧增伤 + 目标侧受伤增加进同一个加算桶，只有连携单独乘算。
         var bonusMultiplier = MathF.Max(0f, 1f + sourceDealtScale + damageTakenScale);
         var chainMultiplier = MathF.Max(0f, 1f + chainBonus);

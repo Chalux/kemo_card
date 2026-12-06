@@ -26,7 +26,7 @@ public sealed class UndeadDiscoveryTests
         var registry = BaseGameContent.BuildRegistry();
         Assert.That(new ContentDefinitionValidator().Validate(registry.Store), Is.Empty);
         foreach (var (id, attack, bars) in new[] {
-            ("undead_ghost", 20, new[] { 800 }), ("evil_thought", 40, new[] { 1800, 2400, 2800 }) })
+            ("undead_ghost", 20, new[] { 1200 }), ("evil_thought", 40, new[] { 1600, 2000, 2400 }) })
         {
             var enemy = registry.Store.Enemies[id];
             Assert.That(enemy.Element, Is.EqualTo(EElement.Blue));
@@ -100,7 +100,7 @@ public sealed class UndeadDiscoveryTests
         using var sim = Start();
         var hp = sim.PlayerTeam.SharedHp;
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "ghost_strike", "ghost_seal_twice" }));
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 50));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 140));
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "ghost_seal_twice", "ghost_strike" }));
         EnterSecondWave(sim);
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "ghost_strike", "evil_thought_double", "ghost_strike" }));
@@ -121,7 +121,7 @@ public sealed class UndeadDiscoveryTests
         }
         var hp = sim.PlayerTeam.SharedHp;
         Turn(sim);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 50 * (2 + CombatConstants.SlotCount))); // 两只幽灵各 50，恶念攻击全队。
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - (140 * 2 + 75 * CombatConstants.SlotCount))); // 两只幽灵各 140，恶念攻击全队 75。
         Assert.That(sim.PlayerTeam.Characters.All(character => character.Buffs.Find("evil_thought_attack_down") is null), Is.True);
     }
 
@@ -141,7 +141,7 @@ public sealed class UndeadDiscoveryTests
         Assert.That(events.Any(evt => evt.SkillId == "evil_thought_summon_1"), Is.True);
         Assert.That(events.Any(evt => evt.EnemyIndex == summonedIndex), Is.False);
         Assert.That(sim.EnemyTeam.Enemies[1].ActionSequenceIndex, Is.EqualTo(1));
-        Assert.That(sim.EnemyTeam.Enemies[summonedIndex].MaxHp, Is.EqualTo(800));
+        Assert.That(sim.EnemyTeam.Enemies[summonedIndex].MaxHp, Is.EqualTo(1200));
         Assert.That(sim.EnemyTeam.Enemies.Select(enemy => enemy.RuntimeId).Distinct().Count(), Is.EqualTo(sim.EnemyTeam.Enemies.Count));
         events = Turn(sim);
         Assert.That(events.Single(evt => evt.EnemyIndex == 1).SkillId, Is.EqualTo("evil_thought_weaken"));

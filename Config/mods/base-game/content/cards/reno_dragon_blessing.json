@@ -2,9 +2,13 @@
   "displayNameId": "card.reno_dragon_blessing.name",
   "element": 4,
   "costType": "Energy",
-  "cost": 2,
+  "cost": 1,
   "baseValue": 12,
-  "skillRefs": [{ "skillId": "reno_dragon_blessing" }],
+  "skillRefs": [
+    {
+      "skillId": "reno_dragon_blessing"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 30,
@@ -17,7 +21,10 @@
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "Default",
-  "tags": ["buff", "exclusive"],
+  "tags": [
+    "buff",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

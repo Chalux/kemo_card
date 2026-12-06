@@ -109,9 +109,11 @@ public sealed class RunController : BaseController<RunMod>
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        if (Model.CharacterPool.Any(existing =>
-                string.Equals(existing.DefinitionId, character.DefinitionId, StringComparison.Ordinal)))
+        var existing = Model.CharacterPool.FirstOrDefault(candidate =>
+            string.Equals(candidate.DefinitionId, character.DefinitionId, StringComparison.Ordinal));
+        if (existing is not null)
         {
+            existing.TryAddStars(1);
             return false;
         }
 
@@ -418,6 +420,9 @@ public sealed class RunController : BaseController<RunMod>
 
             foreach (var passive in character.Definition.Passives)
             {
+                if (!character.IsPassiveUnlocked(passive))
+                    continue;
+
                 entries.Add(new BattleStartBuffEntry(i, passive.BuffId, passive.Params));
             }
         }

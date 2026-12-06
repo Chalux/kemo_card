@@ -1,0 +1,19 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "reinhardt_def_down_8"
+  },
+  "conditions": [
+    {
+      "kind": "CardPlayedThisTurn",
+      "params": {
+        "count": 2,
+        "raceAny": [
+          "Animal"
+        ],
+        "teamWide": true,
+        "distinctActors": true
+      }
+    }
+  ]
+}

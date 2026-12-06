@@ -3,21 +3,32 @@
   "portraits": {
     "default": "Neutral",
     "entries": [
-      { "key": "Neutral", "path": "Characters/chalux/portrait.png" }
+      {
+        "key": "Neutral",
+        "path": "Characters/chalux/portrait.png"
+      }
     ]
   },
   "presentation": {
     "kind": "SpriteFrames",
     "path": "Characters/chalux/animations.tres",
     "defaultAnim": "idle",
-    "anims": ["idle"]
+    "anims": [
+      "idle"
+    ]
   },
   "element": "Blue",
   "role": "Attack",
-  "race": ["Animal", "Dragon"],
+  "race": [
+    "Animal",
+    "Dragon"
+  ],
   "skillRefs": [],
   "activeSkillChain": [
-    { "skillId": "chalux_glacial_overflow", "cooldown": 8 }
+    {
+      "skillId": "chalux_glacial_overflow",
+      "cooldown": 8
+    }
   ],
   "cards": [
     "chalux_orca_ice_rush",
@@ -28,10 +39,25 @@
   "maxEnergy": 8,
   "initialEnergy": 3,
   "passives": [
-    { "buffId": "chalux_passive_p1" },
-    { "buffId": "chalux_passive_p2" },
-    { "buffId": "chalux_passive_p3" },
-    { "buffId": "chalux_passive_p4" }
+    {
+      "buffId": "chalux_passive_p1",
+      "requiredStars": 1
+    },
+    {
+      "buffId": "chalux_passive_p3",
+      "requiredStars": 1
+    },
+    {
+      "buffId": "chalux_passive_p2",
+      "requiredStars": 2
+    },
+    {
+      "buffId": "chalux_passive_p4",
+      "requiredStars": 2
+    }
   ],
-  "tags": ["starter"]
+  "tags": [
+    "starter"
+  ],
+  "cSkillId": "chalux_c_skill"
 }

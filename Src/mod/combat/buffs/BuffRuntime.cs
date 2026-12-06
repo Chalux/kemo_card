@@ -87,6 +87,8 @@ public sealed class BuffRuntime
 
         var instance = StackOrAdd(simulation, container, holder, def, parameters);
         RefreshEnemyPresenceConditions(simulation);
+        if (holder.Side == ECombatSide.Enemy && def.EffectiveTags.Any(BuiltinBuffTags.IsDebuffTag))
+            FireDebuffAppliedToEnemy(simulation, holder);
         return new BuffApplyResult(true, instance);
     }
 
@@ -356,6 +358,57 @@ public sealed class BuffRuntime
     public void FireOrbAutoTriggered(CombatSimulation simulation) =>
         FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnOrbAutoTriggered);
 
+    public void FireOrbGranted(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnOrbGranted);
+
+    public void FireAnyAllyActiveSkillCast(CombatSimulation simulation, int casterIndex) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnAnyAllyActiveSkillCast);
+
+    public void FireAnyAllyCardSettled(CombatSimulation simulation, int casterIndex) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnAnyAllyCardSettled);
+
+    public void FireAnyAllyCounterattack(CombatSimulation simulation, int counterIndex) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnAnyAllyCounterattack);
+
+    public void FireAnyAllyShieldGained(CombatSimulation simulation, int targetIndex) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnAnyAllyShieldGained);
+
+    public void FireDebuffAppliedToEnemy(CombatSimulation simulation, CombatTargetRef enemyTarget) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnDebuffAppliedToEnemy, defaultTargets: [enemyTarget]);
+
+    public void FireEnemyKilled(CombatSimulation simulation, int killerSlotIndex)
+    {
+        if (!TryGetCharacter(simulation, killerSlotIndex, out var character, out _))
+            return;
+        var holder = new CombatTargetRef(ECombatSide.Player, killerSlotIndex);
+        foreach (var instance in character.Buffs.All.ToArray())
+        {
+            if (!instance.IsDormant && character.Buffs.All.Contains(instance))
+                FireHook(simulation, holder, instance, instance.Def.Hooks.OnEnemyKilled);
+        }
+    }
+
+    public void FireBeforeMarbleAttackSettle(CombatSimulation simulation, int ownerSlotIndex) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnBeforeMarbleAttackSettle);
+
+    public void FireMarbleSettled(CombatSimulation simulation, int ownerSlotIndex) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarbleSettled);
+
+    public void FireCSkillSettled(CombatSimulation simulation, int ownerSlotIndex) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnCSkillSettled);
+
+    public void FireCardDiscarded(CombatSimulation simulation, int ownerIndex, int count)
+    {
+        for (var i = 0; i < count; i++)
+            FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnCardDiscarded);
+    }
+
+    public void FireMarbleCountMilestone(CombatSimulation simulation, int steps)
+    {
+        for (var i = 0; i < steps; i++)
+            FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarbleCountMilestone);
+    }
+
     internal void FireShieldDepleted(CombatSimulation simulation, int index)
     {
         var character = simulation.PlayerTeam.Characters[index];
@@ -366,7 +419,8 @@ public sealed class BuffRuntime
 
     private void FireForAllPlayerCharacters(
         CombatSimulation simulation,
-        Func<BuffInstance, IReadOnlyList<EffectRefDto>> selectHooks)
+        Func<BuffInstance, IReadOnlyList<EffectRefDto>> selectHooks,
+        IReadOnlyList<CombatTargetRef>? defaultTargets = null)
     {
         for (var index = 0; index < simulation.PlayerTeam.Characters.Count; index++)
         {
@@ -378,7 +432,7 @@ public sealed class BuffRuntime
             {
                 if (instance.IsDormant || !character.Buffs.All.Contains(instance))
                     continue;
-                FireHook(simulation, holder, instance, selectHooks(instance));
+                FireHook(simulation, holder, instance, selectHooks(instance), defaultTargets: defaultTargets);
             }
         }
     }
@@ -659,9 +713,13 @@ public sealed class BuffRuntime
                 continue;
 
             var oncePerTurn = IsOncePerTurn(merged.Params);
+            var maxPerTurn = merged.Params is not null ? ContentParameters.ReadInt(merged.Params, "maxPerTurn", 0) : 0;
             var oncePerWave = IsOncePerWave(merged.Params);
             var oncePerCombat = IsTrueFlag(merged.Params, "oncePerCombat");
-            if (!instance.CanFireHook(effectRef.EffectId, oncePerTurn, oncePerWave, oncePerCombat))
+            var limitKey = merged.Params?.GetValueOrDefault("limitKey")?.ToString();
+            if (string.IsNullOrWhiteSpace(limitKey))
+                limitKey = effectRef.EffectId;
+            if (!instance.CanFireHook(limitKey, oncePerTurn, oncePerWave, oncePerCombat, maxPerTurn))
                 continue;
             var effectiveSelectorParams = _registry.Store.TryGetEffect(effectRef.EffectId, out var effectDef) &&
                 effectDef.Params is { Count: > 0 }
@@ -686,10 +744,10 @@ public sealed class BuffRuntime
                     merged = new EffectRefDto { EffectId = merged.EffectId, Params = stripped.Count > 0 ? stripped : null };
                 }
             }
-            if (oncePerTurn || oncePerWave || oncePerCombat)
+            if (oncePerTurn || oncePerWave || oncePerCombat || maxPerTurn > 0)
             {
                 _executor.ExecuteEffectRefWhen(merged, simulation, holder, targets,
-                    () => instance.TryMarkHookFired(effectRef.EffectId, oncePerTurn, oncePerWave, oncePerCombat));
+                    () => instance.TryMarkHookFired(limitKey, oncePerTurn, oncePerWave, oncePerCombat, maxPerTurn));
             }
             else
                 _executor.ExecuteEffectRef(merged, simulation, holder, targets);
@@ -757,7 +815,7 @@ public sealed class BuffRuntime
             return null;
 
         var filtered = parameters
-            .Where(pair => pair.Key is not ("hookTargets" or "targetFilter" or "turnInterval" or "oncePerTurn" or "oncePerWave" or "oncePerCombat"))
+            .Where(pair => pair.Key is not ("hookTargets" or "targetFilter" or "turnInterval" or "oncePerTurn" or "maxPerTurn" or "oncePerWave" or "oncePerCombat" or "limitKey"))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         return filtered.Count > 0 ? filtered : null;
     }

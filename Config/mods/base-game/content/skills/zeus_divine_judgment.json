@@ -1,12 +1,15 @@
 {
-  "displayNameId": "skill.zeus_divine_judgment.name",
+  "displayNameId": "card.zeus_divine_judgment.name",
+  "descId": "skill.zeus_divine_judgment.desc",
   "actionRefs": [
     {
-      "actionId": "zeus_divine_judgment_hit"
+      "actionId": "zeus_jdg_aoe"
     },
     {
-      "actionId": "zeus_judgment_charge"
+      "actionId": "zeus_jdg_self_charge"
+    },
+    {
+      "actionId": "zeus_jdg_god_buff"
     }
-  ],
-  "descId": "skill.zeus_divine_judgment.desc"
+  ]
 }

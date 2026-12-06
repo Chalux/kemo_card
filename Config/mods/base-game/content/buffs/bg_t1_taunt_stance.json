@@ -1,0 +1,25 @@
+{
+  "displayNameId": "buff.bg_t1_taunt_stance.name",
+  "descId": "buff.bg_t1_taunt_stance.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "Taunt",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 4
+      }
+    },
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 8
+      }
+    }
+  ]
+}

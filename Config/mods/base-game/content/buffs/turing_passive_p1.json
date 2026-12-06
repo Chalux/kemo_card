@@ -1,6 +1,21 @@
 {
+  "displayNameId": "buff.turing_passive_p1.name",
   "descId": "buff.turing_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable", "trait.immune_poison"]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable",
+    "trait.immune_poison"
+  ],
+  "hooks": {
+    "onWaveStart": [
+      {
+        "effectId": "turing_p1_delay",
+        "params": {
+          "hookTargets": "randomEnemy"
+        }
+      }
+    ]
+  }
 }

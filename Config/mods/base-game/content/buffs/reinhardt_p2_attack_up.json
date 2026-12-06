@@ -1,8 +1,9 @@
 {
-  "descId": "buff.reinhardt_p2_atk.desc",
+  "displayNameId": "buff.reinhardt_p2_attack.name",
+  "descId": "buff.reinhardt_p2_attack.desc",
   "durationType": "Turns",
   "duration": 1,
-  "stackRule": "Refresh",
+  "stackRule": "Replace",
   "tags": [
     "buff.passive"
   ],
@@ -12,7 +13,7 @@
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": 15
+        "scalar": 10
       }
     }
   ]

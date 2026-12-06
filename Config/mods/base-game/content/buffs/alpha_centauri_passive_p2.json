@@ -1,28 +1,20 @@
 {
   "displayNameId": "buff.alpha_centauri_passive_p2.name",
-  "descId": "buff.alpha_centauri_passive_p2.desc",
+  "descId": "buff.alpha_centauri_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable"
   ],
-  "modifiers": [
-    {
-      "attributeId": "HealingDealtScale",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 0.25
+  "hooks": {
+    "onWaveStart": [
+      {
+        "effectId": "ac_p2_perm_peg",
+        "params": {
+          "hookTargets": "self"
+        }
       }
-    },
-    {
-      "attributeId": "HealPower",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 6
-      }
-    }
-  ]
+    ]
+  }
 }

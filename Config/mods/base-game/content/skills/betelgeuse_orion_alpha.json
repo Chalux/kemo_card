@@ -1,10 +1,20 @@
 {
-  "displayNameId": "skill.betelgeuse_orion.name",
-  "descId": "skill.betelgeuse_orion.desc",
-  "cardPhaseOnly": true,
-  "targetOverride": { "side": "Self", "scope": "Self" },
+  "displayNameId": "skill.betelgeuse_orion_alpha.name",
+  "descId": "skill.betelgeuse_orion_alpha.desc",
+  "targetOverride": {
+    "side": "Self",
+    "scope": "Self",
+    "targetCount": 1
+  },
   "actionRefs": [
-    { "actionId": "betelgeuse_orion_draw" }
-  ],
-  "tags": ["active"]
+    {
+      "actionId": "bg_t1_draw"
+    },
+    {
+      "actionId": "bg_t1_stance"
+    },
+    {
+      "actionId": "bg_t1_orbs"
+    }
+  ]
 }

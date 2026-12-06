@@ -1,0 +1,6 @@
+﻿{
+    "displayNameId":  "attr.scp_threshold_offset.name",
+    "defaultBase":  0,
+    "allowNegative":  true,
+    "isMeta":  false
+}

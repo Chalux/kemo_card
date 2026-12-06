@@ -111,6 +111,7 @@ UI_RACE_ASTRONOMY,天文,Astronomy
 UI_RACE_HERO,英雄,Hero
 UI_RACE_CALAMITY,灾厄,Calamity
 UI_RACE_UNKNOWN,未知,Unknown
+UI_RACE_MELODY,旋律,Melody
 COND_HAS_FLAG_SHORT,条件未满足,Requirement not met
 COND_HAS_FLAG_LONG,需要旗标,Requires flag
 COND_NOT_HAS_FLAG_SHORT,条件未满足,Requirement not met
@@ -260,6 +261,9 @@ KW_CHAIN_DESC,同一回合内按出牌队列统计各属性的不同角色数（
 UI_DEBUG_INSPECT_BATTLE,战斗检查,Inspect Battle
 UI_CHARACTER_PASSIVES_TITLE,角色被动,Character Passives
 UI_CHARACTER_PASSIVE_NAME,被动技能{0},Passive Skill {0}
+UI_CHARACTER_STAR_FORMAT,{0}/{1}星,{0}/{1} Star
+UI_CHARACTER_PASSIVE_STAR_PREFIX,[{0}星],[{0}-Star]
+UI_CHARACTER_PASSIVE_LOCKED_SUFFIX,（未解锁）,(Locked)
 UI_CHARACTER_ACTIVE_SKILL_TITLE,主动技,Active Skill
 UI_CHARACTER_ACTIVE_SKILL_THRESHOLD,（技能 {0}）, (Skill {0})
 UI_CHARACTER_ATTRS_TITLE,属性,Attributes
@@ -270,13 +274,13 @@ SETTING_NAME,设置项,Setting
 KW_NORMAL_ATTACK_TITLE,普通攻击,Normal Attack
 KW_NORMAL_ATTACK_DESC,每回合卡牌结算完成后自动执行一次：按（回合数-1）％队伍人数决定出手角色；以该角色的攻击减目标防御后对全部敌人造成伤害。普攻次数加成会让归属角色连续执行多次，[url=kw:follow_up]追打[/url]者每次都会参与。不吃[url=kw:chain]连携[/url]也不触发手牌槽效果。,"Runs once per turn after all cards resolve. The acting character rotates by (turn - 1) % party size and strikes every enemy with attack minus defense. Extra normal attack count makes the acting character repeat it, and follow-up holders join each repetition. Ignores chain and slot effects."
 KW_ORB_TITLE,充能球,Charge Orb
-KW_ORB_DESC,全队共享的队列资源：满 7 个即刻自动触发；出牌阶段球数 ≥3 时可主动触发（可重复）。触发会清空队列并逐球结算，每个球以「获得它时的角色」为产球者。每回合结束固定产出 1 个[url=kw:orb_element]属性球[/url]加 1 个物理或魔法球。,A team-shared queue. Reaching the cap of 7 triggers it automatically and during your turn you may trigger it manually at 3 or more orbs (repeatable). Triggering clears the queue and resolves each orb in order using the producer captured when it was granted. Each turn end grants 1 element orb plus 1 physical or magic orb.
+KW_ORB_DESC,全队共享的队列资源：满 7 个即刻自动触发；出牌阶段球数 ≥3 时可主动触发（可重复）。触发会清空队列并逐球结算，每个球以「获得它时的角色」为产球者。每回合结束固定产出 1 个[url=kw:orb_element]属性球[/url]（按本回合出牌颜色最多者，平局或未出牌时随机）。,"A team-shared queue. Reaching the cap of 7 triggers it automatically and during your turn you may trigger it manually at 3 or more orbs (repeatable). Triggering clears the queue and resolves each orb in order using the producer captured when it was granted. Each turn end grants 1 element orb (matching the most-played card element this turn, or random on tie or no cards)."
 KW_ORB_ELEMENT_TITLE,属性球,Element Orb
 KW_ORB_ELEMENT_DESC,红蓝绿黄四种[url=kw:orb]充能球[/url]中的元素球：单球伤害 =（每球固定值 + 产球者攻击力 × 加成比例）×（1 + 产球者增伤 + 目标受伤增加）；增伤与受伤增加一律同桶加算、不吃连携，也不吃目标的防御。所用攻击力统一取产球者的攻击。,"Four elemental orbs (red / blue / green / yellow). Per-orb damage = (flat value + producer attack × scale) × (1 + producer damage bonuses + target damage-taken scale); all damage bonuses share one additive bucket, and orbs ignore chain and defense. The producer's attack is always used."
 KW_SHARED_HP_TITLE,共享血量,Shared HP
 KW_SHARED_HP_DESC,整支队伍共用一本血量账本：任何角色受到的伤害都从账本扣除；账本归零即整队失败（同归于尽判负）。治疗同样只回账本。,The party shares a single HP ledger. Damage to any character is deducted from it and the run is lost when it hits zero. Healing only refills the ledger.
 KW_CHARACTER_PASSIVE_TITLE,角色被动,Character Passive
-KW_CHARACTER_PASSIVE_DESC,角色出战时获得全部被动。每个被动在其描述的时机触发。,Deployed characters gain all their passives at battle start. Each passive triggers as described.
+KW_CHARACTER_PASSIVE_DESC,角色出战时获得当前星级已解锁的被动（前两项 1 星生效，后两项 2 星生效）。每个被动在其描述的时机触发。,"Deployed characters gain passives unlocked at their current star rating (first 2 at 1-star, last 2 at 2-star). Each passive triggers as described."
 KW_FOLLOW_UP_TITLE,追打,Follow-Up
 KW_FOLLOW_UP_DESC,持有者在不是本回合[url=kw:normal_attack]普通攻击[/url]归属角色时，仍以标明的百分比攻击力参与该次普攻（目标与公式同普攻）。多个追打效果同时存在时只取最高值；归属角色自己持有追打不会重复出手。,"When the holder is not this turn's normal attacker, they still join that normal attack at the listed percentage of their attack power (same targets and formula). Only the highest follow-up value applies, and the acting character never strikes twice."
 KW_SEAL_TITLE,封印,Seal
@@ -465,7 +469,7 @@ buff.cupid_passive_p2.desc,本版本暂未启用。,Inactive in this version.
 buff.cupid_passive_p3.name,爱神共鸣,Divine Resonance
 buff.cupid_passive_p3.desc,阶层开始时或阶层内每7回合开始时：自身技能进度+2，蓝元素角色+1，神族角色+1。各项独立叠加。,At floor start and every 7 turns: gain 2 skill progress; blue allies gain 1; God allies gain 1. Bonuses stack.
 buff.cupid_passive_p4.name,爱神恩泽,Blessing of Love
-buff.cupid_passive_p4.desc,队伍所有角色【攻击·恢复量+12】。,"All allies gain +12 Attack and Healing Power."
+buff.cupid_passive_p4.desc,队伍所有角色【攻击·恢复量+12】。,All allies gain +12 Attack and Healing Power.
 buff.cupid_peace.name,铅矢止战,Leaden Peace
 buff.cupid_peace.desc,2回合【攻击-8】。,Attack -8 for 2 turns.
 card.cupid_love_nectar.name,爱之甘露,Nectar of Love
@@ -732,9 +736,9 @@ ge.hualing_illusory_world.name,虚幻世界,Illusory World
 buff.hualing_zero_defense.name,虚幻破甲,Illusory Armor Break
 buff.hualing_zero_defense.desc,1回合防御变为0。,Set Defense to 0 for 1 turn.
 buff.hualing_dance_weakness.name,全息舞艺,Holographic Dance
-buff.hualing_dance_weakness.desc,1回合攻击·防御-30。,"-30 Attack and Defense for 1 turn."
+buff.hualing_dance_weakness.desc,1回合攻击·防御-30。,-30 Attack and Defense for 1 turn.
 skill.hualing_holographic_dance.name,全息舞艺,Holographic Dance
-skill.hualing_holographic_dance.desc,敌方全体1回合【攻击·防御-30】。,"All enemies lose 30 Attack and Defense for 1 turn."
+skill.hualing_holographic_dance.desc,敌方全体1回合【攻击·防御-30】。,All enemies lose 30 Attack and Defense for 1 turn.
 buff.hualing_prelude_weakness.name,静默序曲,Silent Prelude
 buff.hualing_prelude_weakness.desc,2回合攻击-8。,-8 Attack for 2 turns.
 buff.hualing_prism_weakness.name,棱镜折射,Prism Refraction
@@ -982,3 +986,50 @@ UI_BATTLE_HP,生命 {0},HP {0}
 UI_BATTLE_HP_SCALE,生命倍率 {0},HP Scale {0}
 UI_BATTLE_START_INDEX,起手第 {0} 项,Starts At #{0}
 UI_BATTLE_VALUE_NONE,无,None
+COND_CRESCENDO_AT_LEAST_SHORT,渐强不足,Crescendo too low
+COND_CRESCENDO_AT_LEAST_LONG,渐强阶段需要达到 {0},Requires Crescendo stage {0}
+COND_TURN_IN_CYCLE_SHORT,回合未到,Cycle turn mismatch
+COND_TURN_IN_CYCLE_LONG,需要在第 {1} 回合周期内的指定回合触发,Requires matching turn within {1}-turn cycle
+COND_COST_EXACT_SHORT,费用不符,Cost mismatch
+COND_COST_EXACT_LONG,需要满足出牌费用条件,Requires exact paid card cost condition
+COND_COST_AT_LEAST_SHORT,费用不足,Cost too low
+COND_COST_AT_LEAST_LONG,打出卡牌费用需达到 {0},Requires played card cost of at least {0}
+COND_ORB_QUEUE_COUNT_SHORT,充能球数量不符,Orb count mismatch
+COND_ORB_QUEUE_COUNT_LONG,需要满足充能球队列数量条件,Requires matching charge orb queue count
+COND_CHARGE_PEG_PRESENT_SHORT,缺少充能撞钉,No charge peg
+COND_CHARGE_PEG_PRESENT_LONG,弹珠盘上需要存在充能撞钉,Requires a charge peg on the marble board
+COND_CHARGE_PEG_LAST_TURN_SHORT,未触发充能撞钉,Charge peg not triggered
+COND_CHARGE_PEG_LAST_TURN_LONG,上一回合需要触发过充能撞钉,Requires triggering a charge peg last turn
+COND_HAS_SHIELD_OR_TAUNT_SHORT,无护盾或嘲讽,No shield or taunt
+COND_HAS_SHIELD_OR_TAUNT_LONG,持有者需要拥有护盾或嘲讽,Requires holder to have Shield or Taunt
+COND_ACTIVE_SKILL_CAST_SHORT,未施放主动技,Active skill not cast
+COND_ACTIVE_SKILL_CAST_LONG,本回合需要施放过主动技能,Requires casting an active skill this turn
+COND_BUFF_STACKS_SHORT,层数不足,Not enough stacks
+COND_BUFF_STACKS_LONG,指定效果层数需要达到 {0},Requires at least {0} stacks of the specified effect
+COND_ENEMY_DEBUFF_COUNT_SHORT,减益数量不足,Not enough enemy debuffs
+COND_ENEMY_DEBUFF_COUNT_LONG,需要存活敌人身上的减益效果数达到 {0},Requires at least {0} debuffs on a living enemy
+COND_COUNTERED_LAST_TURN_SHORT,上回合未反击,Did not counter last turn
+COND_COUNTERED_LAST_TURN_LONG,上一回合需要触发过反击,Requires triggering a counterattack last turn
+COND_C_COUNT_AT_LEAST_SHORT,C 计数不足,C-Count too low
+COND_C_COUNT_AT_LEAST_LONG,弹珠阶段 C 计数需要达到 {0},Requires C-Count of at least {0}
+COND_HAS_FOLLOW_UP_SHORT,缺少追打,No follow-up
+COND_HAS_FOLLOW_UP_LONG,持有者需要拥有追打特征,Requires holder to have Follow-Up trait
+KW_C_SKILL_TITLE,C技,C-Skill
+KW_C_SKILL_DESC,弹珠阶段结算时，当轮值角色的 C 计数大于 0 触发的专属反击技；普通物理弹珠每累计 6 次命中会倍增获得 1/2/4/8/16/32 点 C 计数（单球最高 32 点）。,"A character-exclusive skill settled during the Marble phase when C-Count > 0. Every 6 peg hits on a physical marble grants doubling C-Count (1, 2, 4, 8, 16, 32 per ball cap)."
+KW_CRESCENDO_TITLE,渐强,Crescendo
+KW_CRESCENDO_DESC,出牌费用严格递增 +1 时积累的阶段数（如 0→1→2 达到渐强 3）；打出不满足严格 +1 递增的卡牌时重置为 1。,A stage counter that increments when cards are played with strictly +1 consecutive cost (e.g. 0 -> 1 -> 2 reaches Crescendo 3); playing any card that breaks the +1 sequence resets Crescendo to 1.
+KW_BOMB_TITLE,爆弹,Bomb
+KW_BOMB_DESC,摧毁或触发一定半径内的撞钉，分为小/普通/大/特大/极大/激烈（全屏）6 档；弹珠每累计 8 次普通物理命中按顺序触发并随弹珠半径缩放。,Detonates pegs within a blast radius across 6 tiers (Small to Intense full-board). Triggered every 8 physical peg hits per ball and scales with marble radius.
+KW_LASER_TITLE,镭射,Laser
+KW_LASER_DESC,向指定方向穿过盘面中心发射直线光束，触发沿途撞钉并获得额外点数倍率；支持 8 个小键盘方位与 7 档宽度（极大为全屏）。,"Fires a beam through the board center in one of 8 keypad directions across 7 widths (XXLarge hits the full board), scoring pegs along the path with optional multiplier points."
+KW_CHAIN_LINK_TITLE,连锁,Chain Link
+KW_CHAIN_LINK_DESC,撞钉或弹珠命中时直接传导电能额外触发其他撞钉（随机/最近/同色/同行），只结算单步传导不递归连锁。,"Directly conducts to and triggers additional pegs (Random, Nearest, Color, or SameRow) on hit without recursive chaining."
+KW_DESTRUCTION_TITLE,破坏,Destruction
+KW_DESTRUCTION_DESC,直接向当前弹珠阶段的普通攻击 Count（或 HealCount）注入定值点数，不计入弹珠连击 CP/SCP 计数。,Directly injects flat points into the Marble phase Count (or HealCount) without advancing marble CP/SCP hit counters.
+KW_CHARGE_PEG_TITLE,充能撞钉,Charge Peg
+KW_CHARGE_PEG_DESC,附加在盘面撞钉上的特殊效果：同一颗弹珠每次在盘期间至多触发一次充能撞钉，触发其绑定的战斗收益。,A special peg effect on the marble board. Each marble ball can trigger a Charge Peg at most once per presence to grant its attached combat effect.
+
+COND_SETTLED_CARD_SHORT,刚结算卡牌符合条件,Settled card matches
+COND_SETTLED_CARD_LONG,刚结算的卡牌符合指定属性/种族/类型条件,The just-settled card matches the specified element/race/type criteria
+COND_PARTY_COUNT_SHORT,队伍符合条件人数达标,Party identity count met
+COND_PARTY_COUNT_LONG,队伍内符合指定属性/种族的角色人数达到阈值,Count of party members matching the element/race criteria reaches the threshold

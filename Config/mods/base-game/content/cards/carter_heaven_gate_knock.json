@@ -4,7 +4,11 @@
   "costType": "Energy",
   "cost": 1,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "carter_heaven_gate_knock" }],
+  "skillRefs": [
+    {
+      "skillId": "carter_heaven_gate_knock"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 40
@@ -15,7 +19,10 @@
   "targetSide": "Self",
   "targetScope": "Self",
   "targetCount": 1,
-  "tags": ["buff", "exclusive"],
+  "tags": [
+    "buff",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

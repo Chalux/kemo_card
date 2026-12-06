@@ -4,7 +4,11 @@
   "costType": "Energy",
   "cost": 1,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "von_neumann_probability_collapse" }],
+  "skillRefs": [
+    {
+      "skillId": "von_neumann_probability_collapse"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 30,
@@ -16,7 +20,9 @@
   "targetSide": "Self",
   "targetScope": "Self",
   "targetCount": 1,
-  "tags": ["buff", "heal", "exclusive"],
+  "tags": [
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

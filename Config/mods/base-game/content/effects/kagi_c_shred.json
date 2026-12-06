@@ -1,0 +1,15 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "EnemyHasBuffTag",
+      "params": {
+        "tag": "debuff.marked"
+      }
+    }
+  ],
+  "params": {
+    "buffId": "kagi_c_def_shred",
+    "setByCallerPerCCount": -0.5
+  }
+}

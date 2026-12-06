@@ -1,16 +1,12 @@
 {
-  "displayNameId": "skill.eta_carinae_carina_nova.name",
+  "displayNameId": "card.eta_carinae_carina_nova.name",
   "descId": "skill.eta_carinae_carina_nova.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
-  },
-  "actionRefs": [
+  "effectRefs": [
     {
-      "actionId": "eta_carinae_nova_orbs"
+      "effectId": "eta_cn_base"
+    },
+    {
+      "effectId": "eta_cn_bonus"
     }
-  ],
-  "tags": [
-    "support"
   ]
 }

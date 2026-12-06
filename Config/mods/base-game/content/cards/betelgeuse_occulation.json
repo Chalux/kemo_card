@@ -2,7 +2,7 @@
   "displayNameId": "card.betelgeuse_occulation.name",
   "element": 1,
   "costType": "Energy",
-  "cost": 3,
+  "cost": 2,
   "baseValue": 0,
   "skillRefs": [
     {
@@ -21,7 +21,6 @@
   "targetScope": "Self",
   "targetCount": 1,
   "tags": [
-    "buff",
     "exclusive"
   ],
   "rarity": "Exclusive",

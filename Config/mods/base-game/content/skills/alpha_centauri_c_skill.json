@@ -1,0 +1,20 @@
+{
+  "displayNameId": "skill.alpha_centauri_c_skill.name",
+  "descId": "skill.alpha_centauri_c_skill.desc",
+  "targetOverride": {
+    "side": "Ally",
+    "scope": "Team",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "ac_c_heal"
+    },
+    {
+      "effectId": "ac_c_buff"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "Damage",
+  "conditions": [
+    {
+      "kind": "ActiveSkillCastThisTurn",
+      "params": {
+        "selfOnly": true
+      }
+    }
+  ],
+  "params": {
+    "damageGameplayEffectId": "red_c_damage",
+    "amount": 0,
+    "attackScale": 0,
+    "perCCountAttackScale": 0.03,
+    "category": "Skill"
+  }
+}

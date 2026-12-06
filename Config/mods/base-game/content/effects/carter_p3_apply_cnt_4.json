@@ -1,0 +1,15 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "carter_p3_t4_cnt"
+  },
+  "conditions": [
+    {
+      "kind": "TurnInCycle",
+      "params": {
+        "cycle": 4,
+        "match": 0
+      }
+    }
+  ]
+}

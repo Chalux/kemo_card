@@ -1,10 +1,15 @@
 {
-  "displayNameId": "skill.reno_dragon_breath.name",
+  "displayNameId": "card.reno_dragon_breath.name",
   "descId": "skill.reno_dragon_breath.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
-  "actionRefs": [
-    { "actionId": "reno_apply_breath_self" },
-    { "actionId": "reno_apply_breath_team" }
-  ],
-  "tags": ["buff"]
+  "effectRefs": [
+    {
+      "effectId": "reno_breath_heal"
+    },
+    {
+      "effectId": "reno_breath_atk_apply"
+    },
+    {
+      "effectId": "reno_breath_shield"
+    }
+  ]
 }

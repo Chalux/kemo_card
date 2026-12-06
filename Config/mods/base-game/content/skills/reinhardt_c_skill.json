@@ -1,0 +1,23 @@
+{
+  "displayNameId": "skill.reinhardt_c_skill.name",
+  "descId": "skill.reinhardt_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "RandomN",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "reinhardt_c_dmg"
+    },
+    {
+      "effectId": "reinhardt_c_grant_fu"
+    },
+    {
+      "effectId": "reinhardt_c_grant_atk"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.hualing_silent_debuff.name",
+  "descId": "buff.hualing_silent_debuff.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -8
+      }
+    },
+    {
+      "attributeId": "CardDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.2
+      }
+    }
+  ]
+}

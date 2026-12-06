@@ -27,7 +27,8 @@ internal static class DamagePipeline
     public static DamageSettlementResult Settle(
         CombatSimulation simulation, CombatTargetRef source, CombatTargetRef target, float amount,
         string? effectId = null, EDamageKind kind = EDamageKind.Physical, EElement element = EElement.None,
-        bool absorbTargetShield = false)
+        bool absorbTargetShield = false,
+        EDamageCategory category = EDamageCategory.Generic)
     {
         var asc = CombatGasBridge.ResolveTargetAsc(simulation, target);
         if (asc is null || !float.IsFinite(amount) || amount < 0f)
@@ -75,6 +76,22 @@ internal static class DamagePipeline
                 {
                     advanceLifeBar = simulation.EnemyLifeBars.OnDepleted(target.Index);
                     simulation.Buffs.RefreshEnemyPresenceConditions(simulation);
+                    if (!enemyUnit.IsAlive && source.Side == ECombatSide.Player)
+                    {
+                        var killedTags = enemyUnit.Buffs.All
+                            .SelectMany(b => b.Def.EffectiveTags)
+                            .ToHashSet(StringComparer.Ordinal);
+                        var prevTags = simulation.CurrentKilledEnemyTags;
+                        simulation.CurrentKilledEnemyTags = killedTags;
+                        try
+                        {
+                            simulation.Buffs.FireEnemyKilled(simulation, source.Index);
+                        }
+                        finally
+                        {
+                            simulation.CurrentKilledEnemyTags = prevTags;
+                        }
+                    }
                 }
             }
             else
@@ -96,6 +113,8 @@ internal static class DamagePipeline
         simulation.FlushDeferredShieldDepletions();
         if (advanceLifeBar)
             simulation.EnemyLifeBars.PrepareAction(target.Index);
+        if (category == EDamageCategory.Counter && source.Side == ECombatSide.Player)
+            simulation.RecordAllyCounterattack(source.Index);
         return new DamageSettlementResult(amount, absorbed, loss, MathF.Max(0f, finalAmount - loss));
     }
 
@@ -169,10 +188,28 @@ internal static class DamagePipeline
     public static float ResolveTakenScale(
         CombatSimulation simulation,
         CombatTargetRef target,
-        EDamageKind kind = EDamageKind.Physical)
+        EDamageKind kind = EDamageKind.Physical,
+        EDamageCategory category = EDamageCategory.Generic)
     {
         ArgumentNullException.ThrowIfNull(simulation);
-        return ResolveTakenAttribute(simulation, target, AttributeIds.DamageTakenScale);
+        var scale = ResolveTakenAttribute(simulation, target, AttributeIds.DamageTakenScale);
+        var categoryAttr = category switch
+        {
+            EDamageCategory.Card => AttributeIds.CardDamageTakenScale,
+            EDamageCategory.Skill => AttributeIds.SkillDamageTakenScale,
+            EDamageCategory.Normal => AttributeIds.NormalAttackDamageTakenScale,
+            EDamageCategory.Counter => AttributeIds.CounterDamageTakenScale,
+            EDamageCategory.Orb => AttributeIds.OrbDamageTakenScale,
+            _ => null,
+        };
+        if (categoryAttr is not null)
+            scale += ResolveTakenAttribute(simulation, target, categoryAttr);
+
+        // 玩家侧百分比减伤软上限 -50%（§2.2，避免防队叠满后受到 0 点伤害）
+        if (target.Side == ECombatSide.Player && scale < -0.50f)
+            scale = -0.50f;
+
+        return scale;
     }
 
     /// <summary>受伤倍率属性取值：队伍账本回落到队伍 ASC，其余目标取槽位 ASC（无 ASC 时为 0）。</summary>

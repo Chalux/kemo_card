@@ -73,4 +73,45 @@ public interface ICombatCondContext
 
     /// <summary>存活敌人中是否存在持有指定有效 Buff 标签的目标。</summary>
     bool AnyLivingEnemyHasBuffTag(string tag) => false;
+
+    /// <summary>扩展版出牌计数（支持种族筛选、全队范围与不同出牌角色数统计）。</summary>
+    int CountCardsPlayedThisTurn(
+        int characterIndex,
+        int elementFlags,
+        int raceFlags,
+        bool teamWide,
+        bool distinctActors,
+        bool matchAll = false) => CountCardsPlayedThisTurn(characterIndex, elementFlags);
+
+    int CrescendoLevel => 0;
+
+    int? LastPlayedCardCost => null;
+
+    int? PreviousCardPaidCostThisTurn => null;
+
+    int CurrentCardPaidCost => 0;
+
+    int OrbQueueCount => 0;
+
+    bool HasChargePeg => false;
+
+    bool ChargePegTriggeredLastTurn => false;
+
+    bool SubjectHasShieldOrTaunt() => false;
+
+    bool ActiveSkillCastThisTurn(bool selfOnly) => false;
+
+    int GetBuffStacks(string buffId, bool teamWide) => 0;
+
+    int MaxLivingEnemyDebuffCount => 0;
+
+    bool CounteredLastTurn => false;
+
+    int CurrentCCount => 0;
+
+    bool SubjectHasFollowUp() => false;
+
+    bool TargetEnemyHasDebuffCountAtLeast(int minCount) => false;
+
+    bool LastSettledCardMatches(int elementFlags, int raceFlags, IReadOnlyCollection<string>? cardTypeNames) => false;
 }

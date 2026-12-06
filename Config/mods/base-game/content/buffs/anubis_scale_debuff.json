@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.anubis_scale_debuff.name",
+  "descId": "buff.anubis_scale_debuff.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "SkillDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    },
+    {
+      "attributeId": "NormalAttackDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    }
+  ]
+}

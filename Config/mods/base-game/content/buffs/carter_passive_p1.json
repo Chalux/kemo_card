@@ -2,5 +2,24 @@
   "descId": "buff.carter_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable", "trait.immune_slot_damage"]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "hooks": {
+    "onAnyAllyCardSettled": [
+      {
+        "effectId": "carter_p1_c2",
+        "params": {
+          "oncePerTurn": true
+        }
+      },
+      {
+        "effectId": "carter_p1_c3",
+        "params": {
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
 }

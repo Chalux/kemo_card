@@ -1,0 +1,11 @@
+{
+  "kind": "ModifyMarbleBoard",
+  "params": {
+    "op": "convertpegstoeffect",
+    "count": 1,
+    "pegEffectKind": "Charge",
+    "remainingTurns": 0,
+    "combatEffectId": "vn_peg_perm_merge",
+    "maxTriggersPerTurn": 1
+  }
+}

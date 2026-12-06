@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.reno_ancient_dragon_blood.name",
+  "descId": "buff.reno_ancient_dragon_blood.desc",
+  "durationType": "Permanent",
+  "stackRule": "Add",
+  "maxStacks": 15,
+  "tags": [
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "MaxHealth",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 15
+      }
+    },
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 1
+      }
+    }
+  ]
+}

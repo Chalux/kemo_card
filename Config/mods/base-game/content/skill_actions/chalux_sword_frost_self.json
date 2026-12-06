@@ -1,4 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": { "buffId": "chalux_sword_frost", "hookTargets": "self" }
-}

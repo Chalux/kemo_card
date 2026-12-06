@@ -2,12 +2,24 @@
   "displayNameId": "char.betelgeuse.name",
   "element": "Red",
   "role": "Defense",
-  "race": ["Astronomy", "Unknown"],
+  "race": [
+    "Astronomy",
+    "Unknown"
+  ],
   "skillRefs": [],
   "activeSkillChain": [
-    { "skillId": "betelgeuse_orion_alpha", "cooldown": 6 },
-    { "skillId": "betelgeuse_charge_two", "cooldown": 4 },
-    { "skillId": "betelgeuse_charge_three", "cooldown": 6 }
+    {
+      "skillId": "betelgeuse_orion_alpha",
+      "cooldown": 5
+    },
+    {
+      "skillId": "betelgeuse_charge_two",
+      "cooldown": 4
+    },
+    {
+      "skillId": "betelgeuse_charge_three",
+      "cooldown": 5
+    }
   ],
   "cards": [
     "betelgeuse_crimson_matrix",
@@ -18,9 +30,22 @@
   "maxEnergy": 8,
   "initialEnergy": 3,
   "passives": [
-    { "buffId": "betelgeuse_passive_p1" },
-    { "buffId": "betelgeuse_passive_p2" },
-    { "buffId": "betelgeuse_passive_p3" },
-    { "buffId": "betelgeuse_passive_p4" }
-  ]
+    {
+      "requiredStars": 1,
+      "buffId": "betelgeuse_passive_p1"
+    },
+    {
+      "requiredStars": 1,
+      "buffId": "betelgeuse_passive_p2"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "betelgeuse_passive_p3"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "betelgeuse_passive_p4"
+    }
+  ],
+  "cSkillId": "betelgeuse_c_skill"
 }

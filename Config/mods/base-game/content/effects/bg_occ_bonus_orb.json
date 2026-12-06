@@ -1,0 +1,12 @@
+{
+  "kind": "GainOrb",
+  "conditions": [
+    {
+      "kind": "HasShieldOrTaunt"
+    }
+  ],
+  "params": {
+    "orbTypeId": "red",
+    "count": 1
+  }
+}

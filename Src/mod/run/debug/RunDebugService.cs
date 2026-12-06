@@ -186,10 +186,22 @@ public sealed class RunDebugService
             return RunDebugResult.Failure($"内容中不存在角色 '{characterId}'。");
         }
 
+        var existingBefore = State.CharacterPool.FirstOrDefault(candidate =>
+            string.Equals(candidate.DefinitionId, characterId, StringComparison.Ordinal));
+        var beforeStars = existingBefore?.Stars;
         var instance = new CharacterInstance(definition);
         if (!_run.AddToCharacterPool(instance))
         {
-            return RunDebugResult.Success($"角色池中已有角色 '{characterId}'。");
+            var existing = State.CharacterPool.FirstOrDefault(candidate =>
+                string.Equals(candidate.DefinitionId, characterId, StringComparison.Ordinal));
+            if (existing is not null && beforeStars is { } prev && existing.Stars > prev)
+            {
+                return RunDebugResult.Success(
+                    $"角色池中已有角色 '{characterId}'，星级 {prev} → {existing.Stars}。");
+            }
+
+            return RunDebugResult.Success(
+                $"角色池中已有角色 '{characterId}'（已满 {CharacterInstance.MaxStars} 星）。");
         }
 
         var poolIndex = State.CharacterPool.Count - 1;

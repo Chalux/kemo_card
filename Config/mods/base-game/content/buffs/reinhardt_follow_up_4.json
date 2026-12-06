@@ -4,5 +4,11 @@
   "durationType": "Turns",
   "duration": 4,
   "stackRule": "Refresh",
-  "tags": ["buff.active", "trait.follow_up"]
+  "tags": [
+    "buff.active",
+    "trait.follow_up"
+  ],
+  "params": {
+    "percent": 100
+  }
 }

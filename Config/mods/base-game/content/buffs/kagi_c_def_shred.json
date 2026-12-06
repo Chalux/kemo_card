@@ -1,0 +1,20 @@
+{
+  "displayNameId": "buff.kagi_c_def_shred.name",
+  "descId": "buff.kagi_c_def_shred.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Add",
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "SetByCaller",
+        "callerName": "Amount"
+      }
+    }
+  ]
+}

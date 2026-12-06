@@ -2,6 +2,13 @@
   "displayNameId": "ge.carter_frenzied_domain.name",
   "durationPolicy": "Instant",
   "modifiers": [
-    { "attributeId": "MaxHealth", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 200 } }
+    {
+      "attributeId": "MaxHealth",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 120
+      }
+    }
   ]
 }

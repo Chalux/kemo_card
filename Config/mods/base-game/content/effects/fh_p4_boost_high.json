@@ -1,0 +1,14 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "OrbQueueCount",
+      "params": {
+        "min": 4
+      }
+    }
+  ],
+  "params": {
+    "buffId": "fh_p4_orb_surge"
+  }
+}

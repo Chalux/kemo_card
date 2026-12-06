@@ -1,0 +1,18 @@
+{
+  "displayNameId": "buff.xuanyu_p4_na_buff.name",
+  "descId": "buff.xuanyu_p4_na_buff.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Add",
+  "maxStacks": 4,
+  "modifiers": [
+    {
+      "attributeId": "NormalAttackDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.15
+      }
+    }
+  ]
+}

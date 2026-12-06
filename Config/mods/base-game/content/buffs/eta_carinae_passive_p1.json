@@ -1,11 +1,30 @@
 {
   "displayNameId": "buff.eta_carinae_passive_p1.name",
-  "descId": "buff.eta_carinae_passive_p1.desc",
+  "descId": "buff.eta_carinae_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
-    "buff.undispellable",
-    "trait.immune_slot_storm"
-  ]
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "AutoOrbPowerScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.45
+      }
+    }
+  ],
+  "hooks": {
+    "onOrbTriggered": [
+      {
+        "effectId": "eta_p1_green_erosion",
+        "params": {
+          "hookTargets": "randomEnemy"
+        }
+      }
+    ]
+  }
 }

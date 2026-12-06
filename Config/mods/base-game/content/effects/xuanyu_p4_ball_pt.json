@@ -1,0 +1,7 @@
+{
+  "kind": "ModifyMarbleBoard",
+  "params": {
+    "op": "nextturnfirstballpointsbonus",
+    "deltaPoints": 1
+  }
+}

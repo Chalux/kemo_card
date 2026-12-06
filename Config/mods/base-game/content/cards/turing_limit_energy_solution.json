@@ -4,7 +4,11 @@
   "costType": "Energy",
   "cost": 2,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "turing_limit_energy_solution" }],
+  "skillRefs": [
+    {
+      "skillId": "turing_limit_energy_solution"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 40
@@ -13,10 +17,12 @@
   "role": "Attack",
   "cardType": "Weak",
   "targetSide": "Enemy",
-  "targetScope": "Single",
+  "targetScope": "All",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
-  "tags": ["debuff", "exclusive"],
+  "tags": [
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

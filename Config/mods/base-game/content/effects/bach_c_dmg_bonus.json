@@ -1,0 +1,20 @@
+{
+  "kind": "Damage",
+  "conditions": [
+    {
+      "kind": "CardPlayedThisTurn",
+      "params": {
+        "count": 3,
+        "teamWide": true
+      }
+    }
+  ],
+  "params": {
+    "damageGameplayEffectId": "green_c_damage",
+    "amount": 0,
+    "attackScale": 0,
+    "perCCountAttackScale": 0.024,
+    "ignoreDefenseRatio": 1.0,
+    "hookTargets": "allEnemies"
+  }
+}

@@ -1,19 +1,20 @@
 {
   "displayNameId": "buff.xuanyu_passive_p2.name",
-  "descId": "buff.xuanyu_passive_p2.desc",
+  "descId": "buff.xuanyu_p2.desc",
   "durationType": "Permanent",
-  "duration": 0,
   "stackRule": "Replace",
-  "maxStacks": 1,
   "tags": [
     "buff.passive",
     "buff.undispellable"
   ],
-  "modifiers": [],
   "hooks": {
-    "onApply": [
+    "onMarbleCountMilestone": [
       {
-        "effectId": "xuanyu_attach_cleanse_charge"
+        "effectId": "xuanyu_p2_milestone_salvo",
+        "params": {
+          "hookTargets": "allEnemies",
+          "maxPerTurn": 2
+        }
       }
     ]
   }

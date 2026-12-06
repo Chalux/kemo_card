@@ -1,16 +1,15 @@
 {
-  "displayNameId": "skill.hualing_light_curtain.name",
+  "displayNameId": "card.hualing_light_curtain.name",
   "descId": "skill.hualing_light_curtain.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
-  },
-  "effectRefs": [
+  "actionRefs": [
     {
-      "effectId": "hualing_curtain_shield"
+      "actionId": "hualing_lc_shield"
     },
     {
-      "effectId": "hualing_curtain_progress"
+      "actionId": "hualing_lc_counter"
+    },
+    {
+      "actionId": "hualing_lc_charge"
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 > Agent 请先读 [AGENT.md](AGENT.md)。本文列出活规格、归档入口与本轮维护约定。
 
-**最后修订**：2026-11-24（并入单机三人队重构与弹珠阶段设计）
+**最后修订**：2026-12-07（完成种族玩法与全角色重构，同步归档设计方案至归档目录）
 
 ---
 
@@ -40,6 +40,7 @@
 
 - 规格归档：[archive/superpowers/specs/](archive/superpowers/specs/)
 - 计划归档：[archive/superpowers/plans/](archive/superpowers/plans/)
+- 种族玩法与全角色重构设计方案（2026-12-07 已落地并同步战斗/内容规格）：[2026-12-07-race-and-character-refactor-design.md](archive/superpowers/plans/2026-12-07-race-and-character-refactor-design.md)
 - 弹珠与撞钉颜色及治疗 Count 设计（2026-12-03 已并入战斗规格 §12 / §16 与 Run 规格 §14）：[2026-12-03-marble-color-and-heal-design.md](archive/superpowers/plans/2026-12-03-marble-color-and-heal-design.md)
 
 常用交接（已归档，仍可参考）：

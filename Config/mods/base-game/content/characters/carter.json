@@ -2,10 +2,16 @@
   "displayNameId": "char.carter.name",
   "element": "Red",
   "role": "Defense",
-  "race": ["Animal"],
+  "race": [
+    "Animal",
+    "Melody"
+  ],
   "skillRefs": [],
   "activeSkillChain": [
-    { "skillId": "carter_frenzied_strings", "cooldown": 6 }
+    {
+      "skillId": "carter_frenzied_strings",
+      "cooldown": 6
+    }
   ],
   "cards": [
     "carter_blood_ladder",
@@ -16,9 +22,22 @@
   "maxEnergy": 8,
   "initialEnergy": 3,
   "passives": [
-    { "buffId": "carter_passive_p1" },
-    { "buffId": "carter_passive_p2" },
-    { "buffId": "carter_passive_p3" },
-    { "buffId": "carter_passive_p4" }
-  ]
+    {
+      "buffId": "carter_passive_p1",
+      "requiredStars": 1
+    },
+    {
+      "buffId": "carter_passive_p2",
+      "requiredStars": 1
+    },
+    {
+      "buffId": "carter_passive_p3",
+      "requiredStars": 2
+    },
+    {
+      "buffId": "carter_passive_p4",
+      "requiredStars": 2
+    }
+  ],
+  "cSkillId": "carter_c_skill"
 }

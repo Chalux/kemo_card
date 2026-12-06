@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "reno_boon_self",
-    "targetFilter": { "self": true }
-  }
-}

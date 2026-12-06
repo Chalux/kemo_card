@@ -2,18 +2,22 @@
   "displayNameId": "skill.mother_machine_super_operator.name",
   "descId": "skill.mother_machine_super_operator.desc",
   "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
+    "side": "Ally",
+    "scope": "Team",
+    "targetCount": 1
   },
   "effectRefs": [
     {
-      "effectId": "mother_machine_operator_slot_1_attach"
+      "effectId": "mm_so_heal"
     },
     {
-      "effectId": "mother_machine_operator_slot_3_attach"
+      "effectId": "mm_so_shield"
     },
     {
-      "effectId": "mother_machine_operator_slot_5_attach"
+      "effectId": "mm_so_pegs"
+    },
+    {
+      "effectId": "mm_so_balls"
     }
   ]
 }

@@ -2,7 +2,7 @@
   "displayNameId": "card.einstein_mass_energy.name",
   "element": 8,
   "costType": "Energy",
-  "cost": 2,
+  "cost": 1,
   "baseValue": 6,
   "skillRefs": [
     {
@@ -16,13 +16,12 @@
     }
   },
   "role": "Attack",
-  "cardType": "Magical",
+  "cardType": "Physics",
   "targetSide": "Enemy",
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
   "tags": [
-    "attack",
     "exclusive"
   ],
   "rarity": "Exclusive",

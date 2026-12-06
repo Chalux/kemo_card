@@ -140,7 +140,11 @@ public partial class RunCharacterDeckDlg : BaseDlg
             var name = string.IsNullOrWhiteSpace(character.Definition?.DisplayNameId)
                 ? character.DefinitionId
                 : Localization.Tr(character.Definition!.DisplayNameId);
-            _lblTitle.Text = string.Format(Localization.Tr("UI_TEAM_DECK_TITLE_FORMAT"), name);
+            var starText = string.Format(
+                Localization.Tr("UI_CHARACTER_STAR_FORMAT"),
+                character.Stars,
+                CharacterInstance.MaxStars);
+            _lblTitle.Text = $"{string.Format(Localization.Tr("UI_TEAM_DECK_TITLE_FORMAT"), name)} · {starText}";
         }
 
         RefreshDeckTabs();
@@ -186,7 +190,7 @@ public partial class RunCharacterDeckDlg : BaseDlg
             return;
         }
 
-        var passives = _service?.GetPassives(_instanceId) ?? [];
+        var passives = _service?.GetPassiveViews(_instanceId) ?? [];
         if (_passiveBox != null)
         {
             _passiveBox.Visible = passives.Count > 0;
@@ -200,7 +204,9 @@ public partial class RunCharacterDeckDlg : BaseDlg
 
         _rtPassives.Text = string.Join(
             "\n\n",
-            passives.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => Localization.Tr(id)));
+            passives
+                .Select(passive => RunTeamEditService.FormatPassiveText(passive, Localization.Tr))
+                .Where(line => !string.IsNullOrWhiteSpace(line)));
     }
 
     private void RefreshDeckTabs()

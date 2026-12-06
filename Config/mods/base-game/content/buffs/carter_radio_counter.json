@@ -1,0 +1,20 @@
+{
+  "displayNameId": "buff.carter_radio_counter.name",
+  "descId": "buff.carter_radio_counter.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Refresh",
+  "tags": [
+    "buff.active"
+  ],
+  "hooks": {
+    "onDamaged": [
+      {
+        "effectId": "carter_radio_counter_dmg",
+        "params": {
+          "hookTargets": "attacker"
+        }
+      }
+    ]
+  }
+}

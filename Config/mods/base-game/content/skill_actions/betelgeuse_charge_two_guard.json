@@ -1,4 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": { "buffId": "betelgeuse_orion_guard_15", "hookTargets": "allies" }
-}

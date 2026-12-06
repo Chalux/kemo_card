@@ -1,0 +1,12 @@
+{
+  "displayNameId": "ge.yellow_damage.name",
+  "durationPolicy": "Instant",
+  "executions": [
+    {
+      "kind": "Damage",
+      "damageType": "Physical",
+      "element": "Yellow",
+      "attackAttribute": "HealPower"
+    }
+  ]
+}

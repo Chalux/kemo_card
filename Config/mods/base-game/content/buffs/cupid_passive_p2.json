@@ -1,10 +1,28 @@
 {
   "displayNameId": "buff.cupid_passive_p2.name",
-  "descId": "buff.cupid_passive_p2.desc",
+  "descId": "buff.cupid_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable"
-  ]
+  ],
+  "hooks": {
+    "onAnyAllyActiveSkillCast": [
+      {
+        "effectId": "cupid_p2_bolt",
+        "params": {
+          "hookTargets": "randomEnemy",
+          "oncePerTurn": true
+        }
+      },
+      {
+        "effectId": "cupid_p2_discount",
+        "params": {
+          "hookTargets": "self",
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
 }

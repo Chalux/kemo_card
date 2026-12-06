@@ -1,0 +1,10 @@
+{
+  "kind": "ModifyCardCost",
+  "params": {
+    "scope": "nextcard",
+    "delta": -1,
+    "uses": 2,
+    "expiresTurnEnd": true,
+    "hookTargets": "self"
+  }
+}

@@ -1,10 +1,22 @@
 {
   "displayNameId": "skill.chalux_glacial.name",
   "descId": "skill.chalux_glacial.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
+  "targetOverride": {
+    "side": "Self",
+    "scope": "Self"
+  },
   "actionRefs": [
-    { "actionId": "chalux_apply_frost" },
-    { "actionId": "chalux_attach_charge" }
+    {
+      "actionId": "chalux_active_might"
+    },
+    {
+      "actionId": "chalux_active_def_zero"
+    },
+    {
+      "actionId": "chalux_active_blue_expand"
+    }
   ],
-  "tags": ["active"]
+  "tags": [
+    "active"
+  ]
 }

@@ -1,0 +1,25 @@
+{
+  "displayNameId": "buff.vn_merge_sort_aura.name",
+  "descId": "buff.vn_merge_sort_aura.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    },
+    {
+      "attributeId": "CardDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.2
+      }
+    }
+  ]
+}

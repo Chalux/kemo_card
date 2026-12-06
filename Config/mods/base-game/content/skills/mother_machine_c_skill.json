@@ -1,0 +1,20 @@
+{
+  "displayNameId": "skill.mother_machine_c_skill.name",
+  "descId": "skill.mother_machine_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "mm_c_dmg"
+    },
+    {
+      "effectId": "mm_c_heal"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

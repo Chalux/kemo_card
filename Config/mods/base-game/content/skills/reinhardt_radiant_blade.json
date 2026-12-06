@@ -2,8 +2,14 @@
   "displayNameId": "skill.reinhardt_blade.name",
   "descId": "skill.reinhardt_blade.desc",
   "actionRefs": [
-    { "actionId": "reinhardt_blade_strike" },
-    { "actionId": "reinhardt_blade_follow_up" }
-  ],
-  "tags": ["attack"]
+    {
+      "actionId": "reinhardt_blade_dmg"
+    },
+    {
+      "actionId": "reinhardt_blade_fu"
+    },
+    {
+      "actionId": "reinhardt_blade_ball"
+    }
+  ]
 }

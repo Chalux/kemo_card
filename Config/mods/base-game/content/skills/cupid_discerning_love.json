@@ -3,17 +3,24 @@
   "descId": "skill.cupid_discerning_love.desc",
   "targetOverride": {
     "side": "Ally",
-    "scope": "Team"
+    "scope": "Team",
+    "targetCount": 1
   },
   "effectRefs": [
     {
-      "effectId": "cupid_active_heal"
+      "effectId": "cupid_act_heal",
+      "params": {
+        "hookTargets": "team"
+      }
     },
     {
-      "effectId": "cupid_team_energy"
+      "effectId": "cupid_act_energy"
+    },
+    {
+      "effectId": "cupid_act_cp_buff"
+    },
+    {
+      "effectId": "cupid_act_aura"
     }
-  ],
-  "tags": [
-    "support"
   ]
 }

@@ -3,7 +3,7 @@
   "cardType": "Support",
   "element": 8,
   "role": "Defense",
-  "targetScope": "All",
+  "targetScope": "Self",
   "isExclusive": true,
   "stats": {
     "attributes": {
@@ -21,7 +21,7 @@
     "exclusive"
   ],
   "baseValue": 0,
-  "targetSide": "Ally",
+  "targetSide": "Self",
   "cost": 2,
   "costType": "Energy",
   "displayNameId": "card.zeus_olympian_edict.name",

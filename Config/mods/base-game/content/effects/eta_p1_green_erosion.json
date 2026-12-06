@@ -1,0 +1,17 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "OrbTriggered",
+      "params": {
+        "elementAny": [
+          "Green"
+        ]
+      }
+    }
+  ],
+  "params": {
+    "buffId": "eta_calamity_erosion",
+    "stacks": 1
+  }
+}

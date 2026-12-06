@@ -48,7 +48,7 @@ public sealed class BuffInstance
     public int ChargeCounter { get; private set; }
 
     private readonly Func<MagnitudeDefDto, float>? _magnitudeResolver;
-    private readonly HashSet<string> _firedThisTurn = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _firedThisTurnCounts = new(StringComparer.Ordinal);
     private readonly HashSet<string> _firedThisWave = new(StringComparer.Ordinal);
     private readonly HashSet<string> _firedThisCombat = new(StringComparer.Ordinal);
 
@@ -159,18 +159,32 @@ public sealed class BuffInstance
     #region 钩子次数门闩
 
     /// <summary>只读检查，重复触发在解析随机目标之前退出。</summary>
-    internal bool CanFireHook(string hookKey, bool oncePerTurn, bool oncePerWave, bool oncePerCombat = false) =>
-        (!oncePerTurn || !_firedThisTurn.Contains(hookKey)) &&
-        (!oncePerWave || !_firedThisWave.Contains(hookKey)) &&
-        (!oncePerCombat || !_firedThisCombat.Contains(hookKey));
+    internal bool CanFireHook(
+        string hookKey,
+        bool oncePerTurn,
+        bool oncePerWave,
+        bool oncePerCombat = false,
+        int maxPerTurn = 0)
+    {
+        var turnLimit = maxPerTurn > 0 ? maxPerTurn : (oncePerTurn ? 1 : 0);
+        if (turnLimit > 0 && _firedThisTurnCounts.GetValueOrDefault(hookKey) >= turnLimit)
+            return false;
+        return (!oncePerWave || !_firedThisWave.Contains(hookKey)) &&
+            (!oncePerCombat || !_firedThisCombat.Contains(hookKey));
+    }
 
     /// <summary>效果条件通过后原子登记各账期；两个门闩同时配置时不能只消耗其中一个。</summary>
-    internal bool TryMarkHookFired(string hookKey, bool oncePerTurn, bool oncePerWave, bool oncePerCombat = false)
+    internal bool TryMarkHookFired(
+        string hookKey,
+        bool oncePerTurn,
+        bool oncePerWave,
+        bool oncePerCombat = false,
+        int maxPerTurn = 0)
     {
-        if (!CanFireHook(hookKey, oncePerTurn, oncePerWave, oncePerCombat))
+        if (!CanFireHook(hookKey, oncePerTurn, oncePerWave, oncePerCombat, maxPerTurn))
             return false;
-        if (oncePerTurn)
-            _firedThisTurn.Add(hookKey);
+        if (oncePerTurn || maxPerTurn > 0)
+            _firedThisTurnCounts[hookKey] = _firedThisTurnCounts.GetValueOrDefault(hookKey) + 1;
         if (oncePerWave)
             _firedThisWave.Add(hookKey);
         if (oncePerCombat)
@@ -182,10 +196,16 @@ public sealed class BuffInstance
     /// "本回合仅 1 次"门闩（钩子参数 <c>oncePerTurn: true</c>）：首次调用返回 true 并记账，
     /// 同回合内再次调用返回 false；<see cref="ResetTurnFlags"/> 在回合开始时清空。
     /// </summary>
-    public bool TryMarkHookFiredThisTurn(string hookKey) => _firedThisTurn.Add(hookKey);
+    public bool TryMarkHookFiredThisTurn(string hookKey)
+    {
+        if (_firedThisTurnCounts.GetValueOrDefault(hookKey) >= 1)
+            return false;
+        _firedThisTurnCounts[hookKey] = 1;
+        return true;
+    }
 
-    /// <summary>回合开始：清空"本回合仅 1 次"记账。</summary>
-    public void ResetTurnFlags() => _firedThisTurn.Clear();
+    /// <summary>回合开始：清空"本回合仅 1 次 / 每回合 N 次"记账。</summary>
+    public void ResetTurnFlags() => _firedThisTurnCounts.Clear();
 
     /// <summary>
     /// "本阶层（波次）仅 1 次"门闩（钩子参数 <c>oncePerWave: true</c>）：与
@@ -272,6 +292,8 @@ public sealed class BuffInstance
                 KemoCard.Frame.Content.ContentParameters.TryFloat(value, out var parsed):
                 return parsed;
             case EMagnitudeKind.PartyCountScaled:
+            case EMagnitudeKind.PegColorCountScaled:
+            case EMagnitudeKind.TeamMaxHealthStepScaled:
                 return _magnitudeResolver?.Invoke(magnitudeDef) ?? 0f;
             case EMagnitudeKind.TeamMaxHealthScaled:
                 // 快照语义：第一次求值（挂载/结算当场）取值一次，之后队伍生命上限变化不影响本实例。

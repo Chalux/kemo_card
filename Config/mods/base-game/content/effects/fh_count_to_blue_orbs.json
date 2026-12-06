@@ -1,0 +1,8 @@
+{
+  "kind": "GainOrb",
+  "params": {
+    "orbTypeId": "blue",
+    "perMarbleCountStep": 12,
+    "maxCount": 4
+  }
+}

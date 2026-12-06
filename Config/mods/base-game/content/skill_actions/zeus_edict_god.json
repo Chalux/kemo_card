@@ -1,7 +1,9 @@
 {
   "kind": "GainResource",
   "params": {
+    "resource": "skillcounter",
     "amount": 1,
+    "hookTargets": "allies",
     "targetFilter": {
       "condition": {
         "kind": "IdentityMatch",
@@ -11,7 +13,6 @@
           ]
         }
       }
-    },
-    "resource": "skillcounter"
+    }
   }
 }

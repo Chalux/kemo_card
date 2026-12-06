@@ -2,8 +2,42 @@
   "descId": "buff.carter_p3.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
-  "modifiers": [
-    { "attributeId": "Taunt", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 5 } }
-  ]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "carter_p3_apply_def_1"
+      },
+      {
+        "effectId": "carter_p3_apply_cnt_1"
+      },
+      {
+        "effectId": "carter_p3_apply_def_2"
+      },
+      {
+        "effectId": "carter_p3_apply_cnt_2"
+      },
+      {
+        "effectId": "carter_p3_apply_def_3"
+      },
+      {
+        "effectId": "carter_p3_apply_cnt_3"
+      },
+      {
+        "effectId": "carter_p3_apply_def_4"
+      },
+      {
+        "effectId": "carter_p3_apply_cnt_4"
+      },
+      {
+        "effectId": "carter_p3_t4_pegs"
+      },
+      {
+        "effectId": "carter_p3_t4_draw"
+      }
+    ]
+  }
 }

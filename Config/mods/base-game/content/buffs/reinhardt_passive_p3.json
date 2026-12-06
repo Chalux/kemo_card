@@ -2,17 +2,103 @@
   "descId": "buff.reinhardt_p3.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
   "hooks": {
     "onWaveStart": [
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "self": true } } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "elementAny": ["Yellow"] } } } } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Animal"] } } } } }
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Yellow"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Animal"
+                ]
+              }
+            }
+          }
+        }
+      }
     ],
     "onTurnStart": [
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "self": true }, "turnInterval": 10 } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "elementAny": ["Yellow"] } } }, "turnInterval": 10 } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Animal"] } } }, "turnInterval": 10 } }
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 8,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Yellow"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Animal"
+                ]
+              }
+            }
+          }
+        }
+      }
     ]
   }
 }

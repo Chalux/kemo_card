@@ -1,50 +1,25 @@
 {
+  "displayNameId": "buff.einstein_passive_p4.name",
   "descId": "buff.einstein_p4.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "applyScope": "AllAllies",
-  "conditions": [
-    {
-      "kind": "IdentityMatch",
-      "params": {
-        "elementAny": [
-          "Yellow"
-        ]
-      }
-    }
-  ],
-  "chainElementInject": [
-    {
-      "from": [
-        "Yellow"
-      ],
-      "add": [
-        "Red",
-        "Blue",
-        "Green"
-      ]
-    }
-  ],
-  "modifiers": [
-    {
-      "attributeId": "Attack",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 6
-      }
-    },
-    {
-      "attributeId": "HealPower",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 6
-      }
-    }
-  ],
   "tags": [
     "buff.passive",
     "buff.undispellable"
-  ]
+  ],
+  "hooks": {
+    "onApply": [
+      {
+        "effectId": "einstein_p4_apply_aura"
+      }
+    ],
+    "onCardDiscarded": [
+      {
+        "effectId": "einstein_p4_discard_atk",
+        "params": {
+          "hookTargets": "self"
+        }
+      }
+    ]
+  }
 }

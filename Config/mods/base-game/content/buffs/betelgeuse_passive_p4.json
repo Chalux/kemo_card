@@ -1,11 +1,47 @@
 {
+  "displayNameId": "buff.betelgeuse_passive_p4.name",
   "descId": "buff.betelgeuse_p4.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
-  "hooks": {
-    "onDamaged": [
-      { "effectId": "betelgeuse_p4_mending", "params": { "hookTargets": "team" } }
-    ]
-  }
+  "applyScope": "AllAllies",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Red"
+        ],
+        "raceAny": [
+          "Astronomy",
+          "Unknown"
+        ]
+      }
+    }
+  ],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 4
+      }
+    },
+    {
+      "attributeId": "OrbDamageScale",
+      "elementMask": 1,
+      "operation": "Add",
+      "magnitude": {
+        "kind": "PegColorCountScaled",
+        "pegColor": "Red",
+        "perGroup": 5,
+        "valuePerStep": 0.15,
+        "maxValue": 0.6
+      }
+    }
+  ]
 }

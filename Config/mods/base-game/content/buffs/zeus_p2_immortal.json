@@ -1,0 +1,10 @@
+{
+  "displayNameId": "buff.zeus_p2_immortal.name",
+  "descId": "buff.zeus_p2_immortal.desc",
+  "durationType": "UntilNextTurnStart",
+  "stackRule": "Replace",
+  "tags": [
+    "trait.immune_damage",
+    "buff.undispellable"
+  ]
+}

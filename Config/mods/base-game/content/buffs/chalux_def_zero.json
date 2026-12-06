@@ -1,0 +1,11 @@
+{
+  "displayNameId": "buff.chalux_def_zero.name",
+  "descId": "buff.chalux_def_zero.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "tags": [
+    "debuff",
+    "debuff.defense_zero"
+  ]
+}

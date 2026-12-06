@@ -46,7 +46,7 @@ public sealed class MarbleAudioSynth
         PlayStream(player!, _launchSfx!, volumeDb: -6f);
     }
 
-    public void PlayPegHit(AudioStreamPlayer? player, int comboCount, int gained)
+    public void PlayPegHit(AudioStreamPlayer? player, int comboCount, double gained)
     {
         if (!CanPlay(player))
             return;
@@ -58,7 +58,7 @@ public sealed class MarbleAudioSynth
 
         EnsureInitialized();
         var noteIndex = Math.Clamp(Math.Max(0, comboCount - 1), 0, PentatonicHz.Length - 1);
-        var boost = gained >= 6 ? 1.5f : 0f;
+        var boost = gained >= 6d ? 1.5f : 0f;
         PlayStream(player!, _pegChimes![noteIndex], volumeDb: -7.5f + boost);
     }
 

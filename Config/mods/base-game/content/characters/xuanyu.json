@@ -10,7 +10,7 @@
   "activeSkillChain": [
     {
       "skillId": "xuanyu_wind_thunder",
-      "cooldown": 9
+      "cooldown": 8
     }
   ],
   "cards": [
@@ -23,19 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "xuanyu_passive_p1"
     },
     {
-      "buffId": "xuanyu_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "xuanyu_passive_p3"
     },
     {
+      "requiredStars": 2,
+      "buffId": "xuanyu_passive_p2"
+    },
+    {
+      "requiredStars": 2,
       "buffId": "xuanyu_passive_p4"
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "xuanyu_c_skill"
 }

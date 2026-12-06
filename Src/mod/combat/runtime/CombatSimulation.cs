@@ -1,5 +1,6 @@
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Gas;
 using KemoCard.Frame.Scripting;
 using KemoCard.Mod.Combat.Ai;
 using KemoCard.Mod.Combat.Buffs;
@@ -27,6 +28,17 @@ public sealed partial class CombatSimulation : IDisposable
     private readonly TeamMaxHealthCoordinator _teamMaxHealthCoordinator;
     private readonly List<PlayedCardRecord> _playedThisTurn = [];
     private readonly Dictionary<string, int> _orbsTriggeredThisTurn = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TempCardModifier> _tempCardModifiers = new(StringComparer.Ordinal);
+    private readonly HashSet<int> _activeSkillCastCharactersThisTurn = [];
+    private readonly Dictionary<int, int> _actionDelayLastTurn = [];
+    private int _counterattackRecursionDepth;
+    private double _countMilestoneTracker;
+
+    public sealed record TempCardModifier(
+        int CostDelta = 0,
+        bool ExpiresTurnEnd = true,
+        int OnPlayCpDelta = 0,
+        float OnPlayTeamSkillDamageBonus = 0f);
 
     /// <summary>统一回合边界，包含幂等收尾、钩子与终局检查。</summary>
     private readonly CombatTurnCoordinator _turnCoordinator;
@@ -118,6 +130,52 @@ public sealed partial class CombatSimulation : IDisposable
     /// <summary>当前正在结算卡牌的打出者槽位（-1 = 不在单卡结算区间内）。</summary>
     public int CurrentCardSourceIndex { get; private set; } = -1;
 
+    /// <summary>当前正在结算卡牌实际支付的能量费用。</summary>
+    public int CurrentCardPaidCost { get; private set; }
+
+    /// <summary>本回合上一张打出卡牌的支付费用（用于精准费用联动）。</summary>
+    public int? PreviousCardPaidCostThisTurn { get; private set; }
+
+    /// <summary>渐强等级（§3.6）：连续 +1 递增出牌时累加，否则重置为 1。</summary>
+    public int CrescendoLevel { get; private set; }
+
+    /// <summary>渐强追踪用的上一张打出卡牌费用。</summary>
+    public int? LastPlayedCardCost { get; private set; }
+
+    /// <summary>当前是否处于 C 技能结算上下文。</summary>
+    public bool IsInCSkillContext { get; private set; }
+
+    /// <summary>当前 C 技结算时的 C-Count。</summary>
+    public int CurrentCCount { get; private set; }
+
+    /// <summary>当前 C 技结算时的 C 技效果增幅倍率（1 + CSkillPowerScale）。</summary>
+    public float CurrentCSkillPowerScale { get; private set; } = 1f;
+
+    /// <summary>本回合累计弃置手牌张数。</summary>
+    public int DiscardedCountThisTurn { get; private set; }
+
+    /// <summary>本回合是否触发过反击 / 上回合是否触发过反击。</summary>
+    public bool CounteredThisTurn { get; private set; }
+    public bool CounteredLastTurn { get; private set; }
+    public CardDto? LastSettledCard { get; private set; }
+    public int LastSettledCardOwnerIndex { get; private set; } = -1;
+    internal IReadOnlyCollection<string>? CurrentKilledEnemyTags { get; set; }
+
+    /// <summary>上回合是否触发过充能撞钉。</summary>
+    public bool ChargePegTriggeredLastTurn { get; private set; }
+
+    /// <summary>下回合首颗弹珠额外点数加成。</summary>
+    public int NextTurnFirstBallPointsBonus { get; private set; }
+
+    /// <summary>本回合由临时费用加成触发的 CP 阈值偏移。</summary>
+    public int TurnCpOffsetBonus { get; private set; }
+
+    /// <summary>本回合由临时费用加成触发的全队技能伤害加成。</summary>
+    public float TurnTeamSkillDamageBonus { get; private set; }
+
+    /// <summary>是否处于反击伤害结算上下文（防反击弹幕递归触发）。</summary>
+    public bool IsInCounterattackScope => _counterattackRecursionDepth > 0;
+
     private IReadOnlyDictionary<EElement, int> _currentChainCounts =
         new Dictionary<EElement, int>();
 
@@ -189,6 +247,9 @@ public sealed partial class CombatSimulation : IDisposable
             marbleConfig.InitialPegCount,
             MarbleRng.NextInt);
         Marble = new MarbleRuntime(marbleConfig, initialPegs, MarbleRng.NextInt);
+        Marble.AddPegHook(new CombatMarblePegHook(this));
+        foreach (var ch in PlayerTeam.Characters)
+            ch.BindPegColorCountQuery(color => Marble.CountPegsByColor(color));
         DomainManager = new TeamDomainManager(this);
         EffectLifecycle = new CombatEffectLifecycle(this);
         EnemyLifeBars = new EnemyLifeBarRuntime(this);
@@ -315,6 +376,236 @@ public sealed partial class CombatSimulation : IDisposable
             simulation.SetCurrentCardContext(cardType, sourceIndex);
             simulation.SetChainCardElementFlags(elementFlags);
             simulation.SetChainBonus(chainBonus);
+        }
+    }
+
+    internal CSkillContextScope EnterCSkillContext(int cCount, float powerScale)
+    {
+        var scope = new CSkillContextScope(this, IsInCSkillContext, CurrentCCount, CurrentCSkillPowerScale);
+        IsInCSkillContext = true;
+        CurrentCCount = cCount;
+        CurrentCSkillPowerScale = powerScale;
+        return scope;
+    }
+
+    internal readonly struct CSkillContextScope(
+        CombatSimulation simulation,
+        bool prevInContext,
+        int prevCCount,
+        float prevScale) : IDisposable
+    {
+        public void Dispose()
+        {
+            simulation.IsInCSkillContext = prevInContext;
+            simulation.CurrentCCount = prevCCount;
+            simulation.CurrentCSkillPowerScale = prevScale;
+        }
+    }
+
+    internal CounterattackScope EnterCounterattackScope()
+    {
+        _counterattackRecursionDepth++;
+        return new CounterattackScope(this);
+    }
+
+    internal readonly struct CounterattackScope(CombatSimulation simulation) : IDisposable
+    {
+        public void Dispose() => simulation._counterattackRecursionDepth--;
+    }
+
+    internal void SetCurrentCardPaidCost(int paidCost) => CurrentCardPaidCost = paidCost;
+
+    internal void RecordCardPaidCostAfterPlay(int paidCost) => PreviousCardPaidCostThisTurn = paidCost;
+
+    internal void RecordCrescendoCardPlayed(int paidCost)
+    {
+        if (LastPlayedCardCost is { } prev && paidCost == prev + 1)
+            CrescendoLevel++;
+        else
+            CrescendoLevel = 1;
+        LastPlayedCardCost = paidCost;
+        Presentation.Emit(new CrescendoChangedEvent(CrescendoLevel, LastPlayedCardCost));
+    }
+
+    internal void AdvanceCrescendo(int delta)
+    {
+        CrescendoLevel = Math.Max(0, CrescendoLevel + delta);
+        Presentation.Emit(new CrescendoChangedEvent(CrescendoLevel, LastPlayedCardCost));
+    }
+
+    internal int GetTempCardCostDelta(string runtimeInstanceId) =>
+        _tempCardModifiers.TryGetValue(runtimeInstanceId, out var mod) ? mod.CostDelta : 0;
+
+    internal void AddTempCardModifier(string runtimeInstanceId, TempCardModifier modifier)
+    {
+        if (_tempCardModifiers.TryGetValue(runtimeInstanceId, out var existing))
+        {
+            _tempCardModifiers[runtimeInstanceId] = new TempCardModifier(
+                existing.CostDelta + modifier.CostDelta,
+                existing.ExpiresTurnEnd && modifier.ExpiresTurnEnd,
+                existing.OnPlayCpDelta + modifier.OnPlayCpDelta,
+                existing.OnPlayTeamSkillDamageBonus + modifier.OnPlayTeamSkillDamageBonus);
+        }
+        else
+        {
+            _tempCardModifiers[runtimeInstanceId] = modifier;
+        }
+    }
+
+    internal TempCardModifier? TakeTempCardModifier(string runtimeInstanceId) =>
+        _tempCardModifiers.Remove(runtimeInstanceId, out var mod) ? mod : null;
+
+    internal void RecordActiveSkillCastThisTurn(int characterIndex) =>
+        _activeSkillCastCharactersThisTurn.Add(characterIndex);
+
+    internal bool HasActiveSkillCastThisTurn(int characterIndex, bool selfOnly) =>
+        selfOnly
+            ? _activeSkillCastCharactersThisTurn.Contains(characterIndex)
+            : _activeSkillCastCharactersThisTurn.Count > 0;
+
+    internal void RecordDiscardedCards(int characterIndex, int count)
+    {
+        if (count <= 0)
+            return;
+        DiscardedCountThisTurn += count;
+        Buffs.FireCardDiscarded(this, characterIndex, count);
+    }
+
+    internal void RecordAllyCounterattack(int characterIndex)
+    {
+        CounteredThisTurn = true;
+        if (!IsInCounterattackScope)
+        {
+            using var scope = EnterCounterattackScope();
+            Buffs.FireAnyAllyCounterattack(this, characterIndex);
+        }
+    }
+
+    internal void AddNextTurnFirstBallPointsBonus(int delta)
+    {
+        if (delta > 0)
+            NextTurnFirstBallPointsBonus += delta;
+    }
+
+    internal void ApplyAndClearNextTurnFirstBallBonus()
+    {
+        if (NextTurnFirstBallPointsBonus <= 0)
+            return;
+        Marble.ModifyNextQueuedBallPoints(NextTurnFirstBallPointsBonus);
+        NextTurnFirstBallPointsBonus = 0;
+    }
+
+    internal bool CanApplyActionDelay(int enemyIndex, int cooldownTurns)
+    {
+        if (cooldownTurns <= 1)
+            return true;
+        if (!_actionDelayLastTurn.TryGetValue(enemyIndex, out var lastTurn))
+            return true;
+        return TurnNumber - lastTurn >= cooldownTurns;
+    }
+
+    internal void RecordActionDelayApplied(int enemyIndex) =>
+        _actionDelayLastTurn[enemyIndex] = TurnNumber;
+
+    internal void AddTurnOnPlayBonuses(int cpDelta, float teamSkillDamageBonus)
+    {
+        TurnCpOffsetBonus += cpDelta;
+        TurnTeamSkillDamageBonus += teamSkillDamageBonus;
+        SyncMarbleThresholds();
+    }
+
+    internal void SyncMarbleThresholds()
+    {
+        var cpOffset = TurnCpOffsetBonus;
+        var scpOffset = 0;
+        foreach (var ch in PlayerTeam.Characters)
+        {
+            cpOffset += (int)MathF.Round(ch.Asc.GetCurrentValue(AttributeIds.CpThresholdOffset));
+            scpOffset += (int)MathF.Round(ch.Asc.GetCurrentValue(AttributeIds.ScpThresholdOffset));
+        }
+        Marble.CpThresholdOffset = cpOffset;
+        Marble.ScpThresholdOffset = scpOffset;
+    }
+
+    internal void SetLastSettledCard(CardDto? card, int ownerIndex)
+    {
+        LastSettledCard = card;
+        LastSettledCardOwnerIndex = card is null ? -1 : ownerIndex;
+    }
+
+    internal void RollTurnLedgers()
+    {
+        CounteredLastTurn = CounteredThisTurn;
+        CounteredThisTurn = false;
+        ChargePegTriggeredLastTurn = Marble.ChargePegTriggeredThisTurn;
+        DiscardedCountThisTurn = 0;
+        PreviousCardPaidCostThisTurn = null;
+        TurnCpOffsetBonus = 0;
+        TurnTeamSkillDamageBonus = 0f;
+        _activeSkillCastCharactersThisTurn.Clear();
+        _countMilestoneTracker = 0d;
+
+        foreach (var ch in PlayerTeam.Characters)
+            ch.ClearTurnExpiringCostModifiers();
+
+        var expiredKeys = _tempCardModifiers
+            .Where(pair => pair.Value.ExpiresTurnEnd)
+            .Select(pair => pair.Key)
+            .ToArray();
+        foreach (var key in expiredKeys)
+            _tempCardModifiers.Remove(key);
+    }
+
+    private sealed class CombatMarblePegHook(CombatSimulation simulation) : IMarblePegHook
+    {
+        public void OnChargePegTriggered(in MarbleChargePegTriggerContext context)
+        {
+            var effectId = context.Effect.CombatEffectId;
+            if (string.IsNullOrWhiteSpace(effectId))
+                return;
+            var ownerIdx = context.Effect.OwnerCharacterIndex >= 0
+                ? context.Effect.OwnerCharacterIndex
+                : Math.Max(0, simulation.Marble.OwnerSlotIndex);
+            var source = new CombatTargetRef(ECombatSide.Player, ownerIdx);
+            if (simulation.Definitions.Store.TryGetEffect(effectId, out var eff))
+            {
+                var targets = global::KemoCard.Mod.Combat.Buffs.CombatTargetSelector.Resolve(simulation, source, eff.Params);
+                simulation.EffectExecutor.ExecuteEffectRef(new EffectRefDto { EffectId = effectId }, simulation, source, targets);
+            }
+            else if (simulation.Definitions.Store.TryGetSkillAction(effectId, out var action))
+            {
+                var targets = global::KemoCard.Mod.Combat.Buffs.CombatTargetSelector.Resolve(simulation, source, action.Params);
+                simulation.EffectExecutor.ExecuteSkillActionRef(new SkillActionRefDto { ActionId = effectId }, simulation, source, targets);
+            }
+        }
+
+        public void OnBurningPegTurnEnd(in MarbleBurningPegContext context)
+        {
+            var effectId = context.Effect.CombatEffectId;
+            if (string.IsNullOrWhiteSpace(effectId))
+                return;
+            var ownerIdx = context.Effect.OwnerCharacterIndex >= 0
+                ? context.Effect.OwnerCharacterIndex
+                : Math.Max(0, simulation.Marble.OwnerSlotIndex);
+            var source = new CombatTargetRef(ECombatSide.Player, ownerIdx);
+            if (simulation.Definitions.Store.TryGetEffect(effectId, out var eff))
+            {
+                var targets = global::KemoCard.Mod.Combat.Buffs.CombatTargetSelector.Resolve(simulation, source, eff.Params);
+                simulation.EffectExecutor.ExecuteEffectRef(new EffectRefDto { EffectId = effectId }, simulation, source, targets);
+            }
+        }
+
+        public void OnCountChanged(MarbleBoard board, double oldCount, double newCount)
+        {
+            // 当本轮 Count 跨越 15 整数倍时，触发持有「countMilestoneStep」参数的 onMarbleCountMilestone 钩子（如玄羽 P3）。
+            // 实际执行通过 BuffRuntime 广播。
+            var oldStep = (int)Math.Floor(oldCount / 15d);
+            var newStep = (int)Math.Floor(newCount / 15d);
+            if (newStep > oldStep)
+            {
+                simulation._countMilestoneTracker = newCount;
+                simulation.Buffs.FireMarbleCountMilestone(simulation, newStep - oldStep);
+            }
         }
     }
 
@@ -594,8 +885,8 @@ public sealed partial class CombatSimulation : IDisposable
         {
             if (Phase == ECombatPhase.Marble)
             {
-                if (Marble.HealCount > 0)
-                    NormalAttacks.SettleMarbleHeal(this, Marble.HealCount, emitReveal: false);
+                if (Marble.SettledHealCount > 0)
+                    NormalAttacks.SettleMarbleHeal(this, Marble.SettledHealCount, emitReveal: false);
                 TransitionTo(ECombatPhase.WaveTransition);
             }
             ResolveTurnEnd();
@@ -643,8 +934,8 @@ public sealed partial class CombatSimulation : IDisposable
 
         if (decision.Kind == EEndDecisionKind.Victory || (EnemyTeam.AllDefeated && !HasMoreWaves))
         {
-            if (Phase == ECombatPhase.Marble && Marble.HealCount > 0)
-                NormalAttacks.SettleMarbleHeal(this, Marble.HealCount, emitReveal: false);
+            if (Phase == ECombatPhase.Marble && Marble.SettledHealCount > 0)
+                NormalAttacks.SettleMarbleHeal(this, Marble.SettledHealCount, emitReveal: false);
             TransitionTo(ECombatPhase.Victory);
             return true;
         }

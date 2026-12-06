@@ -38,6 +38,40 @@ public sealed record MarblePhysicsConfig
     /// <summary>基础弹珠点数（首轮试验值）。</summary>
     public int BaseBallPoints { get; init; } = 1;
 
+    /// <summary>CP 默认撞击阈值（§3.2，默认 6）。</summary>
+    public int DefaultCpThreshold { get; init; } = 6;
+
+    /// <summary>SCP 默认撞击阈值（§3.1，默认 8）。</summary>
+    public int DefaultScpThreshold { get; init; } = 8;
+
+    /// <summary>单次 CP 触发增加的 C-Count 上限（§3.2，封顶 32）。</summary>
+    public const int MaxCpGainPerTrigger = 32;
+
+    /// <summary>根据爆弹档位返回基础爆炸半径（激励档视为全屏正无穷）。</summary>
+    public static float GetBombRadius(EMarbleBombSize size) => size switch
+    {
+        EMarbleBombSize.Small => 65f,
+        EMarbleBombSize.Normal => 100f,
+        EMarbleBombSize.Large => 145f,
+        EMarbleBombSize.XLarge => 200f,
+        EMarbleBombSize.XXLarge => 270f,
+        EMarbleBombSize.Intense => float.PositiveInfinity,
+        _ => 100f,
+    };
+
+    /// <summary>根据镭射档位返回半宽度（极大档视为全屏正无穷）。</summary>
+    public static float GetLaserHalfWidth(EMarbleLaserWidth width) => width switch
+    {
+        EMarbleLaserWidth.UltraThin => 10f,
+        EMarbleLaserWidth.ExtraThin => 20f,
+        EMarbleLaserWidth.Thin => 32f,
+        EMarbleLaserWidth.Normal => 48f,
+        EMarbleLaserWidth.Large => 72f,
+        EMarbleLaserWidth.XLarge => 110f,
+        EMarbleLaserWidth.XXLarge => float.PositiveInfinity,
+        _ => 48f,
+    };
+
     #endregion
 
     #region 物理

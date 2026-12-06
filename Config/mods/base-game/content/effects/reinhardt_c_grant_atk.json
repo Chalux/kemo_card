@@ -1,0 +1,16 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "HasFollowUp",
+      "params": {
+        "expected": true
+      }
+    }
+  ],
+  "params": {
+    "buffId": "reinhardt_c_atk",
+    "hookTargets": "self",
+    "setByCallerPerCCount": 0.4
+  }
+}

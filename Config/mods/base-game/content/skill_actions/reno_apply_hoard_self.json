@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "reno_hoard_heal",
-    "targetFilter": { "self": true }
-  }
-}

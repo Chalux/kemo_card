@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.bg_kc_def_aura.name",
+  "descId": "buff.bg_kc_def_aura.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    }
+  ]
+}

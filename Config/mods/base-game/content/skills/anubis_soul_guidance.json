@@ -3,7 +3,10 @@
   "descId": "skill.anubis_soul_guidance.desc",
   "actionRefs": [
     {
-      "actionId": "anubis_guidance_hit"
+      "actionId": "anubis_soul_apply_watch"
+    },
+    {
+      "actionId": "anubis_soul_apply_skill_up"
     }
   ]
 }

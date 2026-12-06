@@ -2,14 +2,138 @@
   "descId": "buff.carter_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "applyScope": "AllAllies",
-  "conditions": [
-    { "kind": "IdentityMatch", "params": { "elementAny": ["Red"], "raceAny": ["Animal"] } }
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
   ],
-  "tags": ["buff.passive", "buff.undispellable"],
   "hooks": {
+    "onWaveStart": [
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Red"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Animal"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Melody"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
     "onTurnStart": [
-      { "effectId": "carter_p2_draw" }
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 8,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Red"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Animal"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Melody"
+                ]
+              }
+            }
+          }
+        }
+      }
     ]
   }
 }

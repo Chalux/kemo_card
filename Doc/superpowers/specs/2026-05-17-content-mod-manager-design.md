@@ -522,7 +522,7 @@ content/items/*.json
 |------|------|
 | `EElement` | `[Flags]`：None, Fire, Water, Wind, Earth, Dark, Light |
 | `ERole` | None, Warrior, Wizard, Healer, Guard, Shield, Controller, Support, CardPlayer, SwordMan, Mage, Alchemist |
-| `ERace` | `[Flags]`：None, Human, Animal（动物：原犬/猫/鸟/兽/爬行合并）, Insect, Fish, Plant, Machine, Demon（恶魔族：原 Demonic + Devil）, Angel, Dragon, God, Undead, Academic（学术）, Fantasy（幻想）, Astronomy（天文）, Hero（英雄）, Calamity（灾厄）, Unknown（未知，2026-09-21 由 UnKnown 更名） |
+| `ERace` | `[Flags]`：None, Human, Animal（动物：原犬/猫/鸟/兽/爬行合并）, Insect, Fish, Plant, Machine, Demon（恶魔族：原 Demonic + Devil）, Angel, Dragon, God, Undead, Academic（学术）, Fantasy（幻想）, Astronomy（天文）, Hero（英雄）, Calamity（灾厄）, Melody（旋律，2026-12-07 新增）, Unknown（未知，2026-09-21 由 UnKnown 更名） |
 | `EEventKind` | Data, Script |
 | `ERewardKind` | Gold, CardChoice, ItemGrant, Effect |
 | `ERarity` | ItemDto 稀有度：Common, Special（原 Uncommon）, Rare, Exclusive（原 Epic）, Legendary |
@@ -557,6 +557,7 @@ content/items/*.json
 | `activeSkillChain` | ActiveSkillChainEntryDto[] | 主动技蓄力链（战斗主动按钮只读本字段） |
 | `passives` | PassiveRefDto[] | 潜能门闩被动：解锁后开战挂对应 buff（**角色唯一的"常驻增益"通道**，2026-09-21 起取代已移除的 `buffRefs`） |
 | `cards` | string[] | 角色专属构筑池（非 Run 初始牌库） |
+| `cSkillId` | string? | 2026-12-07 新增：角色专属 C 技能引用（在 `skills/*.json` 注册，`c_skill` 标签） |
 | `maxEnergy` | int | 能量上限 |
 | `initialEnergy` | int | 初始能量 |
 | `artPath` | string | 立绘路径 |
@@ -927,3 +928,12 @@ content/items/*.json
 | ② `ERarity` | Common, Uncommon, Rare, Epic, Legendary | 收敛为 `Common` / `Special`（原 Uncommon）/ `Rare` / `Exclusive`（原 Epic）/ `Legendary`；注记见 §13.4.1，规则见 §15.4 |
 | ③ `CharacterDto.buffRefs` | 角色常驻天赋引用字段 | 删除；角色常驻增益唯一通道 = `passives`；`EnemyDto.buffRefs` 保留；注记见 §13.5.1，规则见 §15.2 |
 | ④ `CharacterDto.descId` | 角色简介翻译键字段 | 删除；注记见 §13.5.1，规则见 §15.5 |
+
+---
+
+## 17. 种族与全角色重构 DTO 扩展（2026-12-07）
+
+- **`ERace.Melody`**：新增旋律种族标志，对应本地化键 `UI_RACE_MELODY`。
+- **`CharacterDto.cSkillId` & `PassiveRefDto.requiredStars`**：角色新增可选 `cSkillId` 指向其专属 C 技能；`passives[]` 中星级门槛字段统一使用 `"requiredStars"`（`[1, 1, 2, 2]`）。
+- **新增取值类型 `EMagnitudeKind`**：补充 `PegColorCountScaled`（按场上指定颜色撞钉数量缩放）与 `TeamMaxHealthStepScaled`（按队伍最大生命每 `step` 步长缩放 `valuePerStep`）。
+- **新增战斗条件与动作参数**：新增 `SettledCardMatches`、`PartyCountAtLeast`、`PlayedCardCostExact` / `PlayedCardCostAtLeast` 等条件；新增 `highestHpEnemy` 选择器、`limitKey`、`perCardPlayed`、`AttackCountMin`、`teamMaxHealthRatio`、`perExtraCostAbove` / `perExtraCostAboveThreshold`、`setByCallerPerCCount` / `setByCallerFloor` 等效果参数；技能动作（`ESkillActionKind`）与效果（`EEffectKind`）支持 `ModifyCrescendo`、`Destruction`、`FireLaser`、`TriggerChain`、`AttachChargePeg`、`ModifyCardCost`、`SpawnBomb` 等原语。

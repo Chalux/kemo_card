@@ -1,0 +1,9 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "yellow_def_damage",
+    "amount": 30,
+    "attackScale": 2.5,
+    "category": "Counter"
+  }
+}

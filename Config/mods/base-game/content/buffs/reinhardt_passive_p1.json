@@ -2,5 +2,16 @@
   "descId": "buff.reinhardt_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable", "trait.immune_seal"]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable",
+    "trait.immune_seal"
+  ],
+  "hooks": {
+    "onApply": [
+      {
+        "effectId": "reinhardt_p1_apply_fu_aura"
+      }
+    ]
+  }
 }

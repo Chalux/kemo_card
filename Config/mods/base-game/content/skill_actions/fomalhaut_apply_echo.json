@@ -1,9 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "fomalhaut_echo_power",
-    "targetFilter": {
-      "self": true
-    }
-  }
-}

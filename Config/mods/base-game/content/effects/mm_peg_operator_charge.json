@@ -1,0 +1,17 @@
+{
+  "kind": "ChainEffects",
+  "effectRefs": [
+    {
+      "effectId": "mm_peg_op_heal"
+    },
+    {
+      "effectId": "mm_peg_op_buff",
+      "params": {
+        "hookTargets": "allies"
+      }
+    },
+    {
+      "effectId": "mm_p3_on_charge_proc"
+    }
+  ]
+}

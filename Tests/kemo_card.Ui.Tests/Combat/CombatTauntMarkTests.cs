@@ -73,20 +73,20 @@ public sealed class CombatTauntMarkTests
     public void Simulation_marks_the_single_taunter()
     {
         using var sim = BuildSim();
-        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 2), "betelgeuse_passive_p3");
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 2), "betelgeuse_passive_p1");
 
         Assert.That(
             CombatTauntMarks.Resolve(sim),
             Is.EqualTo(new[] { false, false, true }),
-            "P3 的嘲讽 +5 只落在 2 号槽");
+            "P1 的嘲讽 +5 只落在 2 号槽");
     }
 
     [Test]
     public void Simulation_marks_all_tied_taunters()
     {
         using var sim = BuildSim();
-        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 1), "betelgeuse_passive_p3");
-        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 2), "betelgeuse_passive_p3");
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 1), "betelgeuse_passive_p1");
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 2), "betelgeuse_passive_p1");
 
         Assert.That(
             CombatTauntMarks.Resolve(sim),

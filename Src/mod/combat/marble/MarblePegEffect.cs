@@ -10,4 +10,10 @@ public sealed record MarblePegEffect(
     int? RemainingTurns = null,
     bool Persistent = false,
     float ExpandRadiusOnHit = 0f,
-    int BonusPointsOnHit = 0);
+    int BonusPointsOnHit = 0,
+    EMarblePegEffectKind Kind = EMarblePegEffectKind.Standard,
+    int OwnerCharacterIndex = -1,
+    string? CombatEffectId = null,
+    int MaxTriggersPerTurn = 0,
+    EMarbleBombSize? BombSize = null,
+    MarbleChainSpec? ChainSpec = null);

@@ -1,0 +1,9 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "chalux_dragon_might",
+    "perMarbleCountStep": 15,
+    "minStacks": 0,
+    "maxStacks": 20
+  }
+}

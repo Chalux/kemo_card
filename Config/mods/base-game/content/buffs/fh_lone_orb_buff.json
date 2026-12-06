@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.fh_lone_orb_buff.name",
+  "descId": "buff.fh_lone_orb_buff.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "OrbDamageScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.35
+      }
+    }
+  ]
+}

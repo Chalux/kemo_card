@@ -1,0 +1,18 @@
+{
+  "displayNameId": "buff.xuanyu_crow_feather.name",
+  "descId": "buff.xuanyu_crow_feather.desc",
+  "durationType": "Turns",
+  "duration": 3,
+  "stackRule": "Replace",
+  "hooks": {
+    "onAnyAllyCounterattack": [
+      {
+        "effectId": "xuanyu_feather_barrage",
+        "params": {
+          "hookTargets": "allEnemies",
+          "maxPerTurn": 3
+        }
+      }
+    ]
+  }
+}

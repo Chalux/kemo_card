@@ -81,11 +81,18 @@ public sealed class BuffRefDto
 /// </summary>
 public sealed class PassiveRefDto
 {
+    public const int MinRequiredStars = 0;
+    public const int MaxRequiredStars = 2;
+
     [JsonPropertyName("buffId")]
     public string BuffId { get; init; } = "";
 
     [JsonPropertyName("params")]
     public Dictionary<string, object>? Params { get; init; }
+
+    /// <summary>该被动生效所需的角色星级（0..2，默认 0 表示无星级门槛）。</summary>
+    [JsonPropertyName("requiredStars")]
+    public int RequiredStars { get; init; } = 0;
 }
 
 public sealed class EnemySpawnDto

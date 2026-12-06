@@ -1,0 +1,25 @@
+{
+  "displayNameId": "buff.einstein_perm_peg_next.name",
+  "descId": "buff.einstein_perm_peg_next.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "einstein_turn_energy_grant",
+        "params": {
+          "hookTargets": "self",
+          "oncePerTurn": true
+        }
+      },
+      {
+        "effectId": "einstein_turn_draw_grant",
+        "params": {
+          "hookTargets": "self",
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
+}

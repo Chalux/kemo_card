@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.zeus_aegis_stance.name",
+  "descId": "buff.zeus_aegis_stance.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "buff.taunt"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Taunt",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 4
+      }
+    },
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    }
+  ]
+}

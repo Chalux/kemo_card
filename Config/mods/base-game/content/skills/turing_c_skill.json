@@ -1,0 +1,20 @@
+{
+  "displayNameId": "skill.turing_c_skill.name",
+  "descId": "skill.turing_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "turing_c_dmg"
+    },
+    {
+      "actionId": "turing_c_vuln_apply"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

@@ -1,8 +1,12 @@
 {
   "displayNameId": "skill.reinhardt_howling.name",
   "descId": "skill.reinhardt_howling.desc",
-  "actionRefs": [
-    { "actionId": "reinhardt_howling_mark" }
-  ],
-  "tags": ["debuff"]
+  "effectRefs": [
+    {
+      "effectId": "reinhardt_howling_vuln"
+    },
+    {
+      "effectId": "reinhardt_howling_shred"
+    }
+  ]
 }

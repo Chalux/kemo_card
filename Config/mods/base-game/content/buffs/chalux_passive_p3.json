@@ -2,19 +2,138 @@
   "descId": "buff.chalux_p3.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
   "hooks": {
     "onWaveStart": [
-      { "effectId": "gain_skill_counter", "params": { "amount": 3, "targetFilter": { "self": true } } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 1, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "elementAny": ["Blue"] } } } } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 1, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Animal"] } } } } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 1, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Dragon"] } } } } }
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Blue"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Animal"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Dragon"
+                ]
+              }
+            }
+          }
+        }
+      }
     ],
     "onTurnStart": [
-      { "effectId": "gain_skill_counter", "params": { "amount": 3, "targetFilter": { "self": true }, "turnInterval": 8 } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 1, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "elementAny": ["Blue"] } } }, "turnInterval": 8 } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 1, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Animal"] } } }, "turnInterval": 8 } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 1, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Dragon"] } } }, "turnInterval": 8 } }
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 8,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Blue"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Animal"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Dragon"
+                ]
+              }
+            }
+          }
+        }
+      }
     ]
   }
 }

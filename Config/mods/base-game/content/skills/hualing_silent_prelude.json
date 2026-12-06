@@ -1,13 +1,12 @@
 {
-  "displayNameId": "skill.hualing_silent_prelude.name",
+  "displayNameId": "card.hualing_silent_prelude.name",
   "descId": "skill.hualing_silent_prelude.desc",
-  "targetOverride": {
-    "side": "Enemy",
-    "scope": "All"
-  },
-  "effectRefs": [
+  "actionRefs": [
     {
-      "effectId": "hualing_apply_prelude"
+      "actionId": "hualing_sp_debuff"
+    },
+    {
+      "actionId": "hualing_sp_cost"
     }
   ]
 }

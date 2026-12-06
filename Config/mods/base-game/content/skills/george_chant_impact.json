@@ -9,7 +9,7 @@
     {
       "actionId": "brothers_chant_damage",
       "params": {
-        "Amount": 15
+        "Amount": 30
       }
     }
   ]

@@ -252,6 +252,12 @@ public sealed class CombatStateMachine
         simulation.Presentation.Emit(new CardSettleStartedEvent(
             command.CharacterIndex, slot.SlotIndex, card.Id, targets));
         var runtimeId = slot.RuntimeInstanceId!;
+        character.ConsumePendingCostDelta(card);
+        var tempMod = simulation.TakeTempCardModifier(runtimeId);
+        if (tempMod is not null && (tempMod.OnPlayCpDelta != 0 || tempMod.OnPlayTeamSkillDamageBonus != 0f))
+            simulation.AddTurnOnPlayBonuses(tempMod.OnPlayCpDelta, tempMod.OnPlayTeamSkillDamageBonus);
+        simulation.RecordCrescendoCardPlayed(paid);
+        simulation.SetCurrentCardPaidCost(paid);
         character.BeginResolvingCard(slot);
         PresentationEmitter.EmitEnergy(simulation, command.CharacterIndex);
         simulation.Presentation.Emit(new CardDiscardedEvent(
@@ -269,11 +275,17 @@ public sealed class CombatStateMachine
             }
 
             // 卡牌专属增伤 / 物理卡段数加成仅作用于卡牌自身载荷，不泄漏到结算后钩子与反击。
+            simulation.SetLastSettledCard(card, command.CharacterIndex);
             simulation.Buffs.FireCardSettled(simulation, command.CharacterIndex);
+            simulation.Buffs.FireAnyAllyCardSettled(simulation, command.CharacterIndex);
+            simulation.SyncMarbleThresholds();
             simulation.FlushOnDamagedHits();
         }
         finally
         {
+            simulation.SetLastSettledCard(null, -1);
+            simulation.RecordCardPaidCostAfterPlay(paid);
+            simulation.SetCurrentCardPaidCost(0);
             character.FinishResolvingCard();
             simulation.SetDiscardChannel(previousChannel);
         }
@@ -351,8 +363,11 @@ public sealed class CombatStateMachine
             simulation.PlannedDiscards = previousPlan;
         }
 
-        // 被动钩子：持有者释放主动技后触发（如 chalux 被动6）。
+        // 被动钩子：持有者释放主动技后触发（如 chalux 被动6），以及全队监听主动技释放。
+        simulation.RecordActiveSkillCastThisTurn(command.CharacterIndex);
         simulation.Buffs.FireActiveSkillCast(simulation, command.CharacterIndex);
+        simulation.Buffs.FireAnyAllyActiveSkillCast(simulation, command.CharacterIndex);
+        simulation.SyncMarbleThresholds();
 
         return new CombatApplyResult(true);
     }

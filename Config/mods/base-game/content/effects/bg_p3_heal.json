@@ -1,0 +1,8 @@
+{
+  "kind": "Heal",
+  "params": {
+    "hookTargets": "team",
+    "amount": 12,
+    "healPowerScale": 0
+  }
+}

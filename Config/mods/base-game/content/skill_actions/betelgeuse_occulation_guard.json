@@ -1,4 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": { "buffId": "betelgeuse_occulation_guard", "hookTargets": "allies" }
-}

@@ -27,7 +27,7 @@ public sealed class ForestBlackBearsTests
         var definitions = new[] { "black_bear", "elite_black_bear", "black_bear_leader" }
             .Select(id => registry.Store.Enemies[id]).ToArray();
         Assert.That(definitions.SelectMany(def => def.LifeBars).Select(bar => bar.MaxHp),
-            Is.EqualTo(new[] { 600, 800, 1000, 1200, 1500 }));
+            Is.EqualTo(new[] { 800, 800, 1000, 1100, 1300 }));
         foreach (var definition in definitions)
         {
             Assert.That(definition.Element, Is.EqualTo(EElement.Yellow));
@@ -50,10 +50,10 @@ public sealed class ForestBlackBearsTests
         Assert.That(entries, Is.Empty);
         var hp = sim.PlayerTeam.SharedHp;
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "bear_double_strike", "bear_roar" }));
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 50));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 130));
         Assert.That(sim.EnemyTeam.Enemies[1].Buffs.Find("bear_roar")!.Stacks, Is.EqualTo(1));
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "bear_roar", "bear_double_strike" }));
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 100));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 260));
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "bear_double_strike", "bear_roar" }));
     }
 
@@ -67,7 +67,7 @@ public sealed class ForestBlackBearsTests
         {
             var hits = Execute(sim, 0, "bear_double_strike").OfType<DamageDealtEvent>().ToArray();
             Assert.That(hits, Has.Length.EqualTo(2));
-            Assert.That(hits.All(hit => hit.Amount == 25), Is.True);
+            Assert.That(hits.All(hit => hit.Amount == 65), Is.True);
             same |= hits[0].Target == hits[1].Target;
             different |= hits[0].Target != hits[1].Target;
         }
@@ -108,11 +108,11 @@ public sealed class ForestBlackBearsTests
         Hit(sim, 2);
         var hp = sim.PlayerTeam.SharedHp;
         Assert.That(Turn(sim).Single().SkillId, Is.EqualTo("bear_elite_fury"));
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 25));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 45));
         Assert.That(Turn(sim).Single().SkillId, Is.EqualTo("bear_elite_roar"));
         hp = sim.PlayerTeam.SharedHp;
         Assert.That(Turn(sim).Single().SkillId, Is.EqualTo("bear_elite_fury"));
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(hp - CombatConstants.SlotCount * 37.5f));
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(hp - CombatConstants.SlotCount * 57.5f));
     }
 
     [Test]
@@ -151,10 +151,10 @@ public sealed class ForestBlackBearsTests
         var actions = Turn(sim);
         Assert.That(actions.Select(evt => evt.SkillId), Is.EqualTo(new[] { "bear_double_roar", "bear_leader_fury" }));
         Assert.That(enemy.LifeBarIndex, Is.EqualTo(1));
-        Assert.That(enemy.MaxHp, Is.EqualTo(1500));
+        Assert.That(enemy.MaxHp, Is.EqualTo(1300));
         Assert.That(enemy.Buffs.Find("bear_armor_break"), Is.Null);
         Assert.That(enemy.Buffs.Find("bear_leader_roar")?.Stacks ?? 0, Is.EqualTo(expected));
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * (35 + expected * 5 * 1.5)));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * (48 + expected * 5 * 1.5)));
         Assert.That(Turn(sim).Single().SkillId, Is.EqualTo("bear_leader_triple"));
         Assert.That(enemy.Buffs.Find("bear_leader_roar")?.Stacks ?? 0, Is.EqualTo(expected));
     }
@@ -179,11 +179,11 @@ public sealed class ForestBlackBearsTests
         var character = sim.PlayerTeam.Characters[0];
         character.Asc.SetBaseValue(AttributeIds.Taunt, 100);
         var events = Execute(sim, 0, "bear_leader_double");
-        Assert.That(events.OfType<DamageDealtEvent>().Select(hit => hit.Amount), Is.EqualTo(new[] { 25f, 31f }));
+        Assert.That(events.OfType<DamageDealtEvent>().Select(hit => hit.Amount), Is.EqualTo(new[] { 75f, 81f }));
         Assert.That(character.Buffs.All.Count(buff => buff.Def.Id == "bear_armor_break"), Is.EqualTo(2));
         sim.Buffs.FireTurnEnd(sim);
         events = Execute(sim, 0, "bear_leader_triple");
-        Assert.That(events.OfType<DamageDealtEvent>().Select(hit => hit.Amount), Is.EqualTo(new[] { 47f, 53f, 59f }));
+        Assert.That(events.OfType<DamageDealtEvent>().Select(hit => hit.Amount), Is.EqualTo(new[] { 67f, 73f, 79f }));
         Assert.That(character.Buffs.All.Count(buff => buff.Def.Id == "bear_armor_break"), Is.EqualTo(5));
         Assert.That(character.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(-30));
         sim.Buffs.FireTurnEnd(sim);

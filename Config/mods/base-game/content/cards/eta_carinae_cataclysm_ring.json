@@ -17,7 +17,7 @@
     }
   },
   "role": "Attack",
-  "cardType": "Support",
+  "cardType": "Guard",
   "targetSide": "Self",
   "targetScope": "Self",
   "targetCount": 1,

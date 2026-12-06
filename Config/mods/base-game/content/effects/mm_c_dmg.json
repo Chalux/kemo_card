@@ -1,0 +1,9 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "yellow_c_heal_damage",
+    "amount": 0,
+    "attackScale": 0,
+    "perCCountAttackScale": 0.06
+  }
+}

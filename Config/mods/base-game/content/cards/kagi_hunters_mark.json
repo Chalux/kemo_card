@@ -17,13 +17,14 @@
       "Defense": 1
     }
   },
-  "cardType": "Support",
+  "cardType": "Weak",
   "targetSide": "Enemy",
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "Default",
   "tags": [
-    "exclusive"
+    "exclusive",
+    "debuff"
   ],
   "rarity": "Exclusive",
   "isExclusive": true

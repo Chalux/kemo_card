@@ -1,0 +1,7 @@
+{
+  "kind": "GainOrb",
+  "params": {
+    "orbTypeId": "red",
+    "count": 3
+  }
+}

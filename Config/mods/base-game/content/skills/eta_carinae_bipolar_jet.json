@@ -1,19 +1,12 @@
 {
-  "displayNameId": "skill.eta_carinae_bipolar_jet.name",
+  "displayNameId": "card.eta_carinae_bipolar_jet.name",
   "descId": "skill.eta_carinae_bipolar_jet.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
-  },
   "actionRefs": [
     {
-      "actionId": "eta_carinae_jet_green"
+      "actionId": "eta_bj_orbs"
     },
     {
-      "actionId": "eta_carinae_jet_magic"
+      "actionId": "eta_bj_erosion"
     }
-  ],
-  "tags": [
-    "support"
   ]
 }

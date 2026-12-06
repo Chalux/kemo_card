@@ -1,7 +1,27 @@
 {
-  "displayNameId": "buff.reno_p1.name",
+  "displayNameId": "buff.reno_passive_p1.name",
   "descId": "buff.reno_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable", "trait.immune_slot_storm"]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable",
+    "trait.immune_slot_storm"
+  ],
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "reno_p1_heal",
+        "params": {
+          "hookTargets": "team"
+        }
+      },
+      {
+        "effectId": "reno_p1_blood",
+        "params": {
+          "hookTargets": "allies"
+        }
+      }
+    ]
+  }
 }

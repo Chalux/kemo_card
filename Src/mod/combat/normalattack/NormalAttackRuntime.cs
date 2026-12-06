@@ -206,11 +206,17 @@ public sealed partial class NormalAttackRuntime
             (asc?.GetCurrentValue(AttributeIds.NormalAttackDamageTakenScale) ?? 0f);
     }
 
-    /// <summary>统一减目标 Defense；元素类伤害不吃防御（本机制不会产生元素类）。</summary>
+    /// <summary>统一减目标 Defense；元素类伤害或带有防御归零标记的目标不吃防御。</summary>
     private static float ResolveDefense(CombatSimulation simulation, CombatTargetRef target, EDamageKind kind)
     {
         if (kind == EDamageKind.Elemental)
             return 0f;
+
+        if (target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count &&
+            simulation.EnemyTeam.Enemies[target.Index].Buffs.HasTag("debuff.defense_zero"))
+        {
+            return 0f;
+        }
 
         var asc = CombatGasBridge.ResolveTargetAsc(simulation, target);
         return asc?.GetCurrentValue(AttributeIds.Defense) ?? 0f;

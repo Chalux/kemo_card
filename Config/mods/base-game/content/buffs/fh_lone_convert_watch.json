@@ -1,0 +1,14 @@
+{
+  "displayNameId": "buff.fh_lone_convert_watch.name",
+  "descId": "buff.fh_lone_convert_watch.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "hooks": {
+    "onBeforeMarbleAttackSettle": [
+      {
+        "effectId": "fh_count_to_blue_orbs"
+      }
+    ]
+  }
+}

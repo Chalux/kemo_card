@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "carter_blood_ladder_resonance",
+    "hookTargets": "self"
+  }
+}

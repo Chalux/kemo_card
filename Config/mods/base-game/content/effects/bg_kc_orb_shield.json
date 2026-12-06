@@ -1,0 +1,9 @@
+{
+  "kind": "GainShield",
+  "params": {
+    "hookTargets": "self",
+    "amount": 0,
+    "perOrbTriggered": 4,
+    "cap": 28
+  }
+}

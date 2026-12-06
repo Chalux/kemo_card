@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.eta_p4_surge.name",
+  "descId": "buff.eta_p4_surge.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "OrbDamageScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.35
+      }
+    }
+  ]
+}

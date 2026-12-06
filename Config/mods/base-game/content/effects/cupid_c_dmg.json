@@ -1,0 +1,9 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "blue_c_hp_damage",
+    "amount": 0,
+    "attackScale": 0,
+    "perCCountAttackScale": 0.1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.vn_merge_card_buff.name",
+  "descId": "buff.vn_merge_card_buff.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "CardDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.15
+      }
+    }
+  ]
+}

@@ -1,15 +1,12 @@
 {
   "displayNameId": "buff.xuanyu_passive_p3.name",
-  "descId": "buff.xuanyu_passive_p3.desc",
+  "descId": "buff.xuanyu_p3.desc",
   "durationType": "Permanent",
-  "duration": 0,
   "stackRule": "Replace",
-  "maxStacks": 1,
   "tags": [
     "buff.passive",
     "buff.undispellable"
   ],
-  "modifiers": [],
   "hooks": {
     "onWaveStart": [
       {
@@ -26,6 +23,7 @@
         "params": {
           "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -42,6 +40,7 @@
         "params": {
           "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -58,6 +57,7 @@
         "params": {
           "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -75,17 +75,19 @@
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 2,
+          "turnInterval": 8,
           "targetFilter": {
             "self": true
-          },
-          "turnInterval": 9
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
+          "turnInterval": 8,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -94,15 +96,16 @@
                 ]
               }
             }
-          },
-          "turnInterval": 9
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
+          "turnInterval": 8,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -111,15 +114,16 @@
                 ]
               }
             }
-          },
-          "turnInterval": 9
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
+          "turnInterval": 8,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -128,8 +132,7 @@
                 ]
               }
             }
-          },
-          "turnInterval": 9
+          }
         }
       }
     ]

@@ -1,4 +1,5 @@
 using KemoCard.Frame.Gas;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
 
@@ -47,10 +48,17 @@ public sealed partial class NormalAttackRuntime
             simulation.PlayerTeam.MaxHp);
     }
 
+    /// <inheritdoc cref="PreviewMarbleHeal(CombatSimulation, int)"/>
+    public MarbleHealSettlement PreviewMarbleHeal(CombatSimulation simulation, double healCount) =>
+        PreviewMarbleHeal(simulation, MarbleBoard.FloorCount(healCount));
+
     /// <summary>
-    /// 弹珠阶段结束后的联合结算：先结算治疗（先写入共享 HP），再结算轮值普攻与追打。
-    /// 当两段都需要播放揭示过场时，将两段揭示事件连续排在舞台 <c>HealedEvent</c> 与 <c>NormalAttackStrikeEvent</c> 之前，
-    /// 使主盘面连续播完两段过场后再收起盘面播放回血与攻击动作。
+    /// 弹珠阶段结束后的联合结算：
+    /// 1. 弹珠治疗结算（写入共享 HP）
+    /// 2. 轮值角色 C 技能结算（§3.2，若敌方全灭则后续普攻自动跳过）
+    /// 3. 弹珠普攻前钩子（onBeforeMarbleAttackSettle，Count 转化等）
+    /// 4. 轮值普攻与追打
+    /// 5. 弹珠结算后钩子（onMarbleSettled，Count 转护盾等）
     /// </summary>
     public void SettleMarblePhase(CombatSimulation simulation)
     {
@@ -58,11 +66,24 @@ public sealed partial class NormalAttackRuntime
 
         var deferredHeal = SettleMarbleHealCore(
             simulation,
-            simulation.Marble.HealCount,
+            simulation.Marble.SettledHealCount,
             emitReveal: true,
             deferHealEvent: true);
 
-        SettleMarbles(simulation, simulation.Marble.Count, simulation.MarbleMarkedEnemyIndex, deferredHeal);
+        if (deferredHeal is not null)
+            simulation.Presentation.Emit(deferredHeal);
+
+        SettleCSkill(simulation);
+        simulation.FlushOnDamagedHits();
+
+        var ownerSlot = ResolveSlotIndex(simulation);
+        if (ownerSlot >= 0)
+            simulation.Buffs.FireBeforeMarbleAttackSettle(simulation, ownerSlot);
+
+        SettleMarbles(simulation, simulation.Marble.SettledCount, simulation.MarbleMarkedEnemyIndex, deferredHealEvent: null);
+
+        if (ownerSlot >= 0)
+            simulation.Buffs.FireMarbleSettled(simulation, ownerSlot);
     }
 
     /// <summary>
@@ -75,6 +96,10 @@ public sealed partial class NormalAttackRuntime
         if (healEvent is not null)
             simulation.Presentation.Emit(healEvent);
     }
+
+    /// <inheritdoc cref="SettleMarbleHeal(CombatSimulation, int, bool)"/>
+    public void SettleMarbleHeal(CombatSimulation simulation, double healCount, bool emitReveal = true) =>
+        SettleMarbleHeal(simulation, MarbleBoard.FloorCount(healCount), emitReveal);
 
     private HealedEvent? SettleMarbleHealCore(
         CombatSimulation simulation,

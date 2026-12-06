@@ -1,0 +1,10 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "green_def_damage",
+    "amount": 15,
+    "attackScale": 2.0,
+    "teamMaxHealthScale": 0.05,
+    "category": "Counter"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "displayNameId": "buff.eta_calamity_erosion.name",
+  "descId": "buff.eta_calamity_erosion.desc",
+  "durationType": "Turns",
+  "duration": 3,
+  "stackRule": "Add",
+  "maxStacks": 10,
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "OrbDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.08
+      }
+    }
+  ],
+  "hooks": {
+    "onTurnEnd": [
+      {
+        "effectId": "eta_erosion_dot",
+        "params": {
+          "hookTargets": "self"
+        }
+      }
+    ]
+  }
+}

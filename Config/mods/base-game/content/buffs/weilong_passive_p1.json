@@ -1,11 +1,20 @@
 {
   "displayNameId": "buff.weilong_passive_p1.name",
-  "descId": "buff.weilong_passive_p1.desc",
+  "descId": "buff.weilong_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
-    "buff.undispellable",
-    "trait.immune_slot_timer"
-  ]
+    "buff.undispellable"
+  ],
+  "hooks": {
+    "onDamaged": [
+      {
+        "effectId": "weilong_p1_counter",
+        "params": {
+          "hookTargets": "attacker"
+        }
+      }
+    ]
+  }
 }

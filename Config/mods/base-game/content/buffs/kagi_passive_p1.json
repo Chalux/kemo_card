@@ -5,7 +5,16 @@
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
-    "buff.undispellable",
-    "trait.immune_slot_timer"
-  ]
+    "buff.undispellable"
+  ],
+  "hooks": {
+    "onApply": [
+      {
+        "effectId": "kagi_apply_hunting"
+      },
+      {
+        "effectId": "kagi_apply_vigilance"
+      }
+    ]
+  }
 }

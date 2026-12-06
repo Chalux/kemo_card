@@ -132,17 +132,28 @@ public sealed class RunControllerTests
     }
 
     [Test]
-    public void AddToCharacterPool_duplicate_keeps_original_character()
+    public void AddToCharacterPool_duplicate_keeps_original_character_and_adds_one_star_up_to_two()
     {
         var controller = new RunController(new RunMod());
-        controller.AddToCharacterPool(new CharacterInstance(
-            new CharacterDto { Id = "test", Cards = [] }, "inst-1"));
+        var original = new CharacterInstance(new CharacterDto { Id = "test", Cards = [] }, "inst-1");
+        controller.AddToCharacterPool(original);
+        Assert.That(original.Stars, Is.Zero, "获得角色时默认为 0 星");
 
-        var result = controller.AddToCharacterPool(new CharacterInstance(
-            new CharacterDto { Id = "test", Cards = [] }, "inst-2"));
-
-        Assert.That(result, Is.False, "重复获得返回 false");
+        Assert.That(controller.AddToCharacterPool(new CharacterInstance(new CharacterDto { Id = "test", Cards = [] }, "inst-2")), Is.False);
         Assert.That(controller.State.CharacterPool, Has.Count.EqualTo(1), "不入第二实例");
+        Assert.That(original.Stars, Is.EqualTo(1));
+
+        Assert.That(controller.AddToCharacterPool(new CharacterInstance(new CharacterDto { Id = "test", Cards = [] }, "inst-3")), Is.False);
+        Assert.That(original.Stars, Is.EqualTo(2));
+
+        Assert.That(controller.AddToCharacterPool(new CharacterInstance(new CharacterDto { Id = "test", Cards = [] }, "inst-4")), Is.False);
+        Assert.That(original.Stars, Is.EqualTo(2), "最多 2 星满星");
+
+        // 非局外成长：每一局新游戏都从 0 星开始。
+        var freshRun = new RunController(new RunMod());
+        var freshChar = new CharacterInstance(new CharacterDto { Id = "test", Cards = [] }, "inst-fresh");
+        freshRun.AddToCharacterPool(freshChar);
+        Assert.That(freshChar.Stars, Is.Zero);
     }
 
 

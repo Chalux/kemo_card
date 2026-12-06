@@ -1,9 +1,9 @@
 {
   "displayNameId": "enemy.undead_ghost.name",
   "descId": "enemy.undead_ghost.desc",
-  "maxHp": 800,
+  "maxHp": 1200,
   "baseAttributes": {
-    "MaxHealth": 800,
+    "MaxHealth": 1200,
     "Attack": 20,
     "Defense": 0
   },
@@ -12,7 +12,7 @@
   "role": "None",
   "lifeBars": [
     {
-      "maxHp": 800,
+      "maxHp": 1200,
       "actionSequence": [
         {
           "skillId": "ghost_strike",

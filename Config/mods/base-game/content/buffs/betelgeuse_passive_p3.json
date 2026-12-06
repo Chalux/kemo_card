@@ -1,9 +1,33 @@
 {
+  "displayNameId": "buff.betelgeuse_passive_p3.name",
   "descId": "buff.betelgeuse_p3.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
-  "modifiers": [
-    { "attributeId": "Taunt", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 5 } }
-  ]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "hooks": {
+    "onDamaged": [
+      {
+        "effectId": "bg_p3_heal",
+        "params": {
+          "maxPerTurn": 3
+        }
+      },
+      {
+        "effectId": "bg_p3_counter",
+        "params": {
+          "hookTargets": "attacker"
+        }
+      },
+      {
+        "effectId": "bg_p3_first_orb",
+        "params": {
+          "hookTargets": "self",
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
 }

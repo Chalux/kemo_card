@@ -1,11 +1,33 @@
 {
   "displayNameId": "buff.cupid_passive_p1.name",
-  "descId": "buff.cupid_passive_p1.desc",
+  "descId": "buff.cupid_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
-    "buff.undispellable",
-    "trait.immune_slot_storm"
-  ]
+    "buff.undispellable"
+  ],
+  "hooks": {
+    "onAnyAllyCardSettled": [
+      {
+        "effectId": "cupid_p1_high_heal",
+        "params": {
+          "hookTargets": "team"
+        }
+      },
+      {
+        "effectId": "cupid_p1_high_cp",
+        "params": {
+          "hookTargets": "self"
+        }
+      },
+      {
+        "effectId": "cupid_p1_zero_charge",
+        "params": {
+          "hookTargets": "allies",
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
 }

@@ -1,12 +1,26 @@
 {
-  "displayNameId": "buff.reno_p2.name",
+  "displayNameId": "buff.reno_passive_p2.name",
   "descId": "buff.reno_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
   "hooks": {
-    "onTurnStart": [
-      { "effectId": "reno_p2_team_regen", "params": { "hookTargets": "team" } }
+    "onApply": [
+      {
+        "effectId": "reno_p2_apply_base",
+        "params": {
+          "hookTargets": "allies"
+        }
+      },
+      {
+        "effectId": "reno_p2_apply_dragon",
+        "params": {
+          "hookTargets": "allies"
+        }
+      }
     ]
   }
 }

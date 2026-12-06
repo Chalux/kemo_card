@@ -1,25 +1,15 @@
 {
-  "displayNameId": "skill.cupid_golden_blessing.name",
+  "displayNameId": "card.cupid_golden_blessing.name",
   "descId": "skill.cupid_golden_blessing.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
-  },
-  "effectRefs": [
+  "actionRefs": [
     {
-      "effectId": "cupid_team_energy"
+      "actionId": "cupid_gb_energy"
     },
     {
-      "effectId": "gain_skill_counter",
-      "params": {
-        "amount": 1,
-        "targetFilter": {
-          "self": true
-        }
-      }
+      "actionId": "cupid_gb_charge"
+    },
+    {
+      "actionId": "cupid_gb_inflate_card"
     }
-  ],
-  "tags": [
-    "support"
   ]
 }

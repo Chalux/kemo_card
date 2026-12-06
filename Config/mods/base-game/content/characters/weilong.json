@@ -27,19 +27,24 @@
   "initialEnergy": 3,
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "weilong_passive_p1"
     },
     {
-      "buffId": "weilong_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "weilong_passive_p3"
     },
     {
+      "requiredStars": 2,
+      "buffId": "weilong_passive_p2"
+    },
+    {
+      "requiredStars": 2,
       "buffId": "weilong_passive_p4"
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "weilong_c_skill"
 }

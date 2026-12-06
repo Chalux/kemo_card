@@ -6,7 +6,12 @@ namespace KemoCard.Mod.Combat.Marble;
 /// </summary>
 public readonly record struct MarbleBallSpec
 {
-    public MarbleBallSpec(int points, float radius, MarbleColor color = MarbleColor.None)
+    public MarbleBallSpec(
+        int points,
+        float radius,
+        MarbleColor color = MarbleColor.None,
+        IReadOnlyList<MarbleChainSpec>? chains = null,
+        EMarbleBombSize? bombOnHit = null)
     {
         if (points < 0)
             throw new ArgumentOutOfRangeException(nameof(points), "弹珠点数不能为负。");
@@ -17,6 +22,8 @@ public readonly record struct MarbleBallSpec
         Points = points;
         Radius = radius;
         Color = color;
+        Chains = chains;
+        BombOnHit = bombOnHit;
     }
 
     public int Points { get; }
@@ -24,6 +31,10 @@ public readonly record struct MarbleBallSpec
     public float Radius { get; }
 
     public MarbleColor Color { get; }
+
+    public IReadOnlyList<MarbleChainSpec>? Chains { get; }
+
+    public EMarbleBombSize? BombOnHit { get; }
 
     /// <summary>
     /// 是否为有效属性：构造函数保证点数非负、半径为正有限值、颜色枚举合法；

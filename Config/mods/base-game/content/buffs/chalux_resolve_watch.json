@@ -1,0 +1,20 @@
+{
+  "displayNameId": "buff.chalux_resolve_watch.name",
+  "descId": "buff.chalux_resolve_watch.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Add",
+  "tags": [
+    "buff.active"
+  ],
+  "hooks": {
+    "onMarbleSettled": [
+      {
+        "effectId": "chalux_resolve_might_step"
+      },
+      {
+        "effectId": "chalux_resolve_ball_step"
+      }
+    ]
+  }
+}

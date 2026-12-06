@@ -1,0 +1,23 @@
+{
+  "displayNameId": "skill.cupid_c_skill.name",
+  "descId": "skill.cupid_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "cupid_c_dmg"
+    },
+    {
+      "effectId": "cupid_c_heal_eff",
+      "params": {
+        "hookTargets": "team"
+      }
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "blue_hp_damage",
+    "amount": 40,
+    "attackScale": 2.2,
+    "category": "Skill"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "displayNameId": "ge.green_damage.name",
+  "durationPolicy": "Instant",
+  "executions": [
+    {
+      "kind": "Damage",
+      "damageType": "Physical",
+      "element": "Green",
+      "attackScale": 0.0
+    }
+  ]
+}

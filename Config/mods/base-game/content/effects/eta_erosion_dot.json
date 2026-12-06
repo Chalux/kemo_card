@@ -1,0 +1,11 @@
+{
+  "kind": "DetonateBuff",
+  "params": {
+    "buffId": "eta_calamity_erosion",
+    "damagePerStack": 10,
+    "attackScalePerStack": 0,
+    "damageKind": "Elemental",
+    "element": "Green",
+    "consume": false
+  }
+}

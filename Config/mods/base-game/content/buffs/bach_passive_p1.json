@@ -1,6 +1,21 @@
 {
+  "displayNameId": "buff.bach_passive_p1.name",
   "descId": "buff.bach_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable", "trait.immune_poison"]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable",
+    "trait.immune_poison"
+  ],
+  "hooks": {
+    "onCardSettled": [
+      {
+        "effectId": "bach_p1_card_stack",
+        "params": {
+          "hookTargets": "self"
+        }
+      }
+    ]
+  }
 }

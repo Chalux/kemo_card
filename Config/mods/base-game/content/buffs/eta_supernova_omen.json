@@ -1,0 +1,18 @@
+{
+  "displayNameId": "buff.eta_supernova_omen.name",
+  "descId": "buff.eta_supernova_omen.desc",
+  "durationType": "Turns",
+  "duration": 3,
+  "stackRule": "Replace",
+  "hooks": {
+    "onOrbGranted": [
+      {
+        "effectId": "eta_copy_green_orb",
+        "params": {
+          "hookTargets": "self",
+          "maxPerTurn": 4
+        }
+      }
+    ]
+  }
+}

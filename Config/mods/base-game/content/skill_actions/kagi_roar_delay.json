@@ -1,0 +1,7 @@
+{
+  "kind": "SetActionCount",
+  "params": {
+    "onlyMarkedEnemies": true,
+    "delta": 1
+  }
+}

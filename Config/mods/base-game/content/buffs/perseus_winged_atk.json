@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.perseus_winged_atk.name",
+  "descId": "buff.perseus_winged_atk.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "displayNameId": "buff.vn_p4_base_aura.name",
+  "descId": "buff.vn_p4_base_aura.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 3
+      }
+    },
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 3
+      }
+    },
+    {
+      "attributeId": "MaxHealth",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 20
+      }
+    }
+  ]
+}

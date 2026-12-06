@@ -2,7 +2,7 @@
   "displayNameId": "card.reinhardt_howling.name",
   "element": 8,
   "costType": "Energy",
-  "cost": 3,
+  "cost": 2,
   "baseValue": 0,
   "skillRefs": [
     {
@@ -18,7 +18,7 @@
   "role": "Attack",
   "cardType": "Weak",
   "targetSide": "Enemy",
-  "targetScope": "Single",
+  "targetScope": "All",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
   "tags": [

@@ -1,0 +1,11 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "yellow_c_damage",
+    "Amount": 0,
+    "attackScale": 0,
+    "perCCountAttackScale": 0.1,
+    "perDiscardedBonus": 0.15,
+    "perDiscardedCap": 0.6
+  }
+}

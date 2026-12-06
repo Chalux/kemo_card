@@ -1,0 +1,18 @@
+{
+  "kind": "GainResource",
+  "conditions": [
+    {
+      "kind": "PlayedCardCostAtLeast",
+      "params": {
+        "cost": 3
+      }
+    }
+  ],
+  "params": {
+    "resource": "skillcounter",
+    "amount": 0,
+    "perExtraCostAbove": 1,
+    "perExtraCostAboveThreshold": 2,
+    "hookTargets": "allies"
+  }
+}

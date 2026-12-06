@@ -2,7 +2,7 @@
   "displayNameId": "card.cupid_golden_blessing.name",
   "element": 2,
   "costType": "Energy",
-  "cost": 2,
+  "cost": 1,
   "baseValue": 0,
   "skillRefs": [
     {

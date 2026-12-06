@@ -18,7 +18,8 @@ public readonly record struct TeamSlotView(
     string? InstanceId,
     string? CharacterId,
     string? DisplayNameId,
-    int DeckSize);
+    int DeckSize,
+    int Stars = 0);
 
 /// <summary>角色池条目视图：<see cref="AssignedSlotIndex"/> 非 null 表示已在其它槽上阵。</summary>
 public readonly record struct TeamPoolEntryView(
@@ -26,7 +27,14 @@ public readonly record struct TeamPoolEntryView(
     string CharacterId,
     string DisplayNameId,
     int? AssignedSlotIndex,
-    int DeckSize);
+    int DeckSize,
+    int Stars = 0);
+
+/// <summary>队伍编辑 / 卡组编辑的被动展示项。</summary>
+public readonly record struct TeamPassiveView(
+    string DescId,
+    int RequiredStars,
+    bool Unlocked);
 
 /// <summary>卡组页签视图（多套卡组）。</summary>
 public readonly record struct DeckTabView(int DeckIndex, bool IsCurrent, int CardCount);
@@ -104,7 +112,8 @@ public sealed class RunTeamEditService
                     character.InstanceId,
                     character.DefinitionId,
                     character.Definition?.DisplayNameId,
-                    GetCurrentDeckSize(character)));
+                    GetCurrentDeckSize(character),
+                    character.Stars));
         }
 
         return slots;
@@ -122,7 +131,8 @@ public sealed class RunTeamEditService
                 character.DefinitionId,
                 character.Definition?.DisplayNameId ?? string.Empty,
                 FindAssignedSlot(character.InstanceId),
-                GetCurrentDeckSize(character)));
+                GetCurrentDeckSize(character),
+                character.Stars));
         }
 
         return entries;
@@ -227,6 +237,39 @@ public sealed class RunTeamEditService
         [
             .. definition.Passives.Select(passive => _registry.Store.TryGetBuff(passive.BuffId, out var buff) ? buff.DescId : ""),
         ];
+    }
+
+    /// <summary>按角色定义顺序列出出战被动视图（含星级门槛与当前解锁状态）。</summary>
+    public IReadOnlyList<TeamPassiveView> GetPassiveViews(string instanceId)
+    {
+        if (FindCharacter(instanceId) is not { Definition: { } definition } character)
+        {
+            return [];
+        }
+
+        return
+        [
+            .. definition.Passives.Select(passive => new TeamPassiveView(
+                _registry.Store.TryGetBuff(passive.BuffId, out var buff) ? buff.DescId : "",
+                passive.RequiredStars,
+                character.IsPassiveUnlocked(passive))),
+        ];
+    }
+
+    /// <summary>将被动视图格式化为带星级前缀与锁定样式的 BBCode 文本。</summary>
+    public static string FormatPassiveText(TeamPassiveView passive, Func<string, string> translate)
+    {
+        ArgumentNullException.ThrowIfNull(translate);
+        if (string.IsNullOrWhiteSpace(passive.DescId))
+            return "";
+
+        var desc = translate(passive.DescId);
+        var line = passive.RequiredStars > 0
+            ? $"{string.Format(translate("UI_CHARACTER_PASSIVE_STAR_PREFIX"), passive.RequiredStars)} {desc}"
+            : desc;
+        return passive.Unlocked
+            ? line
+            : $"[color=#888888]{line}{translate("UI_CHARACTER_PASSIVE_LOCKED_SUFFIX")}[/color]";
     }
 
     #endregion

@@ -1,0 +1,9 @@
+{
+  "kind": "GainResource",
+  "params": {
+    "resource": "skillcounter",
+    "perMarbleCountStep": 10,
+    "amountPerStep": 1,
+    "cap": 4
+  }
+}

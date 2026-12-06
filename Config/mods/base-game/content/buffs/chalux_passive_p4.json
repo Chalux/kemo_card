@@ -23,15 +23,15 @@
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": 6
+        "scalar": 4
       }
     },
     {
-      "attributeId": "HealPower",
+      "attributeId": "MaxHealth",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": 6
+        "scalar": 25
       }
     }
   ],

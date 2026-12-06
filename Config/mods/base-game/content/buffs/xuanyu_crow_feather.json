@@ -1,24 +1,20 @@
 {
   "displayNameId": "buff.xuanyu_crow_feather.name",
   "descId": "buff.xuanyu_crow_feather.desc",
-  "durationType": "Turns",
-  "duration": 3,
-  "stackRule": "Independent",
-  "maxStacks": 2,
+  "durationType": "Permanent",
+  "stackRule": "Replace",
   "tags": [
-    "debuff"
+    "buff.passive",
+    "buff.undispellable"
   ],
-  "modifiers": [],
   "hooks": {
-    "onRemove": [
+    "onAnyAllyCounterattack": [
       {
-        "effectId": "xuanyu_feather_burst",
+        "effectId": "xuanyu_feather_barrage",
         "params": {
-          "hookTargets": "allEnemies"
+          "hookTargets": "allEnemies",
+          "maxPerTurn": 3
         }
-      },
-      {
-        "effectId": "xuanyu_apply_feather"
       }
     ]
   }

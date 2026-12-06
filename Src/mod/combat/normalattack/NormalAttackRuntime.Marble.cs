@@ -2,6 +2,7 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Gas;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
 
@@ -124,6 +125,10 @@ public sealed partial class NormalAttackRuntime
         return ToSettlement(BuildPlan(simulation, count, markedEnemyIndex));
     }
 
+    /// <inheritdoc cref="PreviewMarbles(CombatSimulation, int, int)"/>
+    public MarbleAttackSettlement PreviewMarbles(CombatSimulation simulation, double count, int markedEnemyIndex) =>
+        PreviewMarbles(simulation, MarbleBoard.FloorCount(count), markedEnemyIndex);
+
     /// <summary>
     /// 当前 <c>Count</c> 是否已足够清场：全部普通敌人都会死亡，且每个 Boss 都会死亡、
     /// 已受换条保护或将在本次结算中触发换条保护。只做无副作用预演。
@@ -155,12 +160,20 @@ public sealed partial class NormalAttackRuntime
         return true;
     }
 
+    /// <inheritdoc cref="CanClearWithMarbles(CombatSimulation, int, int)"/>
+    public bool CanClearWithMarbles(CombatSimulation simulation, double count, int markedEnemyIndex) =>
+        CanClearWithMarbles(simulation, MarbleBoard.FloorCount(count), markedEnemyIndex);
+
     /// <summary>
     /// 以本轮累计 <c>Count</c> 结算轮值普攻：分配、基础普攻一包 / 目标、追打与转盾。
     /// <c>count</c> 为零时完全空过（不写伤害、不发命中事件）；不调用旧的全自动普攻。
     /// </summary>
     public void SettleMarbles(CombatSimulation simulation, int count, int markedEnemyIndex) =>
         SettleMarbles(simulation, count, markedEnemyIndex, deferredHealEvent: null);
+
+    /// <inheritdoc cref="SettleMarbles(CombatSimulation, int, int)"/>
+    public void SettleMarbles(CombatSimulation simulation, double count, int markedEnemyIndex) =>
+        SettleMarbles(simulation, MarbleBoard.FloorCount(count), markedEnemyIndex);
 
     private void SettleMarbles(
         CombatSimulation simulation,
@@ -642,7 +655,8 @@ public sealed partial class NormalAttackRuntime
             return 0f;
 
         var attackTerm = count * profile.Attack * profile.Percent * CombatConstants.NormalAttackScale;
-        var baseDamage = MathF.Max(0f, attackTerm - ResolveDefense(simulation, target, profile.Kind));
+        var defense = ResolveDefense(simulation, target, profile.Kind) * (1f - profile.IgnoreDefenseRatio);
+        var baseDamage = MathF.Max(0f, attackTerm - defense);
         if (baseDamage <= 0f)
             return 0f;
 
@@ -664,6 +678,10 @@ public sealed partial class NormalAttackRuntime
         var character = simulation.PlayerTeam.Characters[characterIndex];
         var asc = character.Asc;
         var attack = asc.GetCurrentValue(AttributeIds.Attack);
+        var teamMaxHpScale = asc.GetCurrentValue(AttributeIds.NormalAttackTeamMaxHpScale);
+        if (float.IsFinite(teamMaxHpScale) && teamMaxHpScale > 0f)
+            attack += simulation.PlayerTeam.MaxHp * teamMaxHpScale;
+        var ignoreDefRatio = Math.Clamp(asc.GetCurrentValue(AttributeIds.NormalAttackIgnoreDefenseRatio), 0f, 1f);
         var dealtBonus =
             asc.GetCurrentValue(AttributeIds.DamageDealtScale) +
             asc.GetCurrentValue(AttributeIds.NormalAttackDamageDealtScale);
@@ -675,7 +693,8 @@ public sealed partial class NormalAttackRuntime
             character.Element,
             attack,
             dealtBonus,
-            percent);
+            percent,
+            ignoreDefRatio);
     }
 
     /// <summary><c>NormalAttackShieldGainScale</c>：按该出手者本次造成的敌方实际生命损失转盾。</summary>
@@ -686,6 +705,9 @@ public sealed partial class NormalAttackRuntime
 
         var scale = MathF.Max(0f, character.Asc.GetCurrentValue(AttributeIds.NormalAttackShieldGainScale));
         var gain = healthLoss * scale;
+        var cap = character.Asc.GetCurrentValue(AttributeIds.NormalAttackShieldGainCap);
+        if (float.IsFinite(cap) && cap > 0f)
+            gain = MathF.Min(gain, cap);
         if (gain <= 0f || !float.IsFinite(gain))
             return;
 
@@ -705,7 +727,8 @@ public sealed partial class NormalAttackRuntime
         EElement Element,
         float Attack,
         float DealtBonus,
-        float Percent);
+        float Percent,
+        float IgnoreDefenseRatio = 0f);
 
     private sealed class MarblePlan
     {

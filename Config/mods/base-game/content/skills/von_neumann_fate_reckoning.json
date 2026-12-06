@@ -1,11 +1,20 @@
 {
   "displayNameId": "skill.von_neumann_fate_reckoning.name",
   "descId": "skill.von_neumann_fate_reckoning.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
-  "actionRefs": [
-    { "actionId": "von_neumann_open_domain" },
-    { "actionId": "von_neumann_domain_protect_ally" },
-    { "actionId": "von_neumann_domain_protect_enemy" }
-  ],
-  "tags": ["active"]
+  "targetOverride": {
+    "side": "Ally",
+    "scope": "Team",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "vn_deploy_domain"
+    },
+    {
+      "effectId": "vn_active_heal"
+    },
+    {
+      "effectId": "vn_active_shield"
+    }
+  ]
 }

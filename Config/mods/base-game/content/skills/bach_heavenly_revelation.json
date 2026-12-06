@@ -1,12 +1,20 @@
 {
-  "displayNameId": "skill.bach_revelation.name",
-  "descId": "skill.bach_revelation.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
+  "displayNameId": "skill.bach_heavenly_revelation.name",
+  "descId": "skill.bach_heavenly_revelation.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "All",
+    "targetCount": 1
+  },
   "actionRefs": [
-    { "actionId": "bach_grant_red_orb" },
-    { "actionId": "bach_grant_yellow_orb" },
-    { "actionId": "bach_grant_blue_orb" },
-    { "actionId": "bach_grant_green_orb" }
-  ],
-  "tags": ["active", "orb"]
+    {
+      "actionId": "bach_t1_dmg"
+    },
+    {
+      "actionId": "bach_t1_card_buff"
+    },
+    {
+      "actionId": "bach_t1_energy"
+    }
+  ]
 }

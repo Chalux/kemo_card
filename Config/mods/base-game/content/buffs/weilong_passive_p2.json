@@ -1,29 +1,21 @@
 {
   "displayNameId": "buff.weilong_passive_p2.name",
-  "descId": "buff.weilong_passive_p2.desc",
+  "descId": "buff.weilong_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable"
   ],
-  "modifiers": [
-    {
-      "attributeId": "NormalAttackShieldGainScale",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 1
-      }
-    }
-  ],
   "hooks": {
     "onDamaged": [
       {
-        "effectId": "weilong_counterattack",
+        "effectId": "weilong_p2_stack_scale"
+      },
+      {
+        "effectId": "weilong_p2_next_draw",
         "params": {
-          "AttackScale": 1,
-          "hookTargets": "attacker"
+          "oncePerTurn": true
         }
       }
     ]

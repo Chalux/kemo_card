@@ -1,0 +1,10 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "green_c_damage",
+    "Amount": 0,
+    "attackScale": 0,
+    "perCCountAttackScale": 0.07,
+    "hookTargets": "allEnemies"
+  }
+}

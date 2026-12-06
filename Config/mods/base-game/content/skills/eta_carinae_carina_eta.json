@@ -3,14 +3,15 @@
   "descId": "skill.eta_carinae_carina_eta.desc",
   "targetOverride": {
     "side": "Self",
-    "scope": "Self"
+    "scope": "Self",
+    "targetCount": 1
   },
   "actionRefs": [
     {
-      "actionId": "eta_carinae_apply_double"
+      "actionId": "eta_ce_omen"
+    },
+    {
+      "actionId": "eta_ce_pegs"
     }
-  ],
-  "tags": [
-    "active"
   ]
 }

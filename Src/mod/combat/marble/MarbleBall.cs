@@ -7,6 +7,8 @@ namespace KemoCard.Mod.Combat.Marble;
 public sealed class MarbleBall
 {
     private readonly HashSet<string> _contactedPegIds = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _triggeredChargePegIds = new(StringComparer.Ordinal);
+    private readonly List<MarbleChainSpec> _chains = [];
 
     internal MarbleBall(int id, MarbleBallSpec spec, MarbleVec position, MarbleVec velocity, MarblePhysicsConfig config)
     {
@@ -16,6 +18,11 @@ public sealed class MarbleBall
         Velocity = velocity;
         Motion = new MarbleMotionWindow(config.StuckSamples + 1);
         Motion.Push(position, 0f);
+        if (spec.Chains is not null)
+        {
+            foreach (var chain in spec.Chains)
+                _chains.Add(chain.Clone());
+        }
     }
 
     public int Id { get; }
@@ -31,6 +38,27 @@ public sealed class MarbleBall
     public MarbleVec Position { get; internal set; }
 
     public MarbleVec Velocity { get; internal set; }
+
+    /// <summary>本颗弹珠独立统计的物理碰撞次数（§3.1 / §3.2，不跨球继承）。</summary>
+    public int PhysicalStrikeCount { get; internal set; }
+
+    internal int CpStrikeCounter { get; set; }
+
+    internal int CpTriggerCount { get; set; }
+
+    internal int ScpStrikeCounter { get; set; }
+
+    internal int ScpTierIndex { get; set; }
+
+    public IReadOnlyList<MarbleChainSpec> Chains => _chains;
+
+    public void AddChain(MarbleChainSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        _chains.Add(spec.Clone());
+    }
+
+    internal bool TryMarkChargePegTriggered(string pegId) => _triggeredChargePegIds.Add(pegId);
 
     /// <summary>
     /// 持续贴合去重集合：在接触范围内且已计过分的撞钉。

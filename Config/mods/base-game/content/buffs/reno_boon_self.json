@@ -3,9 +3,15 @@
   "descId": "buff.reno_boon_self.desc",
   "durationType": "Turns",
   "duration": 3,
-  "stackRule": "Refresh",
-  "tags": ["buff.active"],
+  "stackRule": "Replace",
   "modifiers": [
-    { "attributeId": "HealPower", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 6 } }
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 5
+      }
+    }
   ]
 }

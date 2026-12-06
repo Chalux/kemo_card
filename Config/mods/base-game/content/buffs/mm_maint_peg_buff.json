@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.mm_maint_peg_buff.name",
+  "descId": "buff.mm_maint_peg_buff.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 5
+      }
+    }
+  ]
+}

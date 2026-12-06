@@ -1,13 +1,15 @@
 {
-  "displayNameId": "skill.xuanyu_thunder_raid.name",
+  "displayNameId": "card.xuanyu_thunder_raid.name",
   "descId": "skill.xuanyu_thunder_raid.desc",
-  "targetOverride": {
-    "side": "Enemy",
-    "scope": "Single"
-  },
   "effectRefs": [
     {
-      "effectId": "xuanyu_thunder_hit"
+      "effectId": "xuanyu_tr_dmg"
+    },
+    {
+      "effectId": "xuanyu_tr_ball_1"
+    },
+    {
+      "effectId": "xuanyu_tr_ball_bonus"
     }
   ]
 }

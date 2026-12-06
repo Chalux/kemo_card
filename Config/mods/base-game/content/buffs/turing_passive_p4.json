@@ -1,11 +1,30 @@
 {
+  "displayNameId": "buff.turing_passive_p4.name",
   "descId": "buff.turing_p4.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "TeamBaseBallsBonus",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 1
+      }
+    }
+  ],
   "hooks": {
-    "onActiveSkillCast": [
-      { "effectId": "turing_p4_halt_all", "params": { "hookTargets": "allEnemies", "oncePerWave": true } }
+    "onDebuffAppliedToEnemy": [
+      {
+        "effectId": "turing_p4_card_stack",
+        "params": {
+          "hookTargets": "self"
+        }
+      }
     ]
   }
 }

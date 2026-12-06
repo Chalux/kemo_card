@@ -1,0 +1,10 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "red_damage",
+    "Amount": 45,
+    "attackScale": 2.0,
+    "category": "Counter",
+    "hookTargets": "allEnemies"
+  }
+}

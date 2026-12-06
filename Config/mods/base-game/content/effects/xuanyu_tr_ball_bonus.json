@@ -1,0 +1,13 @@
+{
+  "kind": "EnqueueMarbleBall",
+  "conditions": [
+    {
+      "kind": "CounteredLastTurn"
+    }
+  ],
+  "params": {
+    "count": 1,
+    "color": "Red",
+    "points": 2
+  }
+}

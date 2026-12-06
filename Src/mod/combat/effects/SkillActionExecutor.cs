@@ -2,7 +2,11 @@ using System.Text.Json;
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Frame.Gas.Executions;
 using KemoCard.Mod.Combat.Buffs;
+using KemoCard.Mod.Combat.Gas;
+using KemoCard.Mod.Combat.Marble;
+using KemoCard.Mod.Combat.Orbs;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
@@ -96,6 +100,13 @@ public sealed class SkillActionExecutor
                 EEffectKind.GainShield => ESkillActionKind.GainShield,
                 EEffectKind.ModifyDrawCountByDiscard => ESkillActionKind.ModifyDrawCountByDiscard,
                 EEffectKind.DispelDebuffs => ESkillActionKind.DispelDebuffs,
+                EEffectKind.Destruction => ESkillActionKind.Destruction,
+                EEffectKind.FireLaser => ESkillActionKind.FireLaser,
+                EEffectKind.EnqueueMarbleBall => ESkillActionKind.EnqueueMarbleBall,
+                EEffectKind.ModifyMarbleBoard => ESkillActionKind.ModifyMarbleBoard,
+                EEffectKind.ModifyCardCost => ESkillActionKind.ModifyCardCost,
+                EEffectKind.ModifyCrescendo => ESkillActionKind.ModifyCrescendo,
+                EEffectKind.DetonateBuff => ESkillActionKind.DetonateBuff,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             },
             ScriptPath = effect.ScriptPath,
@@ -154,13 +165,21 @@ public sealed class SkillActionExecutor
                 ApplyDraw(simulation, source, targets, mergedParams);
                 break;
             case ESkillActionKind.Discard:
-                // 实际弃置张数只有 DiscardAndRecord 需要；本动作保持原语义（不记账）。
-                ApplyDiscard(simulation, source, targets, ContentParameters.ReadInt(mergedParams, "count", 1), mergedParams, discardReference);
+            {
+                // 实际弃置张数只有 DiscardAndRecord 需要；同时记录本回合弃牌计数供被动/C技读取。
+                var discarded = ApplyDiscard(simulation, source, targets, ContentParameters.ReadInt(mergedParams, "count", 1), mergedParams, discardReference);
+                if (discarded > 0)
+                    simulation.RecordDiscardedCards(Math.Max(0, source.Index), discarded);
                 break;
+            }
             case ESkillActionKind.DiscardAndRecord:
-                simulation.SetLastDiscardCount(
-                    ApplyDiscard(simulation, source, targets, ContentParameters.ReadInt(mergedParams, "count", 1), mergedParams, discardReference));
+            {
+                var discarded = ApplyDiscard(simulation, source, targets, ContentParameters.ReadInt(mergedParams, "count", 1), mergedParams, discardReference);
+                simulation.SetLastDiscardCount(discarded);
+                if (discarded > 0)
+                    simulation.RecordDiscardedCards(Math.Max(0, source.Index), discarded);
                 break;
+            }
             case ESkillActionKind.GainResource:
                 ApplyGainResource(simulation, source, targets, mergedParams);
                 break;
@@ -217,13 +236,30 @@ public sealed class SkillActionExecutor
             case ESkillActionKind.SetDomain:
                 SetDomain(simulation, source, mergedParams);
                 break;
+            case ESkillActionKind.Destruction:
+                ExecuteDestruction(simulation, mergedParams);
+                break;
+            case ESkillActionKind.FireLaser:
+                ExecuteFireLaser(simulation, mergedParams);
+                break;
+            case ESkillActionKind.EnqueueMarbleBall:
+                ExecuteEnqueueMarbleBall(simulation, mergedParams);
+                break;
+            case ESkillActionKind.ModifyMarbleBoard:
+                ExecuteModifyMarbleBoard(simulation, source, mergedParams);
+                break;
+            case ESkillActionKind.ModifyCardCost:
+                ExecuteModifyCardCost(simulation, source, targets, mergedParams);
+                break;
+            case ESkillActionKind.ModifyCrescendo:
+                ExecuteModifyCrescendo(simulation, mergedParams);
+                break;
+            case ESkillActionKind.DetonateBuff:
+                ExecuteDetonateBuff(simulation, source, targets, mergedParams);
+                break;
         }
     }
 
-    /// <summary>
-    /// 设置目标敌人的行动计数（<c>params.count</c>，缺省 2，下限 1）：计数 &gt; 1 时该敌人在接下来的
-    /// 敌方阶段只递减、不行动，因此 2 = 把它的行动推迟到下个回合。非敌方目标静默跳过。
-    /// </summary>
     private static void SetActionCount(
         CombatSimulation simulation,
         CombatTargetRef source,
@@ -231,6 +267,9 @@ public sealed class SkillActionExecutor
         IReadOnlyDictionary<string, object> parameters)
     {
         var count = ContentParameters.ReadInt(parameters, "count", 2);
+        var cooldownTurns = ContentParameters.ReadInt(parameters, "cooldownTurns", 0);
+        var onlyMarked = parameters.TryGetValue("onlyMarkedEnemies", out var mVal) &&
+                         bool.TryParse(mVal?.ToString(), out var markedFlag) && markedFlag;
 
         // 目标解析优先用 hookTargets / targetFilter（"随机敌方单体"这类钩子载荷），
         // 与伤害、挂 buff 同口径；没配选择器时用调用方给的 targets。
@@ -247,7 +286,18 @@ public sealed class SkillActionExecutor
                 continue;
             }
 
-            simulation.EnemyTeam.Enemies[target.Index].ApplyActionDelay(count);
+            if (onlyMarked && target.Index != simulation.MarbleMarkedEnemyIndex)
+                continue;
+
+            if (!simulation.CanApplyActionDelay(target.Index, cooldownTurns))
+                continue;
+
+            var delayCount = ContentParameters.ReadInt(parameters, "count", 2);
+            var delta = ContentParameters.ReadInt(parameters, "delta", 0);
+            var enemy = simulation.EnemyTeam.Enemies[target.Index];
+            enemy.ApplyActionDelay(delta > 0 ? Math.Max(1, enemy.ActionCount + delta) : delayCount);
+            simulation.RecordActionDelayApplied(target.Index);
+            simulation.Buffs.FireDebuffAppliedToEnemy(simulation, target);
         }
     }
 
@@ -384,8 +434,15 @@ public sealed class SkillActionExecutor
         var setByCaller = new Dictionary<string, object>(parameters, StringComparer.Ordinal);
         DamageScaling.ApplyAttackScaleOverride(simulation, parameters, setByCaller);
         DamageScaling.ApplyAttackCountOverride(simulation, source, parameters, setByCaller);
+        DamageScaling.ApplyDynamicDamageParams(simulation, source, parameters, setByCaller);
 
-        _gameplayEffectApplicator.ApplyToTargets(simulation, source, targets, gameplayEffectId, setByCaller);
+        var resolvedTargets = BuffActionParams.HasTargetSelector(parameters)
+            ? CombatTargetSelector.Resolve(simulation, source, parameters)
+            : targets;
+        if (resolvedTargets.Count == 0)
+            return;
+
+        _gameplayEffectApplicator.ApplyToTargets(simulation, source, resolvedTargets, gameplayEffectId, setByCaller);
     }
 
     private void RemoveGameplayEffect(
@@ -423,7 +480,27 @@ public sealed class SkillActionExecutor
             ? CombatTargetSelector.Resolve(simulation, source, parameters)
             : targets;
         var instanceParams = BuffActionParams.BuildScaledInstanceParams(simulation, source, parameters,
-            "buffId", "stacks", "stackMultiplier", "requiredEnemyTag");
+            "buffId", "stacks", "stackMultiplier", "requiredEnemyTag", "perCCountDivisor", "perMarbleCountStep",
+            "minStacks", "maxStacks", "setByCallerPerCCount");
+        var divisor = ContentParameters.ReadInt(parameters, "perCCountDivisor", 0);
+        var marbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
+        var minStacks = ContentParameters.ReadInt(parameters, "minStacks", 1);
+        var maxStacks = ContentParameters.ReadInt(parameters, "maxStacks", 100);
+        if (parameters.ContainsKey("setByCallerPerCCount"))
+        {
+            var dict = instanceParams is not null
+                ? new Dictionary<string, object>(instanceParams, StringComparer.Ordinal)
+                : new Dictionary<string, object>(StringComparer.Ordinal);
+            var perC = ContentParameters.ReadFloat(parameters, "setByCallerPerCCount", 0f);
+            var rawVal = ContentParameters.ReadFloat(parameters, "Amount", 0f) + simulation.CurrentCCount * perC;
+            if (parameters.TryGetValue("setByCallerFloor", out var flObj) &&
+                bool.TryParse(flObj?.ToString(), out var fl) && fl)
+            {
+                rawVal = MathF.Floor(rawVal);
+            }
+            dict["Amount"] = rawVal;
+            instanceParams = dict;
+        }
         foreach (var target in resolvedTargets)
         {
             if (BuffActionParams.TryGetString(parameters, "requiredEnemyTag", out var tag) &&
@@ -432,6 +509,18 @@ public sealed class SkillActionExecutor
                  !definition.Tags.Contains(tag)))
                 continue;
             var count = Math.Clamp(ContentParameters.ReadInt(parameters, "stacks", 1), 1, 100);
+            if (divisor > 0)
+            {
+                count = Math.Clamp(simulation.CurrentCCount / divisor, Math.Max(0, minStacks), Math.Min(100, maxStacks));
+                if (count <= 0)
+                    continue;
+            }
+            else if (marbleStep > 0)
+            {
+                count = Math.Clamp((int)simulation.Marble.Count / marbleStep, Math.Max(0, minStacks), Math.Min(100, maxStacks));
+                if (count <= 0)
+                    continue;
+            }
             if (parameters.ContainsKey("stackMultiplier"))
             {
                 var current = target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count
@@ -445,8 +534,8 @@ public sealed class SkillActionExecutor
         }
     }
 
-    /// <summary>授予充能球：params.orbTypeId 必填、params.count 可选（默认 1）；产球者 = 来源角色。</summary>
-    private static void GainOrb(
+    /// <summary>授予充能球：支持固定 orbTypeId、fillToCap、perCCountDivisor、perMarbleCountStep、randomElement。</summary>
+    internal static void GainOrbAction(
         CombatSimulation simulation,
         CombatTargetRef source,
         IReadOnlyDictionary<string, object> parameters)
@@ -455,8 +544,43 @@ public sealed class SkillActionExecutor
             return;
 
         var count = ContentParameters.ReadInt(parameters, "count", 1);
-        simulation.Orbs.Grant(simulation, orbTypeId, BuffActionParams.ResolveProducerIndex(source), count);
+        var maxCount = ContentParameters.ReadInt(parameters, "maxCount", 99);
+        var divisor = ContentParameters.ReadInt(parameters, "perCCountDivisor", 0);
+        if (divisor > 0)
+            count = Math.Clamp(simulation.CurrentCCount / divisor, 0, maxCount);
+        var marbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
+        if (marbleStep > 0)
+            count = Math.Clamp((int)simulation.Marble.Count / marbleStep, 0, maxCount);
+
+        var fillToCap = parameters.TryGetValue("fillToCap", out var fillVal) &&
+                        bool.TryParse(fillVal?.ToString(), out var fillFlag) && fillFlag;
+        if (fillToCap)
+            count = Math.Max(0, OrbQueue.Capacity - simulation.Orbs.Queue.Count);
+
+        if (count <= 0)
+            return;
+
+        var randomElement = parameters.TryGetValue("randomElement", out var randVal) &&
+                            bool.TryParse(randVal?.ToString(), out var randFlag) && randFlag;
+        var producer = BuffActionParams.ResolveProducerIndex(source);
+        if (!randomElement)
+        {
+            simulation.Orbs.Grant(simulation, orbTypeId, producer, count);
+            return;
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            var picked = BuiltinOrbTypes.ElementOrbs[simulation.DiscardRng.NextInt(0, BuiltinOrbTypes.ElementOrbs.Count)].OrbTypeId;
+            simulation.Orbs.Grant(simulation, picked, producer, 1);
+        }
     }
+
+    private static void GainOrb(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyDictionary<string, object> parameters) =>
+        GainOrbAction(simulation, source, parameters);
 
     /// <summary>驱散目标 buff（params.buffId 或 params.withTags）；不可驱散 tag 自动跳过。</summary>
     private static void RemoveBuff(
@@ -572,7 +696,11 @@ public sealed class SkillActionExecutor
         }
 
         if (hasSelector)
+        {
+            if (resolved.Any(target => target.Side == ECombatSide.Player && target.Index < 0))
+                PresentationEmitter.DrawTeamAndEmit(simulation, count, requiredOwner: null);
             return;
+        }
 
         PresentationEmitter.DrawTeamAndEmit(simulation, count, requiredOwner: null);
     }
@@ -740,7 +868,36 @@ public sealed class SkillActionExecutor
         IReadOnlyDictionary<string, object> parameters,
         int amount)
     {
-        if (amount == 0)
+        var total = (float)amount;
+        if (parameters.ContainsKey("teamMaxHealthRatio"))
+            total += simulation.PlayerTeam.MaxHp * ContentParameters.ReadFloat(parameters, "teamMaxHealthRatio", 0f);
+        if (parameters.ContainsKey("perCCount"))
+            total += simulation.CurrentCCount * ContentParameters.ReadFloat(parameters, "perCCount", 0f);
+        if (parameters.ContainsKey("perMarbleCount"))
+            total += (float)simulation.Marble.Count * ContentParameters.ReadFloat(parameters, "perMarbleCount", 0f);
+        var shieldMarbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
+        if (shieldMarbleStep > 0)
+            total += ((int)simulation.Marble.Count / shieldMarbleStep) * ContentParameters.ReadFloat(parameters, "amountPerStep", 1f);
+        if (parameters.ContainsKey("perOrbTriggered"))
+            total += simulation.CountOrbsTriggeredThisTurn(0) * ContentParameters.ReadFloat(parameters, "perOrbTriggered", 0f);
+        if (parameters.ContainsKey("perExtraCostAbove"))
+        {
+            var threshold = ContentParameters.ReadInt(parameters, "perExtraCostAboveThreshold", 0);
+            var extra = Math.Max(0, simulation.CurrentCardPaidCost - threshold);
+            total += extra * ContentParameters.ReadFloat(parameters, "perExtraCostAbove", 0f);
+        }
+
+        var sourceAsc = CombatGasBridge.ResolveTargetAsc(simulation, source);
+        var shieldScale = 1f + (sourceAsc?.GetCurrentValue(AttributeIds.ShieldDealtScale) ?? 0f);
+        total *= MathF.Max(0f, shieldScale);
+        if (simulation.IsInCSkillContext)
+            total *= MathF.Max(0f, simulation.CurrentCSkillPowerScale);
+        var cap = ContentParameters.ReadFloat(parameters, "cap", 0f);
+        if (cap > 0f)
+            total = MathF.Min(total, cap);
+
+        var finalAmount = (int)MathF.Round(total);
+        if (finalAmount <= 0)
             return;
 
         var resolvedTargets = BuffActionParams.HasTargetSelector(parameters)
@@ -751,7 +908,8 @@ public sealed class SkillActionExecutor
                      allowSourceFallback: !BuffActionParams.HasTargetSelector(parameters)))
         {
             var asc = character.Asc;
-            asc.SetBaseValue(AttributeIds.Shield, asc.GetBaseValue(AttributeIds.Shield) + amount);
+            asc.SetBaseValue(AttributeIds.Shield, asc.GetBaseValue(AttributeIds.Shield) + finalAmount);
+            simulation.Buffs.FireAnyAllyShieldGained(simulation, IndexOfCharacter(simulation, character));
         }
     }
 
@@ -766,8 +924,35 @@ public sealed class SkillActionExecutor
         IReadOnlyDictionary<string, object> parameters)
     {
         var amount = ContentParameters.ReadInt(parameters, "amount", 0);
+        var step = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
+        if (step > 0)
+        {
+            var perStep = ContentParameters.ReadInt(parameters, "amountPerStep", 1);
+            amount += ((int)simulation.Marble.Count / step) * perStep;
+        }
+        if (parameters.ContainsKey("perExtraCostAbove"))
+        {
+            var threshold = ContentParameters.ReadInt(parameters, "perExtraCostAboveThreshold", 0);
+            var extra = Math.Max(0, simulation.CurrentCardPaidCost - threshold);
+            amount += extra * ContentParameters.ReadInt(parameters, "perExtraCostAbove", 0);
+        }
+        var cThreshold = ContentParameters.ReadInt(parameters, "cCountThreshold", 0);
+        if (cThreshold > 0 && simulation.CurrentCCount >= cThreshold)
+            amount = ContentParameters.ReadInt(parameters, "amountIfCCountAtLeast", amount);
+        if (parameters.ContainsKey("perCardPlayed"))
+            amount += simulation.PlayedThisTurn.Count * ContentParameters.ReadInt(parameters, "perCardPlayed", 1);
+        var cap = ContentParameters.ReadInt(parameters, "cap", 0);
+        if (cap > 0)
+            amount = Math.Min(amount, cap);
         if (amount == 0)
             return;
+
+        var resource = ReadResourceName(parameters);
+        if (resource == "ccount")
+        {
+            simulation.Marble.AddCCount(amount);
+            return;
+        }
 
         var hasSelector = BuffActionParams.HasTargetSelector(parameters);
         var resolvedTargets = hasSelector ? CombatTargetSelector.Resolve(simulation, source, parameters) : targets;
@@ -775,7 +960,7 @@ public sealed class SkillActionExecutor
         if (hasSelector && resolvedTargets.Count == 0)
             return;
 
-        switch (ReadResourceName(parameters))
+        switch (resource)
         {
             case "energy":
                 foreach (var character in ResolvePlayerCharacters(simulation, source, resolvedTargets, allowSourceFallback: !hasSelector))
@@ -799,10 +984,15 @@ public sealed class SkillActionExecutor
                 }
                 break;
             case "skillcounter":
-                if (amount < 0)
+                if (amount == 0)
                     break;
                 foreach (var character in ResolvePlayerCharacters(simulation, source, resolvedTargets, allowSourceFallback: !hasSelector))
-                    character.GainSkillCounter(amount);
+                {
+                    if (amount > 0)
+                        character.GainSkillCounter(amount);
+                    else
+                        character.PaySkillCounter(-amount);
+                }
                 break;
         }
     }
@@ -863,4 +1053,373 @@ public sealed class SkillActionExecutor
         return !string.IsNullOrWhiteSpace(result);
     }
 
+    #region 新增弹珠 / 渐强 / 费用 / 引爆动作（2026-12-07 重构）
+
+    private static void ExecuteDestruction(
+        CombatSimulation simulation,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        var amount = ContentParameters.ReadFloat(parameters, "amount", 0f);
+        amount += simulation.CurrentCCount * ContentParameters.ReadFloat(parameters, "perCCount", 0f);
+        if (parameters.ContainsKey("perOrbTriggered"))
+            amount += simulation.CountOrbsTriggeredThisTurn(0) * ContentParameters.ReadFloat(parameters, "perOrbTriggered", 0f);
+        if (simulation.IsInCSkillContext)
+            amount *= MathF.Max(0f, simulation.CurrentCSkillPowerScale);
+
+        var addCCount = ContentParameters.ReadInt(parameters, "addCCount", 0);
+        if (addCCount > 0)
+            simulation.Marble.AddCCount(addCCount);
+
+        if (amount <= 0f)
+            return;
+
+        var isHeal = parameters.TryGetValue("heal", out var hVal) &&
+                     bool.TryParse(hVal?.ToString(), out var hFlag) && hFlag;
+        if (isHeal)
+            simulation.Marble.AddDestructionHealCount(amount);
+        else
+            simulation.Marble.AddDestructionCount(amount);
+    }
+
+    private static void ExecuteFireLaser(
+        CombatSimulation simulation,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        var width = ParseEnumParam(parameters, "width", EMarbleLaserWidth.Normal);
+        var color = ParseEnumParam(parameters, "color", MarbleColor.None);
+        var multiplierPoints = ContentParameters.ReadInt(parameters, "multiplierPoints", 1);
+
+        if (parameters.TryGetValue("directions", out var dirsObj) && dirsObj is JsonElement dirArray && dirArray.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var elem in dirArray.EnumerateArray())
+            {
+                if (TryParseLaserDirection(elem.ToString(), out var d))
+                    simulation.Marble.FireLaser(d, width, color, multiplierPoints);
+            }
+
+            return;
+        }
+
+        var count = Math.Max(1, ContentParameters.ReadInt(parameters, "count", 1));
+        if (parameters.TryGetValue("direction", out var dirObj) && dirObj is not null && TryParseLaserDirection(dirObj.ToString(), out var dir))
+        {
+            for (var i = 0; i < count; i++)
+                simulation.Marble.FireLaser(dir, width, color, multiplierPoints);
+            return;
+        }
+
+        var allDirs = Enum.GetValues<EMarbleLaserDirection>();
+        for (var i = 0; i < count; i++)
+        {
+            var randomDir = allDirs[simulation.DiscardRng.NextInt(0, allDirs.Length)];
+            simulation.Marble.FireLaser(randomDir, width, color, multiplierPoints);
+        }
+    }
+
+    private static void ExecuteEnqueueMarbleBall(
+        CombatSimulation simulation,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        var count = Math.Max(1, ContentParameters.ReadInt(parameters, "count", 1));
+        var color = ParseEnumParam(parameters, "color", MarbleColor.None);
+        var points = ContentParameters.ReadInt(parameters, "points", simulation.Marble.Config.BaseBallPoints);
+        var radiusScale = MathF.Max(0.25f, ContentParameters.ReadFloat(parameters, "radiusScale", 1f));
+        EMarbleBombSize? bombOnHit = parameters.TryGetValue("bombOnHit", out var bVal) && bVal is not null &&
+                                     Enum.TryParse<EMarbleBombSize>(bVal.ToString(), true, out var bombParsed)
+            ? bombParsed
+            : null;
+        var chainCharges = ContentParameters.ReadInt(parameters, "chainCharges", 0);
+        MarbleChainSpec? chain = chainCharges > 0
+            ? new MarbleChainSpec(
+                chainCharges,
+                Math.Max(1, ContentParameters.ReadInt(parameters, "chainTargets", 1)),
+                ParseEnumParam(parameters, "chainFilter", EMarbleChainTargetFilter.Random),
+                parameters.TryGetValue("chainColor", out var ccVal) && ccVal is not null &&
+                Enum.TryParse<MarbleColor>(ccVal.ToString(), true, out var ccParsed) ? ccParsed : null)
+            : null;
+
+        var spec = new MarbleBallSpec(
+            points,
+            simulation.Marble.Config.BallRadius * radiusScale,
+            color,
+            chains: chain is null ? null : [chain],
+            bombOnHit: bombOnHit);
+        for (var i = 0; i < count; i++)
+            simulation.Marble.EnqueueBall(spec);
+    }
+
+    private static void ExecuteModifyMarbleBoard(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        if (!TryGetString(parameters, "op", out var op))
+            return;
+
+        var count = Math.Max(1, ContentParameters.ReadInt(parameters, "count", 1));
+        var color = ParseEnumParam(parameters, "color", MarbleColor.None);
+        switch (op.Trim().ToLowerInvariant())
+        {
+            case "spawnpeg":
+            {
+                var points = ContentParameters.ReadInt(parameters, "points", 1);
+                var effect = TryReadPegEffect(parameters, source);
+                for (var i = 0; i < count; i++)
+                    simulation.Marble.TrySpawnRandomPeg(color, points, effect);
+                break;
+            }
+            case "recolorpegs":
+                simulation.Marble.RecolorRandomPegs(count, color, ContentParameters.ReadInt(parameters, "bonusPoints", 0));
+                break;
+            case "boostpegpoints":
+                simulation.Marble.BoostRandomPegPoints(count, ContentParameters.ReadInt(parameters, "deltaPoints", 1));
+                break;
+            case "convertpegstoeffect":
+            {
+                var effect = TryReadPegEffect(parameters, source);
+                if (effect is not null)
+                    simulation.Marble.ConvertRandomPegsToEffect(count, effect);
+                break;
+            }
+            case "recolorballs":
+            {
+                var onlyColorless = parameters.TryGetValue("onlyColorless", out var ocVal) &&
+                                    bool.TryParse(ocVal?.ToString(), out var ocFlag) && ocFlag;
+                simulation.Marble.RecolorQueuedBalls(color, onlyColorless);
+                break;
+            }
+            case "modifynextballpoints":
+                simulation.Marble.ModifyNextQueuedBallPoints(ContentParameters.ReadInt(parameters, "deltaPoints", 1));
+                break;
+            case "nextturnfirstballpointsbonus":
+            {
+                var step = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
+                var pts = ContentParameters.ReadInt(parameters, "deltaPoints", 1);
+                var delta = step > 0 ? ((int)simulation.Marble.Count / step) * pts : pts;
+                simulation.AddNextTurnFirstBallPointsBonus(delta);
+                break;
+            }
+            case "addchaintoballs":
+            {
+                var charges = Math.Max(1, ContentParameters.ReadInt(parameters, "chainCharges", 1));
+                var targets = Math.Max(1, ContentParameters.ReadInt(parameters, "chainTargets", 1));
+                var filter = ParseEnumParam(parameters, "chainFilter", EMarbleChainTargetFilter.Random);
+                var all = parameters.TryGetValue("all", out var allVal) && bool.TryParse(allVal?.ToString(), out var allFlag) && allFlag;
+                simulation.Marble.AddChainToQueuedBalls(new MarbleChainSpec(charges, targets, filter), all);
+                break;
+            }
+            case "triggerbomb":
+            {
+                var size = ParseEnumParam(parameters, "size", EMarbleBombSize.Normal);
+                var pegs = simulation.Marble.Pegs;
+                if (pegs.Count > 0)
+                {
+                    var peg = pegs[simulation.DiscardRng.NextInt(0, pegs.Count)];
+                    simulation.Marble.TriggerBomb(peg.Position, size, multiplierPoints: ContentParameters.ReadInt(parameters, "multiplierPoints", 1), sourceColor: color);
+                }
+                break;
+            }
+            case "expandonbluehit":
+                simulation.Marble.ExpandPegOnBlueHit = !parameters.TryGetValue("enabled", out var enVal) ||
+                    !bool.TryParse(enVal?.ToString(), out var enFlag) || enFlag;
+                break;
+        }
+    }
+
+    private static void ExecuteModifyCardCost(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyList<CombatTargetRef> targets,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        var delta = ContentParameters.ReadInt(parameters, "delta", -1);
+        var expiresTurnEnd = !parameters.TryGetValue("expiresTurnEnd", out var expVal) ||
+                             !bool.TryParse(expVal?.ToString(), out var expFlag) || expFlag;
+        var onPlayCpDelta = ContentParameters.ReadInt(parameters, "onPlayCpDelta", 0);
+        var onPlaySkillBonus = ContentParameters.ReadFloat(parameters, "onPlayTeamSkillDamageBonus", 0f);
+        var modifier = new CombatSimulation.TempCardModifier(delta, expiresTurnEnd, onPlayCpDelta, onPlaySkillBonus);
+        var scope = TryGetString(parameters, "scope", out var s) ? s.Trim().ToLowerInvariant() : "handall";
+
+        switch (scope)
+        {
+            case "nextcard":
+            {
+                var elementMask = 0;
+                if (parameters.TryGetValue("element", out var elVal) && elVal is not null &&
+                    Enum.TryParse<EElement>(elVal.ToString(), true, out var parsedEl))
+                {
+                    elementMask = (int)parsedEl;
+                }
+
+                var resolved = BuffActionParams.HasTargetSelector(parameters)
+                    ? CombatTargetSelector.Resolve(simulation, source, parameters)
+                    : targets;
+                foreach (var character in ResolvePlayerCharacters(simulation, source, resolved))
+                    character.AddPendingCostModifier(delta, elementMask, uses: ContentParameters.ReadInt(parameters, "uses", 1), expiresTurnEnd: expiresTurnEnd);
+                break;
+            }
+            case "handrandom":
+            {
+                var candidates = simulation.PlayerTeam.Characters
+                    .SelectMany(c => c.HandSlots)
+                    .Where(slot => !slot.IsEmpty && slot.RuntimeInstanceId is not null)
+                    .ToList();
+                if (candidates.Count == 0)
+                    return;
+                var count = Math.Min(candidates.Count, Math.Max(1, ContentParameters.ReadInt(parameters, "count", 1)));
+                for (var i = 0; i < count && candidates.Count > 0; i++)
+                {
+                    var idx = simulation.DiscardRng.NextInt(0, candidates.Count);
+                    simulation.AddTempCardModifier(candidates[idx].RuntimeInstanceId!, modifier);
+                    candidates.RemoveAt(idx);
+                }
+                break;
+            }
+            case "handcharacter":
+            {
+                var resolved = BuffActionParams.HasTargetSelector(parameters)
+                    ? CombatTargetSelector.Resolve(simulation, source, parameters)
+                    : targets;
+                foreach (var character in ResolvePlayerCharacters(simulation, source, resolved))
+                {
+                    foreach (var slot in character.HandSlots)
+                    {
+                        if (!slot.IsEmpty && slot.RuntimeInstanceId is not null)
+                            simulation.AddTempCardModifier(slot.RuntimeInstanceId, modifier);
+                    }
+                }
+                break;
+            }
+            default:
+                foreach (var character in simulation.PlayerTeam.Characters)
+                {
+                    foreach (var slot in character.HandSlots)
+                    {
+                        if (!slot.IsEmpty && slot.RuntimeInstanceId is not null)
+                            simulation.AddTempCardModifier(slot.RuntimeInstanceId, modifier);
+                    }
+                }
+                break;
+        }
+    }
+
+    private static void ExecuteModifyCrescendo(
+        CombatSimulation simulation,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        var delta = ContentParameters.ReadInt(parameters, "delta", 1);
+        simulation.AdvanceCrescendo(delta);
+    }
+
+    private static void ExecuteDetonateBuff(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyList<CombatTargetRef> targets,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        if (!BuffActionParams.TryGetBuffId(parameters, out var buffId))
+            return;
+
+        var resolvedTargets = BuffActionParams.HasTargetSelector(parameters)
+            ? CombatTargetSelector.Resolve(simulation, source, parameters)
+            : targets;
+        var damagePerStack = ContentParameters.ReadFloat(parameters, "damagePerStack", 0f);
+        var attackScalePerStack = ContentParameters.ReadFloat(parameters, "attackScalePerStack", 0f);
+        var consume = !parameters.TryGetValue("consume", out var cVal) ||
+                      !bool.TryParse(cVal?.ToString(), out var cFlag) || cFlag;
+        var kind = ParseEnumParam(parameters, "damageKind", EDamageKind.Elemental);
+        var element = ParseEnumParam(parameters, "element", EElement.None);
+        var category = DamageScaling.ResolveDamageCategory(simulation, parameters);
+        var sourceAsc = CombatGasBridge.ResolveTargetAsc(simulation, source);
+        var sourceAttack = sourceAsc?.GetCurrentValue(AttributeIds.Attack) ?? 0f;
+        var sourceDealtScale = sourceAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
+        if (category == EDamageCategory.Skill)
+            sourceDealtScale += (sourceAsc?.GetCurrentValue(AttributeIds.SkillDamageDealtScale) ?? 0f) + simulation.TurnTeamSkillDamageBonus;
+        else if (category == EDamageCategory.Card)
+            sourceDealtScale += DamageScaling.ResolveCardDamageBonus(simulation, source);
+        var chainMult = DamageScaling.ChainMultiplier(simulation.CurrentChainBonus);
+
+        foreach (var target in resolvedTargets)
+        {
+            BuffContainer? container = target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count
+                ? simulation.EnemyTeam.Enemies[target.Index].Buffs
+                : target.Side == ECombatSide.Player && target.Index >= 0 && target.Index < simulation.PlayerTeam.Characters.Count
+                    ? simulation.PlayerTeam.Characters[target.Index].Buffs
+                    : null;
+            var instance = container?.Find(buffId);
+            if (instance is null || instance.Stacks <= 0)
+                continue;
+
+            var stacks = instance.Stacks;
+            var baseDamage = stacks * (damagePerStack + sourceAttack * attackScalePerStack);
+            if (baseDamage > 0f)
+            {
+                var takenScale = DamagePipeline.ResolveTakenScale(simulation, target, kind, category);
+                var dealt = baseDamage * DamageScaling.CombineBonuses(sourceDealtScale, takenScale) * chainMult;
+                DamagePipeline.Settle(simulation, source, target, dealt, buffId, kind, element, category: category);
+            }
+
+            if (consume)
+                simulation.Buffs.Dispel(simulation, target, buffId, null);
+        }
+    }
+
+    private static MarblePegEffect? TryReadPegEffect(
+        IReadOnlyDictionary<string, object> parameters,
+        CombatTargetRef source)
+    {
+        if (!parameters.TryGetValue("pegEffectKind", out var kindObj) || kindObj is null ||
+            !Enum.TryParse<EMarblePegEffectKind>(kindObj.ToString(), true, out var kind) ||
+            kind == EMarblePegEffectKind.Standard)
+        {
+            return null;
+        }
+
+        var remaining = ContentParameters.ReadInt(parameters, "remainingTurns", 0);
+        var combatEffectId = TryGetString(parameters, "combatEffectId", out var eid) ? eid : null;
+        var effectId = TryGetString(parameters, "effectId", out var pid)
+            ? pid
+            : $"peg.{kind.ToString().ToLowerInvariant()}";
+        var owner = source.Side == ECombatSide.Player ? source.Index : -1;
+        EMarbleBombSize? bombSize = parameters.TryGetValue("bombSize", out var bVal) && bVal is not null &&
+                                    Enum.TryParse<EMarbleBombSize>(bVal.ToString(), true, out var parsedBomb)
+            ? parsedBomb
+            : null;
+        return new MarblePegEffect(
+            effectId,
+            RemainingTurns: remaining > 0 ? remaining : null,
+            Persistent: remaining <= 0,
+            Kind: kind,
+            OwnerCharacterIndex: owner,
+            CombatEffectId: combatEffectId,
+            BombSize: bombSize);
+    }
+
+    private static bool TryParseLaserDirection(string? raw, out EMarbleLaserDirection direction)
+    {
+        direction = EMarbleLaserDirection.Bottom;
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+        if (int.TryParse(raw.Trim(), out var num) && Enum.IsDefined(typeof(EMarbleLaserDirection), num))
+        {
+            direction = (EMarbleLaserDirection)num;
+            return true;
+        }
+
+        return Enum.TryParse(raw.Trim(), true, out direction);
+    }
+
+    private static TEnum ParseEnumParam<TEnum>(IReadOnlyDictionary<string, object> parameters, string key, TEnum defaultValue)
+        where TEnum : struct, Enum
+    {
+        if (parameters.TryGetValue(key, out var val) && val is not null &&
+            Enum.TryParse<TEnum>(val.ToString(), true, out var parsed))
+        {
+            return parsed;
+        }
+
+        return defaultValue;
+    }
+
+    #endregion
 }

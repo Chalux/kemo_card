@@ -2,11 +2,26 @@
   "displayNameId": "skill.einstein_charge_one.name",
   "descId": "skill.einstein_charge_one.desc",
   "cardPhaseOnly": true,
-  "targetOverride": { "side": "Enemy", "scope": "RandomN", "targetCount": 1 },
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "RandomN",
+    "targetCount": 1
+  },
   "actionRefs": [
-    { "actionId": "einstein_discard_three" },
-    { "actionId": "einstein_draw_by_discard" },
-    { "actionId": "einstein_charge_one_hit" }
+    {
+      "actionId": "einstein_discard_three"
+    },
+    {
+      "actionId": "einstein_draw_by_discard"
+    },
+    {
+      "actionId": "einstein_charge_one_hit"
+    },
+    {
+      "actionId": "einstein_charge_one_pegs"
+    }
   ],
-  "tags": ["active"]
+  "tags": [
+    "active"
+  ]
 }

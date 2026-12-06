@@ -1,12 +1,15 @@
 {
-  "displayNameId": "skill.weilong_auxiliary_assault.name",
+  "displayNameId": "card.weilong_auxiliary_assault.name",
   "descId": "skill.weilong_auxiliary_assault.desc",
   "actionRefs": [
     {
-      "actionId": "weilong_assault_shield"
+      "actionId": "weilong_aux_shield"
     },
     {
-      "actionId": "weilong_assault_buff"
+      "actionId": "weilong_aux_counter_apply"
+    },
+    {
+      "actionId": "weilong_aux_ball"
     }
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "kind": "GainShield",
+  "conditions": [
+    {
+      "kind": "CardPlayedThisTurn",
+      "params": {
+        "count": 2,
+        "teamWide": true
+      }
+    }
+  ],
+  "params": {
+    "hookTargets": "allies",
+    "amount": 12
+  }
+}

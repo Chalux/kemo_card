@@ -1,0 +1,21 @@
+{
+  "displayNameId": "buff.turing_c_vuln.name",
+  "descId": "buff.turing_c_vuln.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Add",
+  "maxStacks": 25,
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "DamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.01
+      }
+    }
+  ]
+}

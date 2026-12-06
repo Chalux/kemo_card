@@ -1,0 +1,21 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "vn_p4_mech_aura",
+    "hookTargets": "allies",
+    "targetFilter": {
+      "condition": {
+        "kind": "IdentityMatch",
+        "params": {
+          "elementAny": [
+            "Red"
+          ],
+          "raceAny": [
+            "Human",
+            "Academic"
+          ]
+        }
+      }
+    }
+  }
+}

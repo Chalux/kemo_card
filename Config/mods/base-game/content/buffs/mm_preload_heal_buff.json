@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.mm_preload_heal_buff.name",
+  "descId": "buff.mm_preload_heal_buff.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 4
+      }
+    }
+  ]
+}

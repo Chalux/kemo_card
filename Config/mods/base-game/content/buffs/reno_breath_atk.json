@@ -3,17 +3,14 @@
   "descId": "buff.reno_breath_atk.desc",
   "durationType": "Turns",
   "duration": 2,
-  "stackRule": "Refresh",
-  "tags": [
-    "buff.active"
-  ],
+  "stackRule": "Replace",
   "modifiers": [
     {
       "attributeId": "Attack",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": 12
+        "scalar": 8
       }
     }
   ]

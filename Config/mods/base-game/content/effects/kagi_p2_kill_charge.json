@@ -1,0 +1,15 @@
+{
+  "kind": "GainResource",
+  "conditions": [
+    {
+      "kind": "EnemyHasBuffTag",
+      "params": {
+        "tag": "debuff.marked"
+      }
+    }
+  ],
+  "params": {
+    "resource": "skillcounter",
+    "amount": 4
+  }
+}

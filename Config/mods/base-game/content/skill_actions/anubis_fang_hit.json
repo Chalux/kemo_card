@@ -1,8 +1,8 @@
 {
+  "kind": "ApplyGameplayEffect",
   "params": {
-    "gameplayEffectId": "anubis_physical_damage",
-    "Amount": 6,
-    "AttackScale": 0.75
-  },
-  "kind": "ApplyGameplayEffect"
+    "gameplayEffectId": "red_damage",
+    "Amount": 18,
+    "AttackScale": 1.0
+  }
 }

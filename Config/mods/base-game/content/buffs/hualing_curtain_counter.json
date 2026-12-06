@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.hualing_curtain_counter.name",
+  "descId": "buff.hualing_curtain_counter.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "hooks": {
+    "onDamaged": [
+      {
+        "effectId": "hualing_curtain_counter_hit",
+        "params": {
+          "hookTargets": "attacker"
+        }
+      }
+    ]
+  }
+}

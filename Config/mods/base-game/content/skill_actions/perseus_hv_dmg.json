@@ -1,0 +1,9 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "green_damage",
+    "Amount": 130,
+    "attackScale": 4.2,
+    "category": "Skill"
+  }
+}

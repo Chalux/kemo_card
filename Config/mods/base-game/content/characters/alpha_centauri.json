@@ -10,7 +10,7 @@
   "activeSkillChain": [
     {
       "skillId": "alpha_centauri_centaur_alpha",
-      "cooldown": 9
+      "cooldown": 8
     }
   ],
   "cards": [
@@ -23,19 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "alpha_centauri_passive_p1"
     },
     {
-      "buffId": "alpha_centauri_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "alpha_centauri_passive_p3"
     },
     {
+      "requiredStars": 2,
+      "buffId": "alpha_centauri_passive_p2"
+    },
+    {
+      "requiredStars": 2,
       "buffId": "alpha_centauri_passive_p4"
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "alpha_centauri_c_skill"
 }

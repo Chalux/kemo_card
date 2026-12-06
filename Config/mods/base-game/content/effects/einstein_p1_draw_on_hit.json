@@ -1,0 +1,11 @@
+{
+  "kind": "Draw",
+  "conditions": [
+    {
+      "kind": "TookDamageLastTurn"
+    }
+  ],
+  "params": {
+    "count": 1
+  }
+}

@@ -1,10 +1,25 @@
 {
   "displayNameId": "skill.carter_frenzied_strings.name",
   "descId": "skill.carter_frenzied_strings.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
+  "targetOverride": {
+    "side": "Self",
+    "scope": "Self"
+  },
   "actionRefs": [
-    { "actionId": "carter_open_frenzied_domain" },
-    { "actionId": "carter_frenzied_taunt" }
+    {
+      "actionId": "carter_frenzied_taunt"
+    },
+    {
+      "actionId": "carter_open_frenzied_domain"
+    },
+    {
+      "actionId": "carter_frenzied_draw"
+    },
+    {
+      "actionId": "carter_crescendo_plus_1"
+    }
   ],
-  "tags": ["active"]
+  "tags": [
+    "active"
+  ]
 }

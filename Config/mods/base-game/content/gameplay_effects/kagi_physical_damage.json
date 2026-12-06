@@ -3,9 +3,10 @@
   "durationPolicy": "Instant",
   "executions": [
     {
-      "element": "Red",
       "kind": "Damage",
-      "damageType": "Physical"
+      "damageType": "Physical",
+      "element": "Red",
+      "attackScale": 1.5
     }
   ]
 }

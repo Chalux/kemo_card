@@ -6,5 +6,22 @@
   "tags": [
     "buff.passive",
     "buff.undispellable"
-  ]
+  ],
+  "modifiers": [
+    {
+      "attributeId": "SkillDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.3
+      }
+    }
+  ],
+  "hooks": {
+    "onWaveStart": [
+      {
+        "effectId": "anubis_p4_wave_cannon"
+      }
+    ]
+  }
 }

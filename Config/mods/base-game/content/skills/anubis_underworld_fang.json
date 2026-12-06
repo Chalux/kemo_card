@@ -4,6 +4,12 @@
   "actionRefs": [
     {
       "actionId": "anubis_fang_hit"
+    },
+    {
+      "actionId": "anubis_fang_ball"
+    },
+    {
+      "actionId": "anubis_fang_charge"
     }
   ]
 }

@@ -4,7 +4,7 @@
   "maxHp": 400,
   "baseAttributes": {
     "MaxHealth": 400,
-    "Attack": 5,
+    "Attack": 10,
     "Defense": 0
   },
   "element": "Green",
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "maxHp": 600,
+      "maxHp": 500,
       "actionSequence": [
         {
           "skillId": "george_chant_impact",

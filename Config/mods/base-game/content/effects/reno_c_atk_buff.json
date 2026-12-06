@@ -1,0 +1,9 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "reno_c_dragon_might",
+    "hookTargets": "allies",
+    "setByCallerPerCCount": 0.5,
+    "setByCallerFloor": true
+  }
+}

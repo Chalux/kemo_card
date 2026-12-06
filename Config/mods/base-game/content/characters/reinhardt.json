@@ -2,10 +2,15 @@
   "displayNameId": "char.reinhardt.name",
   "element": "Yellow",
   "role": "Attack",
-  "race": ["Animal"],
+  "race": [
+    "Animal"
+  ],
   "skillRefs": [],
   "activeSkillChain": [
-    { "skillId": "reinhardt_yellow_tide_command", "cooldown": 10 }
+    {
+      "skillId": "reinhardt_yellow_tide_command",
+      "cooldown": 8
+    }
   ],
   "cards": [
     "reinhardt_black_ship_treasure",
@@ -16,10 +21,25 @@
   "maxEnergy": 8,
   "initialEnergy": 3,
   "passives": [
-    { "buffId": "reinhardt_passive_p1" },
-    { "buffId": "reinhardt_passive_p2" },
-    { "buffId": "reinhardt_passive_p3" },
-    { "buffId": "reinhardt_passive_p4" }
+    {
+      "buffId": "reinhardt_passive_p1",
+      "requiredStars": 1
+    },
+    {
+      "buffId": "reinhardt_passive_p3",
+      "requiredStars": 1
+    },
+    {
+      "buffId": "reinhardt_passive_p2",
+      "requiredStars": 2
+    },
+    {
+      "buffId": "reinhardt_passive_p4",
+      "requiredStars": 2
+    }
   ],
-  "tags": ["starter"]
+  "tags": [
+    "starter"
+  ],
+  "cSkillId": "reinhardt_c_skill"
 }

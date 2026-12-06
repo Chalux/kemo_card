@@ -1,9 +1,15 @@
 {
-  "displayNameId": "skill.betelgeuse_crimson_matrix.name",
+  "displayNameId": "card.betelgeuse_crimson_matrix.name",
   "descId": "skill.betelgeuse_crimson_matrix.desc",
   "actionRefs": [
-    { "actionId": "betelgeuse_crimson_matrix_draw" },
-    { "actionId": "betelgeuse_crimson_matrix_guard" }
-  ],
-  "tags": ["buff"]
+    {
+      "actionId": "bg_cm_def"
+    },
+    {
+      "actionId": "bg_cm_draw"
+    },
+    {
+      "actionId": "bg_cm_pegs"
+    }
+  ]
 }

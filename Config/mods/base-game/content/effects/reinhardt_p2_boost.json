@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": { "buffId": "reinhardt_p2_attack_up" },
-  "conditions": [
-    { "kind": "CardPlayedThisTurn", "params": { "count": 2, "elementAny": ["Yellow"] } }
-  ]
-}

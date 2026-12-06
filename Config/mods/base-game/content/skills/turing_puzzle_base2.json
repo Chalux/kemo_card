@@ -1,0 +1,23 @@
+{
+  "displayNameId": "skill.turing_puzzle_base2.name",
+  "descId": "skill.turing_puzzle_base2.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "All",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "turing_pb_dmg"
+    },
+    {
+      "actionId": "turing_pb_debuff"
+    },
+    {
+      "actionId": "turing_pb_charge"
+    },
+    {
+      "actionId": "turing_pb_pegs"
+    }
+  ]
+}

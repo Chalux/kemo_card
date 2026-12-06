@@ -1,0 +1,8 @@
+{
+  "kind": "ModifyMarbleBoard",
+  "params": {
+    "op": "recolorballs",
+    "color": "Blue",
+    "onlyColorless": true
+  }
+}

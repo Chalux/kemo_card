@@ -1,0 +1,30 @@
+{
+  "displayNameId": "buff.reno_c_dragon_might.name",
+  "descId": "buff.reno_c_dragon_might.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Green"
+        ],
+        "raceAny": [
+          "Dragon"
+        ]
+      }
+    }
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "SetByCaller",
+        "callerName": "Amount"
+      }
+    }
+  ]
+}

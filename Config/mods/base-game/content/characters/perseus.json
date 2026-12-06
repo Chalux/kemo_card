@@ -10,7 +10,7 @@
   "activeSkillChain": [
     {
       "skillId": "perseus_heroic_valor",
-      "cooldown": 10
+      "cooldown": 8
     }
   ],
   "cards": [
@@ -23,19 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "perseus_passive_p1"
     },
     {
-      "buffId": "perseus_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "perseus_passive_p3"
     },
     {
+      "requiredStars": 2,
+      "buffId": "perseus_passive_p2"
+    },
+    {
+      "requiredStars": 2,
       "buffId": "perseus_passive_p4"
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "perseus_c_skill"
 }

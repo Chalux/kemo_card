@@ -1,4 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": { "buffId": "reinhardt_normal_attack_vulnerable" }
-}

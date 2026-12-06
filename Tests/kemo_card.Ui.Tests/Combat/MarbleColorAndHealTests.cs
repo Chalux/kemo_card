@@ -174,7 +174,7 @@ public sealed class MarbleColorAndHealTests
     #region 粉色分流、三段钩子、生命周期与表现 Fx
 
     [Test]
-    public void Pink_ball_or_pink_peg_routes_score_to_heal_count_across_all_hooks_without_doubling()
+    public void Pink_ball_or_pink_peg_routes_score_to_heal_count_across_all_hooks_and_applies_same_color_bonus()
     {
         var config = MarblePhysicsConfig.Default with { Gravity = 0f };
         var pinkPeg = new MarblePegDefinition("pink", new MarbleVec(180f, 260f), 12f, 3, color: MarbleColor.Pink);
@@ -182,42 +182,42 @@ public sealed class MarbleColorAndHealTests
         var runtime = new MarbleRuntime(config, [pinkPeg, redPeg]);
         runtime.BeginTurn(1, 3);
 
-        // 1) 白球撞粉钉 -> HealCount += 2*3 = 6，Count 保持 0。
+        // 1) 白球撞粉钉 -> 异色 1.0×，HealCount += 2*3 = 6，Count 保持 0。
         var spawn1 = new MarbleVec(180f, 260f - (8f + 12f + config.ContactEpsilon + 0.25f));
         Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(2, 8f, MarbleColor.None), spawn1, new MarbleVec(0f, 60f)), Is.True);
         var step1 = runtime.Step();
-        Assert.That(runtime.HealCount, Is.EqualTo(6));
+        Assert.That(runtime.HealCount, Is.EqualTo(6d));
         Assert.That(runtime.Count, Is.Zero);
-        Assert.That(step1.HealCount, Is.EqualTo(6));
+        Assert.That(step1.HealCount, Is.EqualTo(6d));
         var hit1 = step1.Events.OfType<MarblePegHitEvent>().Single();
         Assert.That(hit1.IsHeal, Is.True);
-        Assert.That(hit1.TotalHealCount, Is.EqualTo(6));
+        Assert.That(hit1.TotalHealCount, Is.EqualTo(6d));
 
-        // 2) 粉球撞粉钉（双粉不翻倍）-> HealCount 再 + 2*3 = 12。
+        // 2) 粉球撞粉钉（非白同色 1.5×）-> HealCount 再 + 2*3*1.5 = 9，合计 15。
         var spawn2 = new MarbleVec(180f, 260f - (8f + runtime.Pegs[0].Radius + config.ContactEpsilon + 0.25f));
         Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(2, 8f, MarbleColor.Pink), spawn2, new MarbleVec(0f, 60f)), Is.True);
         runtime.Step();
-        Assert.That(runtime.HealCount, Is.EqualTo(12));
+        Assert.That(runtime.HealCount, Is.EqualTo(15d));
         Assert.That(runtime.Count, Is.Zero);
 
-        // 3) 粉球撞红钉 -> 因为来源球是粉色，同样计入 HealCount (+ 2*4 = 20)。
+        // 3) 粉球撞红钉 -> 异色 1.0×，因来源球是粉色计入 HealCount (+ 2*4 = 23)。
         var spawn3 = new MarbleVec(260f, 260f - (8f + 12f + config.ContactEpsilon + 0.25f));
         Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(2, 8f, MarbleColor.Pink), spawn3, new MarbleVec(0f, 60f)), Is.True);
         runtime.Step();
-        Assert.That(runtime.HealCount, Is.EqualTo(20));
+        Assert.That(runtime.HealCount, Is.EqualTo(23d));
         Assert.That(runtime.Count, Is.Zero);
 
-        // 4) 非弹珠飞行道具命中粉钉 & 非命中状态效果记分粉钉 -> 一同计入 HealCount。
+        // 4) 非弹珠飞行道具命中粉钉（默认白 1.0×）& 非命中状态效果记分粉钉（默认白 1.0×）-> 一同计入 HealCount。
         var hookEvents = new List<MarbleEvent>();
         Assert.That(runtime.TryTriggerPegHit("pink", MarblePegHitSourceKind.Projectile, multiplierPoints: 2, events: hookEvents), Is.True);
         Assert.That(runtime.TryTriggerPegScore("pink", multiplierPoints: 1, triggerKind: MarblePegScoreTriggerKind.Effect, events: hookEvents), Is.True);
-        Assert.That(runtime.HealCount, Is.EqualTo(20 + 6 + 3));
+        Assert.That(runtime.HealCount, Is.EqualTo(23d + 6d + 3d));
         Assert.That(runtime.Count, Is.Zero);
 
         // 5) 表现状态机分流累加器验证。
         var fx = new MarbleBoardFx();
         fx.ConsumeEvents(hookEvents, runtime);
-        Assert.That(fx.HealTallyTarget, Is.EqualTo(9));
+        Assert.That(fx.HealTallyTarget, Is.EqualTo(9d));
         Assert.That(fx.TallyTarget, Is.Zero);
         Assert.That(fx.Popups.All(p => p.IsHeal), Is.True);
 
@@ -225,6 +225,213 @@ public sealed class MarbleColorAndHealTests
         runtime.BeginTurn(2, 3);
         Assert.That(runtime.HealCount, Is.Zero);
         Assert.That(runtime.Count, Is.Zero);
+    }
+
+    [Test]
+    public void Same_color_non_white_multiplies_gained_by_1_5_and_retains_decimals_while_white_is_excluded()
+    {
+        // 规则辅助方法矩阵校验：红/黄/绿/蓝/粉同色为 1.5×；白色同色与异色均为 1.0×。
+        foreach (var color in new[] { MarbleColor.Red, MarbleColor.Yellow, MarbleColor.Green, MarbleColor.Blue, MarbleColor.Pink })
+        {
+            Assert.That(MarbleColorRules.IsSameColorBonus(color, color), Is.True);
+            Assert.That(MarbleColorRules.GetScoreMultiplier(color, color), Is.EqualTo(1.5d));
+        }
+        Assert.That(MarbleColorRules.IsSameColorBonus(MarbleColor.None, MarbleColor.None), Is.False);
+        Assert.That(MarbleColorRules.GetScoreMultiplier(MarbleColor.None, MarbleColor.None), Is.EqualTo(1d));
+        Assert.That(MarbleColorRules.IsSameColorBonus(MarbleColor.Red, MarbleColor.Blue), Is.False);
+        Assert.That(MarbleColorRules.GetScoreMultiplier(MarbleColor.Red, MarbleColor.Blue), Is.EqualTo(1d));
+
+        var config = MarblePhysicsConfig.Default with { Gravity = 0f };
+        var redPeg = new MarblePegDefinition("red", new MarbleVec(140f, 260f), 12f, 1, color: MarbleColor.Red);
+        var whitePeg = new MarblePegDefinition("white", new MarbleVec(240f, 260f), 12f, 1, color: MarbleColor.None);
+        var pinkPeg = new MarblePegDefinition("pink", new MarbleVec(340f, 260f), 12f, 1, color: MarbleColor.Pink);
+        var runtime = new MarbleRuntime(config, [redPeg, whitePeg, pinkPeg]);
+        runtime.BeginTurn(1, 3);
+
+        // 1) 1 点红球撞 1 点红钉 3 次：每次 +1.5，累计保留小数 1.5 -> 3.0 -> 4.5。
+        var allEvents = new List<MarbleEvent>();
+        for (var hit = 1; hit <= 3; hit++)
+        {
+            var r = runtime.Pegs[0].Radius;
+            var spawn = new MarbleVec(140f, 260f - (8f + r + config.ContactEpsilon + 0.25f));
+            Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(1, 8f, MarbleColor.Red), spawn, new MarbleVec(0f, 60f)), Is.True);
+            var step = runtime.Step();
+            allEvents.AddRange(step.Events);
+            var pegHit = step.Events.OfType<MarblePegHitEvent>().Single();
+            Assert.That(pegHit.Gained, Is.EqualTo(1.5d).Within(1e-9d));
+            Assert.That(runtime.Count, Is.EqualTo(1.5d * hit).Within(1e-9d));
+        }
+
+        // 2) 1 点白球撞 1 点白钉：白色除外，只加 1.0（合计 5.5）。
+        var whiteSpawn = new MarbleVec(240f, 260f - (8f + 12f + config.ContactEpsilon + 0.25f));
+        Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(1, 8f, MarbleColor.None), whiteSpawn, new MarbleVec(0f, 60f)), Is.True);
+        var whiteStep = runtime.Step();
+        Assert.That(whiteStep.Events.OfType<MarblePegHitEvent>().Single().Gained, Is.EqualTo(1d).Within(1e-9d));
+        Assert.That(runtime.Count, Is.EqualTo(5.5d).Within(1e-9d));
+
+        // 3) 1 点粉球撞 1 点粉钉：计入 HealCount 且应用 1.5× -> 1.5。
+        var pinkSpawn = new MarbleVec(340f, 260f - (8f + 12f + config.ContactEpsilon + 0.25f));
+        Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(1, 8f, MarbleColor.Pink), pinkSpawn, new MarbleVec(0f, 60f)), Is.True);
+        var pinkStep = runtime.Step();
+        Assert.That(pinkStep.Events.OfType<MarblePegHitEvent>().Single().Gained, Is.EqualTo(1.5d).Within(1e-9d));
+        Assert.That(runtime.HealCount, Is.EqualTo(1.5d).Within(1e-9d));
+
+        // 4) 非弹珠命中与效果记分同样遵守同色 1.5×（传入同色 +1.5，默认白 +1.0）。
+        Assert.That(runtime.TryTriggerPegHit("red", MarblePegHitSourceKind.Projectile, multiplierPoints: 1, sourceColor: MarbleColor.Red), Is.True);
+        Assert.That(runtime.Count, Is.EqualTo(7.0d).Within(1e-9d));
+        Assert.That(runtime.TryTriggerPegScore("red", multiplierPoints: 1, triggerKind: MarblePegScoreTriggerKind.Effect, sourceColor: MarbleColor.Red), Is.True);
+        Assert.That(runtime.Count, Is.EqualTo(8.5d).Within(1e-9d));
+        Assert.That(runtime.TryTriggerPegScore("red", multiplierPoints: 1, triggerKind: MarblePegScoreTriggerKind.Effect, sourceColor: MarbleColor.None), Is.True);
+        Assert.That(runtime.Count, Is.EqualTo(9.5d).Within(1e-9d));
+
+        // 5) 表现层累加器与飘字合并同样保留小数（前两次红球各 +1.5，合计 3.0）。
+        var fx = new MarbleBoardFx();
+        fx.ConsumeEvents(allEvents.Where(e => e is MarblePegHitEvent).Take(2).ToArray(), runtime);
+        Assert.That(fx.TallyTarget, Is.EqualTo(3.0d).Within(1e-9d));
+        Assert.That(fx.Popups.Single().Value, Is.EqualTo(3.0d).Within(1e-9d));
+    }
+
+    [Test]
+    public void Settlement_and_preview_floor_fractional_count_and_heal_count()
+    {
+        // 1) 累计 Count = 4.5（3 次 1×1×1.5），HealCount = 1.5（1 次 1×1×1.5）：结算向下取整为 4 和 1。
+        using var sim = BuildCombatSim(
+            runSeed: 101,
+            sharedMaxHp: 100,
+            initialSharedHp: 50,
+            ownerHealPower: 4f,
+            ownerHealingDealtScale: 0f,
+            ownerAttack: 10f,
+            enemyHp: 100);
+
+        sim.TryApply(new EndTurnCommand());
+        var config = sim.Marble.Config;
+        var exitY = config.Height - 36f;
+        sim.Marble.ResetBoard(
+        [
+            new MarblePegDefinition("p-red", new MarbleVec(180f, exitY), 12f, 1, color: MarbleColor.Red),
+            new MarblePegDefinition("p-pink", new MarbleVec(300f, exitY), 12f, 1, color: MarbleColor.Pink),
+        ]);
+
+        // 模拟三次同色红撞红（每次 1.5，不逐次取整 -> 1.5 + 1.5 + 1.5 = 4.5）；偏心斜撞后立即从底部离盘。
+        for (var i = 0; i < 3; i++)
+        {
+            var r = sim.Marble.Pegs[0].Radius;
+            var spawn = new MarbleVec(180f + 5f, exitY - (8f + r + config.ContactEpsilon + 0.25f));
+            Assert.That(sim.Marble.TrySpawnActive(new MarbleBallSpec(1, 8f, MarbleColor.Red), spawn, new MarbleVec(80f, 120f)), Is.True);
+            for (var s = 0; s < 300 && sim.Marble.ActiveBalls.Count > 0; s++)
+                sim.StepMarble();
+        }
+        var pinkSpawn = new MarbleVec(300f + 5f, exitY - (8f + 12f + config.ContactEpsilon + 0.25f));
+        Assert.That(sim.Marble.TrySpawnActive(new MarbleBallSpec(1, 8f, MarbleColor.Pink), pinkSpawn, new MarbleVec(80f, 120f)), Is.True);
+        for (var s = 0; s < 300 && sim.Marble.ActiveBalls.Count > 0; s++)
+            sim.StepMarble();
+
+        Assert.That(sim.Marble.Count, Is.EqualTo(4.5d).Within(1e-9d));
+        Assert.That(sim.Marble.HealCount, Is.EqualTo(1.5d).Within(1e-9d));
+        Assert.That(sim.Marble.SettledCount, Is.EqualTo(4));
+        Assert.That(sim.Marble.SettledHealCount, Is.EqualTo(1));
+
+        // 预览向下取整口径：Count=4 -> 40 伤害（剩余 60 HP），HealCount=1 -> +4 HP（54 HP）。
+        var atkPreview = sim.NormalAttacks.PreviewMarbles(sim, sim.Marble.Count, sim.MarbleMarkedEnemyIndex);
+        Assert.That(atkPreview.TotalCount, Is.EqualTo(4));
+        Assert.That(atkPreview.TotalHealthLoss, Is.EqualTo(40f).Within(1e-3f));
+
+        var healPreview = sim.NormalAttacks.PreviewMarbleHeal(sim, sim.Marble.HealCount);
+        Assert.That(healPreview.TotalHealCount, Is.EqualTo(1));
+        Assert.That(healPreview.HpAfter, Is.EqualTo(54));
+
+        // 验证「先累计小数、结算再取整」：若只算 1.5 + 1.5 = 3.0，预演必为 3 而非 1+1=2。
+        Assert.That(sim.NormalAttacks.PreviewMarbles(sim, 3.0d, sim.MarbleMarkedEnemyIndex).TotalCount, Is.EqualTo(3));
+
+        sim.Presentation.Drain();
+        sim.TryApply(new EndMarbleCommand());
+        sim.AdvanceAutomaticPhases();
+
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(54));
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(60));
+
+        var events = sim.Presentation.Drain();
+        Assert.That(events.OfType<MarbleHealSettlementRevealEvent>().Single().TotalHealCount, Is.EqualTo(1));
+        Assert.That(events.OfType<MarbleSettlementRevealEvent>().Single().TotalCount, Is.EqualTo(4));
+    }
+
+    [Test]
+    public void Wave_clear_during_marble_phase_floors_fractional_heal_count_on_silent_settlement()
+    {
+        const string enemyId = "marble_heal_floor_dummy";
+        var battle = new BattleDto
+        {
+            Id = "marble_heal_floor_battle",
+            Waves =
+            [
+                new BattleWaveDto { EnemySpawns = [new EnemySpawnDto { EnemyId = enemyId, Count = 1 }] },
+                new BattleWaveDto { EnemySpawns = [new EnemySpawnDto { EnemyId = enemyId, Count = 1 }] },
+            ],
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            enemies: new Dictionary<string, EnemyDto> { [enemyId] = new() { Id = enemyId, MaxHp = 20 } },
+            battles: new Dictionary<string, BattleDto> { [battle.Id] = battle });
+        var attrs = new Dictionary<string, float>
+        {
+            [AttributeIds.MaxHealth] = 20f,
+            [AttributeIds.HealPower] = 4f,
+            [AttributeIds.MaxEnergy] = 5f,
+            [AttributeIds.InitialEnergy] = 5f,
+        };
+        var party = Enumerable.Range(0, CombatConstants.SlotCount)
+            .Select(i => CharacterBattleInstance.CreateForTests($"wf-{i}", attrs))
+            .ToArray();
+        var team = new PlayerTeamState(party, 60);
+        team.ApplySharedDamage(20f); // 40 / 60
+        var wave0 = CombatSimulationFactory.SpawnWaveEnemies(battle.Waves[0], registry, out _)!;
+        using var sim = new CombatSimulation(
+            team,
+            new EnemyTeamState(wave0),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.Player,
+            battle: battle);
+
+        sim.TryApply(new EndTurnCommand());
+        var config = sim.Marble.Config;
+        var exitY = config.Height - 36f;
+        sim.Marble.ResetBoard(
+        [
+            new MarblePegDefinition("p-pink", new MarbleVec(220f, exitY), 12f, 1, color: MarbleColor.Pink),
+        ]);
+        var spawn = new MarbleVec(220f + 5f, exitY - (8f + 12f + config.ContactEpsilon + 0.25f));
+        Assert.That(sim.Marble.TrySpawnActive(new MarbleBallSpec(1, 8f, MarbleColor.Pink), spawn, new MarbleVec(80f, 120f)), Is.True);
+        for (var s = 0; s < 300 && sim.Marble.ActiveBalls.Count > 0; s++)
+            sim.StepMarble();
+
+        Assert.That(sim.Marble.HealCount, Is.EqualTo(1.5d).Within(1e-9d));
+        sim.EnemyTeam.Enemies[0].ApplyDamage(20);
+        sim.CheckEndConditions();
+
+        Assert.That(sim.CurrentWaveIndex, Is.EqualTo(1));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(44), "1.5 向下取整为 1，静默回血 1*4 = 4");
+    }
+
+    [Test]
+    public void Same_color_bonus_saturates_at_int_max_and_floors_safely()
+    {
+        var config = MarblePhysicsConfig.Default with { Gravity = 0f };
+        var peg = new MarblePegDefinition("red", new MarbleVec(200f, 260f), 12f, 3, color: MarbleColor.Red);
+        var runtime = new MarbleRuntime(config, [peg]);
+        runtime.BeginTurn(1, 3);
+
+        var spawn = new MarbleVec(200f, 260f - (8f + 12f + config.ContactEpsilon + 0.25f));
+        Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(int.MaxValue, 8f, MarbleColor.Red), spawn, new MarbleVec(0f, 60f)), Is.True);
+        var step = runtime.Step();
+        var hit = step.Events.OfType<MarblePegHitEvent>().Single();
+
+        Assert.That(hit.Gained, Is.EqualTo((double)int.MaxValue));
+        Assert.That(runtime.Count, Is.EqualTo((double)int.MaxValue));
+        Assert.That(runtime.SettledCount, Is.EqualTo(int.MaxValue));
+        Assert.That(MarbleBoard.FloorCount(-0.5d), Is.Zero);
+        Assert.That(MarbleBoard.FloorCount(double.NaN), Is.Zero);
+        Assert.That(MarbleBoard.FloorCount(double.PositiveInfinity), Is.EqualTo(int.MaxValue));
     }
 
     #endregion
@@ -288,9 +495,9 @@ public sealed class MarbleColorAndHealTests
         var strikeIdx = Array.FindIndex(events, e => e is NormalAttackStrikeEvent);
 
         Assert.That(healRevealIdx, Is.GreaterThanOrEqualTo(0));
-        Assert.That(atkRevealIdx, Is.GreaterThan(healRevealIdx), "双过场顺序：治疗揭示在前、普攻揭示在后");
-        Assert.That(healedIdx, Is.GreaterThan(atkRevealIdx), "两段揭示播完收起盘面后，再依次播舞台回血与普攻");
-        Assert.That(strikeIdx, Is.GreaterThan(healedIdx));
+        Assert.That(healedIdx, Is.GreaterThan(healRevealIdx), "治疗揭示后紧接着结算并播放团队回血");
+        Assert.That(atkRevealIdx, Is.GreaterThan(healedIdx), "治疗与 C 技之后再播放普攻揭示与轮值普攻");
+        Assert.That(strikeIdx, Is.GreaterThan(atkRevealIdx));
     }
 
     [Test]

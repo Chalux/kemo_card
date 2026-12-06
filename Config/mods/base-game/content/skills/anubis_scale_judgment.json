@@ -3,6 +3,9 @@
   "descId": "skill.anubis_scale_judgment.desc",
   "actionRefs": [
     {
+      "actionId": "anubis_scale_apply"
+    },
+    {
       "actionId": "anubis_judgment_hit"
     }
   ]

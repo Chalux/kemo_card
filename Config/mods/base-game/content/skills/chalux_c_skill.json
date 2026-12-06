@@ -1,0 +1,20 @@
+{
+  "displayNameId": "skill.chalux_c_skill.name",
+  "descId": "skill.chalux_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "chalux_c_dmg"
+    },
+    {
+      "actionId": "chalux_c_stack_might"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

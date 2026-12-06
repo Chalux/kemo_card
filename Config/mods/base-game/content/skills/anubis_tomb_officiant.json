@@ -1,21 +1,22 @@
 {
   "displayNameId": "skill.anubis_tomb_officiant.name",
   "descId": "skill.anubis_tomb_officiant.desc",
-  "cardPhaseOnly": true,
   "targetOverride": {
-    "scope": "Self",
-    "side": "Self"
+    "side": "Enemy",
+    "scope": "All"
   },
   "actionRefs": [
     {
-      "actionId": "anubis_fill_hand"
+      "actionId": "anubis_active_cannon"
     },
     {
-      "actionId": "anubis_active_energy"
+      "actionId": "anubis_active_atk_act"
+    },
+    {
+      "actionId": "anubis_active_balls"
     }
   ],
   "tags": [
-    "draw",
-    "energy"
+    "active"
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "displayNameId": "buff.perseus_p1_suppression.name",
+  "descId": "buff.perseus_p1_suppression.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Add",
+  "maxStacks": 4,
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -3
+      }
+    }
+  ]
+}

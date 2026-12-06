@@ -354,11 +354,24 @@ public partial class RunTeamEditDlg : BaseDlg
             _presenter.Bind(character);
         }
 
+        var instance = instanceId is null ? null : _service.FindCharacter(instanceId);
         if (_lblName != null)
         {
-            _lblName.Text = string.IsNullOrWhiteSpace(character.DisplayNameId)
+            var displayName = string.IsNullOrWhiteSpace(character.DisplayNameId)
                 ? character.Id
                 : Localization.Tr(character.DisplayNameId);
+            if (instance is not null)
+            {
+                var starText = string.Format(
+                    Localization.Tr("UI_CHARACTER_STAR_FORMAT"),
+                    instance.Stars,
+                    CharacterInstance.MaxStars);
+                _lblName.Text = $"{displayName} · {starText}";
+            }
+            else
+            {
+                _lblName.Text = displayName;
+            }
         }
 
         if (_lblInfo != null)
@@ -366,7 +379,6 @@ public partial class RunTeamEditDlg : BaseDlg
             _lblInfo.Text = $"{ElementLabel(character.Element)} / {RaceLabel(character.Race)} / {RoleLabel(character.Role)}";
         }
 
-        var instance = instanceId is null ? null : _service.FindCharacter(instanceId);
         var attributes = instance?.ComputeAttributeMap(AppRoot.Services.ContentModPipeline.Registry)
             ?? new Dictionary<string, float>(StringComparer.Ordinal);
         if (_lblAttrs != null)
@@ -439,9 +451,9 @@ public partial class RunTeamEditDlg : BaseDlg
             return;
         }
 
-        IReadOnlyList<string> passives = instanceId is null || _service is null
+        IReadOnlyList<TeamPassiveView> passives = instanceId is null || _service is null
             ? []
-            : _service.GetPassives(instanceId);
+            : _service.GetPassiveViews(instanceId);
 
         if (_passiveBox != null)
         {
@@ -450,7 +462,9 @@ public partial class RunTeamEditDlg : BaseDlg
 
         _rtPassives.Text = string.Join(
             "\n\n",
-            passives.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => Localization.Tr(id)));
+            passives
+                .Select(passive => RunTeamEditService.FormatPassiveText(passive, Localization.Tr))
+                .Where(line => !string.IsNullOrWhiteSpace(line)));
     }
 
     /// <summary>

@@ -4,7 +4,11 @@
   "costType": "Energy",
   "cost": 1,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "einstein_condensate" }],
+  "skillRefs": [
+    {
+      "skillId": "einstein_condensate"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 40
@@ -16,7 +20,9 @@
   "targetScope": "Self",
   "targetCount": 1,
   "retargetPolicy": "Default",
-  "tags": ["buff", "orb", "exclusive"],
+  "tags": [
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

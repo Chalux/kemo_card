@@ -1,0 +1,21 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "einstein_p4_ally_aura",
+    "hookTargets": "allies",
+    "targetFilter": {
+      "condition": {
+        "kind": "IdentityMatch",
+        "params": {
+          "elementAny": [
+            "Yellow"
+          ],
+          "raceAny": [
+            "Human",
+            "Academic"
+          ]
+        }
+      }
+    }
+  }
+}

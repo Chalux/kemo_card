@@ -3,18 +3,18 @@
   "descId": "buff.cupid_peace.desc",
   "durationType": "Turns",
   "duration": 2,
-  "stackRule": "Refresh",
-  "modifiers": [
-    {
-      "magnitude": {
-        "scalar": -8,
-        "kind": "Scalar"
-      },
-      "attributeId": "Attack",
-      "operation": "Add"
-    }
-  ],
+  "stackRule": "Replace",
   "tags": [
     "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -10
+      }
+    }
   ]
 }

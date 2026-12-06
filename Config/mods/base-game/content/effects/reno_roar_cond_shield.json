@@ -1,0 +1,17 @@
+{
+  "kind": "GainShield",
+  "conditions": [
+    {
+      "kind": "BuffStacksAtLeast",
+      "params": {
+        "buffId": "reno_ancient_dragon_blood",
+        "stacks": 6,
+        "teamWide": true
+      }
+    }
+  ],
+  "params": {
+    "hookTargets": "allies",
+    "amount": 18
+  }
+}

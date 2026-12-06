@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.xuanyu_c_barrage_boost.name",
+  "descId": "buff.xuanyu_c_barrage_boost.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "CounterDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    }
+  ]
+}

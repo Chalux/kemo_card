@@ -1,0 +1,20 @@
+{
+  "displayNameId": "buff.hualing_freeze_def_down.name",
+  "descId": "buff.hualing_freeze_def_down.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -10
+      }
+    }
+  ]
+}

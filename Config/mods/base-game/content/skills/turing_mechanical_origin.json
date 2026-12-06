@@ -1,8 +1,15 @@
 {
-  "displayNameId": "skill.turing_mechanical_origin.name",
+  "displayNameId": "card.turing_mechanical_origin.name",
   "descId": "skill.turing_mechanical_origin.desc",
   "actionRefs": [
-    { "actionId": "turing_apply_attack_down" }
-  ],
-  "tags": ["debuff"]
+    {
+      "actionId": "turing_mo_dmg"
+    },
+    {
+      "actionId": "turing_mo_debuff"
+    },
+    {
+      "actionId": "turing_mo_ball"
+    }
+  ]
 }

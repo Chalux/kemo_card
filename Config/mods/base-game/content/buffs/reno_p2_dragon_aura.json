@@ -1,0 +1,43 @@
+{
+  "displayNameId": "buff.reno_p2_dragon_aura.name",
+  "descId": "buff.reno_p2_dragon_aura.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Green"
+        ],
+        "raceAny": [
+          "Dragon"
+        ]
+      }
+    }
+  ],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "TeamMaxHealthStepScaled",
+        "step": 100,
+        "valuePerStep": 1
+      }
+    },
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "TeamMaxHealthStepScaled",
+        "step": 100,
+        "valuePerStep": 0.5
+      }
+    }
+  ]
+}

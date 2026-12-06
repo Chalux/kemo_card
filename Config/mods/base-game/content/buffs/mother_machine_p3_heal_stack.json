@@ -1,0 +1,18 @@
+{
+  "displayNameId": "buff.mm_p3_heal_stack.name",
+  "descId": "buff.mm_p3_heal_stack.desc",
+  "durationType": "Turns",
+  "duration": 3,
+  "stackRule": "Add",
+  "maxStacks": 4,
+  "modifiers": [
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 2
+      }
+    }
+  ]
+}

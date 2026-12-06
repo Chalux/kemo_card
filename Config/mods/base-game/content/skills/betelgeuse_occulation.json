@@ -1,9 +1,18 @@
 {
-  "displayNameId": "skill.betelgeuse_occulation.name",
+  "displayNameId": "card.betelgeuse_occulation.name",
   "descId": "skill.betelgeuse_occulation.desc",
-  "actionRefs": [
-    { "actionId": "betelgeuse_occulation_draw" },
-    { "actionId": "betelgeuse_occulation_guard" }
-  ],
-  "tags": ["buff"]
+  "effectRefs": [
+    {
+      "effectId": "bg_occ_shield"
+    },
+    {
+      "effectId": "bg_occ_draw"
+    },
+    {
+      "effectId": "bg_occ_orb"
+    },
+    {
+      "effectId": "bg_occ_bonus_orb"
+    }
+  ]
 }

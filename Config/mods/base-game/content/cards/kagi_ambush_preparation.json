@@ -23,7 +23,8 @@
   "targetCount": 1,
   "retargetPolicy": "Default",
   "tags": [
-    "exclusive"
+    "exclusive",
+    "buff"
   ],
   "rarity": "Exclusive",
   "isExclusive": true

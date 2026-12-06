@@ -1,0 +1,18 @@
+{
+  "kind": "GainResource",
+  "conditions": [
+    {
+      "kind": "PlayedCardCostAtLeast",
+      "params": {
+        "cost": 3
+      }
+    }
+  ],
+  "params": {
+    "resource": "ccount",
+    "amount": 0,
+    "perExtraCostAbove": 4,
+    "perExtraCostAboveThreshold": 2,
+    "hookTargets": "self"
+  }
+}

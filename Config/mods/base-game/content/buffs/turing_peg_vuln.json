@@ -1,0 +1,20 @@
+{
+  "displayNameId": "buff.turing_peg_vuln.name",
+  "descId": "buff.turing_peg_vuln.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "DamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.15
+      }
+    }
+  ]
+}

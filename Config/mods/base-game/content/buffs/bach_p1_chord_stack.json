@@ -1,0 +1,18 @@
+{
+  "displayNameId": "buff.bach_p1_chord_stack.name",
+  "descId": "buff.bach_p1_chord_stack.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Add",
+  "maxStacks": 4,
+  "modifiers": [
+    {
+      "attributeId": "CardDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.1
+      }
+    }
+  ]
+}

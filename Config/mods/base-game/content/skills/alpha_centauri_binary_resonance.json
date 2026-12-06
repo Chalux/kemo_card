@@ -1,16 +1,12 @@
 {
-  "displayNameId": "skill.alpha_centauri_binary_resonance.name",
+  "displayNameId": "card.alpha_centauri_binary_resonance.name",
   "descId": "skill.alpha_centauri_binary_resonance.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
-  },
-  "tags": [
-    "support"
-  ],
   "actionRefs": [
     {
-      "actionId": "alpha_centauri_apply_resonance"
+      "actionId": "ac_br_aura"
+    },
+    {
+      "actionId": "ac_br_orbs"
     }
   ]
 }

@@ -1,10 +1,26 @@
 {
   "displayNameId": "skill.betelgeuse_charge_two.name",
   "descId": "skill.betelgeuse_charge_two.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
+  "targetOverride": {
+    "side": "Self",
+    "scope": "Self",
+    "targetCount": 1
+  },
   "actionRefs": [
-    { "actionId": "betelgeuse_charge_two_draw" },
-    { "actionId": "betelgeuse_charge_two_guard" }
-  ],
-  "tags": ["active"]
+    {
+      "actionId": "bg_t2_draw"
+    },
+    {
+      "actionId": "bg_t2_ally_def"
+    },
+    {
+      "actionId": "bg_t2_shield"
+    },
+    {
+      "actionId": "bg_t2_orbs"
+    },
+    {
+      "actionId": "bg_t2_spawn_pegs"
+    }
+  ]
 }

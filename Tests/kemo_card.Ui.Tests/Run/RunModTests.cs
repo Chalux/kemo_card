@@ -21,16 +21,19 @@ public sealed class RunModTests
     }
 
     [Test]
-    public void ToDto_and_RestoreFrom_preserves_character_pool()
+    public void ToDto_and_RestoreFrom_preserves_character_pool_and_stars()
     {
         var mod = new RunMod();
-        mod.AddToCharacterPool(new CharacterInstance(new CharacterDto { Id = "test", Cards = [] }));
+        var character = new CharacterInstance(new CharacterDto { Id = "test", Cards = [] });
+        character.TryAddStars(1);
+        mod.AddToCharacterPool(character);
         var dto = mod.ToDto();
 
         var restored = new RunMod();
         restored.RestoreFrom(dto);
 
         Assert.That(restored.CharacterPool, Has.Count.EqualTo(1));
+        Assert.That(restored.CharacterPool[0].Stars, Is.EqualTo(1));
     }
 
     [Test]

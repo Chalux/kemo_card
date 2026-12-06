@@ -1,0 +1,17 @@
+{
+  "kind": "GainShield",
+  "conditions": [
+    {
+      "kind": "PlayedCardCostAtLeast",
+      "params": {
+        "cost": 2
+      }
+    }
+  ],
+  "params": {
+    "hookTargets": "allies",
+    "amount": 0,
+    "perExtraCostAbove": 10,
+    "perExtraCostAboveThreshold": 1
+  }
+}

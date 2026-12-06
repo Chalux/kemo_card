@@ -1,0 +1,13 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "blue_c_damage",
+    "Amount": 0,
+    "attackScale": 0,
+    "perCCountAttackScale": 0.08,
+    "perEnemyDebuffBonus": 0.25,
+    "perEnemyDebuffThreshold": 2,
+    "perEnemyDebuffMode": "threshold",
+    "hookTargets": "allEnemies"
+  }
+}

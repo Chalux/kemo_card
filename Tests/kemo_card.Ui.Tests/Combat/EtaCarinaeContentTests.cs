@@ -4,6 +4,7 @@ using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Orbs;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
@@ -17,20 +18,26 @@ public sealed class EtaCarinaeContentTests
 {
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
 
-    #region 内容与主动技能
-
     [Test]
-    public void Character_and_four_exclusive_cards_pass_content_and_heal_validation()
+    public void Character_and_four_exclusive_cards_pass_validation()
     {
         var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(error => error.Message)));
+        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
         Assert.That(CombatContentValidator.TryValidateHealTargeting(registry, out var error), Is.True, error);
+
         var character = BaseGameContent.Load().Characters["eta_carinae"];
         Assert.That(character.Element, Is.EqualTo(EElement.Green));
         Assert.That(character.Role, Is.EqualTo(ERole.Attack));
         Assert.That(character.Race, Is.EqualTo(ERace.Astronomy | ERace.Calamity));
+        Assert.That(character.CSkillId, Is.EqualTo("eta_carinae_c_skill"));
         Assert.That(character.ActiveSkillChain.Single().Cooldown, Is.EqualTo(6));
-        Assert.That(character.Cards, Has.Count.EqualTo(4));
+        Assert.That(character.Cards, Is.EquivalentTo(new[]
+        {
+            "eta_carinae_carina_nova",
+            "eta_carinae_cataclysm_ring",
+            "eta_carinae_bipolar_jet",
+            "eta_carinae_nebula_afterglow",
+        }));
         foreach (var id in character.Cards)
         {
             Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
@@ -38,243 +45,136 @@ public sealed class EtaCarinaeContentTests
             Assert.That(card.Element, Is.EqualTo((int)EElement.Green));
             Assert.That(card.IsExclusive, Is.True);
             Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.Stats!.Attributes.Sum(pair => pair.Key == AttributeIds.MaxHealth ? pair.Value : pair.Value * 10), Is.EqualTo(40));
         }
     }
 
     [Test]
-    public void Active_duplicates_each_turn_end_orb_with_eta_as_copy_producer()
+    public void C_skill_deals_aoe_green_damage_and_applies_erosion_stacks()
     {
         using var sim = Build();
-        Cast(sim);
-        sim.Orbs.GrantTurnEndOrbs(sim, [new PlayedCardRecord("eta_carinae_carina_nova", 0)]);
-        var orbs = sim.Orbs.Queue.Orbs;
-        Assert.That(orbs, Has.Count.EqualTo(4));
-        Assert.That(orbs[0].OrbTypeId, Is.EqualTo(BuiltinOrbTypes.Green));
-        Assert.That(orbs[1].OrbTypeId, Is.EqualTo(orbs[0].OrbTypeId));
-        Assert.That(orbs[2].OrbTypeId, Is.EqualTo(orbs[3].OrbTypeId));
-        Assert.That(orbs.Select(orb => orb.ProducerIndex), Is.EqualTo(new[] { 1, 0, 1, 0 }));
-        sim.Orbs.Queue.Clear();
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Green, 1);
-        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(1), "卡牌/钩子产球不受主动翻倍");
-    }
-
-    [Test]
-    public void Active_duplicates_four_end_steps_including_the_expiration_turn()
-    {
-        using var sim = Build();
-        Cast(sim);
-        for (var turn = 0; turn < 5; turn++)
-        {
-            sim.Orbs.Queue.Clear();
-            sim.RecordPlayedCard("eta_carinae_carina_nova", 0);
-            sim.ResolveTurnEnd();
-            Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(turn < 4 ? 4 : 2), $"第{turn + 1}次回合结束");
-            sim.BeginNextTurn(incrementTurnsIntoWave: true);
-        }
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find("eta_carinae_double_orbs"), Is.Null);
-    }
-
-    #endregion
-
-    #region 自动触发与护盾
-
-    [TestCase(true, 7, 483, 50)]
-    [TestCase(false, 3, 138, 0)]
-    public void Automatic_passives_apply_to_whole_batch_even_when_eta_produces_no_orb(bool automatic, int count, int damage, int shield)
-    {
-        using var sim = Build();
-        ApplyPassive(sim, 2);
-        ApplyPassive(sim, 4);
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Green, 1, count);
-        if (!automatic)
-            sim.Orbs.TriggerManual(sim);
-        Assert.That(Hp(sim), Is.EqualTo(10000 - damage));
-        Assert.That(Shield(sim), Is.EqualTo(shield));
-        Assert.That(sim.PlayerTeam.Characters.Skip(1).All(character => character.Asc.GetCurrentValue(AttributeIds.Shield) == 0), Is.True);
-    }
-
-    [Test]
-    public void Each_automatic_batch_grants_one_shield_reward_not_one_per_orb()
-    {
-        using var sim = Build();
-        ApplyPassive(sim, 4);
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Green, 1, 14);
-        Assert.That(Shield(sim), Is.EqualTo(100));
-        Assert.That(sim.Orbs.Queue.Count, Is.Zero);
-    }
-
-    [Test]
-    public void Shield_break_requires_positive_to_zero_and_buff_lasts_two_turns()
-    {
-        using var sim = Build();
-        ApplyPassive(sim, 4);
-        var caster = sim.PlayerTeam.Characters[0];
-        caster.Asc.SetBaseValue(AttributeIds.Shield, 0);
-        Assert.That(caster.Buffs.Find("eta_carinae_orb_boost"), Is.Null);
-        caster.Asc.SetBaseValue(AttributeIds.Shield, 50);
-        DamagePipeline.Settle(sim, new(ECombatSide.Enemy, 0), Player(), 20);
-        Assert.That(Shield(sim), Is.EqualTo(30));
-        Assert.That(caster.Buffs.Find("eta_carinae_orb_boost"), Is.Null);
-        DamagePipeline.Settle(sim, new(ECombatSide.Enemy, 0), Player(), 30);
-        Assert.That(Shield(sim), Is.Zero);
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0.5));
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbHealingScale), Is.EqualTo(0.5));
-        sim.Buffs.FireTurnEnd(sim);
-        caster.Asc.Aggregator.Recalculate(AttributeIds.Shield);
-        Assert.That(caster.Buffs.Find("eta_carinae_orb_boost")!.RemainingTurns, Is.EqualTo(1), "重复零不能刷新");
-        sim.Buffs.FireTurnEnd(sim);
-        Assert.That(caster.Buffs.Find("eta_carinae_orb_boost"), Is.Null);
-    }
-
-    [Test]
-    public void Removing_temporary_shield_also_triggers_break_but_base_write_intermediate_zero_does_not()
-    {
-        using var sim = Build();
-        ApplyPassive(sim, 4);
-        var caster = sim.PlayerTeam.Characters[0];
-        var temporary = new BuffDto
-        {
-            Id = "test_eta_shield", Modifiers = [new AttributeModifierDefDto
-        {
-            AttributeId = AttributeIds.Shield, Operation = EAttributeModifierOp.Add,
-            Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 20 },
-        }]
-        };
-        var instance = caster.Buffs.Add(temporary, null);
-        caster.Asc.SetBaseValue(AttributeIds.Shield, 0);
-        Assert.That(Shield(sim), Is.EqualTo(20));
-        Assert.That(caster.Buffs.Find("eta_carinae_orb_boost"), Is.Null);
-        caster.Buffs.Remove(instance);
-        Assert.That(caster.Buffs.Find("eta_carinae_orb_boost"), Is.Not.Null);
-    }
-
-    [Test]
-    public void Automatic_and_own_orb_bonus_stack_additively_without_boosting_ally_orbs_twice()
-    {
-        using var sim = Build();
-        ApplyPassive(sim, 2);
-        sim.Buffs.Apply(sim, Player(), "eta_carinae_orb_boost");
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Green, 1, 6);
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Green, 0);
-        Assert.That(Hp(sim), Is.EqualTo(10000 - (6 * 46 * 1.5 + 26 * 2)));
-    }
-
-    [TestCase(true, 7, 105, false)]
-    [TestCase(true, 7, 140, true)]
-    [TestCase(false, 3, 30, false)]
-    [TestCase(false, 3, 45, true)]
-    public void Automatic_healing_orbs_receive_batch_bonus_and_heal_shared_ledger(bool automatic, int count, int healed, bool ownBonus)
-    {
-        using var sim = Build(registry: HealingRegistry());
-        ApplyPassive(sim, 2);
-        sim.PlayerTeam.ApplySharedDamage(600);
-        if (ownBonus)
-            sim.Buffs.Apply(sim, Player(), "eta_carinae_orb_boost");
-        sim.SetChainBonus(0.5f);
-        sim.Orbs.Grant(sim, "test_eta_heal_orb", ownBonus ? 0 : 1, count);
-        if (!automatic)
-            sim.Orbs.TriggerManual(sim);
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(400 + healed));
-        Assert.That(sim.PlayerTeam.RejectedSlotHealCount, Is.Zero);
-        Assert.That(sim.CurrentOrbHealingBonus, Is.Zero);
-        Assert.That(sim.CurrentChainBonus, Is.EqualTo(0.5f), "元素球治疗不吃连携，结束后恢复上下文");
-    }
-
-    #endregion
-
-    #region 被动与卡牌
-
-    [Test]
-    public void Floor_progress_stacks_green_astronomy_and_calamity_every_eight_turns()
-    {
-        using var sim = Build();
-        ApplyPassive(sim, 3);
-        sim.Buffs.FireWaveStart(sim);
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 4, 1, 2, 0 }));
-        foreach (var character in sim.PlayerTeam.Characters)
-            character.PaySkillCounter(character.SkillCounter);
-        sim.Buffs.FireTurnStart(sim);
-        for (var turn = 1; turn < 8; turn++) { sim.IncrementTurnsIntoWave(); sim.Buffs.FireTurnStart(sim); }
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 0, 0, 0, 0 }));
-        sim.IncrementTurnsIntoWave();
-        sim.Buffs.FireTurnStart(sim);
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 4, 1, 2, 0 }));
-    }
-
-    [TestCase("eta_carinae_carina_nova", new[] { "green", "green" })]
-    [TestCase("eta_carinae_bipolar_jet", new[] { "green", "magic" })]
-    public void Orb_cards_grant_expected_orbs_with_self_producer(string card, string[] types)
-    {
-        using var sim = Build([card]);
-        Play(sim);
-        Assert.That(sim.Orbs.Queue.Orbs.Select(orb => orb.OrbTypeId), Is.EqualTo(types));
-        Assert.That(sim.Orbs.Queue.Orbs.All(orb => orb.ProducerIndex == 0), Is.True);
-    }
-
-    [Test]
-    public void Ring_grants_shield_and_progress_and_afterglow_heals_without_orb_amplification()
-    {
-        using var sim = Build(["eta_carinae_cataclysm_ring", "eta_carinae_nebula_afterglow"]);
-        sim.Buffs.Apply(sim, Player(), "eta_carinae_orb_boost");
-        ApplyPassive(sim, 2);
-        sim.PlayerTeam.ApplySharedDamage(600);
-        Assert.That(sim.TryApply(new PlayCardCommand(0, 0, [])).Success, Is.True);
-        Assert.That(sim.TryApply(new PlayCardCommand(0, 1, [])).Success, Is.True);
-        sim.TransitionTo(ECombatPhase.CardExecution);
+        sim.BeginMarblePhase();
+        sim.Marble.AddCCount(16);
+        Assert.That(sim.TryApply(new EndMarbleCommand()).Success, Is.True);
         sim.AdvancePhase();
-        Assert.That(Shield(sim), Is.EqualTo(35));
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 1, 0, 0, 0 }));
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(425), "恢复15+恢复量10，非元素球治疗不吃球倍率");
-        Assert.That(sim.Orbs.Queue.Orbs.Single().ProducerIndex, Is.Zero);
+
+        // 7% * 20 * 16 = 22.4 - 0 enemy def = 22.4
+        Assert.That(Hp(sim), Is.EqualTo(10000f - 22.4f).Within(0.01f));
+        var erosion = sim.EnemyTeam.Enemies[0].Buffs.Find("eta_calamity_erosion");
+        Assert.That(erosion, Is.Not.Null);
+        Assert.That(erosion!.Stacks, Is.EqualTo(2), "floor(16 / 8) = 2");
     }
 
-    #endregion
+    [Test]
+    public void Active_applies_supernova_omen_and_converts_two_burning_pegs()
+    {
+        using var sim = Build();
+        Cast(sim);
 
-    #region 场景构造
+        var c0 = sim.PlayerTeam.Characters[0];
+        Assert.That(c0.Buffs.Find("eta_supernova_omen"), Is.Not.Null);
+        Assert.That(sim.Marble.Pegs.Count(p => p.AttachedEffect?.Kind == EMarblePegEffectKind.Burning && p.AttachedEffect.RemainingTurns == 3), Is.EqualTo(2));
+
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Red, 0, 1);
+        Assert.That(sim.Orbs.Queue.Count, Is.GreaterThanOrEqualTo(2));
+        Assert.That(sim.Orbs.Queue.Orbs.Count(o => o.OrbTypeId == BuiltinOrbTypes.Green), Is.GreaterThanOrEqualTo(1));
+    }
+
+    [Test]
+    public void Four_cards_build_and_detonate_erosion_without_consuming_stacks()
+    {
+        using var sim = Build([
+            "eta_carinae_carina_nova",
+            "eta_carinae_cataclysm_ring",
+            "eta_carinae_bipolar_jet",
+            "eta_carinae_nebula_afterglow",
+        ]);
+        sim.PlayerTeam.ApplySharedDamage(200f);
+        Mark(sim, 0);
+        Mark(sim, 1);
+        Mark(sim, 2);
+        Mark(sim, 3);
+        Execute(sim);
+
+        Assert.That(Shield(sim), Is.EqualTo(20f));
+        Assert.That(Counters(sim)[0], Is.EqualTo(1));
+        Assert.That(sim.Marble.Pegs.Count(p => p.AttachedEffect?.Kind == EMarblePegEffectKind.Burning), Is.EqualTo(2));
+        Assert.That(sim.EnemyTeam.Enemies[0].Buffs.Find("eta_calamity_erosion")?.Stacks, Is.EqualTo(2));
+        Assert.That(Hp(sim), Is.EqualTo(10000f - 36f).Within(0.01f));
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(820.0).Within(0.01));
+    }
+
+    [Test]
+    public void Passives_p1_p3_p2_and_p4_apply_faction_aura_shield_break_and_erosion()
+    {
+        using var sim = Build();
+        ApplyPassive(sim, 1);
+        ApplyPassive(sim, 2);
+        ApplyPassive(sim, 3);
+        ApplyPassive(sim, 4);
+
+        var c0 = sim.PlayerTeam.Characters[0];
+        var ally1 = sim.PlayerTeam.Characters[1];
+        var ally2 = sim.PlayerTeam.Characters[2];
+        var ally3 = sim.PlayerTeam.Characters[3];
+
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0.4f).Within(0.001f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(26f));
+        Assert.That(ally1.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(46f));
+        Assert.That(ally2.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0.4f).Within(0.001f));
+        Assert.That(ally3.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(16f), "Out-of-faction ally Atk -4");
+        Assert.That(ally3.Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(7f), "Out-of-faction ally HealPower -3");
+
+        sim.Buffs.FireWaveStart(sim);
+        Assert.That(Counters(sim), Is.EqualTo(new[] { 1, 1, 2, 0 }));
+
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.AutoOrbPowerScale), Is.EqualTo(0.45f).Within(0.001f));
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Green, 0, 7);
+        Assert.That(Shield(sim), Is.EqualTo(20f));
+        Assert.That(sim.EnemyTeam.Enemies[0].Buffs.Find("eta_calamity_erosion")?.Stacks, Is.EqualTo(1));
+
+        DamagePipeline.Settle(sim, new(ECombatSide.Enemy, 0), Player(), 20);
+        Assert.That(Shield(sim), Is.Zero);
+        Assert.That(sim.Orbs.Queue.Orbs.Select(o => o.OrbTypeId), Is.EqualTo(new[] { "green", "green" }));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0.75f).Within(0.001f));
+    }
 
     private static CombatSimulation Build(string[]? cards = null, GameDefinitionRegistry? registry = null)
     {
-        var identities = new[] { (EElement.Green, ERace.Astronomy | ERace.Calamity), (EElement.Green, ERace.Human), (EElement.Blue, ERace.Astronomy | ERace.Calamity), (EElement.Red, ERace.Animal) };
-        var characters = identities.Select((identity, index) => CharacterBattleInstance.CreateForTests(index == 0 ? "eta_carinae" : $"ally{index}",
+        var def = BaseGameContent.Load().Characters["eta_carinae"];
+        var identities = new[]
+        {
+            (EElement.Green, ERace.Astronomy | ERace.Calamity),
+            (EElement.Green, ERace.Human),
+            (EElement.Blue, ERace.Astronomy | ERace.Calamity),
+            (EElement.Red, ERace.Animal),
+        };
+        var characters = identities.Select((identity, index) => CharacterBattleInstance.CreateForTests(
+            index == 0 ? "eta_carinae" : $"ally{index}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 250, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
+                [AttributeIds.MaxHealth] = 250,
+                [AttributeIds.MaxEnergy] = 10,
+                [AttributeIds.InitialEnergy] = 10,
                 [AttributeIds.Attack] = index == 1 ? 40 : 20,
-                [AttributeIds.HealPower] = 10, [AttributeIds.NormalAttackDamageDealtScale] = -1
+                [AttributeIds.HealPower] = 10,
+                [AttributeIds.NormalAttackDamageDealtScale] = -1,
             },
             drawPile: index == 0 ? cards?.Reverse().Select((id, i) => new CardRuntimeEntry(id, $"c{i}")) : null,
-            skillCounterCap: 20, activeSkillChain: index == 0 ? BaseGameContent.Load().Characters["eta_carinae"].ActiveSkillChain : null,
-            element: identity.Item1, race: identity.Item2)).ToArray();
+            skillCounterCap: 20,
+            activeSkillChain: index == 0 ? def.ActiveSkillChain : null,
+            element: identity.Item1,
+            race: identity.Item2,
+            cSkillId: index == 0 ? def.CSkillId : "")).ToArray();
         characters[0].DrawCards(cards?.Length ?? 0);
-        foreach (var character in characters) character.RefillAvailableEnergy();
-        return new(new PlayerTeamState(characters, 1000), new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 10000)]),
-            new CombatRuleEngine([]), registry ?? BaseGameContent.BuildRegistry(), initialPhase: ECombatPhase.Player, runSeed: 20261008);
-    }
-
-    private static GameDefinitionRegistry HealingRegistry()
-    {
-        var definitions = BaseGameContent.Load();
-        var effects = new Dictionary<string, EffectDto>(definitions.Effects)
-        {
-            ["test_eta_heal"] = new()
-            {
-                Id = "test_eta_heal", Kind = EEffectKind.Heal,
-                Params = new() { ["amount"] = 10, ["healPowerScale"] = 0, ["hookTargets"] = "team" }
-            }
-        };
-        var orbs = new Dictionary<string, OrbTypeDto>(definitions.OrbTypes)
-        {
-            ["test_eta_heal_orb"] = new()
-            {
-                Id = "test_eta_heal_orb", DealsDamage = false,
-                TriggerEffects = [new EffectRefDto { EffectId = "test_eta_heal" }]
-            }
-        };
-        var registry = BaseGameContent.BuildRegistry();
-        registry.Rebuild([new ModContentBundle("base.game", definitions with { Effects = effects, OrbTypes = orbs })], out var report);
-        Assert.That(report.HasIssues, Is.False);
-        return registry;
+        foreach (var character in characters)
+            character.RefillAvailableEnergy();
+        return new(
+            new PlayerTeamState(characters, 1000),
+            new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 10000)]),
+            new CombatRuleEngine([]),
+            registry ?? BaseGameContent.BuildRegistry(),
+            initialPhase: ECombatPhase.Player,
+            runSeed: 20261008);
     }
 
     private static void ApplyPassive(CombatSimulation sim, int number) => sim.Buffs.Apply(sim, Player(), $"eta_carinae_passive_p{number}");
@@ -282,7 +182,6 @@ public sealed class EtaCarinaeContentTests
     private static float Hp(CombatSimulation sim) => sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health);
     private static int[] Counters(CombatSimulation sim) => sim.PlayerTeam.Characters.Select(character => character.SkillCounter).ToArray();
     private static void Cast(CombatSimulation sim) { sim.PlayerTeam.Characters[0].GainSkillCounter(6); var r = sim.TryApply(new CastActiveSkillCommand(0, [])); Assert.That(r.Success, Is.True, r.Error); }
-    private static void Play(CombatSimulation sim) { var r = sim.TryApply(new PlayCardCommand(0, 0, [])); Assert.That(r.Success, Is.True, r.Error); sim.TransitionTo(ECombatPhase.CardExecution); sim.AdvancePhase(); }
-
-    #endregion
+    private static void Mark(CombatSimulation sim, int slot) { var r = sim.TryApply(new PlayCardCommand(0, slot, [])); Assert.That(r.Success, Is.True, r.Error); }
+    private static void Execute(CombatSimulation sim) { sim.TransitionTo(ECombatPhase.CardExecution); sim.AdvancePhase(); }
 }

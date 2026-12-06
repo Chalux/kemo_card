@@ -3,6 +3,7 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Gas;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
 
@@ -29,14 +30,12 @@ public sealed record OrbTriggerResult(
 /// （攻击统一取产球者的 Attack）
 /// × (1 + 产球者增伤 + 目标受伤增加)（增伤与受伤增加同桶加算，含 <c>OrbDamageScale</c> 球伤害增加）；
 /// <b>不吃目标Defense、不吃连携</b>。</para>
-/// <para><b>回合结束产出</b>：固定 1 个四属性球 + 1 个物理/魔法球。四属性球按"本回合打出的卡牌自身
-/// element"计数取最多者，物理/魔法球按卡牌类型（Physics/Magical）计数取最多者；平局或本回合未出牌
-/// 时随机（走 <c>combat.orb</c> 独立随机流）。产球者：四属性球 = 全队攻击最高者、
-/// 物理球 / 魔法球 = 攻击最高者（当前有效值，并列取槽序最小）。</para>
+/// <para><b>回合结束产出</b>：固定 1 颗四色元素球（按本回合打出的卡牌自身 element 计数取最多者；平局或本回合未出牌时随机，走 <c>combat.orb</c> 独立随机流）。产球者 = 全队攻击最高者（当前有效值，并列取槽序最小）。</para>
 /// </remarks>
 public sealed class OrbRuntime
 {
     private readonly GameDefinitionRegistry _registry;
+    private int _grantHookDepth;
 
     public OrbRuntime(GameDefinitionRegistry registry)
     {
@@ -69,6 +68,18 @@ public sealed class OrbRuntime
 
             granted = true;
             simulation.Presentation.Emit(new OrbGainedEvent(orbTypeId, producerIndex, Queue.Count));
+            if (_grantHookDepth == 0)
+            {
+                _grantHookDepth++;
+                try
+                {
+                    simulation.Buffs.FireOrbGranted(simulation);
+                }
+                finally
+                {
+                    _grantHookDepth--;
+                }
+            }
             if (Queue.IsFull)
                 Trigger(simulation, automatic: true);
         }
@@ -84,7 +95,7 @@ public sealed class OrbRuntime
             Count: (int)Math.Clamp(character.Asc.GetCurrentValue(AttributeIds.TurnEndOrbBonusCount), 0, OrbQueue.Capacity)))
             .Where(entry => entry.Count > 0).ToArray();
 
-    /// <summary>回合末原属性球 / 副本、原攻击球 / 副本依次授予，满员即时触发。</summary>
+    /// <summary>回合末固定产出 1 颗四色元素球与额外副本，满员即时触发。</summary>
     public void GrantTurnEndOrbs(CombatSimulation simulation, IReadOnlyList<PlayedCardRecord> playedCards,
         IReadOnlyList<(int Producer, int Count)>? bonusSnapshot = null)
     {
@@ -95,8 +106,6 @@ public sealed class OrbRuntime
         var elementCounts = new Dictionary<EElement, int>(BuiltinOrbTypes.ElementOrbs.Count);
         foreach (var (element, _) in BuiltinOrbTypes.ElementOrbs)
             elementCounts[element] = 0;
-        var physicalCount = 0;
-        var magicCount = 0;
 
         foreach (var record in playedCards)
         {
@@ -108,35 +117,15 @@ public sealed class OrbRuntime
                 if ((card.Element & (int)element) != 0)
                     elementCounts[element]++;
             }
-
-            switch (card.CardType)
-            {
-                case ECardType.Physics:
-                    physicalCount++;
-                    break;
-                case ECardType.Magical:
-                    magicCount++;
-                    break;
-            }
         }
 
         var elementOrb = PickElementOrb(simulation, elementCounts);
-        var attackOrb = PickAttackOrb(simulation, physicalCount, magicCount);
-
         if (elementOrb is not null)
         {
             var producer = ResolveHighestAttackCharacter(simulation);
             Grant(simulation, elementOrb, producer);
             foreach (var bonus in bonuses)
                 Grant(simulation, elementOrb, bonus.Producer, bonus.Count);
-        }
-
-        if (attackOrb is not null)
-        {
-            var producer = ResolveHighestAttackCharacter(simulation);
-            Grant(simulation, attackOrb, producer);
-            foreach (var bonus in bonuses)
-                Grant(simulation, attackOrb, bonus.Producer, bonus.Count);
         }
     }
 
@@ -152,18 +141,6 @@ public sealed class OrbRuntime
             .Select(entry => entry.OrbTypeId)
             .ToList();
         return RandomPick(simulation, candidates);
-    }
-
-    private string? PickAttackOrb(CombatSimulation simulation, int physicalCount, int magicCount)
-    {
-        if (physicalCount == 0 && magicCount == 0)
-            return RandomPick(simulation, BuiltinOrbTypes.AttackOrbs);
-        if (physicalCount > magicCount)
-            return BuiltinOrbTypes.Physical;
-        if (magicCount > physicalCount)
-            return BuiltinOrbTypes.Magic;
-
-        return RandomPick(simulation, BuiltinOrbTypes.AttackOrbs);
     }
 
     private static string? RandomPick(CombatSimulation simulation, IReadOnlyList<string> candidates)
@@ -303,9 +280,11 @@ public sealed class OrbRuntime
 
         foreach (var enemy in enemies)
         {
-            // 规则管线（OnBeforeDamage/OnAfterDamage）由 ApplyFixedDamage 负责；按球伤害维度取受伤倍率（魔法维度已移除）。
-            var perTarget = baseAmount *
-                DamageScaling.CombineBonuses(dealtBonus, DamagePipeline.ResolveTakenScale(simulation, enemy, orbType.DamageKind));
+            // 规则管线（OnBeforeDamage/OnAfterDamage）由 ApplyFixedDamage 负责；按球伤害维度取受伤倍率。
+            var enemyAsc = CombatGasBridge.ResolveTargetAsc(simulation, enemy);
+            var orbTakenScale = enemyAsc?.GetCurrentValue(AttributeIds.OrbDamageTakenScale) ?? 0f;
+            var takenScale = DamagePipeline.ResolveTakenScale(simulation, enemy, orbType.DamageKind) + orbTakenScale;
+            var perTarget = baseAmount * DamageScaling.CombineBonuses(dealtBonus, takenScale);
             if (perTarget <= 0f)
                 continue;
 

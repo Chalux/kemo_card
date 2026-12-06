@@ -1,0 +1,24 @@
+{
+  "displayNameId": "buff.bg_kc_orb_watcher.name",
+  "descId": "buff.bg_kc_orb_watcher.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "hooks": {
+    "onOrbTriggered": [
+      {
+        "effectId": "bg_kc_orb_shield",
+        "params": {
+          "hookTargets": "self"
+        }
+      },
+      {
+        "effectId": "bg_kc_orb_draw",
+        "params": {
+          "hookTargets": "self",
+          "maxPerTurn": 2
+        }
+      }
+    ]
+  }
+}

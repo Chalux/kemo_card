@@ -1,0 +1,14 @@
+{
+  "kind": "ChainEffects",
+  "effectRefs": [
+    {
+      "effectId": "vn_peg_heal"
+    },
+    {
+      "effectId": "vn_peg_card_buff",
+      "params": {
+        "hookTargets": "allies"
+      }
+    }
+  ]
+}

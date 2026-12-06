@@ -1,20 +1,12 @@
 {
   "displayNameId": "skill.kagi_ambush_preparation.name",
   "descId": "skill.kagi_ambush_preparation.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self",
-    "targetCount": 1
-  },
   "actionRefs": [
     {
-      "actionId": "kagi_ambush_shield"
+      "actionId": "kagi_ambush_buff_act"
     },
     {
       "actionId": "kagi_ambush_charge"
     }
-  ],
-  "tags": [
-    "exclusive"
   ]
 }

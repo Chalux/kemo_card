@@ -11,12 +11,12 @@
   "skillRefs": [],
   "activeSkillChain": [
     {
-      "cooldown": 6,
-      "skillId": "zeus_lord_of_gods"
+      "skillId": "zeus_lord_of_gods",
+      "cooldown": 6
     },
     {
-      "cooldown": 4,
-      "skillId": "zeus_charge_one"
+      "skillId": "zeus_charge_one",
+      "cooldown": 4
     }
   ],
   "maxEnergy": 8,
@@ -29,16 +29,21 @@
   "displayNameId": "char.zeus.name",
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "zeus_passive_p1"
     },
     {
-      "buffId": "zeus_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "zeus_passive_p3"
     },
     {
+      "requiredStars": 2,
+      "buffId": "zeus_passive_p2"
+    },
+    {
+      "requiredStars": 2,
       "buffId": "zeus_passive_p4"
     }
-  ]
+  ],
+  "cSkillId": "zeus_c_skill"
 }

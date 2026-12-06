@@ -1,0 +1,45 @@
+{
+  "displayNameId": "buff.bg_devour_stance.name",
+  "descId": "buff.bg_devour_stance.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "buff.taunt"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Taunt",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 5
+      }
+    },
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 10
+      }
+    }
+  ],
+  "hooks": {
+    "onDamaged": [
+      {
+        "effectId": "bg_dth_counter",
+        "params": {
+          "hookTargets": "attacker"
+        }
+      },
+      {
+        "effectId": "bg_dth_orb",
+        "params": {
+          "hookTargets": "self",
+          "maxPerTurn": 2
+        }
+      }
+    ]
+  }
+}

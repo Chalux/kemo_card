@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "reinhardt_follow_up_1t",
+    "hookTargets": "self"
+  }
+}

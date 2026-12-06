@@ -104,7 +104,18 @@ public sealed class BaseGameActiveSkillChainContentTests
                 character.Passives,
                 Has.Count.EqualTo(4),
                 $"角色 {characterId} 的被动应为 4 条");
+            Assert.That(
+                character.Passives.Select(p => p.RequiredStars),
+                Is.EqualTo(new[] { 1, 1, 2, 2 }),
+                $"角色 {characterId} 的被动星级门槛应为 [1, 1, 2, 2]");
 
+            if (characterId is not ("betelgeuse" or "carter"))
+            {
+                Assert.That(
+                    character.Passives[1].BuffId,
+                    Does.EndWith("_passive_p3"),
+                    $"角色 {characterId} 增加技能进度的被动（原 p3）应已与被动 2 互换到第 2 位");
+            }
 
             foreach (var passive in character.Passives)
                 Assert.That(definitions.Buffs.ContainsKey(passive.BuffId), Is.True, $"被动 {passive.BuffId} 不存在");

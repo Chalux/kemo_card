@@ -1,8 +1,12 @@
 {
-  "displayNameId": "skill.bach_cantata.name",
+  "displayNameId": "card.bach_cantata.name",
   "descId": "skill.bach_cantata.desc",
-  "effectRefs": [
-    { "effectId": "bach_cantata_green_orbs" }
-  ],
-  "tags": ["orb"]
+  "actionRefs": [
+    {
+      "actionId": "bach_cantata_dmg"
+    },
+    {
+      "actionId": "bach_cantata_charge"
+    }
+  ]
 }

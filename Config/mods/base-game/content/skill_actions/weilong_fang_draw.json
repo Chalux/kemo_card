@@ -1,0 +1,7 @@
+{
+  "kind": "Draw",
+  "params": {
+    "hookTargets": "self",
+    "count": 1
+  }
+}

@@ -1,8 +1,8 @@
-{
-  "displayNameId": "orb.red.name",
-  "dealsDamage": true,
-  "damageKind": "Elemental",
-  "element": "Red",
-  "perOrbAmount": 6,
-  "attackBonusScale": 1
+﻿{
+    "displayNameId":  "orb.red.name",
+    "dealsDamage":  true,
+    "damageKind":  "Elemental",
+    "element":  "Red",
+    "perOrbAmount":  9,
+    "attackBonusScale":  1
 }

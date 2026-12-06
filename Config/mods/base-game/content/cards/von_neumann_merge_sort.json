@@ -2,9 +2,13 @@
   "displayNameId": "card.von_neumann_merge_sort.name",
   "element": 1,
   "costType": "Energy",
-  "cost": 3,
+  "cost": 2,
   "baseValue": 30,
-  "skillRefs": [{ "skillId": "von_neumann_merge_sort" }],
+  "skillRefs": [
+    {
+      "skillId": "von_neumann_merge_sort"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 20,
@@ -13,10 +17,12 @@
   },
   "role": "Support",
   "cardType": "Healing",
-  "targetSide": "Self",
+  "targetSide": "Ally",
   "targetScope": "Team",
   "targetCount": 1,
-  "tags": ["heal", "buff", "exclusive"],
+  "tags": [
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

@@ -1,16 +1,15 @@
 {
-  "displayNameId": "skill.mother_machine_compute_preload.name",
+  "displayNameId": "card.mother_machine_compute_preload.name",
   "descId": "skill.mother_machine_compute_preload.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
-  },
-  "effectRefs": [
+  "actionRefs": [
     {
-      "effectId": "mother_machine_preload_buff"
+      "actionId": "mm_cp_buff"
     },
     {
-      "effectId": "mother_machine_preload_progress"
+      "actionId": "mm_cp_charge"
+    },
+    {
+      "actionId": "mm_cp_pegs"
     }
   ]
 }

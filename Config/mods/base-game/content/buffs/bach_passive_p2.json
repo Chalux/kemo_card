@@ -1,11 +1,32 @@
 {
+  "displayNameId": "buff.bach_passive_p2.name",
   "descId": "buff.bach_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
   "hooks": {
-    "onOrbTriggered": [
-      { "effectId": "bach_p2_green_orbs", "params": { "oncePerTurn": true } }
+    "onActiveSkillCast": [
+      {
+        "effectId": "bach_p2_cannon",
+        "params": {
+          "hookTargets": "allEnemies",
+          "oncePerTurn": true,
+          "limitKey": "bach_p2_shared_cannon"
+        }
+      }
+    ],
+    "onCardSettled": [
+      {
+        "effectId": "bach_p2_cannon_card",
+        "params": {
+          "hookTargets": "allEnemies",
+          "oncePerTurn": true,
+          "limitKey": "bach_p2_shared_cannon"
+        }
+      }
     ]
   }
 }

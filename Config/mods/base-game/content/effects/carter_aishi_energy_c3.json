@@ -1,0 +1,15 @@
+{
+  "kind": "GainResource",
+  "params": {
+    "resource": "energy",
+    "amount": 2
+  },
+  "conditions": [
+    {
+      "kind": "CrescendoAtLeast",
+      "params": {
+        "level": 3
+      }
+    }
+  ]
+}

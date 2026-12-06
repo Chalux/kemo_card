@@ -1,0 +1,15 @@
+{
+  "kind": "Draw",
+  "params": {
+    "count": 1,
+    "hookTargets": "team"
+  },
+  "conditions": [
+    {
+      "kind": "CrescendoAtLeast",
+      "params": {
+        "level": 3
+      }
+    }
+  ]
+}

@@ -1,9 +1,10 @@
 {
   "kind": "ApplyGameplayEffect",
   "params": {
-    "gameplayEffectId": "einstein_magic_damage",
-    "hookTargets": "randomEnemy",
-    "Amount": 15,
-    "AttackCount": 2
+    "gameplayEffectId": "yellow_damage",
+    "Amount": 45,
+    "attackScale": 1.8,
+    "AttackCount": 2,
+    "category": "Card"
   }
 }

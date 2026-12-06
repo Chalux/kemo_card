@@ -1,0 +1,15 @@
+{
+  "kind": "GainResource",
+  "conditions": [
+    {
+      "kind": "PlayedCardCostExact",
+      "params": {
+        "cost": 0
+      }
+    }
+  ],
+  "params": {
+    "resource": "skillcounter",
+    "amount": 1
+  }
+}

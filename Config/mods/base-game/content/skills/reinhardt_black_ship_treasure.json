@@ -2,7 +2,11 @@
   "displayNameId": "skill.reinhardt_treasure.name",
   "descId": "skill.reinhardt_treasure.desc",
   "actionRefs": [
-    { "actionId": "reinhardt_black_ship_extra_attack" }
-  ],
-  "tags": ["buff"]
+    {
+      "actionId": "reinhardt_grant_extra_attack"
+    },
+    {
+      "actionId": "reinhardt_treasure_pegs"
+    }
+  ]
 }

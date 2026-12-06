@@ -12,20 +12,20 @@ public sealed record MarblePegBallStruckEvent(
 /// <summary>
 /// 钩子 2 事件：一次有效撞钉命中（弹珠或星星、水滴等非弹珠飞行道具）。
 /// 非弹珠来源的 <see cref="BallId"/> 为 -1；<see cref="Gained"/>、<see cref="TotalCount"/> 与
-/// <see cref="TotalHealCount"/> 均按 <see cref="int.MaxValue"/> 饱和（乘积先用 long 计算）。
+/// <see cref="TotalHealCount"/> 保留小数（含同色 1.5× 加成）并按 <see cref="int.MaxValue"/> 饱和。
 /// </summary>
 public sealed record MarblePegHitEvent(
     int BallId,
     string PegId,
     int BallPoints,
     int PegPoints,
-    int Gained,
-    int TotalCount,
+    double Gained,
+    double TotalCount,
     MarbleVec Position,
     MarblePegHitSourceKind SourceKind = MarblePegHitSourceKind.Ball,
     string? SourceId = null,
     bool IsHeal = false,
-    int TotalHealCount = 0,
+    double TotalHealCount = 0d,
     MarbleColor SourceColor = MarbleColor.None,
     MarbleColor PegColor = MarbleColor.None) : MarbleEvent;
 
@@ -36,14 +36,14 @@ public sealed record MarblePegScoredEvent(
     string PegId,
     int MultiplierPoints,
     int PegPoints,
-    int Gained,
-    int TotalCount,
+    double Gained,
+    double TotalCount,
     MarbleVec Position,
     MarblePegScoreTriggerKind TriggerKind,
     int? BallId = null,
     string? SourceId = null,
     bool IsHeal = false,
-    int TotalHealCount = 0,
+    double TotalHealCount = 0d,
     MarbleColor SourceColor = MarbleColor.None,
     MarbleColor PegColor = MarbleColor.None) : MarbleEvent;
 
@@ -55,10 +55,10 @@ public sealed record MarbleWallHitEvent(
     float ImpactSpeed) : MarbleEvent;
 
 /// <summary>球体完全越过底部出口离盘；已得点数保留在盘面 <c>Count</c> / <c>HealCount</c> 中。</summary>
-public sealed record MarbleBallLeftEvent(int BallId, int Count, int HealCount = 0) : MarbleEvent;
+public sealed record MarbleBallLeftEvent(int BallId, double Count, double HealCount = 0d) : MarbleEvent;
 
 /// <summary>困球回收；已得点数保留在盘面 <c>Count</c> / <c>HealCount</c> 中。</summary>
-public sealed record MarbleBallStuckEvent(int BallId, int Count, int HealCount = 0) : MarbleEvent;
+public sealed record MarbleBallStuckEvent(int BallId, double Count, double HealCount = 0d) : MarbleEvent;
 
 /// <summary>重叠撞钉合并事件（规格 §12.5）：包含参与合并的原钉 ID 与稳定后的新钉状态。</summary>
 public sealed record MarblePegMergedEvent(
@@ -69,12 +69,49 @@ public sealed record MarblePegMergedEvent(
     int Points,
     MarbleColor ResultColor = MarbleColor.None) : MarbleEvent;
 
+/// <summary>爆弹爆炸事件（§3.1）。</summary>
+public sealed record MarbleBombExplodedEvent(
+    MarbleVec Position,
+    EMarbleBombSize Size,
+    float EffectiveRadius,
+    IReadOnlyList<string> HitPegIds,
+    int? SourceBallId = null) : MarbleEvent;
+
+/// <summary>镭射发射事件（§3.4）。</summary>
+public sealed record MarbleLaserFiredEvent(
+    EMarbleLaserDirection Direction,
+    EMarbleLaserWidth Width,
+    MarbleColor Color,
+    MarbleVec Start,
+    MarbleVec End,
+    IReadOnlyList<string> HitPegIds) : MarbleEvent;
+
+/// <summary>连锁触发事件（§3.5）。</summary>
+public sealed record MarbleChainTriggeredEvent(
+    string SourcePegId,
+    IReadOnlyList<string> TargetPegIds,
+    int? SourceBallId = null) : MarbleEvent;
+
+/// <summary>CP 阈值触发获得 C-Count 事件（§3.2）。</summary>
+public sealed record MarbleCpGainedEvent(
+    int BallId,
+    int TriggerNumber,
+    int GainedCCount,
+    int TotalCCount) : MarbleEvent;
+
+/// <summary>充能撞钉触发事件（§3.7）。</summary>
+public sealed record MarbleChargePegTriggeredEvent(
+    string PegId,
+    string EffectId,
+    int? BallId) : MarbleEvent;
+
 /// <summary>一个固定物理步的结果。</summary>
 public sealed record MarbleStepResult(
     IReadOnlyList<MarbleEvent> Events,
-    int Count,
+    double Count,
     int ActiveBallCount,
-    int HealCount = 0);
+    double HealCount = 0d,
+    int CCount = 0);
 
 /// <summary>
 /// 瞄准预测结果。

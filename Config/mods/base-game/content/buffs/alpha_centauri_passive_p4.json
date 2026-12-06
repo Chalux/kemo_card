@@ -1,6 +1,6 @@
 {
   "displayNameId": "buff.alpha_centauri_passive_p4.name",
-  "descId": "buff.alpha_centauri_passive_p4.desc",
+  "descId": "buff.alpha_centauri_p4.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
@@ -8,25 +8,19 @@
     "buff.undispellable"
   ],
   "hooks": {
-    "onApply": [
+    "onOrbAutoTriggered": [
       {
-        "effectId": "gain_skill_counter",
+        "effectId": "ac_p4_burst_aura",
         "params": {
-          "amount": 3,
-          "targetFilter": {
-            "self": true
-          }
+          "hookTargets": "allies",
+          "oncePerTurn": true
         }
-      }
-    ],
-    "onActiveSkillCast": [
+      },
       {
-        "effectId": "gain_skill_counter",
+        "effectId": "ac_p4_next_energy",
         "params": {
-          "amount": 3,
-          "targetFilter": {
-            "self": true
-          }
+          "hookTargets": "self",
+          "oncePerTurn": true
         }
       }
     ]

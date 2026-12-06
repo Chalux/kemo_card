@@ -4,7 +4,11 @@
   "costType": "Energy",
   "cost": 2,
   "baseValue": 6,
-  "skillRefs": [{ "skillId": "von_neumann_merge_fusion" }],
+  "skillRefs": [
+    {
+      "skillId": "von_neumann_merge_fusion"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 30,
@@ -12,12 +16,14 @@
     }
   },
   "role": "Support",
-  "cardType": "Magical",
+  "cardType": "Physics",
   "targetSide": "Enemy",
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
-  "tags": ["attack", "heal", "exclusive"],
+  "tags": [
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

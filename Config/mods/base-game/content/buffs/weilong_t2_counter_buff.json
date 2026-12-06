@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.weilong_t2_counter_buff.name",
+  "descId": "buff.weilong_t2_counter_buff.desc",
+  "durationType": "Turns",
+  "duration": 3,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "CounterDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.6
+      }
+    }
+  ]
+}

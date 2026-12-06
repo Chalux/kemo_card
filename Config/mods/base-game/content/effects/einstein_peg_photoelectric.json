@@ -1,0 +1,11 @@
+{
+  "kind": "ChainEffects",
+  "effectRefs": [
+    {
+      "effectId": "einstein_peg_apply_energy"
+    },
+    {
+      "effectId": "einstein_peg_apply_card"
+    }
+  ]
+}

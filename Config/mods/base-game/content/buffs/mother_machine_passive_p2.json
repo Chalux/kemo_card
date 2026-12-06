@@ -1,6 +1,6 @@
 {
   "displayNameId": "buff.mother_machine_passive_p2.name",
-  "descId": "buff.mother_machine_passive_p2.desc",
+  "descId": "buff.mother_machine_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
@@ -8,9 +8,13 @@
     "buff.undispellable"
   ],
   "hooks": {
-    "onSlotChargeTriggered": [
+    "onTurnStart": [
       {
-        "effectId": "mother_machine_gain_heal_stack"
+        "effectId": "mm_p2_energy_if_charge",
+        "params": {
+          "hookTargets": "allies",
+          "oncePerTurn": true
+        }
       }
     ]
   }

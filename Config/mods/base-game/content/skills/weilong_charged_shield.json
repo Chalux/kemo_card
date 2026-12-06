@@ -1,16 +1,26 @@
 {
   "displayNameId": "skill.weilong_charged_shield.name",
   "descId": "skill.weilong_charged_shield.desc",
-  "actionRefs": [
-    {
-      "actionId": "weilong_charged_shield_stance"
-    },
-    {
-      "actionId": "weilong_charged_shield_gain"
-    }
-  ],
   "targetOverride": {
     "side": "Self",
-    "scope": "Self"
-  }
+    "scope": "Self",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "weilong_apply_charged_stance"
+    },
+    {
+      "actionId": "weilong_t2_shield"
+    },
+    {
+      "actionId": "weilong_t2_draw"
+    },
+    {
+      "actionId": "weilong_t2_ally_counter"
+    },
+    {
+      "actionId": "weilong_t2_scales"
+    }
+  ]
 }

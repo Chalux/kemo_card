@@ -1,0 +1,10 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "green_damage",
+    "Amount": 160,
+    "attackScale": 5.0,
+    "category": "Skill",
+    "hookTargets": "allEnemies"
+  }
+}

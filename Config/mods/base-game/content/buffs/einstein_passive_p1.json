@@ -1,7 +1,28 @@
 {
-  "displayNameId": "buff.einstein_p1.name",
+  "displayNameId": "buff.einstein_passive_p1.name",
   "descId": "buff.einstein_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable", "trait.immune_seal"]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable",
+    "trait.immune_seal"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "DamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -0.15
+      }
+    }
+  ],
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "einstein_p1_draw_on_hit"
+      }
+    ]
+  }
 }

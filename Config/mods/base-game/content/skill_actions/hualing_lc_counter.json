@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "hualing_curtain_counter",
+    "hookTargets": "allies"
+  }
+}

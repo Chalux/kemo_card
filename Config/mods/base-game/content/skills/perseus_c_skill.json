@@ -1,0 +1,20 @@
+{
+  "displayNameId": "skill.perseus_c_skill.name",
+  "descId": "skill.perseus_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "perseus_c_dmg"
+    },
+    {
+      "effectId": "perseus_c_pierce"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

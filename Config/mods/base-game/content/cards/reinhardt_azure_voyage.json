@@ -2,9 +2,13 @@
   "displayNameId": "card.reinhardt_voyage.name",
   "element": 8,
   "costType": "Energy",
-  "cost": 4,
+  "cost": 3,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "reinhardt_azure_voyage" }],
+  "skillRefs": [
+    {
+      "skillId": "reinhardt_azure_voyage"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 40
@@ -15,7 +19,10 @@
   "targetSide": "Self",
   "targetScope": "Self",
   "targetCount": 1,
-  "tags": ["buff", "exclusive"],
+  "tags": [
+    "buff",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

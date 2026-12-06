@@ -1,0 +1,17 @@
+{
+  "kind": "ModifyDrawCount",
+  "params": {
+    "amount": 1,
+    "additive": true,
+    "hookTargets": "allies"
+  },
+  "conditions": [
+    {
+      "kind": "TurnInCycle",
+      "params": {
+        "cycle": 4,
+        "match": 0
+      }
+    }
+  ]
+}

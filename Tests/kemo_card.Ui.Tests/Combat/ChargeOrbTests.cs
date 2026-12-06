@@ -19,8 +19,6 @@ namespace KemoCard.Ui.Tests.Combat;
 public sealed class ChargeOrbTests
 {
     private const string Blue = BuiltinOrbTypes.Blue;
-    private const string Physical = BuiltinOrbTypes.Physical;
-    private const string Magic = BuiltinOrbTypes.Magic;
     private const string Special = "special";
     private const string SparkBuffId = "buff.spark";
 
@@ -114,26 +112,32 @@ public sealed class ChargeOrbTests
     }
 
     [Test]
-    public void Physical_and_magic_orbs_use_unified_attack_without_defense()
+    public void Special_physical_damage_orb_uses_unified_attack_without_defense()
     {
+        var customPhysicalOrb = "custom_physical";
+        var orbTypes = BuiltinOrbs();
+        orbTypes[customPhysicalOrb] = new OrbTypeDto
+        {
+            Id = customPhysicalOrb,
+            DisplayNameId = "orb.custom_physical.name",
+            DamageKind = EDamageKind.Physical,
+            PerOrbAmount = 6f,
+            AttackBonusScale = 1f,
+        };
         using var sim = BuildSim(
-            orbTypes: BuiltinOrbs(),
+            orbTypes: orbTypes,
             enemyHp: 500,
             producerAttrs: new Dictionary<string, float>(StringComparer.Ordinal)
             {
                 [AttributeIds.Attack] = 20f,
             });
         var enemy = sim.EnemyTeam.Enemies[0];
-        // 目标防御必须被忽略（元素/物理/魔法球都不吃防御）。
+        // 目标防御必须被忽略（元素/特殊物理球都不吃防御）。
         enemy.Asc.SetBaseValue(AttributeIds.Defense, 99f);
 
-        sim.Orbs.Grant(sim, Physical, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, customPhysicalOrb, producerIndex: 0, count: 3);
         sim.Orbs.TriggerManual(sim);
         Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 78f).Within(0.001f), "3×(6+20)");
-
-        sim.Orbs.Grant(sim, Magic, producerIndex: 0, count: 3);
-        sim.Orbs.TriggerManual(sim);
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 78f - 78f).Within(0.001f), "3×(6+20)");
     }
 
     [Test]
@@ -237,9 +241,9 @@ public sealed class ChargeOrbTests
     #region 回合结束产出
 
     [Test]
-    public void Turn_end_produces_most_played_element_orb_and_attack_orb_with_highest_attack_producer()
+    public void Turn_end_produces_one_most_played_element_orb_with_highest_attack_producer()
     {
-        // c0：攻击 30；c1：攻击 20（两种球都取全队攻击最高者）。
+        // c0：攻击 30；c1：攻击 20（产球者取全队攻击最高者）。
         using var sim = BuildSim(
             orbTypes: BuiltinOrbs(),
             cards: new Dictionary<string, CardDto>
@@ -264,26 +268,23 @@ public sealed class ChargeOrbTests
         ]);
 
         var orbs = sim.Orbs.Queue.Orbs;
-        Assert.That(orbs, Has.Count.EqualTo(2), "每回合固定 1 个四属性球 + 1 个物理/魔法球");
+        Assert.That(orbs, Has.Count.EqualTo(1), "每回合结束固定产出 1 颗四色元素球");
         Assert.That(orbs[0].OrbTypeId, Is.EqualTo(Blue), "蓝卡出现最多 → 蓝球");
         Assert.That(orbs[0].ProducerIndex, Is.EqualTo(0), "四属性球取全队攻击最高者");
-        Assert.That(orbs[1].OrbTypeId, Is.EqualTo(Physical), "物理卡出现最多 → 物理球");
-        Assert.That(orbs[1].ProducerIndex, Is.EqualTo(0), "物理球同样取全队攻击最高者");
     }
 
     [Test]
-    public void Turn_end_without_played_cards_produces_one_random_element_and_one_random_attack_orb()
+    public void Turn_end_without_played_cards_produces_one_random_element_orb()
     {
         using var sim = BuildSim(orbTypes: BuiltinOrbs());
 
         sim.Orbs.GrantTurnEndOrbs(sim, []);
 
         var orbs = sim.Orbs.Queue.Orbs;
-        Assert.That(orbs, Has.Count.EqualTo(2));
+        Assert.That(orbs, Has.Count.EqualTo(1));
         Assert.That(
             BuiltinOrbTypes.ElementOrbs.Select(entry => entry.OrbTypeId),
             Does.Contain(orbs[0].OrbTypeId));
-        Assert.That(BuiltinOrbTypes.AttackOrbs, Does.Contain(orbs[1].OrbTypeId));
     }
 
     [Test]
@@ -423,19 +424,30 @@ public sealed class ChargeOrbTests
             PerOrbAmount = 6f,
             AttackBonusScale = 1f,
         },
-        [Physical] = new()
+        [BuiltinOrbTypes.Red] = new()
         {
-            Id = Physical,
-            DisplayNameId = "orb.physical.name",
-            DamageKind = EDamageKind.Physical,
+            Id = BuiltinOrbTypes.Red,
+            DisplayNameId = "orb.red.name",
+            DamageKind = EDamageKind.Elemental,
+            Element = EElement.Red,
             PerOrbAmount = 6f,
             AttackBonusScale = 1f,
         },
-        [Magic] = new()
+        [BuiltinOrbTypes.Green] = new()
         {
-            Id = Magic,
-            DisplayNameId = "orb.magic.name",
-            DamageKind = EDamageKind.Physical,
+            Id = BuiltinOrbTypes.Green,
+            DisplayNameId = "orb.green.name",
+            DamageKind = EDamageKind.Elemental,
+            Element = EElement.Green,
+            PerOrbAmount = 6f,
+            AttackBonusScale = 1f,
+        },
+        [BuiltinOrbTypes.Yellow] = new()
+        {
+            Id = BuiltinOrbTypes.Yellow,
+            DisplayNameId = "orb.yellow.name",
+            DamageKind = EDamageKind.Elemental,
+            Element = EElement.Yellow,
             PerOrbAmount = 6f,
             AttackBonusScale = 1f,
         },

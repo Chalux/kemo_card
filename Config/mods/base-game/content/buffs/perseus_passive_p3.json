@@ -1,5 +1,6 @@
 {
-  "descId": "buff.perseus_passive_p3.desc",
+  "displayNameId": "buff.perseus_passive_p3.name",
+  "descId": "buff.perseus_p3.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
@@ -7,12 +8,11 @@
     "buff.undispellable"
   ],
   "hooks": {
-    "onTurnStart": [
+    "onWaveStart": [
       {
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
-          "turnInterval": 10,
           "targetFilter": {
             "self": true
           }
@@ -22,15 +22,15 @@
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 2,
-          "turnInterval": 10,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
+              "kind": "IdentityMatch",
               "params": {
                 "elementAny": [
                   "Green"
                 ]
-              },
-              "kind": "IdentityMatch"
+              }
             }
           }
         }
@@ -39,15 +39,15 @@
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 2,
-          "turnInterval": 10,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
+              "kind": "IdentityMatch",
               "params": {
                 "raceAny": [
                   "Human"
                 ]
-              },
-              "kind": "IdentityMatch"
+              }
             }
           }
         }
@@ -56,76 +56,83 @@
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 2,
-          "turnInterval": 10,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
+              "kind": "IdentityMatch",
               "params": {
                 "raceAny": [
                   "God"
                 ]
-              },
-              "kind": "IdentityMatch"
+              }
             }
           }
         }
       }
     ],
-    "onWaveStart": [
+    "onTurnStart": [
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 1,
+          "turnInterval": 8,
           "targetFilter": {
             "self": true
-          },
-          "amount": 1
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 2,
+          "turnInterval": 8,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
+              "kind": "IdentityMatch",
               "params": {
                 "elementAny": [
                   "Green"
                 ]
-              },
-              "kind": "IdentityMatch"
+              }
             }
-          },
-          "amount": 2
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 2,
+          "turnInterval": 8,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
+              "kind": "IdentityMatch",
               "params": {
                 "raceAny": [
                   "Human"
                 ]
-              },
-              "kind": "IdentityMatch"
+              }
             }
-          },
-          "amount": 2
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 2,
+          "turnInterval": 8,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
+              "kind": "IdentityMatch",
               "params": {
                 "raceAny": [
                   "God"
                 ]
-              },
-              "kind": "IdentityMatch"
+              }
             }
-          },
-          "amount": 2
+          }
         }
       }
     ]

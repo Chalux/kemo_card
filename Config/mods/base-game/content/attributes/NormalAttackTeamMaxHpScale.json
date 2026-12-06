@@ -1,0 +1,6 @@
+﻿{
+    "displayNameId":  "attr.normal_attack_team_max_hp_scale.name",
+    "defaultBase":  0,
+    "allowNegative":  false,
+    "isMeta":  false
+}

@@ -10,10 +10,12 @@
   "hooks": {
     "onApply": [
       {
-        "effectId": "kagi_apply_hunting"
-      },
+        "effectId": "kagi_apply_p2_pierce"
+      }
+    ],
+    "onEnemyKilled": [
       {
-        "effectId": "kagi_apply_vigilance"
+        "effectId": "kagi_p2_kill_charge"
       }
     ]
   }

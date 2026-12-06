@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.mm_rb_counter_watch.name",
+  "descId": "buff.mm_rb_counter_watch.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "hooks": {
+    "onAnyAllyCounterattack": [
+      {
+        "effectId": "mm_rb_watch_heal",
+        "params": {
+          "maxPerTurn": 3
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "chalux_dragon_might",
+    "hookTargets": "self",
+    "stacks": 1
+  }
+}

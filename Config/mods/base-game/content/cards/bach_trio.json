@@ -2,7 +2,7 @@
   "displayNameId": "card.bach_trio.name",
   "element": 4,
   "costType": "Energy",
-  "cost": 3,
+  "cost": 2,
   "baseValue": 6,
   "skillRefs": [
     {
@@ -16,14 +16,12 @@
     }
   },
   "role": "Attack",
-  "cardType": "Magical",
+  "cardType": "Physics",
   "targetSide": "Enemy",
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
   "tags": [
-    "attack",
-    "orb",
     "exclusive"
   ],
   "rarity": "Exclusive",

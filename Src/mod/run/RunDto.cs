@@ -17,6 +17,7 @@ public sealed record CharacterPoolEntryDto
     public List<string> DefinitionCardIds { get; init; } = [];
     public List<DeckSnapshotDto> Decks { get; init; } = [];
     public int CurrentDeckIndex { get; init; }
+    public int Stars { get; init; }
 }
 
 public sealed record DeckSnapshotDto
@@ -104,7 +105,8 @@ public sealed record RunDto
         if (CharacterPool.Any(character =>
             character is null || string.IsNullOrWhiteSpace(character.InstanceId) ||
             string.IsNullOrWhiteSpace(character.DefinitionId) || character.DefinitionCardIds is null ||
-            character.Decks is null || character.Decks.Any(deck => deck?.CardIds is null)))
+            character.Decks is null || character.Decks.Any(deck => deck?.CardIds is null) ||
+            character.Stars is < Combat.CharacterInstance.MinStars or > Combat.CharacterInstance.MaxStars))
             return false;
 
         if (PlayerStates.Any(state => state is null || state.Modifiers is null || state.EventFlags is null ||

@@ -1,10 +1,22 @@
 {
   "displayNameId": "skill.reinhardt_command.name",
   "descId": "skill.reinhardt_command.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
+  "targetOverride": {
+    "side": "Self",
+    "scope": "Self"
+  },
   "actionRefs": [
-    { "actionId": "reinhardt_command_attack_up" },
-    { "actionId": "reinhardt_command_follow_up" }
+    {
+      "actionId": "reinhardt_command_attack_up"
+    },
+    {
+      "actionId": "reinhardt_command_follow_up"
+    },
+    {
+      "actionId": "reinhardt_command_ball"
+    }
   ],
-  "tags": ["active"]
+  "tags": [
+    "active"
+  ]
 }

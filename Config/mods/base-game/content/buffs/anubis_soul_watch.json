@@ -1,0 +1,15 @@
+{
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Add",
+  "tags": [
+    "buff.active"
+  ],
+  "hooks": {
+    "onMarbleSettled": [
+      {
+        "effectId": "anubis_soul_refund"
+      }
+    ]
+  }
+}

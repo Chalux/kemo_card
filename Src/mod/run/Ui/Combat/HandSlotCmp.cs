@@ -160,7 +160,7 @@ public partial class HandSlotCmp : BaseCmp
 
     public void Clear() => Bind(-1, -1, null, null, false, false);
 
-    public void Bind(int characterIndex, int slotIndex, string? runtimeInstanceId, CardDto? card, bool pending, bool interactable, string ownerName = "")
+    public void Bind(int characterIndex, int slotIndex, string? runtimeInstanceId, CardDto? card, bool pending, bool interactable, string ownerName = "", int? costOverride = null)
     {
         if (RuntimeInstanceId != runtimeInstanceId)
         {
@@ -181,6 +181,8 @@ public partial class HandSlotCmp : BaseCmp
         {
             _card.Visible = HasCard;
             _card.SetData(HasCard ? card : null);
+            if (HasCard && card is not null && costOverride.HasValue && card.CostType == ECostType.Energy)
+                _card.SetCostOverride(card.CostType, costOverride.Value);
             _card.Modulate = _card.Modulate with { A = interactable || !HasCard ? 1f : 0.7f };
         }
 

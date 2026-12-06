@@ -1,0 +1,18 @@
+{
+  "displayNameId": "buff.einstein_p4_atk_stack.name",
+  "descId": "buff.einstein_p4_atk_stack.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Add",
+  "maxStacks": 4,
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 3
+      }
+    }
+  ]
+}

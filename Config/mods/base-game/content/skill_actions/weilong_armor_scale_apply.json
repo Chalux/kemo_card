@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "weilong_dragon_scale_armor",
+    "stacks": 1
+  }
+}

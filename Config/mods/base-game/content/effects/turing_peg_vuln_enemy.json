@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "turing_peg_vuln",
+    "hookTargets": "randomEnemy"
+  }
+}

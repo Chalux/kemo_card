@@ -17,7 +17,7 @@
       "Defense": 1
     }
   },
-  "cardType": "Guard",
+  "cardType": "Weak",
   "targetSide": "Enemy",
   "targetScope": "All",
   "targetCount": 1,

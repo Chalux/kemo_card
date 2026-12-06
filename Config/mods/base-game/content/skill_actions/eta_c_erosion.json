@@ -1,0 +1,10 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "eta_calamity_erosion",
+    "perCCountDivisor": 8,
+    "minStacks": 1,
+    "maxStacks": 3,
+    "hookTargets": "randomEnemy"
+  }
+}

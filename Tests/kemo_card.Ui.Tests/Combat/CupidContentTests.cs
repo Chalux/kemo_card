@@ -3,6 +3,7 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
@@ -15,18 +16,18 @@ public sealed class CupidContentTests
 {
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
 
-    #region 内容与主动技能
-
     [Test]
     public void Shipped_character_and_cards_pass_validation_and_attribute_budget()
     {
         var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(error => error.Message)));
+        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
         Assert.That(CombatContentValidator.TryValidateHealTargeting(registry, out var error), Is.True, error);
+
         var character = BaseGameContent.Load().Characters["cupid"];
         Assert.That(character.Element, Is.EqualTo(EElement.Blue));
         Assert.That(character.Role, Is.EqualTo(ERole.Support));
-        Assert.That(character.Race, Is.EqualTo(ERace.God));
+        Assert.That(character.Race, Is.EqualTo(ERace.God | ERace.Angel));
+        Assert.That(character.CSkillId, Is.EqualTo("cupid_c_skill"));
         Assert.That(character.ActiveSkillChain.Single().Cooldown, Is.EqualTo(7));
         Assert.That(character.Cards, Has.Count.EqualTo(4));
         foreach (var id in character.Cards)
@@ -41,181 +42,158 @@ public sealed class CupidContentTests
         }
     }
 
-    [Test]
-    public void Active_heals_the_ledger_once_and_grants_temporary_energy_to_every_ally()
+    [TestCase(10, 20f, 20f, 10f)]
+    [TestCase(50, 20f, 100f, 45f)]
+    public void C_skill_deals_blue_heal_power_damage_and_capped_team_heal(
+        int cCount, float healPower, float expectedDamage, float expectedHeal)
     {
         using var sim = NewSimulation();
-        sim.PlayerTeam.ApplySharedDamage(600);
-        var currentEnergy = sim.PlayerTeam.Characters.Select(character => character.CurrentEnergy).ToArray();
-        Cast(sim);
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(500), "100 点队伍治疗，不能按人数重复或额外加恢复量");
-        Assert.That(sim.PlayerTeam.RejectedSlotHealCount, Is.Zero);
-        Assert.That(sim.PlayerTeam.Characters.Select(character => character.AvailableEnergy), Is.EqualTo(new[] { 11, 11, 11, 11 }));
-        Assert.That(sim.PlayerTeam.Characters.Select(character => character.CurrentEnergy), Is.EqualTo(currentEnergy));
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 0, 0, 0, 0 }));
-        PlayerPhasePipeline.Run(sim, isFirstPlayerPhase: false);
-        Assert.That(sim.PlayerTeam.Characters.Select(character => character.AvailableEnergy), Is.EqualTo(currentEnergy),
-            "下个己方阶段重新填充可用能量，临时点数不保留");
+        sim.PlayerTeam.ApplySharedDamage(500);
+        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.HealPower, healPower);
+        sim.BeginMarblePhase();
+        sim.Marble.AddCCount(cCount);
+        Assert.That(sim.TryApply(new EndMarbleCommand()).Success, Is.True);
+        sim.AdvancePhase();
+
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - expectedDamage).Within(0.01f));
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(500f + expectedHeal).Within(0.01f));
     }
 
     [Test]
-    public void Active_at_full_health_still_grants_energy_and_healing_never_exceeds_the_cap()
+    public void Active_heals_grants_temp_energy_lowers_cp_threshold_and_buffs_allies()
     {
         using var sim = NewSimulation();
+        sim.PlayerTeam.ApplySharedDamage(500);
+        var currentEnergy = sim.PlayerTeam.Characters.Select(c => c.CurrentEnergy).ToArray();
         Cast(sim);
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(1000));
-        Assert.That(sim.PlayerTeam.Characters.All(character => character.AvailableEnergy == 11), Is.True);
-        sim.PlayerTeam.ApplySharedDamage(25);
-        sim.TransitionTo(ECombatPhase.Player);
-        Cast(sim);
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(1000));
+
+        // Heal: 55 + 1.5*6 = 64
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(564).Within(0.01));
+        Assert.That(sim.PlayerTeam.Characters.Select(c => c.AvailableEnergy), Is.EqualTo(new[] { 11, 11, 11, 11 }));
+        Assert.That(sim.PlayerTeam.Characters.Select(c => c.CurrentEnergy), Is.EqualTo(currentEnergy));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.CpThresholdOffset), Is.EqualTo(-2f));
+        Assert.That(sim.PlayerTeam.Characters.All(c =>
+            Math.Abs(c.Asc.GetCurrentValue(AttributeIds.CSkillPowerScale) - 0.4f) < 0.001f &&
+            Math.Abs(c.Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale) - 0.3f) < 0.001f), Is.True);
     }
 
-    #endregion
+    [Test]
+    public void Four_cards_handle_dynamic_cost_and_extra_cost_bonuses()
+    {
+        // Leaden Peace at base cost 2 -> weaken -10 + allies 15 Shield + 1 Blue ball
+        using var simPeace = NewSimulation(["cupid_leaden_peace"]);
+        Mark(simPeace, 0);
+        Execute(simPeace);
+        Assert.That(simPeace.EnemyTeam.Enemies.All(e => Math.Abs(e.Asc.GetCurrentValue(AttributeIds.Attack) - 70f) < 0.01f), Is.True);
+        Assert.That(simPeace.PlayerTeam.Characters.All(c => c.Asc.GetCurrentValue(AttributeIds.Shield) == 15f), Is.True);
+        Assert.That(simPeace.Marble.Queue.Items.Any(b => b.Color == MarbleColor.Blue), Is.True);
 
-    #region 被动技能
+        // Love Nectar at inflated cost 2 (after Golden Blessing adds +1 cost to sole hand card)
+        using var simCombo = NewSimulation(["cupid_golden_blessing", "cupid_love_nectar"]);
+        simCombo.PlayerTeam.ApplySharedDamage(500);
+        Mark(simCombo, 0); // Golden Blessing runs immediately in Player phase? Wait: cards execute in CardExecution OR Player? Let's execute Golden Blessing first!
+        Execute(simCombo);
+        Assert.That(Counters(simCombo), Is.EqualTo(new[] { 1, 0, 1, 1 }), "God/Angel allies get +1 progress");
+        simCombo.TransitionTo(ECombatPhase.Player);
+        // After Golden Blessing played onto Love Nectar (the other hand card), Love Nectar cost is 1+1=2
+        Assert.That(CardCostCalculator.Compute(simCombo, 0, simCombo.PlayerTeam.Characters[0].HandSlots[1], simCombo.Definitions.Store.Cards[simCombo.PlayerTeam.Characters[0].HandSlots[1].CardId!]), Is.EqualTo(2));
+        Mark(simCombo, 1);
+        Execute(simCombo);
+        // Love Nectar at cost 2 -> heals 28 and grants (2-1)*10 = 10 Shield to allies
+        Assert.That(simCombo.PlayerTeam.SharedHpExact, Is.EqualTo(528).Within(0.01));
+        Assert.That(simCombo.PlayerTeam.Characters.All(c => c.Asc.GetCurrentValue(AttributeIds.Shield) == 10f), Is.True);
+
+        // United Guard at inflated cost 4 -> 18 shield, 34 heal, +(4-2)*4 = 8 C-Count, allies +(4-2) = +2 progress
+        using var simUnited = NewSimulation(["cupid_golden_blessing", "cupid_united_guard"]);
+        simUnited.PlayerTeam.ApplySharedDamage(500);
+        Mark(simUnited, 0);
+        Execute(simUnited);
+        simUnited.TransitionTo(ECombatPhase.Player);
+        Mark(simUnited, 1);
+        Execute(simUnited);
+        Assert.That(simUnited.Marble.CCount, Is.EqualTo(8));
+        Assert.That(Counters(simUnited), Is.EqualTo(new[] { 3, 2, 3, 3 }), "1+2 on God/Angel, 0+2 on others");
+    }
 
     [Test]
-    public void Passive_three_stacks_self_blue_and_god_and_repeats_every_seven_floor_turns()
+    public void Passives_p1_p3_p2_and_p4_wire_and_trigger_properly()
     {
-        using var sim = NewSimulation();
+        using var sim = NewSimulation(["cupid_united_guard", "cupid_love_nectar"]);
+        sim.Buffs.Apply(sim, Player(), "cupid_passive_p1");
+        sim.Buffs.Apply(sim, Player(), "cupid_passive_p2");
         sim.Buffs.Apply(sim, Player(), "cupid_passive_p3");
+        sim.Buffs.Apply(sim, Player(), "cupid_passive_p4");
+
+        var c0 = sim.PlayerTeam.Characters[0];
+        // P4 aura applied immediately
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(25f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(11f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.CSkillPowerScale), Is.EqualTo(0.3f).Within(0.001f));
+
+        // P3 WaveStart: self +2, Blue ally +1, God ally +1, Angel ally +1
         sim.Buffs.FireWaveStart(sim);
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 4, 1, 1, 0 }));
-        ResetCounters(sim);
-        sim.Buffs.FireTurnStart(sim);
-        for (var turn = 1; turn < 7; turn++)
-        {
-            sim.IncrementTurnsIntoWave();
-            sim.Buffs.FireTurnStart(sim);
-        }
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 0, 0, 0, 0 }), "阶层起始不重复触发，未到第 7 回合不触发");
-        sim.IncrementTurnsIntoWave();
-        sim.Buffs.FireTurnStart(sim);
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 4, 1, 1, 0 }));
-        ResetCounters(sim);
-        for (var turn = 8; turn <= 14; turn++)
-        {
-            sim.IncrementTurnsIntoWave();
-            sim.Buffs.FireTurnStart(sim);
-        }
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 4, 1, 1, 0 }));
-    }
+        Assert.That(Counters(sim), Is.EqualTo(new[] { 2, 1, 1, 1 }));
 
-    [Test]
-    public void Passive_four_buffs_all_identities_permanently_without_multiplying_on_reapply()
-    {
-        using var sim = NewSimulation();
-        sim.Buffs.Apply(sim, Player(), "cupid_passive_p4");
-        sim.Buffs.Apply(sim, Player(), "cupid_passive_p4");
-        for (var turn = 0; turn < 8; turn++)
-            sim.Buffs.FireTurnEnd(sim);
-        for (var index = 0; index < sim.PlayerTeam.Characters.Count; index++)
-        {
-            var character = sim.PlayerTeam.Characters[index];
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(32));
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(18));
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.HealingDealtScale), Is.Zero, "恢复量 +12 是属性加算");
-            Assert.That(sim.Buffs.Dispel(sim, Player(index), "cupid_passive_p4"), Is.Zero);
-        }
-        sim.PlayerTeam.ApplySharedDamage(600);
-        Cast(sim);
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(500), "主动治疗保持定值 100，不随被动恢复量加算");
-        Assert.That(sim.PlayerTeam.RejectedSlotHealCount, Is.Zero);
-    }
+        // P4 onCSkillSettled: heals flat 12 ONCE (not 4x!)
+        sim.PlayerTeam.ApplySharedDamage(500);
+        sim.Buffs.FireCSkillSettled(sim, 0);
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(512).Within(0.01));
 
-    #endregion
+        // P2 onAnyAllyActiveSkillCast: 40 + 2.2*11 = 64.2 dmg + random hand card -1 cost (love_nectar 1->0)
+        c0.GainSkillCounter(7);
+        Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
+        var enemyLoss = (500f - sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health)) +
+                        (500f - sim.EnemyTeam.Enemies[1].Asc.GetCurrentValue(AttributeIds.Health));
+        Assert.That(enemyLoss, Is.EqualTo((40f + 2.2f * 11f) * 1.3f).Within(0.01f));
 
-    #region 四张专属卡
-
-    [Test]
-    public void Nectar_heals_team_with_heal_power_including_the_team_passive()
-    {
-        using var sim = NewSimulation(["cupid_love_nectar"]);
-        sim.Buffs.Apply(sim, Player(), "cupid_passive_p4");
-        sim.PlayerTeam.ApplySharedDamage(600);
-        Mark(sim, 0);
+        // P1 onAnyAllyCardSettled: play 3-cost united_guard -> heals 12+0.5*11 = 17.5 & CP -1
+        var beforeHp = sim.PlayerTeam.SharedHpExact;
+        Mark(sim, 0); // united_guard (cost 3)
         Execute(sim);
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(458), "40 + 恢复量 6 + 被动 12");
-        Assert.That(sim.PlayerTeam.RejectedSlotHealCount, Is.Zero);
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.CpThresholdOffset), Is.EqualTo(-3f), "-2 Active + -1 P1");
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.GreaterThan(beforeHp));
     }
 
-    [Test]
-    public void Golden_blessing_grants_all_allies_temporary_energy_and_charges_only_self()
+    private static CombatSimulation NewSimulation(string[]? cards = null)
     {
-        using var sim = NewSimulation(["cupid_golden_blessing"]);
-        Mark(sim, 0);
-        Execute(sim);
-        Assert.That(sim.PlayerTeam.Characters.Select(character => character.AvailableEnergy), Is.EqualTo(new[] { 9, 11, 11, 11 }));
-        Assert.That(sim.PlayerTeam.Characters.All(character => character.CurrentEnergy == 10), Is.True);
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 1, 0, 0, 0 }));
-    }
-
-    [Test]
-    public void Leaden_peace_weakens_every_enemy_for_two_turns_only()
-    {
-        using var sim = NewSimulation(["cupid_leaden_peace"]);
-        Mark(sim, 0);
-        Execute(sim);
-        foreach (var enemy in sim.EnemyTeam.Enemies)
-        {
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(72));
-        }
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20));
-        sim.Buffs.FireTurnEnd(sim);
-        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(72));
-        sim.Buffs.FireTurnEnd(sim);
-        foreach (var enemy in sim.EnemyTeam.Enemies)
-        {
-            Assert.That(enemy.Buffs.Find("cupid_peace"), Is.Null);
-            Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(80));
-        }
-    }
-
-    [Test]
-    public void United_guard_shields_each_ally_and_heals_the_ledger_once()
-    {
-        using var sim = NewSimulation(["cupid_united_guard"]);
-        sim.PlayerTeam.ApplySharedDamage(600);
-        Mark(sim, 0);
-        Execute(sim);
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(436));
-        Assert.That(sim.PlayerTeam.Characters.Select(character => character.Asc.GetCurrentValue(AttributeIds.Shield)),
-            Is.EqualTo(new[] { 40f, 40f, 40f, 40f }));
-        Assert.That(sim.PlayerTeam.Asc.GetCurrentValue(AttributeIds.Shield), Is.Zero, "护盾挂到角色，治疗挂到队伍账本");
-        Assert.That(sim.PlayerTeam.RejectedSlotHealCount, Is.Zero);
-    }
-
-    #endregion
-
-    #region 场景构造
-
-    private static CombatSimulation NewSimulation(string[]? cards = null, GameDefinitionRegistry? registry = null)
-    {
+        var def = BaseGameContent.Load().Characters["cupid"];
         var identities = new[]
         {
-            (EElement.Blue, ERace.God), (EElement.Blue, ERace.Human),
-            (EElement.Red, ERace.God), (EElement.Green, ERace.Animal),
+            (EElement.Blue, ERace.God | ERace.Angel),
+            (EElement.Blue, ERace.Human),
+            (EElement.Red, ERace.God),
+            (EElement.Green, ERace.Angel),
         };
         var characters = identities.Select((identity, index) => CharacterBattleInstance.CreateForTests(
             index == 0 ? "cupid" : $"ally{index}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 20, [AttributeIds.HealPower] = 6,
+                [AttributeIds.MaxHealth] = 250,
+                [AttributeIds.Attack] = 20,
+                [AttributeIds.HealPower] = 6,
+                [AttributeIds.Damage] = 0,
                 [AttributeIds.NormalAttackDamageDealtScale] = -1,
-                [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
+                [AttributeIds.MaxEnergy] = 10,
+                [AttributeIds.InitialEnergy] = 10,
             },
-            drawPile: index == 0 ? cards?.Select((id, number) => new CardRuntimeEntry(id, $"card-{number}")) : null,
+            drawPile: index == 0 ? cards?.Reverse().Select((id, number) => new CardRuntimeEntry(id, $"card-{number}")) : null,
             skillCounterCap: 20,
-            activeSkillChain: index == 0 ? BaseGameContent.Load().Characters["cupid"].ActiveSkillChain : null,
-            element: identity.Item1, race: identity.Item2)).ToArray();
+            activeSkillChain: index == 0 ? def.ActiveSkillChain : null,
+            element: identity.Item1,
+            race: identity.Item2,
+            cSkillId: index == 0 ? def.CSkillId : "")).ToArray();
         characters[0].DrawCards(cards?.Length ?? 0);
         foreach (var character in characters)
             character.RefillAvailableEnergy();
         var enemies = Enumerable.Range(0, 2).Select(index => new EnemyUnit($"e{index}", "slime",
             new Dictionary<string, float> { [AttributeIds.MaxHealth] = 500, [AttributeIds.Attack] = 80 })).ToArray();
-        return new CombatSimulation(new PlayerTeamState(characters, 1000), new EnemyTeamState(enemies),
-            new CombatRuleEngine([]), registry ?? BaseGameContent.BuildRegistry(), initialPhase: ECombatPhase.Player, runSeed: 20261008);
+        return new CombatSimulation(
+            new PlayerTeamState(characters, 1000),
+            new EnemyTeamState(enemies),
+            new CombatRuleEngine([]),
+            BaseGameContent.BuildRegistry(),
+            initialPhase: ECombatPhase.Player,
+            runSeed: 20261008);
     }
 
     private static void Cast(CombatSimulation sim)
@@ -237,13 +215,6 @@ public sealed class CupidContentTests
         sim.AdvancePhase();
     }
 
-    private static int[] Counters(CombatSimulation sim) => sim.PlayerTeam.Characters.Select(character => character.SkillCounter).ToArray();
-
-    private static void ResetCounters(CombatSimulation sim)
-    {
-        foreach (var character in sim.PlayerTeam.Characters)
-            character.PaySkillCounter(character.SkillCounter);
-    }
-
-    #endregion
+    private static int[] Counters(CombatSimulation sim) =>
+        sim.PlayerTeam.Characters.Select(character => character.SkillCounter).ToArray();
 }

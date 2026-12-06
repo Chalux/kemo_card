@@ -657,6 +657,8 @@ public partial class BaseCardItem : Control
         SetOverlay(null);
     }
 
+    public void SetCostOverride(ECostType costType, int cost) => ApplyCost(costType, cost);
+
     private void ApplyCost(ECostType costType, int cost)
     {
         _costType = costType;

@@ -1,0 +1,20 @@
+{
+  "displayNameId": "skill.weilong_c_skill.name",
+  "descId": "skill.weilong_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "weilong_c_dmg"
+    },
+    {
+      "actionId": "weilong_c_shield"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

@@ -10,7 +10,7 @@
   "activeSkillChain": [
     {
       "skillId": "fomalhaut_southern_fish_alpha",
-      "cooldown": 8
+      "cooldown": 7
     }
   ],
   "cards": [
@@ -23,22 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "fomalhaut_passive_p1"
     },
     {
-      "buffId": "fomalhaut_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "fomalhaut_passive_p3"
     },
     {
-      "buffId": "fomalhaut_passive_p4",
-      "params": {
-        "percent": 200
-      }
+      "requiredStars": 2,
+      "buffId": "fomalhaut_passive_p2"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "fomalhaut_passive_p4"
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "fomalhaut_c_skill"
 }

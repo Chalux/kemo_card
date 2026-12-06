@@ -1,0 +1,6 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "reinhardt_extra_normal_attack"
+  }
+}

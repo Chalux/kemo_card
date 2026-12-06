@@ -7,14 +7,14 @@
     "buff.passive",
     "buff.undispellable"
   ],
-  "modifiers": [
-    {
-      "attributeId": "CardDamageDealtScale",
-      "operation": "Add",
-      "magnitude": {
-        "scalar": 0.5,
-        "kind": "Scalar"
+  "hooks": {
+    "onAnyAllyActiveSkillCast": [
+      {
+        "effectId": "anubis_p2_cannon",
+        "params": {
+          "oncePerTurn": true
+        }
       }
-    }
-  ]
+    ]
+  }
 }

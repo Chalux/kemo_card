@@ -1,34 +1,140 @@
 {
+  "displayNameId": "buff.betelgeuse_passive_p2.name",
   "descId": "buff.betelgeuse_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "applyScope": "AllAllies",
-  "conditions": [
-    {
-      "kind": "IdentityMatch",
-      "params": {
-        "elementAny": [
-          "Red"
-        ],
-        "raceAny": [
-          "Astronomy",
-          "Unknown"
-        ]
-      }
-    }
-  ],
   "tags": [
     "buff.passive",
     "buff.undispellable"
   ],
-  "modifiers": [
-    {
-      "attributeId": "Defense",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 15
+  "hooks": {
+    "onWaveStart": [
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Red"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Astronomy"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Unknown"
+                ]
+              }
+            }
+          }
+        }
       }
-    }
-  ]
+    ],
+    "onTurnStart": [
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 8,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Red"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Astronomy"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Unknown"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
 }

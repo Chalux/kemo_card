@@ -1,8 +1,12 @@
 {
-  "displayNameId": "skill.bach_fugue.name",
+  "displayNameId": "card.bach_fugue.name",
   "descId": "skill.bach_fugue.desc",
-  "actionRefs": [
-    { "actionId": "bach_fugue_attach" }
-  ],
-  "tags": ["charge"]
+  "effectRefs": [
+    {
+      "effectId": "bach_fugue_dmg"
+    },
+    {
+      "effectId": "bach_fugue_cond_charge"
+    }
+  ]
 }

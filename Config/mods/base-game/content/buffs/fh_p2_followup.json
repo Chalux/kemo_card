@@ -1,0 +1,14 @@
+{
+  "displayNameId": "buff.fh_p2_followup.name",
+  "descId": "buff.fh_p2_followup.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Add",
+  "maxStacks": 6,
+  "tags": [
+    "trait.follow_up"
+  ],
+  "params": {
+    "percent": 25
+  }
+}

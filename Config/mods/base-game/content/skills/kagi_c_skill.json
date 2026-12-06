@@ -1,0 +1,20 @@
+{
+  "displayNameId": "skill.kagi_c_skill.name",
+  "descId": "skill.kagi_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "kagi_c_dmg"
+    },
+    {
+      "effectId": "kagi_c_shred"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

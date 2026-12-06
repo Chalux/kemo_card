@@ -1,20 +1,140 @@
 {
+  "displayNameId": "buff.von_neumann_passive_p3.name",
   "descId": "buff.von_neumann_p3.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
   "hooks": {
     "onWaveStart": [
-      { "effectId": "gain_skill_counter", "params": { "amount": 1, "targetFilter": { "self": true } } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "elementAny": ["Red"] } } } } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Human"] } } } } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Academic"] } } } } }
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Red"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Human"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Academic"
+                ]
+              }
+            }
+          }
+        }
+      }
     ],
     "onTurnStart": [
-      { "effectId": "gain_skill_counter", "params": { "amount": 1, "targetFilter": { "self": true }, "turnInterval": 10 } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "elementAny": ["Red"] } } }, "turnInterval": 10 } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Human"] } } }, "turnInterval": 10 } },
-      { "effectId": "gain_skill_counter", "params": { "amount": 2, "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "raceAny": ["Academic"] } } }, "turnInterval": 10 } }
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 8,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Red"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Human"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 8,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Academic"
+                ]
+              }
+            }
+          }
+        }
+      }
     ]
   }
 }

@@ -1,0 +1,9 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "yellow_skill_damage",
+    "Amount": 35,
+    "attackScale": 1.5,
+    "category": "Skill"
+  }
+}

@@ -2,20 +2,26 @@
   "displayNameId": "card.bach_fugue.name",
   "element": 4,
   "costType": "Energy",
-  "cost": 5,
+  "cost": 3,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "bach_fugue" }],
+  "skillRefs": [
+    {
+      "skillId": "bach_fugue"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 40
     }
   },
   "role": "Attack",
-  "cardType": "Support",
-  "targetSide": "Self",
-  "targetScope": "Self",
+  "cardType": "Physics",
+  "targetSide": "Enemy",
+  "targetScope": "Single",
   "targetCount": 1,
-  "tags": ["charge", "orb", "exclusive"],
+  "tags": [
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

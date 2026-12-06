@@ -1,4 +1,6 @@
 {
   "kind": "ApplyBuff",
-  "params": { "buffId": "carter_frenzied_taunt" }
+  "params": {
+    "buffId": "carter_frenzied_taunt"
+  }
 }

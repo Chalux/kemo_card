@@ -1,7 +1,7 @@
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat;
-using KemoCard.Mod.Combat.Orbs;
+using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
@@ -9,453 +9,102 @@ using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Combat;
 
-/// <summary>
-/// 巴赫（2026-09-21 出货内容）的元数据与六条被动。本轮为它新增的能力：
-/// 球伤害倍率（<c>OrbDamageScale</c> / <c>GreenOrbDamageScale</c>）、队伍人数条件（<c>partyMinCount</c>）、
-/// <c>onOrbTriggered</c> + <c>oncePerTurn</c>、<c>onCardExecutionEnd</c> + <c>GainOrbPerPlayedCard</c>、
-/// 中毒免疫（<c>trait.immune_poison</c>）。
-/// </summary>
 [TestFixture]
 public sealed class BachContentTests
 {
-    private const string GreenOrb = "orb.test_green";
-    private const string BlueOrb = "orb.test_blue";
-
-    /// <summary>出货内容里的绿属性球 id（Bach 被动发的就是它）。</summary>
-    private const string ShippedGreenOrb = "green";
-
-    private const string GreenDeckCard = "card.test_elemental";
-    private const string RedDeckCard = "card.test_red";
-
-    #region 元数据与接线
+    private static CombatTargetRef Player(int i = 0) => new(ECombatSide.Player, i);
+    private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Character_definition_matches_the_design()
+    public void Content_validates_green_attack_human_god_and_four_budget_cards()
     {
-        var definitions = BaseGameContent.Load();
-        Assert.That(definitions.Characters.TryGetValue("bach", out var bach), Is.True, "巴赫未随内容出货");
+        var registry = BaseGameContent.BuildRegistry(out var report);
+        var errors = report.RemovedValidationErrors.Where(e => e.DefinitionId.StartsWith("bach", StringComparison.Ordinal)).Select(e => e.ToString()).ToArray();
+        Assert.That(errors, Is.Empty, string.Join("\n", errors));
 
-        Assert.That(bach!.Element, Is.EqualTo(EElement.Green));
-        Assert.That(bach.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(bach.Race, Is.EqualTo(ERace.Human | ERace.God));
-        Assert.That(bach.MaxEnergy, Is.EqualTo(8));
-        Assert.That(bach.InitialEnergy, Is.EqualTo(3));
-
-        // 两档蓄力：天国神启 CD6 → 充能II CD4。
-        Assert.That(bach.ActiveSkillChain, Has.Count.EqualTo(2));
-        Assert.That(bach.ActiveSkillChain[0].SkillId, Is.EqualTo("bach_heavenly_revelation"));
-        Assert.That(bach.ActiveSkillChain[0].Cooldown, Is.EqualTo(6));
-        Assert.That(bach.ActiveSkillChain[1].SkillId, Is.EqualTo("bach_charge_two"));
-        Assert.That(bach.ActiveSkillChain[1].Cooldown, Is.EqualTo(4));
-
-        foreach (var passive in bach.Passives)
-            Assert.That(definitions.Buffs.ContainsKey(passive.BuffId), Is.True, $"被动 {passive.BuffId} 不存在");
+        var def = BaseGameContent.Load().Characters["bach"];
+        Assert.That(def.Element, Is.EqualTo(EElement.Green));
+        Assert.That(def.Role, Is.EqualTo(ERole.Attack));
+        Assert.That(def.Race, Is.EqualTo(ERace.Human | ERace.God));
+        Assert.That(def.CSkillId, Is.EqualTo("bach_c_skill"));
+        Assert.That(def.ActiveSkillChain.Select(t => t.Cooldown), Is.EqualTo(new[] { 6, 4 }));
+        Assert.That(def.Cards, Has.Count.EqualTo(4));
+        foreach (var id in def.Cards)
+        {
+            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
+            Assert.That(card!.Element, Is.EqualTo((int)EElement.Green));
+            Assert.That(card.Role, Is.EqualTo(ERole.Attack));
+            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
+            Assert.That(card.IsExclusive, Is.True);
+            Assert.That(card.Stats!.Attributes.Sum(p => p.Key == AttributeIds.MaxHealth ? p.Value : 10 * p.Value), Is.EqualTo(40));
+        }
     }
 
     [Test]
-    public void Active_skill_tiers_grant_the_declared_orbs()
+    public void Settled_card_p1_shared_limit_p2_party_p4_and_tier2_work_end_to_end()
     {
-        var definitions = BaseGameContent.Load();
-        var tier1 = definitions.Skills["bach_heavenly_revelation"];
-        var tier2 = definitions.Skills["bach_charge_two"];
+        var cards = BaseGameContent.Load().Characters["bach"].Cards.ToArray();
+        using var sim = Build(cards: cards);
+        foreach (var p in BaseGameContent.Load().Characters["bach"].Passives)
+            sim.Buffs.Apply(sim, Player(), p.BuffId);
 
-        Assert.That(tier1.ActionRefs, Has.Count.EqualTo(4), "天国神启：四色球各 1");
-        Assert.That(tier2.ActionRefs, Has.Count.EqualTo(7), "充能II：六种球各 1 + 自身增幅");
+        var bach = sim.PlayerTeam.Characters[0];
+        var enemy = sim.EnemyTeam.Enemies[0];
 
-        foreach (var actionRef in tier1.ActionRefs.Concat(tier2.ActionRefs))
-            Assert.That(definitions.SkillActions.ContainsKey(actionRef.ActionId), Is.True, $"{actionRef.ActionId} 不存在");
+        // P4: 队内有>=2名绿或人类角色（bach + ally1），全队卡伤+20%、技伤+20%
+        Assert.That(bach.Asc.GetCurrentValue(AttributeIds.CardDamageDealtScale), Is.EqualTo(0.2f).Within(0.001f));
+        Assert.That(bach.Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale), Is.EqualTo(0.2f).Within(0.001f));
+
+        // 打出 赞歌 (1费): atk+8, skillDmg+25%, progress+1, P1(绿/人卡) +10%卡伤
+        var hymn = bach.HandSlots.First(s => s.CardId == "bach_hymn");
+        Assert.That(sim.TryApply(new PlayCardCommand(0, hymn.SlotIndex, [Player()], hymn.RuntimeInstanceId)).Success, Is.True);
+        Assert.That(bach.SkillCounter, Is.EqualTo(1));
+        Assert.That(bach.Asc.GetCurrentValue(AttributeIds.CardDamageDealtScale), Is.EqualTo(0.3f).Within(0.001f));
+
+        // 打出 康塔塔 (2费): 本回合已打2张 -> 进度再+2 -> 总3
+        var cantata = bach.HandSlots.First(s => s.CardId == "bach_cantata");
+        Assert.That(sim.TryApply(new PlayCardCommand(0, cantata.SlotIndex, [Enemy()], cantata.RuntimeInstanceId)).Success, Is.True);
+        Assert.That(bach.SkillCounter, Is.EqualTo(3));
+
+        // 充能至10并释放 T2 主动技：P2 共享限1次炮触发一次；下2张牌减费1，且 三重奏 吃主动技变成4段
+        bach.GainSkillCounter(7);
+        var hpBeforeActive = enemy.CurrentHp;
+        Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
+        var hpAfterActive = enemy.CurrentHp;
+        Assert.That(hpAfterActive, Is.LessThan(hpBeforeActive));
+
+        // 再打出第3张牌 三重奏 (原2费->1费): 由于 limitKey 与主动技共享每回合限1次，P2炮不会再额外开炮
+        var trio = bach.HandSlots.First(s => s.CardId == "bach_trio");
+        var energyBeforeTrio = bach.AvailableEnergy;
+        Assert.That(sim.TryApply(new PlayCardCommand(0, trio.SlotIndex, [Enemy()], trio.RuntimeInstanceId)).Success, Is.True);
+        Assert.That(bach.AvailableEnergy, Is.EqualTo(energyBeforeTrio - 1));
     }
 
-    #endregion
-
-    #region 球伤害倍率
-
-    [Test]
-    public void Orb_damage_scale_boosts_every_orb()
+    private static CombatSimulation Build(string[]? cards = null)
     {
-        using var sim = Build();
-        Assert.That(GreenOrbDamage(sim), Is.EqualTo(30f).Within(0.001f), "基线：3 × 10");
-
-        sim.Buffs.Apply(sim, Player(0), "bach_orb_amp");
-
-        Assert.That(GreenOrbDamage(sim), Is.EqualTo(37.5f).Within(0.001f), "× (1 + 0.25)");
-    }
-
-    [Test]
-    public void Green_orb_scale_only_affects_green_orbs()
-    {
-        using var sim = Build();
-        sim.Buffs.Apply(sim, Player(0), "bach_passive_p4");
-
-        Assert.That(GreenOrbDamage(sim), Is.EqualTo(45f).Within(0.001f), "绿球 × (1 + 0.5)");
-        Assert.That(BlueOrbDamage(sim), Is.EqualTo(30f).Within(0.001f), "蓝球不受绿球专属倍率影响");
-    }
-
-    [Test]
-    public void Passive_four_sleeps_until_two_green_characters_are_deployed()
-    {
-        // 只有 1 名绿属性角色：partyMinCount 2 不满足 → buff 休眠、不加成。
-        using var sim = Build(greenCharacters: 1);
-        sim.Buffs.Apply(sim, Player(0), "bach_passive_p4");
-
-        var buff = sim.PlayerTeam.Characters[0].Buffs.Find("bach_passive_p4");
-        Assert.That(buff, Is.Not.Null);
-        Assert.That(buff!.IsDormant, Is.True, "人数门闩不满足时必须休眠");
-        Assert.That(GreenOrbDamage(sim), Is.EqualTo(30f).Within(0.001f));
-    }
-
-    #endregion
-
-    #region 触发后钩子（P2）
-
-    [Test]
-    public void Passive_two_grants_two_green_orbs_once_per_turn()
-    {
-        using var sim = Build();
-        sim.Buffs.Apply(sim, Player(0), "bach_passive_p2");
-        var caster = sim.PlayerTeam.Characters[0];
-
-        sim.Buffs.FireOrbTriggered(sim, [0]);
-        Assert.That(caster.Buffs.Find("bach_passive_p2"), Is.Not.Null);
-        Assert.That(sim.Orbs.Queue.CountOf(ShippedGreenOrb), Is.EqualTo(2), "触发后获得 2 个绿球");
-
-        sim.Buffs.FireOrbTriggered(sim, [0]);
-        Assert.That(sim.Orbs.Queue.CountOf(ShippedGreenOrb), Is.EqualTo(2), "同回合第 2 次不再给（每回合仅 1 次）");
-
-        sim.Buffs.FireTurnStart(sim);
-        sim.Buffs.FireOrbTriggered(sim, [0]);
-        Assert.That(sim.Orbs.Queue.CountOf(ShippedGreenOrb), Is.EqualTo(4), "新回合重新可用");
-    }
-
-    #endregion
-
-    #region 中毒免疫（P1）
-
-    [Test]
-    public void Passive_one_blocks_poison_effects()
-    {
-        var definitions = BaseGameContent.Load();
-        var registry = CombatTestHelper.CreateFullRegistry(
-            buffs: new Dictionary<string, BuffDto>(StringComparer.Ordinal)
+        var def = BaseGameContent.Load().Characters["bach"];
+        var chars = Enumerable.Range(0, 4).Select(i => CharacterBattleInstance.CreateForTests(
+            i == 0 ? "bach" : $"ally{i}",
+            new Dictionary<string, float>
             {
-                ["bach_passive_p1"] = definitions.Buffs["bach_passive_p1"],
+                [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 20, [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
             },
-            gameplayEffects: new Dictionary<string, GameplayEffectDefDto>(StringComparer.Ordinal)
-            {
-                ["ge.test_poison"] = new()
-                {
-                    Id = "ge.test_poison",
-                    DurationPolicy = EDurationPolicy.HasDuration,
-                    DurationTurns = 3,
-                    GrantedTags = [CombatConstants.PoisonTag],
-                },
-            });
+            drawPile: i == 0 ? cards?.Reverse().Select((id, idx) => new CardRuntimeEntry(id, $"c{idx}")) : null,
+            skillCounterCap: 20,
+            activeSkillChain: i == 0 ? def.ActiveSkillChain : null,
+            element: i == 0 ? EElement.Green : EElement.Red,
+            race: i <= 1 ? (i == 0 ? ERace.Human | ERace.God : ERace.Human) : ERace.Machine,
+            cSkillId: i == 0 ? "bach_c_skill" : null)).ToArray();
 
-        using var withPassive = Build(registry: registry);
-        withPassive.Buffs.Apply(withPassive, Player(0), "bach_passive_p1");
-        ApplyPoison(withPassive, registry);
-        Assert.That(
-            withPassive.PlayerTeam.Characters[0].Asc.Tags.HasTag(CombatConstants.PoisonTag),
-            Is.False,
-            "trait.immune_poison 必须抵消中毒标签");
-
-        using var withoutPassive = Build(registry: registry);
-        ApplyPoison(withoutPassive, registry);
-        Assert.That(
-            withoutPassive.PlayerTeam.Characters[0].Asc.Tags.HasTag(CombatConstants.PoisonTag),
-            Is.True,
-            "没有被动时中毒照常生效");
-    }
-
-    [Test]
-    public void Cantata_and_hymn_match_the_design()
-    {
-        var definitions = BaseGameContent.Load();
-
-        AssertExclusiveCard(definitions, "bach_cantata", cost: 3, priority: 10, maxHealth: 30, attack: 1);
-        AssertExclusiveCard(definitions, "bach_hymn", cost: 2, priority: 50, maxHealth: 20, attack: 2);
-
-        var trio = definitions.Cards["bach_trio"];
-        Assert.That(trio.Element, Is.EqualTo((int)EElement.Green));
-        Assert.That(trio.Cost, Is.EqualTo(3));
-        Assert.That(trio.CardType, Is.EqualTo(ECardType.Magical));
-        Assert.That(trio.Rarity, Is.EqualTo(ERarity.Exclusive));
-        Assert.That(trio.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(trio.IsExclusive, Is.True);
-        Assert.That(trio.Stats?.Attributes.GetValueOrDefault("MaxHealth"), Is.EqualTo(30));
-        Assert.That(trio.Stats?.Attributes.GetValueOrDefault("Attack"), Is.EqualTo(1));
-    }
-
-    [Test]
-    public void Trio_scales_by_green_orbs_triggered_this_turn()
-    {
-        // 魔攻 30、目标无魔防：伤害 = 6 + 30 × attackScale（1 + min(3, 本回合已触发绿球数)）。
-        Assert.That(TrioDamage(greenOrbsTriggered: 0), Is.EqualTo(6f + 30f).Within(0.001f), "无球：100% 魔攻");
-        Assert.That(TrioDamage(greenOrbsTriggered: 1), Is.EqualTo(6f + 60f).Within(0.001f), "+100%");
-        Assert.That(TrioDamage(greenOrbsTriggered: 2), Is.EqualTo(6f + 90f).Within(0.001f), "+200%");
-        Assert.That(TrioDamage(greenOrbsTriggered: 5), Is.EqualTo(6f + 120f).Within(0.001f), "封顶 +300%");
-    }
-
-    [Test]
-    public void Trio_counts_orbs_triggered_through_the_real_trigger_path()
-    {
-        using var sim = Build();
-
-        sim.Orbs.Grant(sim, GreenOrb, producerIndex: 0, count: 3);
-        sim.Orbs.TriggerManual(sim);
-
-        Assert.That(sim.CountOrbsTriggeredThisTurn(elementMask: 4), Is.EqualTo(3), "一次触发结算了 3 个绿球");
-        Assert.That(ExecuteTrio(sim), Is.EqualTo(6f + 120f).Within(0.001f), "3 球 → +300% 封顶");
-    }
-
-    [Test]
-    public void Trio_ignores_other_elements_orbs()
-    {
-        // 只数绿球：触发 3 个蓝球不该提升伤害。
-        using var sim = Build();
-        sim.Orbs.Grant(sim, BlueOrb, producerIndex: 0, count: 3);
-        sim.Orbs.TriggerManual(sim);
-
-        Assert.That(sim.CountOrbsTriggeredThisTurn(elementMask: 4), Is.Zero, "绿球计数为 0");
-        Assert.That(ExecuteTrio(sim), Is.EqualTo(36f).Within(0.001f), "仍是 100% 魔攻");
-    }
-
-    [Test]
-    public void Cantata_grants_orbs_by_green_deck_count()
-    {
-        // 分档：绿卡 0-3 → 2 个；4-6 → 3 个；≥7 → 4 个。每副卡组额外塞 1 张红卡验证元素掩码生效。
-        Assert.That(CantataOrbs(greenDeckCards: 0), Is.EqualTo(2));
-        Assert.That(CantataOrbs(greenDeckCards: 3), Is.EqualTo(2), "1 张红卡不计入绿卡数");
-        Assert.That(CantataOrbs(greenDeckCards: 4), Is.EqualTo(3));
-        Assert.That(CantataOrbs(greenDeckCards: 7), Is.EqualTo(4));
-    }
-
-    [Test]
-    public void Fugue_card_matches_the_design()
-    {
-        var definitions = BaseGameContent.Load();
-        var card = definitions.Cards["bach_fugue"];
-
-        Assert.That(card.Element, Is.EqualTo((int)EElement.Green));
-        Assert.That(card.Cost, Is.EqualTo(5));
-        Assert.That(card.CardType, Is.EqualTo(ECardType.Support));
-        Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-        Assert.That(card.Stats?.Attributes.GetValueOrDefault("MaxHealth"), Is.EqualTo(40));
-        Assert.That(card.IsExclusive, Is.True);
-    }
-
-    [Test]
-    public void Hymn_grants_two_turns_of_attack()
-    {
-        using var sim = Build();
-        var caster = sim.PlayerTeam.Characters[0];
-
-        sim.EffectExecutor.ExecuteSkillActionRef(
-            new SkillActionRefDto { ActionId = "bach_hymn_magic_up" },
-            sim,
-            Player(0),
-            [Player(0)]);
-
-        var buff = caster.Buffs.Find("bach_hymn_magic_up");
-        Assert.That(buff, Is.Not.Null);
-        Assert.That(buff!.RemainingTurns, Is.EqualTo(2));
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(16f).Within(0.001f), "基础 10 + Buff 6");
-    }
-
-    #endregion
-
-    #region 装配
-
-    private static void AssertExclusiveCard(
-        KemoCard.Frame.Content.ModDefinitionsBundle definitions,
-        string cardId,
-        int cost,
-        int priority,
-        int maxHealth,
-        int attack)
-    {
-        Assert.That(definitions.Cards.TryGetValue(cardId, out var card), Is.True, $"{cardId} 未随内容出货");
-        Assert.That(card!.Element, Is.EqualTo((int)EElement.Green));
-        Assert.That(card.CostType, Is.EqualTo(ECostType.Energy));
-        Assert.That(card.Cost, Is.EqualTo(cost));
-        Assert.That(card.CardType, Is.EqualTo(ECardType.Support));
-        Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-        Assert.That(card.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(card.IsExclusive, Is.True);
-        Assert.That(card.Stats?.Attributes.GetValueOrDefault("MaxHealth"), Is.EqualTo(maxHealth));
-        Assert.That(card.Stats?.Attributes.GetValueOrDefault("Attack"), Is.EqualTo(attack));
-    }
-
-    /// <summary>执行一次康塔塔的效果，返回入队的绿球数。</summary>
-    private static int CantataOrbs(int greenDeckCards)
-    {
-        using var sim = Build(greenDeckCards: greenDeckCards);
-        sim.EffectExecutor.ExecuteEffectRef(
-            new EffectRefDto { EffectId = "bach_cantata_green_orbs" },
-            sim,
-            Player(0),
-            [Player(0)]);
-
-        return sim.Orbs.Queue.CountOf(ShippedGreenOrb);
-    }
-
-    /// <summary>先登记 N 个已触发的绿球，再打出三重奏，返回对敌人造成的伤害。</summary>
-    private static float TrioDamage(int greenOrbsTriggered)
-    {
-        using var sim = Build();
-        if (greenOrbsTriggered > 0)
-        {
-            sim.RecordOrbsTriggered(new Dictionary<string, int>(StringComparer.Ordinal)
-            {
-                [ShippedGreenOrb] = greenOrbsTriggered,
-            });
-        }
-
-        return ExecuteTrio(sim);
-    }
-
-    /// <summary>用魔攻 30 的角色执行三重奏的伤害动作，返回敌人掉血量。</summary>
-    private static float ExecuteTrio(CombatSimulation sim)
-    {
-        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Attack, 30f);
-        var before = sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health);
-        sim.EffectExecutor.ExecuteSkillActionRef(
-            new SkillActionRefDto { ActionId = "bach_trio_strike" },
-            sim,
-            Player(0),
-            [Enemy(0)]);
-
-        return before - sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health);
-    }
-
-    private static CombatTargetRef Player(int index) => new(ECombatSide.Player, index);
-
-    private static CombatTargetRef Enemy(int index) => new(ECombatSide.Enemy, index);
-
-    /// <summary>3 个绿球触发一次造成的总伤害（手动触发下限就是 3）。</summary>
-    private static float GreenOrbDamage(CombatSimulation simulation) => OrbDamage(simulation, GreenOrb);
-
-    private static float BlueOrbDamage(CombatSimulation simulation) => OrbDamage(simulation, BlueOrb);
-
-    private static float OrbDamage(CombatSimulation simulation, string orbTypeId)
-    {
-        var before = simulation.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health);
-        simulation.Orbs.Grant(simulation, orbTypeId, producerIndex: 0, count: 3);
-        simulation.Orbs.TriggerManual(simulation);
-        return before - simulation.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health);
-    }
-
-    private static string YellowCard(CombatSimulation simulation)
-    {
-        foreach (var cardId in simulation.Definitions.Store.Cards.Keys)
-        {
-            if (simulation.Definitions.Store.Cards[cardId].Element != 0)
-                return cardId;
-        }
-
-        return "card.test";
-    }
-
-    private static void ApplyPoison(
-        CombatSimulation simulation,
-        KemoCard.Frame.Content.GameDefinitionRegistry registry)
-    {
-        var target = Player(0);
-        new KemoCard.Mod.Combat.Effects.GameplayEffectApplicator(registry)
-            .ApplyToTargets(simulation, target, [target], "ge.test_poison");
-    }
-
-    private static CombatSimulation Build(
-        int greenCharacters = 4,
-        int greenDeckCards = 0,
-        KemoCard.Frame.Content.GameDefinitionRegistry? registry = null)
-    {
-        registry ??= CreateRegistry();
-
-        var characters = Enumerable.Range(0, CombatConstants.SlotCount)
-            .Select(index => CharacterBattleInstance.CreateForTests(
-                "bach",
-                new Dictionary<string, float>(StringComparer.Ordinal)
-                {
-                    [AttributeIds.MaxHealth] = 50f,
-                    [AttributeIds.Attack] = 10f,
-                    [AttributeIds.MaxEnergy] = 10f,
-                    [AttributeIds.InitialEnergy] = 10f,
-                },
-                drawPile: index == 0 ? Deck(greenDeckCards) : null,
-                element: index < greenCharacters ? EElement.Green : EElement.Red,
-                race: index % 2 == 0 ? ERace.Human : ERace.God))
-            .ToArray();
-
-        return new CombatSimulation(
-            new PlayerTeamState(characters, sharedMaxHp: 200),
-            new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 1000)]),
+        var sim = new CombatSimulation(
+            new PlayerTeamState(chars, 1000),
+            new EnemyTeamState([new EnemyUnit("e0", "slime", 2000)]),
             new CombatRuleEngine([]),
-            registry,
+            BaseGameContent.BuildRegistry(),
             initialPhase: ECombatPhase.Player,
-            runSeed: 20260921);
+            runSeed: 20261015);
+        chars[0].RefillAvailableEnergy();
+        chars[0].DrawCards(cards?.Length ?? 0);
+        return sim;
     }
-
-    /// <summary>
-    /// 合成战场：出货的 buff / 效果 / 球全量带入（否则被动 buff 会因悬空引用被内容校验剔除），
-    /// 再补两个可控的测试球与一张绿卡。
-    /// </summary>
-    private static KemoCard.Frame.Content.GameDefinitionRegistry CreateRegistry()
-    {
-        BaseGameContent.RegisterBuiltinConditions();
-        var shipped = BaseGameContent.Load();
-
-        var orbs = new Dictionary<string, OrbTypeDto>(shipped.OrbTypes, StringComparer.Ordinal)
-        {
-            [GreenOrb] = Orb(GreenOrb, EElement.Green),
-            [BlueOrb] = Orb(BlueOrb, EElement.Blue),
-        };
-
-        return CombatTestHelper.CreateFullRegistry(
-            cards: new Dictionary<string, CardDto>(StringComparer.Ordinal)
-            {
-                [GreenDeckCard] = ElementCard(GreenDeckCard, EElement.Green),
-                [RedDeckCard] = ElementCard(RedDeckCard, EElement.Red),
-            },
-            buffs: shipped.Buffs,
-            effects: shipped.Effects,
-            skillActions: shipped.SkillActions,
-            gameplayEffects: shipped.GameplayEffects,
-            attributes: shipped.Attributes,
-            orbs: orbs);
-    }
-
-    /// <summary>合成卡：不带 skillRefs，因此不会被内容校验剔除（本用例只关心它的元素）。</summary>
-    private static CardDto ElementCard(string id, EElement element) => new()
-    {
-        Id = id,
-        DisplayNameId = id,
-        Element = (int)element,
-        CardType = ECardType.Physics,
-        TargetSide = ETargetSide.Enemy,
-        TargetScope = ETargetScope.Single,
-        TargetCount = 1,
-    };
-
-    /// <summary>卡组：N 张绿卡 + 1 张红卡（红卡用来证明元素掩码确实在筛属性）。</summary>
-    private static IReadOnlyList<CardRuntimeEntry> Deck(int greenCards)
-    {
-        var entries = new List<CardRuntimeEntry>();
-        for (var i = 0; i < greenCards; i++)
-            entries.Add(new CardRuntimeEntry(GreenDeckCard, $"rt-green-{i}"));
-        entries.Add(new CardRuntimeEntry(RedDeckCard, "rt-red-0"));
-        return entries;
-    }
-
-    private static OrbTypeDto Orb(string id, EElement element) => new()
-    {
-        Id = id,
-        DisplayNameId = id,
-        DamageKind = EDamageKind.Elemental,
-        Element = element,
-        PerOrbAmount = 10f,
-        AttackBonusScale = 0f,
-    };
-
-    #endregion
 }

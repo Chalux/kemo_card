@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "cupid_cp_threshold_down",
+    "hookTargets": "self"
+  }
+}

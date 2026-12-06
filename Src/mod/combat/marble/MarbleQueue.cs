@@ -58,4 +58,49 @@ public sealed class MarbleQueue
     }
 
     internal void Clear() => _items.Clear();
+
+    /// <summary>染色待发队列中的弹珠；<paramref name="onlyColorless"/> 为 true 时只染无色弹珠。</summary>
+    internal int RecolorAll(MarbleColor color, bool onlyColorless = false)
+    {
+        MarbleColorRules.Validate(color, nameof(color));
+        var count = 0;
+        for (var i = 0; i < _items.Count; i++)
+        {
+            var current = _items[i];
+            if (onlyColorless && current.Color != MarbleColor.None)
+                continue;
+            _items[i] = new MarbleBallSpec(current.Points, current.Radius, color, current.Chains, current.BombOnHit);
+            count++;
+        }
+        return count;
+    }
+
+    /// <summary>修改队首弹珠的点数（不低于 0）。</summary>
+    internal bool ModifyFirstBallPoints(int deltaPoints)
+    {
+        if (_items.Count == 0 || deltaPoints == 0)
+            return false;
+        var first = _items[0];
+        var nextPoints = Math.Max(0, first.Points + deltaPoints);
+        _items[0] = new MarbleBallSpec(nextPoints, first.Radius, first.Color, first.Chains, first.BombOnHit);
+        return true;
+    }
+
+    /// <summary>为队首或全部待发弹珠附加连锁规格。</summary>
+    internal bool AddChainToQueued(MarbleChainSpec chain, bool all = false)
+    {
+        ArgumentNullException.ThrowIfNull(chain);
+        if (_items.Count == 0)
+            return false;
+        var limit = all ? _items.Count : 1;
+        for (var i = 0; i < limit; i++)
+        {
+            var item = _items[i];
+            var nextChains = item.Chains is null
+                ? new List<MarbleChainSpec> { chain.Clone() }
+                : [.. item.Chains.Select(c => c.Clone()), chain.Clone()];
+            _items[i] = new MarbleBallSpec(item.Points, item.Radius, item.Color, nextChains, item.BombOnHit);
+        }
+        return true;
+    }
 }

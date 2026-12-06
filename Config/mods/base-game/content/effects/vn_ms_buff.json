@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "vn_merge_sort_aura",
+    "hookTargets": "allies"
+  }
+}

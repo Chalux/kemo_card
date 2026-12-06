@@ -72,8 +72,8 @@ public partial class MarblePanelCmp : BaseCmp
 
     private readonly MarbleAudioSynth _audio = new();
     private MarbleRuntime? _boundRuntime;
-    private int _lastCount = -1;
-    private int _lastHealCount = -1;
+    private double _lastCount = -1d;
+    private double _lastHealCount = -1d;
     private int _lastQueueCount = -1;
     private bool _interactive;
     private bool _inputLocked;
@@ -147,8 +147,8 @@ public partial class MarblePanelCmp : BaseCmp
     public void ResetFx()
     {
         _board?.ResetFx();
-        _lastCount = -1;
-        _lastHealCount = -1;
+        _lastCount = -1d;
+        _lastHealCount = -1d;
         _lastQueueCount = -1;
         KillUiTweens();
         MarbleUiMotion.ResetVisual(_lblStats);
@@ -227,8 +227,8 @@ public partial class MarblePanelCmp : BaseCmp
         _board?.Bind(runtime);
         if (runtime is null)
         {
-            _lastCount = -1;
-            _lastHealCount = -1;
+            _lastCount = -1d;
+            _lastHealCount = -1d;
             _lastQueueCount = -1;
             if (_lblStats != null)
                 _lblStats.Text = "";
@@ -242,22 +242,22 @@ public partial class MarblePanelCmp : BaseCmp
             _lblStats.Text = string.Format(
                 CultureInfo.InvariantCulture,
                 Localization.Tr("UI_MARBLE_STATS"),
-                runtime.Count,
-                runtime.HealCount,
+                runtime.Count.ToString("0.##", CultureInfo.InvariantCulture),
+                runtime.HealCount.ToString("0.##", CultureInfo.InvariantCulture),
                 runtime.Queue.Count,
                 runtime.ActiveBalls.Count,
                 Math.Min(runtime.Config.MaxActiveBalls, MarblePhysicsConfig.MaxActiveBallsLimit));
 
             if (sameRuntime && IsVisibleInTree())
             {
-                var atkDelta = _lastCount >= 0 ? runtime.Count - _lastCount : 0;
-                var healDelta = _lastHealCount >= 0 ? runtime.HealCount - _lastHealCount : 0;
-                if (atkDelta > 0 || healDelta > 0)
+                var atkDelta = _lastCount >= 0d ? runtime.Count - _lastCount : 0d;
+                var healDelta = _lastHealCount >= 0d ? runtime.HealCount - _lastHealCount : 0d;
+                if (atkDelta > 0d || healDelta > 0d)
                 {
-                    var flashCol = healDelta > 0 && healDelta >= atkDelta
+                    var flashCol = healDelta > 0d && healDelta >= atkDelta
                         ? new Color("ff6ec7")
-                        : atkDelta >= 6 ? new Color("ffd166") : KemoPalette.Accent;
-                    var peak = Math.Max(atkDelta, healDelta) >= 6 ? 1.15f : 1.09f;
+                        : atkDelta >= 6d ? new Color("ffd166") : KemoPalette.Accent;
+                    var peak = Math.Max(atkDelta, healDelta) >= 6d ? 1.15f : 1.09f;
                     _statsPopTween?.Kill();
                     _statsPopTween = MarbleUiMotion.PlayScorePop(_lblStats, flashCol, peakScale: peak);
                 }

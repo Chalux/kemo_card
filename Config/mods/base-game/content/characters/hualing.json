@@ -23,19 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "hualing_passive_p1"
     },
     {
-      "buffId": "hualing_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "hualing_passive_p3"
     },
     {
+      "requiredStars": 2,
+      "buffId": "hualing_passive_p2"
+    },
+    {
+      "requiredStars": 2,
       "buffId": "hualing_passive_p4"
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "hualing_c_skill"
 }

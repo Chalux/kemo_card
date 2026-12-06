@@ -1,0 +1,7 @@
+{
+  "kind": "SetDomain",
+  "params": {
+    "gameplayEffectId": "hualing_virtual_world",
+    "turns": 2
+  }
+}

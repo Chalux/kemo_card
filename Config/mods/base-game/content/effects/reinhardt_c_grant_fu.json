@@ -1,0 +1,15 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "HasFollowUp",
+      "params": {
+        "expected": false
+      }
+    }
+  ],
+  "params": {
+    "buffId": "reinhardt_c_followup",
+    "hookTargets": "self"
+  }
+}

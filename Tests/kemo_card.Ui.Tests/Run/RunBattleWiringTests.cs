@@ -34,6 +34,35 @@ public sealed class RunBattleWiringTests
         Assert.That(party[0].Buffs.Find(passives[0]), Is.Null);
     }
 
+    [Test]
+    public void StartBattle_mounts_only_passives_unlocked_by_character_stars()
+    {
+        string[] passives = ["passive.1a", "passive.1b", "passive.2a", "passive.2b"];
+        int[] stars = [1, 1, 2, 2];
+
+        IReadOnlyList<string> MountForStars(int characterStars)
+        {
+            var (controller, registry, rng) = BuildReadyRun();
+            var character = controller.State.ActiveParty[1]!;
+            for (var i = 0; i < passives.Length; i++)
+            {
+                var id = passives[i];
+                registry.Store.BuffsMutable[id] = new() { Id = id, DurationType = EBuffDurationType.Permanent };
+                character.Definition!.Passives.Add(new() { BuffId = id, RequiredStars = stars[i] });
+            }
+
+            for (var s = 0; s < characterStars; s++)
+                character.TryAddStars(1);
+
+            using var simulation = controller.StartBattle(registry, rng, runSeed: 1);
+            return simulation.PlayerTeam.Characters[1].Buffs.All.Select(b => b.Def.Id).ToArray();
+        }
+
+        Assert.That(MountForStars(0), Is.Empty, "0 星时 1/2 星被动均不生效");
+        Assert.That(MountForStars(1), Is.EqualTo(new[] { "passive.1a", "passive.1b" }), "1 星时前两个被动生效");
+        Assert.That(MountForStars(2), Is.EqualTo(passives), "2 星时全部 4 个被动生效");
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void StartBattle_uses_the_run_owned_card_ledger(bool owned)

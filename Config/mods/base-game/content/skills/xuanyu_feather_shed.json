@@ -1,22 +1,12 @@
 {
-  "displayNameId": "skill.xuanyu_feather_shed.name",
+  "displayNameId": "card.xuanyu_feather_shed.name",
   "descId": "skill.xuanyu_feather_shed.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
-  },
-  "effectRefs": [
+  "actionRefs": [
     {
-      "effectId": "xuanyu_cleanse"
+      "actionId": "xuanyu_fs_feather"
     },
     {
-      "effectId": "gain_skill_counter",
-      "params": {
-        "amount": 1,
-        "targetFilter": {
-          "self": true
-        }
-      }
+      "actionId": "xuanyu_fs_charge"
     }
   ]
 }

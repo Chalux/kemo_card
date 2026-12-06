@@ -1,10 +1,21 @@
 {
-  "descId": "buff.perseus_passive_p1.desc",
+  "displayNameId": "buff.perseus_passive_p1.name",
+  "descId": "buff.perseus_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable",
     "trait.immune_virus"
-  ]
+  ],
+  "hooks": {
+    "onCardSettled": [
+      {
+        "effectId": "perseus_p1_atk_down",
+        "params": {
+          "hookTargets": "allEnemies"
+        }
+      }
+    ]
+  }
 }

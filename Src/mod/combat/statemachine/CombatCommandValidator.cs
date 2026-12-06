@@ -33,7 +33,7 @@ internal static class CombatCommandValidator
         if (card.CostType is not (ECostType.None or ECostType.Energy))
             return new CombatApplyResult(false, "该费用类型尚未实装，无法打出卡牌。");
 
-        paid = CardCostCalculator.Compute(card);
+        paid = CardCostCalculator.Compute(simulation, command.CharacterIndex, slot, card);
         if (character.AvailableEnergy < paid)
             return new CombatApplyResult(false, "可用能量不足。");
 

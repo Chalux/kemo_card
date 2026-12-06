@@ -1,16 +1,34 @@
 {
   "displayNameId": "buff.weilong_passive_p4.name",
-  "descId": "buff.weilong_passive_p4.desc",
+  "descId": "buff.weilong_p4.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable"
   ],
+  "modifiers": [
+    {
+      "attributeId": "NormalAttackShieldGainScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.15
+      }
+    },
+    {
+      "attributeId": "NormalAttackShieldGainCap",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 25
+      }
+    }
+  ],
   "hooks": {
-    "onDamaged": [
+    "onApply": [
       {
-        "effectId": "weilong_trigger_reactive_armor"
+        "effectId": "weilong_p4_apply_aura"
       }
     ]
   }

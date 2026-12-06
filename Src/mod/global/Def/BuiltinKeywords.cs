@@ -31,5 +31,12 @@ public static class BuiltinKeywords
         catalog.Register(new KeywordEntry("seal", "KW_SEAL_TITLE", "KW_SEAL_DESC"));
         catalog.Register(new KeywordEntry("action_count", "KW_ACTION_COUNT_TITLE", "KW_ACTION_COUNT_DESC"));
         catalog.Register(new KeywordEntry("domain", "KW_DOMAIN_TITLE", "KW_DOMAIN_DESC"));
+        catalog.Register(new KeywordEntry("c_skill", "KW_C_SKILL_TITLE", "KW_C_SKILL_DESC"));
+        catalog.Register(new KeywordEntry("crescendo", "KW_CRESCENDO_TITLE", "KW_CRESCENDO_DESC"));
+        catalog.Register(new KeywordEntry("bomb", "KW_BOMB_TITLE", "KW_BOMB_DESC"));
+        catalog.Register(new KeywordEntry("laser", "KW_LASER_TITLE", "KW_LASER_DESC"));
+        catalog.Register(new KeywordEntry("chain_link", "KW_CHAIN_LINK_TITLE", "KW_CHAIN_LINK_DESC"));
+        catalog.Register(new KeywordEntry("destruction", "KW_DESTRUCTION_TITLE", "KW_DESTRUCTION_DESC"));
+        catalog.Register(new KeywordEntry("charge_peg", "KW_CHARGE_PEG_TITLE", "KW_CHARGE_PEG_DESC"));
     }
 }

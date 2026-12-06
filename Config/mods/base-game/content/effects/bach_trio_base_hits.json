@@ -1,0 +1,10 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "green_damage",
+    "amount": 18,
+    "attackScale": 0.8,
+    "AttackCount": 3,
+    "category": "Card"
+  }
+}

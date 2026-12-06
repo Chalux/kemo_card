@@ -2,7 +2,7 @@
   "displayNameId": "card.carter_aishi_rescue.name",
   "element": 1,
   "costType": "Energy",
-  "cost": 3,
+  "cost": 4,
   "baseValue": 0,
   "skillRefs": [
     {

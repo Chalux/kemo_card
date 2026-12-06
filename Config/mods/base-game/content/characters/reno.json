@@ -2,10 +2,15 @@
   "displayNameId": "char.reno.name",
   "element": "Green",
   "role": "Support",
-  "race": ["Dragon"],
+  "race": [
+    "Dragon"
+  ],
   "skillRefs": [],
   "activeSkillChain": [
-    { "skillId": "reno_dragon_boon", "cooldown": 9 }
+    {
+      "skillId": "reno_dragon_boon",
+      "cooldown": 8
+    }
   ],
   "cards": [
     "reno_dragon_hoard",
@@ -16,10 +21,25 @@
   "maxEnergy": 8,
   "initialEnergy": 3,
   "passives": [
-    { "buffId": "reno_passive_p1" },
-    { "buffId": "reno_passive_p2" },
-    { "buffId": "reno_passive_p3" },
-    { "buffId": "reno_passive_p4" }
+    {
+      "requiredStars": 1,
+      "buffId": "reno_passive_p1"
+    },
+    {
+      "requiredStars": 1,
+      "buffId": "reno_passive_p3"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "reno_passive_p2"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "reno_passive_p4"
+    }
   ],
-  "tags": ["starter"]
+  "tags": [
+    "starter"
+  ],
+  "cSkillId": "reno_c_skill"
 }

@@ -81,4 +81,17 @@ public sealed class CardDto
 
     [JsonPropertyName("stats")]
     public CardStatBlockDto? Stats { get; init; }
+
+    /// <summary>条件动态费用偏移（如“上回合触发过充能撞钉则费用 -1”）。</summary>
+    [JsonPropertyName("costModifiers")]
+    public List<ConditionalCostOffsetDto> CostModifiers { get; init; } = [];
+}
+
+public sealed class ConditionalCostOffsetDto
+{
+    [JsonPropertyName("delta")]
+    public int Delta { get; init; }
+
+    [JsonPropertyName("conditions")]
+    public List<ConditionRefDto> Conditions { get; init; } = [];
 }

@@ -1,0 +1,25 @@
+{
+  "displayNameId": "buff.cupid_love_aura.name",
+  "descId": "buff.cupid_love_aura.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "CSkillPowerScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.4
+      }
+    },
+    {
+      "attributeId": "SkillDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.3
+      }
+    }
+  ]
+}

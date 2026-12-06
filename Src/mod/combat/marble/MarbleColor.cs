@@ -96,9 +96,20 @@ public static class MarbleColorRules
         return candidates[index];
     }
 
+    /// <summary>同色碰撞（白色除外）的数值加成倍率。</summary>
+    public const double SameColorBonusMultiplier = 1.5d;
+
     /// <summary>任意一方为粉色时，本次撞击记分转入治疗 <c>HealCount</c>。</summary>
     public static bool IsPinkInteraction(MarbleColor sourceColor, MarbleColor pegColor) =>
         sourceColor == MarbleColor.Pink || pegColor == MarbleColor.Pink;
+
+    /// <summary>来源与撞钉颜色相同且均非白色（<see cref="MarbleColor.None"/>）时触发 1.5× 同色倍率。</summary>
+    public static bool IsSameColorBonus(MarbleColor sourceColor, MarbleColor pegColor) =>
+        sourceColor != MarbleColor.None && sourceColor == pegColor;
+
+    /// <summary>返回本次撞击/记分的同色倍率：同色（白色除外）为 1.5，其余为 1.0。</summary>
+    public static double GetScoreMultiplier(MarbleColor sourceColor, MarbleColor pegColor) =>
+        IsSameColorBonus(sourceColor, pegColor) ? SameColorBonusMultiplier : 1d;
 
     /// <summary>将弹珠/撞钉颜色映射为元素（白色与粉色返回 <see cref="EElement.None"/>）。</summary>
     public static EElement ToElement(MarbleColor color) => color switch

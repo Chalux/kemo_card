@@ -2,5 +2,15 @@
   "descId": "buff.chalux_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable", "trait.immune_slot_damage"]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "hooks": {
+    "onTurnEnd": [
+      {
+        "effectId": "chalux_p1_stack_might"
+      }
+    ]
+  }
 }

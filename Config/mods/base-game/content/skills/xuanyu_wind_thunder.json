@@ -2,15 +2,19 @@
   "displayNameId": "skill.xuanyu_wind_thunder.name",
   "descId": "skill.xuanyu_wind_thunder.desc",
   "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
+    "side": "Enemy",
+    "scope": "All",
+    "targetCount": 1
   },
-  "effectRefs": [
+  "actionRefs": [
     {
-      "effectId": "xuanyu_apply_wind_thunder"
+      "actionId": "xuanyu_wt_buff"
     },
     {
-      "effectId": "xuanyu_cleanse"
+      "actionId": "xuanyu_wt_salvo"
+    },
+    {
+      "actionId": "xuanyu_wt_balls"
     }
   ]
 }

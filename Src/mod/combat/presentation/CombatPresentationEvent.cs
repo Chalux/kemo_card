@@ -133,3 +133,9 @@ public sealed record OrbsTriggeredEvent(IReadOnlyList<string> OrbTypeIds, bool A
 
 /// <summary>角色能量变化（当前 / 可用 / 上限）。</summary>
 public sealed record EnergyChangedEvent(int CharacterIndex, int Current, int Available, int Max) : CombatPresentationEvent;
+
+/// <summary>弹珠阶段 C 技能触发（§3.2）。</summary>
+public sealed record CSkillTriggeredEvent(int CharacterIndex, string SkillId, int CCount) : CombatPresentationEvent;
+
+/// <summary>渐强等级变化（§3.6）。</summary>
+public sealed record CrescendoChangedEvent(int Level, int? LastPlayedCost) : CombatPresentationEvent;

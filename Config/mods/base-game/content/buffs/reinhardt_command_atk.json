@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.reinhardt_command_atk.name",
+  "descId": "buff.reinhardt_command_atk.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "buff.active"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 12
+      }
+    },
+    {
+      "attributeId": "NormalAttackDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.3
+      }
+    }
+  ]
+}

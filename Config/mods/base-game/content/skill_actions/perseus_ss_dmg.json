@@ -1,0 +1,13 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "green_damage",
+    "Amount": 48,
+    "attackScale": 2.0,
+    "AttackCount": 2,
+    "perEnemyDebuffBonus": 0.3,
+    "perEnemyDebuffThreshold": 2,
+    "perEnemyDebuffMode": "threshold",
+    "category": "Card"
+  }
+}

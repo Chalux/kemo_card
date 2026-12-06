@@ -1,0 +1,42 @@
+{
+  "displayNameId": "buff.eta_p2_in_faction.name",
+  "descId": "buff.eta_p2_in_faction.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Green"
+        ],
+        "raceAny": [
+          "Astronomy",
+          "Calamity"
+        ]
+      }
+    }
+  ],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "OrbDamageScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.4
+      }
+    },
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "displayNameId": "ge.red_damage.name",
+  "durationPolicy": "Instant",
+  "executions": [
+    {
+      "kind": "Damage",
+      "damageType": "Physical",
+      "element": "Red",
+      "attackScale": 2.5,
+      "attackAttribute": "HealPower"
+    }
+  ],
+  "lifestealScale": 0.3
+}

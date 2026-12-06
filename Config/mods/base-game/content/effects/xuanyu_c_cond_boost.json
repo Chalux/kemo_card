@@ -1,0 +1,15 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "CCountAtLeast",
+      "params": {
+        "count": 10
+      }
+    }
+  ],
+  "params": {
+    "buffId": "xuanyu_c_barrage_boost",
+    "hookTargets": "self"
+  }
+}

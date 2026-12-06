@@ -1,0 +1,11 @@
+{
+  "kind": "ChainEffects",
+  "effectRefs": [
+    {
+      "effectId": "turing_peg_charge_allies"
+    },
+    {
+      "effectId": "turing_peg_vuln_enemy"
+    }
+  ]
+}

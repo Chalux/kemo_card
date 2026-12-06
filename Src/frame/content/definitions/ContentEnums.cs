@@ -176,6 +176,20 @@ public enum EEffectKind
     ModifyDrawCountByDiscard,
     /// <summary>驱散目标角色身上的可驱散负面 Buff 和 GameplayEffect，不处理手牌槽。</summary>
     DispelDebuffs,
+    /// <summary>毁灭 X（§3.3）：直接增加本回合普攻 Count（或治疗 HealCount）。</summary>
+    Destruction,
+    /// <summary>发射镭射（§3.4）：8 方位 × 7 档粗细，默认无色，支持带色。</summary>
+    FireLaser,
+    /// <summary>向待发队列尾部追加弹珠。</summary>
+    EnqueueMarbleBall,
+    /// <summary>操作弹珠盘面/队列/C-Count（生钉、染色、充能撞钉、燃烧撞钉、加点、蓝色膨胀等）。</summary>
+    ModifyMarbleBoard,
+    /// <summary>临时增减手牌或下一张打出卡牌的费用（§3.8）。</summary>
+    ModifyCardCost,
+    /// <summary>调整当前渐强等级（§3.6）。</summary>
+    ModifyCrescendo,
+    /// <summary>引爆目标身上指定 Buff（立即按层数结算一次回合末伤害，默认不消耗层数）。</summary>
+    DetonateBuff,
 }
 
 public enum ESkillActionKind
@@ -231,6 +245,32 @@ public enum ESkillActionKind
     DispelDebuffs,
     /// <summary>召唤敌人；params.enemyId / count / maxAlive / maxSummons / trackLifeBarSummons。</summary>
     SummonEnemy,
+    /// <summary>毁灭 X（§3.3）：直接增加本回合普攻 Count（或治疗 HealCount）。</summary>
+    Destruction,
+    /// <summary>发射镭射（§3.4）：8 方位 × 7 档粗细，默认无色，支持带色。</summary>
+    FireLaser,
+    /// <summary>向待发队列尾部追加弹珠。</summary>
+    EnqueueMarbleBall,
+    /// <summary>操作弹珠盘面/队列/C-Count（生钉、染色、充能撞钉、燃烧撞钉、加点、蓝色膨胀等）。</summary>
+    ModifyMarbleBoard,
+    /// <summary>临时增减手牌或下一张打出卡牌的费用（§3.8）。</summary>
+    ModifyCardCost,
+    /// <summary>调整当前渐强等级（§3.6）。</summary>
+    ModifyCrescendo,
+    /// <summary>引爆目标身上指定 Buff（立即按层数结算一次回合末伤害，默认不消耗层数）。</summary>
+    DetonateBuff,
+}
+
+/// <summary>伤害所属业务类别，用于分项增伤、分项受伤倍率与反击统计。</summary>
+public enum EDamageCategory
+{
+    Generic = 0,
+    Card = 1,
+    Skill = 2,
+    Normal = 3,
+    Orb = 4,
+    Counter = 5,
+    CSkill = 6,
 }
 
 [Flags]
@@ -318,6 +358,8 @@ public enum ERace
     /// <summary>灾厄。</summary>
     Calamity = 1 << 15,
     Unknown = 1 << 16,
+    /// <summary>旋律。</summary>
+    Melody = 1 << 17,
 }
 
 public enum EPortraitKey

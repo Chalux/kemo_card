@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.fh_dust_atk.name",
+  "descId": "buff.fh_dust_atk.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 8
+      }
+    }
+  ]
+}

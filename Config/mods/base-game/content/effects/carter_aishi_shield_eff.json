@@ -1,0 +1,7 @@
+{
+  "kind": "GainShield",
+  "params": {
+    "amount": 18,
+    "hookTargets": "allies"
+  }
+}

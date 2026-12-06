@@ -1,0 +1,8 @@
+{
+  "kind": "ModifyMarbleBoard",
+  "params": {
+    "op": "recolorpegs",
+    "count": 3,
+    "color": "Blue"
+  }
+}

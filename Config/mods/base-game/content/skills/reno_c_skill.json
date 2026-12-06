@@ -1,0 +1,20 @@
+{
+  "displayNameId": "skill.reno_c_skill.name",
+  "descId": "skill.reno_c_skill.desc",
+  "targetOverride": {
+    "side": "Ally",
+    "scope": "Team",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "reno_c_heal"
+    },
+    {
+      "effectId": "reno_c_atk_buff"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

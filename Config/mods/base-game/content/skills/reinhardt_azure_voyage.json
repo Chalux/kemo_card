@@ -2,7 +2,11 @@
   "displayNameId": "skill.reinhardt_voyage.name",
   "descId": "skill.reinhardt_voyage.desc",
   "actionRefs": [
-    { "actionId": "reinhardt_voyage_follow_up" }
-  ],
-  "tags": ["buff"]
+    {
+      "actionId": "reinhardt_grant_follow_up"
+    },
+    {
+      "actionId": "reinhardt_voyage_atk_act"
+    }
+  ]
 }

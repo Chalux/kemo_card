@@ -1,0 +1,26 @@
+{
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "conditions": [
+    {
+      "kind": "EnemyHasBuffTag",
+      "params": {
+        "tag": "debuff.marked"
+      }
+    }
+  ],
+  "modifiers": [
+    {
+      "attributeId": "NormalAttackIgnoreDefenseRatio",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.5
+      }
+    }
+  ]
+}

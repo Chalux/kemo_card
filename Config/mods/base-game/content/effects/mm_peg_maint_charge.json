@@ -1,0 +1,20 @@
+{
+  "kind": "ChainEffects",
+  "effectRefs": [
+    {
+      "effectId": "mm_peg_maint_shield",
+      "params": {
+        "hookTargets": "allies"
+      }
+    },
+    {
+      "effectId": "mm_peg_maint_buff",
+      "params": {
+        "hookTargets": "allies"
+      }
+    },
+    {
+      "effectId": "mm_p3_on_charge_proc"
+    }
+  ]
+}

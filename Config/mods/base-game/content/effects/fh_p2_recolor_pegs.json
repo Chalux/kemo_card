@@ -1,0 +1,9 @@
+{
+  "kind": "ModifyMarbleBoard",
+  "params": {
+    "op": "recolorpegs",
+    "count": 2,
+    "color": "Blue",
+    "bonusPoints": 1
+  }
+}

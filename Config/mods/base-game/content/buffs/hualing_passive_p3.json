@@ -1,6 +1,6 @@
 {
   "displayNameId": "buff.hualing_passive_p3.name",
-  "descId": "buff.hualing_passive_p3.desc",
+  "descId": "buff.hualing_p3.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
@@ -23,6 +23,7 @@
         "params": {
           "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -39,6 +40,7 @@
         "params": {
           "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -55,6 +57,7 @@
         "params": {
           "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -72,17 +75,19 @@
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
+          "turnInterval": 6,
           "targetFilter": {
             "self": true
-          },
-          "turnInterval": 6
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
+          "turnInterval": 6,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -91,15 +96,16 @@
                 ]
               }
             }
-          },
-          "turnInterval": 6
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
+          "turnInterval": 6,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -108,15 +114,16 @@
                 ]
               }
             }
-          },
-          "turnInterval": 6
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
+          "turnInterval": 6,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -125,8 +132,7 @@
                 ]
               }
             }
-          },
-          "turnInterval": 6
+          }
         }
       }
     ]

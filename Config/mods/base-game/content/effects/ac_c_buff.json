@@ -1,0 +1,9 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "ac_c_starlight",
+    "hookTargets": "allies",
+    "setByCallerPerCCount": 0.5,
+    "setByCallerFloor": true
+  }
+}

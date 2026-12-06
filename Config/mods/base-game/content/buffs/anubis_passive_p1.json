@@ -7,5 +7,12 @@
     "buff.passive",
     "buff.undispellable",
     "trait.immune_seal"
-  ]
+  ],
+  "hooks": {
+    "onActiveSkillCast": [
+      {
+        "effectId": "anubis_p1_apply_na"
+      }
+    ]
+  }
 }

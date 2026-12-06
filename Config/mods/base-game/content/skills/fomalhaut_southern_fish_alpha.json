@@ -3,14 +3,18 @@
   "descId": "skill.fomalhaut_southern_fish_alpha.desc",
   "targetOverride": {
     "side": "Self",
-    "scope": "Self"
+    "scope": "Self",
+    "targetCount": 1
   },
   "actionRefs": [
     {
-      "actionId": "fomalhaut_apply_alpha"
+      "actionId": "fh_act_buff"
+    },
+    {
+      "actionId": "fh_act_orbs"
+    },
+    {
+      "actionId": "fh_act_recolor"
     }
-  ],
-  "tags": [
-    "active"
   ]
 }

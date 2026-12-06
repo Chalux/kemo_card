@@ -1,0 +1,18 @@
+{
+  "displayNameId": "buff.einstein_next_turn_energy.name",
+  "descId": "buff.einstein_next_turn_energy.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "einstein_turn_energy_grant",
+        "params": {
+          "hookTargets": "self",
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
+}

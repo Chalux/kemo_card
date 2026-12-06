@@ -1,0 +1,23 @@
+{
+  "displayNameId": "buff.xuanyu_patrol_buff.name",
+  "descId": "buff.xuanyu_patrol_buff.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "trait.follow_up"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 8
+      }
+    }
+  ],
+  "params": {
+    "percent": 75
+  }
+}

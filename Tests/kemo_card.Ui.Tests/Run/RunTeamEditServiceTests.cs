@@ -153,23 +153,42 @@ public sealed class RunTeamEditServiceTests
 
         var controller = new RunController(new RunMod { MaxRing = 5 });
         controller.CreateRun(StoryId, new HostRng(20260921, "test"), []);
-        controller.AddToCharacterPool(new CharacterInstance(
+        var hero = new CharacterInstance(
             new CharacterDto
             {
                 Id = "hero_passive",
                 Cards = [CombatSimulationTestBuilder.PartyHpCardId],
                 Passives =
                 [
-                    new PassiveRefDto { BuffId = "buff.p1" },
-                    new PassiveRefDto { BuffId = "buff.p2" },
+                    new PassiveRefDto { BuffId = "buff.p1", RequiredStars = 1 },
+                    new PassiveRefDto { BuffId = "buff.p2", RequiredStars = 2 },
                 ],
             },
-            "inst-passive"));
+            "inst-passive");
+        controller.AddToCharacterPool(hero);
 
         var service = new RunTeamEditService(controller, registry);
 
         Assert.That(service.GetPassives("inst-passive"), Is.EqualTo(new[] { "buff.p1.desc", "buff.p2.desc" }));
         Assert.That(service.GetPassives("inst.missing"), Is.Empty, "未知实例返回空列表");
+        Assert.That(service.GetPoolEntries().Single().Stars, Is.Zero);
+        Assert.That(
+            service.GetPassiveViews("inst-passive"),
+            Is.EqualTo(new[]
+            {
+                new TeamPassiveView("buff.p1.desc", 1, false),
+                new TeamPassiveView("buff.p2.desc", 2, false),
+            }));
+
+        hero.TryAddStars(1);
+        Assert.That(service.GetPoolEntries().Single().Stars, Is.EqualTo(1));
+        Assert.That(
+            service.GetPassiveViews("inst-passive"),
+            Is.EqualTo(new[]
+            {
+                new TeamPassiveView("buff.p1.desc", 1, true),
+                new TeamPassiveView("buff.p2.desc", 2, false),
+            }));
     }
 
     #endregion

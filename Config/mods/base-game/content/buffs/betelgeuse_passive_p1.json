@@ -1,6 +1,22 @@
 {
+  "displayNameId": "buff.betelgeuse_passive_p1.name",
   "descId": "buff.betelgeuse_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable", "trait.immune_seal"]
+  "tags": [
+    "buff.passive",
+    "buff.undispellable",
+    "trait.immune_seal",
+    "buff.taunt"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Taunt",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 5
+      }
+    }
+  ]
 }

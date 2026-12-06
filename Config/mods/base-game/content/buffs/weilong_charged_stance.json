@@ -2,18 +2,19 @@
   "displayNameId": "buff.weilong_charged_stance.name",
   "descId": "buff.weilong_charged_stance.desc",
   "durationType": "Turns",
+  "duration": 3,
   "stackRule": "Replace",
+  "mutexGroup": "weilong_active_stance",
   "tags": [
-    "buff.active"
+    "buff.taunt"
   ],
-  "duration": 4,
   "modifiers": [
     {
       "attributeId": "Taunt",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": 3
+        "scalar": 5
       }
     },
     {
@@ -21,9 +22,8 @@
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": 6
+        "scalar": 12
       }
     }
-  ],
-  "exclusiveGroup": "weilong_dedicated_shield"
+  ]
 }

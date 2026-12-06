@@ -1,0 +1,8 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "eta_calamity_erosion",
+    "stacks": 1,
+    "hookTargets": "randomEnemy"
+  }
+}

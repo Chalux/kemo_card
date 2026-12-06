@@ -1,10 +1,38 @@
 {
+  "displayNameId": "buff.zeus_passive_p1.name",
+  "descId": "buff.zeus_p1.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable",
-    "trait.immune_slot_damage"
+    "buff.taunt"
   ],
-  "stackRule": "Replace",
-  "descId": "buff.zeus_passive_p1.desc",
-  "durationType": "Permanent"
+  "modifiers": [
+    {
+      "attributeId": "Taunt",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 5
+      }
+    }
+  ],
+  "hooks": {
+    "onDamaged": [
+      {
+        "effectId": "zeus_p1_apply_wrath",
+        "params": {
+          "hookTargets": "self"
+        }
+      },
+      {
+        "effectId": "zeus_p1_counter_gain",
+        "params": {
+          "hookTargets": "self",
+          "maxPerTurn": 2
+        }
+      }
+    ]
+  }
 }

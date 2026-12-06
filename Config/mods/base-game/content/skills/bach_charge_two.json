@@ -1,15 +1,20 @@
 {
   "displayNameId": "skill.bach_charge_two.name",
   "descId": "skill.bach_charge_two.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "All",
+    "targetCount": 1
+  },
   "actionRefs": [
-    { "actionId": "bach_orb_amp_self" },
-    { "actionId": "bach_grant_red_orb" },
-    { "actionId": "bach_grant_yellow_orb" },
-    { "actionId": "bach_grant_blue_orb" },
-    { "actionId": "bach_grant_green_orb" },
-    { "actionId": "bach_grant_physical_orb" },
-    { "actionId": "bach_grant_magic_orb" }
-  ],
-  "tags": ["active", "orb", "charge"]
+    {
+      "actionId": "bach_t2_dmg"
+    },
+    {
+      "actionId": "bach_t2_ally_buff"
+    },
+    {
+      "actionId": "bach_t2_cost_down"
+    }
+  ]
 }

@@ -1,0 +1,11 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "blue_damage",
+    "Amount": 35,
+    "attackScale": 1.5,
+    "perEnemyDebuffBonus": 0.15,
+    "perEnemyDebuffCap": 0.6,
+    "category": "Card"
+  }
+}

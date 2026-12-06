@@ -1,0 +1,14 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "PlayedCardCostAtLeast",
+      "params": {
+        "cost": 3
+      }
+    }
+  ],
+  "params": {
+    "buffId": "cupid_p1_cp_reduce"
+  }
+}

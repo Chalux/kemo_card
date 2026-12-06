@@ -1,0 +1,20 @@
+{
+  "displayNameId": "buff.turing_mo_atk_down.name",
+  "descId": "buff.turing_mo_atk_down.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -8
+      }
+    }
+  ]
+}

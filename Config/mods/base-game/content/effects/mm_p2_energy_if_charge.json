@@ -1,0 +1,13 @@
+{
+  "kind": "GainResource",
+  "conditions": [
+    {
+      "kind": "ChargePegTriggeredLastTurn"
+    }
+  ],
+  "params": {
+    "resource": "energy",
+    "amount": 1,
+    "hookTargets": "allies"
+  }
+}

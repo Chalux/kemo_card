@@ -72,7 +72,7 @@ public sealed class ContentDefinitionExtendedTests
 			  "element": "Red",
 			  "role": "Warrior",
 			  "skillRefs": [{ "skillId": "kemo_dash" }],
-			  "passives": [{ "buffId": "kemo_talent", "requiredPotential": 10 }],
+			  "passives": [{ "buffId": "kemo_talent", "requiredStars": 1 }],
 			  "cards": ["strike"],
 			  "artPath": "chars/kemo.png"
 			}
@@ -162,7 +162,7 @@ public sealed class ContentDefinitionExtendedTests
             Element = EElement.Red,
             Role = ERole.Attack,
             SkillRefs = [new SkillRefDto { SkillId = "kemo_dash" }],
-            Passives = [new PassiveRefDto { BuffId = "kemo_talent" }],
+            Passives = [new PassiveRefDto { BuffId = "kemo_talent", RequiredStars = 2 }],
             Cards = ["strike"],
         };
 
@@ -172,7 +172,38 @@ public sealed class ContentDefinitionExtendedTests
         Assert.That(restored, Is.Not.Null);
         Assert.That(restored!.Element, Is.EqualTo(EElement.Red));
         Assert.That(restored.Passives[0].BuffId, Is.EqualTo("kemo_talent"));
-        Assert.That(restored.Passives[0].BuffId, Is.EqualTo("kemo_talent"));
+        Assert.That(restored.Passives[0].RequiredStars, Is.EqualTo(2));
+    }
+
+    [TestCase(-1)]
+    [TestCase(3)]
+    public void Validation_rejects_out_of_range_passive_required_stars(int badStars)
+    {
+        var bundle = ContentModTestHelper.Bundle(
+            "base",
+            ModDefinitionsBundle.Empty with
+            {
+                Buffs = new Dictionary<string, BuffDto>
+                {
+                    ["kemo_talent"] = new() { Id = "kemo_talent" },
+                },
+                Characters = new Dictionary<string, CharacterDto>
+                {
+                    ["kemo"] = new()
+                    {
+                        Id = "kemo",
+                        Passives = [new PassiveRefDto { BuffId = "kemo_talent", RequiredStars = badStars }],
+                    },
+                },
+            });
+
+        var registry = new GameDefinitionRegistry();
+        registry.Rebuild(new[] { bundle }, out var report);
+
+        Assert.That(report.ValidationErrors, Is.Empty);
+        Assert.That(report.RemovedValidationErrors, Has.Count.EqualTo(1));
+        Assert.That(report.RemovedValidationErrors.Any(e => e.Message.Contains("requiredStars")), Is.True);
+        Assert.That(registry.Contains(EContentCategory.Character, "kemo"), Is.False);
     }
 
     [Test]

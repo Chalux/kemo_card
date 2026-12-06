@@ -1,0 +1,14 @@
+{
+  "displayNameId": "buff.chalux_resolve_fu.name",
+  "descId": "buff.chalux_resolve_fu.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "tags": [
+    "buff.active",
+    "trait.follow_up"
+  ],
+  "params": {
+    "percent": 75
+  }
+}

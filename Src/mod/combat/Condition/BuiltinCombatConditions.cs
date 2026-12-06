@@ -65,6 +65,23 @@ public static class BuiltinCombatConditions
     /// <summary>存活敌人中是否存在指定 Buff 标签；params: { tag, exists? }。</summary>
     public const string EnemyHasBuffTag = "EnemyHasBuffTag";
 
+    public const string CrescendoAtLeast = "CrescendoAtLeast";
+    public const string TurnInCycle = "TurnInCycle";
+    public const string PlayedCardCostExact = "PlayedCardCostExact";
+    public const string PlayedCardCostAtLeast = "PlayedCardCostAtLeast";
+    public const string OrbQueueCount = "OrbQueueCount";
+    public const string ChargePegPresent = "ChargePegPresent";
+    public const string ChargePegTriggeredLastTurn = "ChargePegTriggeredLastTurn";
+    public const string HasShieldOrTaunt = "HasShieldOrTaunt";
+    public const string ActiveSkillCastThisTurn = "ActiveSkillCastThisTurn";
+    public const string BuffStacksAtLeast = "BuffStacksAtLeast";
+    public const string EnemyDebuffCountAtLeast = "EnemyDebuffCountAtLeast";
+    public const string CounteredLastTurn = "CounteredLastTurn";
+    public const string CCountAtLeast = "CCountAtLeast";
+    public const string HasFollowUp = "HasFollowUp";
+    public const string SettledCardMatches = "SettledCardMatches";
+    public const string PartyCountAtLeast = "PartyCountAtLeast";
+
     public static void RegisterAll(ConditionRegistry<ICombatCondContext> registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
@@ -115,9 +132,134 @@ public static class BuiltinCombatConditions
             "COND_TOOK_DAMAGE_LONG",
             TryParseNoArgs,
             CheckTookDamageLastTurn));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, IntMinArgs>(
+            CrescendoAtLeast, "COND_CRESCENDO_AT_LEAST_SHORT", "COND_CRESCENDO_AT_LEAST_LONG",
+            (JsonElement args, string path, out IntMinArgs? parsed, out string? error) => TryParseIntMin(args, path, "level", 1, out parsed, out error),
+            (args, ctx) => new LeafEvalData
+            {
+                Passed = ctx.CrescendoLevel >= args.Min,
+                Fill = [ctx.CrescendoLevel, args.Min],
+                Progress = new ConditionProgress(Math.Min(ctx.CrescendoLevel, args.Min), args.Min),
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, TurnInCycleArgs>(
+            TurnInCycle, "COND_TURN_IN_CYCLE_SHORT", "COND_TURN_IN_CYCLE_LONG",
+            TryParseTurnInCycle,
+            CheckTurnInCycle));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, PlayedCostExactArgs>(
+            PlayedCardCostExact, "COND_COST_EXACT_SHORT", "COND_COST_EXACT_LONG",
+            TryParsePlayedCostExact,
+            CheckPlayedCostExact));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, IntMinArgs>(
+            PlayedCardCostAtLeast, "COND_COST_AT_LEAST_SHORT", "COND_COST_AT_LEAST_LONG",
+            (JsonElement args, string path, out IntMinArgs? parsed, out string? error) => TryParseIntMin(args, path, "cost", 0, out parsed, out error),
+            (args, ctx) => new LeafEvalData
+            {
+                Passed = ctx.CurrentCardPaidCost >= args.Min,
+                Fill = [ctx.CurrentCardPaidCost, args.Min],
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, OrbQueueCountArgs>(
+            OrbQueueCount, "COND_ORB_QUEUE_COUNT_SHORT", "COND_ORB_QUEUE_COUNT_LONG",
+            TryParseOrbQueueCount,
+            (args, ctx) =>
+            {
+                var count = ctx.OrbQueueCount;
+                var ok = (args.Exact is not { } exact || count == exact) &&
+                         (args.Min is not { } min || count >= min) &&
+                         (args.Max is not { } max || count <= max);
+                return new LeafEvalData { Passed = ok, Fill = [count] };
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, BoolFlagArgs>(
+            ChargePegPresent, "COND_CHARGE_PEG_PRESENT_SHORT", "COND_CHARGE_PEG_PRESENT_LONG",
+            (JsonElement args, string path, out BoolFlagArgs? parsed, out string? error) => TryParseOptionalBoolFlag(args, path, "present", true, out parsed, out error),
+            (args, ctx) => new LeafEvalData { Passed = ctx.HasChargePeg == args.Expected }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, NoArgs>(
+            ChargePegTriggeredLastTurn, "COND_CHARGE_PEG_LAST_TURN_SHORT", "COND_CHARGE_PEG_LAST_TURN_LONG",
+            TryParseNoArgs,
+            (_, ctx) => new LeafEvalData { Passed = ctx.ChargePegTriggeredLastTurn }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, NoArgs>(
+            HasShieldOrTaunt, "COND_HAS_SHIELD_OR_TAUNT_SHORT", "COND_HAS_SHIELD_OR_TAUNT_LONG",
+            TryParseNoArgs,
+            (_, ctx) => new LeafEvalData { Passed = ctx.SubjectHasShieldOrTaunt() }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, BoolFlagArgs>(
+            ActiveSkillCastThisTurn, "COND_ACTIVE_SKILL_CAST_SHORT", "COND_ACTIVE_SKILL_CAST_LONG",
+            (JsonElement args, string path, out BoolFlagArgs? parsed, out string? error) => TryParseOptionalBoolFlag(args, path, "selfOnly", false, out parsed, out error),
+            (args, ctx) => new LeafEvalData { Passed = ctx.ActiveSkillCastThisTurn(args.Expected) }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, BuffStacksArgs>(
+            BuffStacksAtLeast, "COND_BUFF_STACKS_SHORT", "COND_BUFF_STACKS_LONG",
+            TryParseBuffStacks,
+            (args, ctx) =>
+            {
+                var stacks = ctx.GetBuffStacks(args.BuffId, args.TeamWide);
+                return new LeafEvalData
+                {
+                    Passed = stacks >= args.Stacks,
+                    Fill = [stacks, args.Stacks],
+                    Progress = new ConditionProgress(Math.Min(stacks, args.Stacks), args.Stacks),
+                };
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, EnemyDebuffCountArgs>(
+            EnemyDebuffCountAtLeast, "COND_ENEMY_DEBUFF_COUNT_SHORT", "COND_ENEMY_DEBUFF_COUNT_LONG",
+            TryParseEnemyDebuffCount,
+            (args, ctx) => new LeafEvalData
+            {
+                Passed = args.SubjectOnly
+                    ? ctx.TargetEnemyHasDebuffCountAtLeast(args.Count)
+                    : ctx.MaxLivingEnemyDebuffCount >= args.Count,
+                Fill = [ctx.MaxLivingEnemyDebuffCount, args.Count],
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, NoArgs>(
+            CounteredLastTurn, "COND_COUNTERED_LAST_TURN_SHORT", "COND_COUNTERED_LAST_TURN_LONG",
+            TryParseNoArgs,
+            (_, ctx) => new LeafEvalData { Passed = ctx.CounteredLastTurn }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, IntMinArgs>(
+            CCountAtLeast, "COND_C_COUNT_AT_LEAST_SHORT", "COND_C_COUNT_AT_LEAST_LONG",
+            (JsonElement args, string path, out IntMinArgs? parsed, out string? error) => TryParseIntMin(args, path, "count", 0, out parsed, out error),
+            (args, ctx) => new LeafEvalData
+            {
+                Passed = ctx.CurrentCCount >= args.Min,
+                Fill = [ctx.CurrentCCount, args.Min],
+                Progress = new ConditionProgress(Math.Min(ctx.CurrentCCount, args.Min), args.Min),
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, BoolFlagArgs>(
+            HasFollowUp, "COND_HAS_FOLLOW_UP_SHORT", "COND_HAS_FOLLOW_UP_LONG",
+            (JsonElement args, string path, out BoolFlagArgs? parsed, out string? error) => TryParseOptionalBoolFlag(args, path, "expected", true, out parsed, out error),
+            (args, ctx) => new LeafEvalData { Passed = ctx.SubjectHasFollowUp() == args.Expected }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, SettledCardArgs>(
+            SettledCardMatches, "COND_SETTLED_CARD_SHORT", "COND_SETTLED_CARD_LONG",
+            TryParseSettledCard,
+            (args, ctx) => new LeafEvalData { Passed = ctx.LastSettledCardMatches(args.ElementFlags, args.RaceFlags, args.CardTypeNames) }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, PartyCountArgs>(
+            PartyCountAtLeast, "COND_PARTY_COUNT_SHORT", "COND_PARTY_COUNT_LONG",
+            TryParsePartyCount,
+            (args, ctx) =>
+            {
+                var actual = ctx.CountPartyIdentityMatches(args.ElementFlags, args.RaceFlags, args.MatchAll);
+                return new LeafEvalData
+                {
+                    Passed = actual >= args.Count,
+                    Fill = [actual, args.Count],
+                    Progress = new ConditionProgress(Math.Min(actual, args.Count), args.Count),
+                };
+            }));
     }
 
-    private sealed record CardPlayedArgs(int Count, int ElementFlags);
+    private sealed record CardPlayedArgs(int Count, int ElementFlags, int RaceFlags, bool TeamWide, bool DistinctActors, bool MatchAll);
 
     private static bool TryParseCardPlayed(
         JsonElement args,
@@ -136,6 +278,10 @@ public static class BuiltinCombatConditions
 
         var count = 0;
         var elementFlags = 0;
+        var raceFlags = 0;
+        var teamWide = false;
+        var distinctActors = false;
+        var matchAll = false;
         foreach (var property in args.EnumerateObject())
         {
             switch (property.Name)
@@ -152,6 +298,42 @@ public static class BuiltinCombatConditions
                     if (!TryParseElementFlags(property.Value, sourcePath, out elementFlags, out error))
                         return false;
                     break;
+                case "raceAny":
+                    if (!TryParseEnumList<ERace>(property.Value, $"{sourcePath}.raceAny", out var races, out error))
+                        return false;
+                    foreach (var race in races!)
+                        raceFlags |= (int)race;
+                    break;
+                case "teamWide":
+                    if (property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.teamWide: 须为布尔值";
+                        return false;
+                    }
+
+                    teamWide = property.Value.GetBoolean();
+                    break;
+                case "distinctActors":
+                    if (property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.distinctActors: 须为布尔值";
+                        return false;
+                    }
+
+                    distinctActors = property.Value.GetBoolean();
+                    break;
+                case "matchAll":
+                    if (property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.matchAll: 须为布尔值";
+                        return false;
+                    }
+
+                    matchAll = property.Value.GetBoolean();
+                    break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{property.Name}'";
+                    return false;
             }
         }
 
@@ -161,7 +343,7 @@ public static class BuiltinCombatConditions
             return false;
         }
 
-        parsed = new CardPlayedArgs(count, elementFlags);
+        parsed = new CardPlayedArgs(count, elementFlags, raceFlags, teamWide, distinctActors, matchAll);
         return true;
     }
 
@@ -199,7 +381,13 @@ public static class BuiltinCombatConditions
 
     private static LeafEvalData CheckCardPlayed(CardPlayedArgs args, ICombatCondContext context)
     {
-        var played = context.CountCardsPlayedThisTurn(context.SourceCharacterIndex, args.ElementFlags);
+        var played = context.CountCardsPlayedThisTurn(
+            context.SourceCharacterIndex,
+            args.ElementFlags,
+            args.RaceFlags,
+            args.TeamWide,
+            args.DistinctActors,
+            args.MatchAll);
         return new LeafEvalData
         {
             Passed = played >= args.Count,
@@ -414,7 +602,7 @@ public static class BuiltinCombatConditions
 
     #region IdentityMatch（属性/种族身份 + 队伍人数门闩）
 
-    private sealed record IdentityArgs(IdentityFilter Filter, int PartyMinCount, IdentityFilter PartyFilter);
+    private sealed record IdentityArgs(IdentityFilter Filter, int PartyMinCount, IdentityFilter PartyFilter, bool Negate);
 
     private static bool TryParseIdentity(
         JsonElement args,
@@ -436,6 +624,7 @@ public static class BuiltinCombatConditions
         List<ERace>? raceAll = null;
         var matchAll = false;
         var partyMinCount = 0;
+        var negate = false;
         List<EElement>? partyElementAny = null;
         List<ERace>? partyRaceAny = null;
 
@@ -464,6 +653,15 @@ public static class BuiltinCombatConditions
 
                     matchAll = property.Value.GetBoolean();
                     break;
+                case "negate":
+                    if (property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.negate: 须为布尔值";
+                        return false;
+                    }
+
+                    negate = property.Value.GetBoolean();
+                    break;
                 case "partyMinCount":
                     if (property.Value.ValueKind != JsonValueKind.Number ||
                         !property.Value.TryGetInt32(out partyMinCount) ||
@@ -484,7 +682,7 @@ public static class BuiltinCombatConditions
                     break;
                 default:
                     error = $"{sourcePath}: 未知参数 '{property.Name}'"
-                        + "（可用：elementAny / raceAny / raceAll / matchAll / partyMinCount / partyElementAny / partyRaceAny）";
+                        + "（可用：elementAny / raceAny / raceAll / matchAll / negate / partyMinCount / partyElementAny / partyRaceAny）";
                     return false;
             }
         }
@@ -497,7 +695,7 @@ public static class BuiltinCombatConditions
         }
 
         var partyFilter = new IdentityFilter(partyElementAny ?? [], partyRaceAny ?? [], [], matchAll);
-        parsed = new IdentityArgs(filter, partyMinCount, partyFilter);
+        parsed = new IdentityArgs(filter, partyMinCount, partyFilter, negate);
         return true;
     }
 
@@ -514,15 +712,16 @@ public static class BuiltinCombatConditions
                 args.PartyFilter.ElementFlags,
                 args.PartyFilter.RaceFlags,
                 args.Filter.MatchAll);
+            var passed = partyCount >= args.PartyMinCount && (args.Filter.IsEmpty || holderMatched);
             return new LeafEvalData
             {
-                Passed = partyCount >= args.PartyMinCount && (args.Filter.IsEmpty || holderMatched),
+                Passed = args.Negate ? !passed : passed,
                 Fill = [partyCount, args.PartyMinCount],
                 Progress = new ConditionProgress(Math.Min(partyCount, args.PartyMinCount), args.PartyMinCount),
             };
         }
 
-        return new LeafEvalData { Passed = holderMatched };
+        return new LeafEvalData { Passed = args.Negate ? !holderMatched : holderMatched };
     }
 
     /// <summary>解析枚举名数组（<c>["Green", "Blue"]</c>）；非数组/未知名/全空报错。</summary>
@@ -564,6 +763,507 @@ public static class BuiltinCombatConditions
         }
 
         parsed = list;
+        return true;
+    }
+
+    #endregion
+
+    #region 新增机制条件（2026-12-07 重构）
+
+    private sealed record IntMinArgs(int Min);
+
+    private static bool TryParseIntMin(
+        JsonElement args,
+        string sourcePath,
+        string key,
+        int minAllowed,
+        out IntMinArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object ||
+            !args.TryGetProperty(key, out var prop) ||
+            prop.ValueKind != JsonValueKind.Number ||
+            !prop.TryGetInt32(out var val) ||
+            val < minAllowed)
+        {
+            error = $"{sourcePath}.{key}: 须为 ≥ {minAllowed} 的整数";
+            return false;
+        }
+
+        parsed = new IntMinArgs(val);
+        return true;
+    }
+
+    private sealed record BoolFlagArgs(bool Expected);
+
+    private static bool TryParseOptionalBoolFlag(
+        JsonElement args,
+        string sourcePath,
+        string key,
+        bool defaultValue,
+        out BoolFlagArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            error = $"{sourcePath}: 参数须为对象";
+            return false;
+        }
+
+        var flag = defaultValue;
+        foreach (var prop in args.EnumerateObject())
+        {
+            if (prop.Name == key)
+            {
+                if (prop.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                {
+                    error = $"{sourcePath}.{key}: 须为布尔值";
+                    return false;
+                }
+
+                flag = prop.Value.GetBoolean();
+            }
+            else
+            {
+                error = $"{sourcePath}: 未知参数 '{prop.Name}'";
+                return false;
+            }
+        }
+
+        parsed = new BoolFlagArgs(flag);
+        return true;
+    }
+
+    private sealed record TurnInCycleArgs(int Cycle, int Match, bool GlobalScope, bool OnZeroBasedStart);
+
+    private static bool TryParseTurnInCycle(
+        JsonElement args,
+        string sourcePath,
+        out TurnInCycleArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            error = $"{sourcePath}: 参数须为对象";
+            return false;
+        }
+
+        var cycle = 0;
+        var match = 0;
+        var globalScope = false;
+        var onZeroBasedStart = false;
+        foreach (var prop in args.EnumerateObject())
+        {
+            switch (prop.Name)
+            {
+                case "cycle":
+                    if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetInt32(out cycle) || cycle < 1)
+                    {
+                        error = $"{sourcePath}.cycle: 须为 ≥ 1 的整数";
+                        return false;
+                    }
+                    break;
+                case "match":
+                    if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetInt32(out match) || match < 0)
+                    {
+                        error = $"{sourcePath}.match: 须为 ≥ 0 的整数";
+                        return false;
+                    }
+                    break;
+                case "scope":
+                    var s = prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() : null;
+                    if (string.Equals(s, "Global", StringComparison.OrdinalIgnoreCase))
+                        globalScope = true;
+                    else if (!string.Equals(s, "Wave", StringComparison.OrdinalIgnoreCase))
+                    {
+                        error = $"{sourcePath}.scope: 须为 Wave 或 Global";
+                        return false;
+                    }
+                    break;
+                case "onStart":
+                    if (prop.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.onStart: 须为布尔值";
+                        return false;
+                    }
+                    onZeroBasedStart = prop.Value.GetBoolean();
+                    break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{prop.Name}'";
+                    return false;
+            }
+        }
+
+        if (cycle <= 0)
+        {
+            error = $"{sourcePath}.cycle: 必填且 ≥ 1";
+            return false;
+        }
+
+        parsed = new TurnInCycleArgs(cycle, match % cycle, globalScope, onZeroBasedStart);
+        return true;
+    }
+
+    private static LeafEvalData CheckTurnInCycle(TurnInCycleArgs args, ICombatCondContext context)
+    {
+        var turn = args.GlobalScope ? context.TurnNumber : context.TurnsIntoWave;
+        if (turn <= 0)
+            return new LeafEvalData { Passed = false };
+        var value = args.OnZeroBasedStart ? (turn - 1) : turn;
+        var passed = (value % args.Cycle) == args.Match;
+        return new LeafEvalData { Passed = passed, Fill = [turn, args.Cycle] };
+    }
+
+    private sealed record PlayedCostExactArgs(int? Cost, bool EqualPrevious);
+
+    private static bool TryParsePlayedCostExact(
+        JsonElement args,
+        string sourcePath,
+        out PlayedCostExactArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            error = $"{sourcePath}: 参数须为对象";
+            return false;
+        }
+
+        int? cost = null;
+        var equalPrevious = false;
+        foreach (var prop in args.EnumerateObject())
+        {
+            switch (prop.Name)
+            {
+                case "cost":
+                    if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetInt32(out var c) || c < 0)
+                    {
+                        error = $"{sourcePath}.cost: 须为 ≥ 0 的整数";
+                        return false;
+                    }
+                    cost = c;
+                    break;
+                case "equalPrevious":
+                    if (prop.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.equalPrevious: 须为布尔值";
+                        return false;
+                    }
+                    equalPrevious = prop.Value.GetBoolean();
+                    break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{prop.Name}'";
+                    return false;
+            }
+        }
+
+        if (cost is null && !equalPrevious)
+        {
+            error = $"{sourcePath}: 至少配置 cost 或 equalPrevious";
+            return false;
+        }
+
+        parsed = new PlayedCostExactArgs(cost, equalPrevious);
+        return true;
+    }
+
+    private static LeafEvalData CheckPlayedCostExact(PlayedCostExactArgs args, ICombatCondContext context)
+    {
+        if (args.EqualPrevious)
+        {
+            return new LeafEvalData
+            {
+                Passed = context.PreviousCardPaidCostThisTurn is { } prev && prev == context.CurrentCardPaidCost,
+            };
+        }
+
+        var passed = context.CurrentCardPaidCost == args.Cost!.Value;
+        return new LeafEvalData { Passed = passed, Fill = [context.CurrentCardPaidCost, args.Cost.Value] };
+    }
+
+    private sealed record OrbQueueCountArgs(int? Min, int? Max, int? Exact);
+
+    private static bool TryParseOrbQueueCount(
+        JsonElement args,
+        string sourcePath,
+        out OrbQueueCountArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            error = $"{sourcePath}: 参数须为对象";
+            return false;
+        }
+
+        int? min = null, max = null, exact = null;
+        foreach (var prop in args.EnumerateObject())
+        {
+            if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetInt32(out var v) || v < 0)
+            {
+                error = $"{sourcePath}.{prop.Name}: 须为 ≥ 0 的整数";
+                return false;
+            }
+            switch (prop.Name)
+            {
+                case "min": min = v; break;
+                case "max": max = v; break;
+                case "exact": exact = v; break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{prop.Name}'";
+                    return false;
+            }
+        }
+
+        if (min is null && max is null && exact is null)
+        {
+            error = $"{sourcePath}: 至少配置 min / max / exact 之一";
+            return false;
+        }
+
+        parsed = new OrbQueueCountArgs(min, max, exact);
+        return true;
+    }
+
+    private sealed record BuffStacksArgs(string BuffId, int Stacks, bool TeamWide);
+
+    private static bool TryParseBuffStacks(
+        JsonElement args,
+        string sourcePath,
+        out BuffStacksArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            error = $"{sourcePath}: 参数须为对象";
+            return false;
+        }
+
+        string? buffId = null;
+        var stacks = 1;
+        var teamWide = false;
+        foreach (var prop in args.EnumerateObject())
+        {
+            switch (prop.Name)
+            {
+                case "buffId":
+                    buffId = prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() : null;
+                    if (string.IsNullOrWhiteSpace(buffId))
+                    {
+                        error = $"{sourcePath}.buffId: 须为非空字符串";
+                        return false;
+                    }
+                    break;
+                case "stacks":
+                    if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetInt32(out stacks) || stacks < 1)
+                    {
+                        error = $"{sourcePath}.stacks: 须为 ≥ 1 的整数";
+                        return false;
+                    }
+                    break;
+                case "teamWide":
+                    if (prop.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.teamWide: 须为布尔值";
+                        return false;
+                    }
+                    teamWide = prop.Value.GetBoolean();
+                    break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{prop.Name}'";
+                    return false;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(buffId))
+        {
+            error = $"{sourcePath}.buffId: 必填";
+            return false;
+        }
+
+        parsed = new BuffStacksArgs(buffId, stacks, teamWide);
+        return true;
+    }
+
+    private sealed record EnemyDebuffCountArgs(int Count, bool SubjectOnly);
+
+    private static bool TryParseEnemyDebuffCount(
+        JsonElement args,
+        string sourcePath,
+        out EnemyDebuffCountArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            error = $"{sourcePath}: 参数须为对象";
+            return false;
+        }
+
+        var count = 0;
+        var subjectOnly = false;
+        foreach (var prop in args.EnumerateObject())
+        {
+            switch (prop.Name)
+            {
+                case "count":
+                    if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetInt32(out count) || count < 1)
+                    {
+                        error = $"{sourcePath}.count: 须为 ≥ 1 的整数";
+                        return false;
+                    }
+                    break;
+                case "subjectOnly":
+                    if (prop.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.subjectOnly: 须为布尔值";
+                        return false;
+                    }
+                    subjectOnly = prop.Value.GetBoolean();
+                    break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{prop.Name}'";
+                    return false;
+            }
+        }
+
+        if (count < 1)
+        {
+            error = $"{sourcePath}.count: 必填且 ≥ 1";
+            return false;
+        }
+
+        parsed = new EnemyDebuffCountArgs(count, subjectOnly);
+        return true;
+    }
+
+    private sealed record SettledCardArgs(int ElementFlags, int RaceFlags, string[]? CardTypeNames);
+
+    private static bool TryParseSettledCard(
+        JsonElement args,
+        string sourcePath,
+        out SettledCardArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            error = $"{sourcePath}: 参数须为对象";
+            return false;
+        }
+
+        var elementFlags = 0;
+        var raceFlags = 0;
+        string[]? cardTypes = null;
+        foreach (var prop in args.EnumerateObject())
+        {
+            switch (prop.Name)
+            {
+                case "elementAny":
+                    if (!TryParseElementFlags(prop.Value, sourcePath, out elementFlags, out error))
+                        return false;
+                    break;
+                case "raceAny":
+                    if (!TryParseEnumList<ERace>(prop.Value, $"{sourcePath}.raceAny", out var races, out error))
+                        return false;
+                    foreach (var race in races!)
+                        raceFlags |= (int)race;
+                    break;
+                case "cardTypeAny":
+                    if (!TryParseEnumList<ECardType>(prop.Value, $"{sourcePath}.cardTypeAny", out var parsedTypes, out error))
+                        return false;
+                    cardTypes = parsedTypes!.Select(t => t.ToString()).ToArray();
+                    break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{prop.Name}'";
+                    return false;
+            }
+        }
+
+        if (elementFlags == 0 && raceFlags == 0 && cardTypes is not { Length: > 0 })
+        {
+            error = $"{sourcePath}: 至少配置 elementAny / raceAny / cardTypeAny 之一";
+            return false;
+        }
+
+        parsed = new SettledCardArgs(elementFlags, raceFlags, cardTypes);
+        return true;
+    }
+
+    private sealed record PartyCountArgs(int Count, int ElementFlags, int RaceFlags, bool MatchAll);
+
+    private static bool TryParsePartyCount(
+        JsonElement args,
+        string sourcePath,
+        out PartyCountArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            error = $"{sourcePath}: 参数须为对象";
+            return false;
+        }
+
+        var count = 0;
+        var elementFlags = 0;
+        var raceFlags = 0;
+        var matchAll = false;
+        foreach (var prop in args.EnumerateObject())
+        {
+            switch (prop.Name)
+            {
+                case "count":
+                    if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetInt32(out count) || count < 1)
+                    {
+                        error = $"{sourcePath}.count: 须为 ≥ 1 的整数";
+                        return false;
+                    }
+                    break;
+                case "elementAny":
+                    if (!TryParseElementFlags(prop.Value, sourcePath, out elementFlags, out error))
+                        return false;
+                    break;
+                case "raceAny":
+                    if (!TryParseEnumList<ERace>(prop.Value, $"{sourcePath}.raceAny", out var races, out error))
+                        return false;
+                    foreach (var race in races!)
+                        raceFlags |= (int)race;
+                    break;
+                case "matchAll":
+                    if (prop.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.matchAll: 须为布尔值";
+                        return false;
+                    }
+                    matchAll = prop.Value.GetBoolean();
+                    break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{prop.Name}'";
+                    return false;
+            }
+        }
+
+        if (count < 1)
+        {
+            error = $"{sourcePath}.count: 必填且 ≥ 1";
+            return false;
+        }
+
+        parsed = new PartyCountArgs(count, elementFlags, raceFlags, matchAll);
         return true;
     }
 

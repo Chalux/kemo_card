@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.fh_p4_orb_surge.name",
+  "descId": "buff.fh_p4_orb_surge.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "OrbDamageScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.3
+      }
+    }
+  ]
+}

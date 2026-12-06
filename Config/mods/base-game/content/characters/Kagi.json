@@ -3,7 +3,8 @@
   "element": "Red",
   "role": "Attack",
   "race": [
-    "Animal"
+    "Animal",
+    "Demon"
   ],
   "skillRefs": [],
   "activeSkillChain": [
@@ -22,19 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
-      "buffId": "kagi_passive_p1"
+      "buffId": "kagi_passive_p1",
+      "requiredStars": 1
     },
     {
-      "buffId": "kagi_passive_p2"
+      "buffId": "kagi_passive_p3",
+      "requiredStars": 1
     },
     {
-      "buffId": "kagi_passive_p3"
+      "buffId": "kagi_passive_p2",
+      "requiredStars": 2
     },
     {
-      "buffId": "kagi_passive_p4"
+      "buffId": "kagi_passive_p4",
+      "requiredStars": 2
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "kagi_c_skill"
 }

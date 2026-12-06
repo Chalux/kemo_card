@@ -1,0 +1,11 @@
+{
+  "kind": "GainShield",
+  "conditions": [
+    {
+      "kind": "HasShieldOrTaunt"
+    }
+  ],
+  "params": {
+    "amount": 15
+  }
+}

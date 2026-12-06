@@ -1,7 +1,20 @@
 {
   "kind": "ApplyBuff",
   "params": {
-    "buffId": "reinhardt_command_attack_up",
-    "targetFilter": { "condition": { "kind": "IdentityMatch", "params": { "elementAny": ["Yellow"], "raceAny": ["Animal"] } } }
+    "buffId": "reinhardt_command_atk",
+    "hookTargets": "allies",
+    "targetFilter": {
+      "condition": {
+        "kind": "IdentityMatch",
+        "params": {
+          "elementAny": [
+            "Yellow"
+          ],
+          "raceAny": [
+            "Animal"
+          ]
+        }
+      }
+    }
   }
 }

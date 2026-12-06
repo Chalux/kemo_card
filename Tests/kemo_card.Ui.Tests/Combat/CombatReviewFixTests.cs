@@ -238,7 +238,7 @@ public sealed class CombatReviewFixTests
 
     #region 免疫的投放边界
 
-    [TestCase(CombatConstants.PoisonTag, "hualing_passive_p1")]
+    [TestCase(CombatConstants.PoisonTag, "turing_passive_p1")]
     [TestCase(CombatConstants.SealedTag, "anubis_passive_p1")]
     [TestCase(CombatConstants.VirusTag, "perseus_passive_p1")]
     public void Immune_effect_must_not_execute_apply_or_remove_payload(string tag, string passive)
@@ -257,7 +257,7 @@ public sealed class CombatReviewFixTests
     public void Immune_damage_effect_must_not_fall_back_to_untagged_damage()
     {
         using var sim = Build();
-        sim.Buffs.Apply(sim, Player, "hualing_passive_p1");
+        sim.Buffs.Apply(sim, Player, "turing_passive_p1");
         sim.Definitions.Store.GameplayEffectsMutable["review.poison"] = new()
         {
             Id = "review.poison", DurationPolicy = EDurationPolicy.Instant,
@@ -278,7 +278,7 @@ public sealed class CombatReviewFixTests
     public void Immune_target_must_not_prevent_effect_on_nonimmune_teammate()
     {
         using var sim = Build();
-        sim.Buffs.Apply(sim, Player, "hualing_passive_p1");
+        sim.Buffs.Apply(sim, Player, "turing_passive_p1");
         AddDamagingDebuff(sim, CombatConstants.PoisonTag);
         var teammate = new CombatTargetRef(ECombatSide.Player, 1);
 

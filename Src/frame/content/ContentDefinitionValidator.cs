@@ -209,6 +209,14 @@ public sealed class ContentDefinitionValidator
                 }
             }
 
+            if (!string.IsNullOrWhiteSpace(character.CSkillId) && !store.TryGetSkill(character.CSkillId, out _))
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    EContentCategory.Character,
+                    character.Id,
+                    $"Unknown cSkillId '{character.CSkillId}'."));
+            }
+
             foreach (var cardId in character.Cards)
             {
                 if (!store.TryGetCard(cardId, out _))
@@ -229,6 +237,14 @@ public sealed class ContentDefinitionValidator
     {
         foreach (var passive in character.Passives)
         {
+            if (passive.RequiredStars is < PassiveRefDto.MinRequiredStars or > PassiveRefDto.MaxRequiredStars)
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    EContentCategory.Character,
+                    character.Id,
+                    $"Passive '{passive.BuffId}' requiredStars ({passive.RequiredStars}) must be in [{PassiveRefDto.MinRequiredStars}, {PassiveRefDto.MaxRequiredStars}]."));
+            }
+
             if (!store.TryGetBuff(passive.BuffId, out _))
             {
                 errors.Add(new ContentDefinitionValidationError(
@@ -531,6 +547,8 @@ public sealed class ContentDefinitionValidator
 
             ValidateSkillRefs(EContentCategory.Card, card.Id, card.SkillRefs, store, errors);
             ValidateCombatConditions(EContentCategory.Card, card.Id, card.PlayConditions, errors);
+            foreach (var mod in card.CostModifiers)
+                ValidateCombatConditions(EContentCategory.Card, card.Id, mod.Conditions, errors);
         }
     }
 
@@ -566,7 +584,8 @@ public sealed class ContentDefinitionValidator
                 errors.Add(new(EContentCategory.Buff, buff.Id, "deferFirstTurnEnd requires Turns duration with Independent, Refresh or Replace stacking."));
             foreach (var modifier in buff.Modifiers)
                 if (modifier.Magnitude.Kind is not (EMagnitudeKind.Scalar or EMagnitudeKind.SetByCaller or
-                    EMagnitudeKind.PartyCountScaled or EMagnitudeKind.TeamMaxHealthScaled))
+                    EMagnitudeKind.PartyCountScaled or EMagnitudeKind.TeamMaxHealthScaled or
+                    EMagnitudeKind.PegColorCountScaled or EMagnitudeKind.TeamMaxHealthStepScaled))
                     errors.Add(new(EContentCategory.Buff, buff.Id, $"Unsupported buff magnitude kind '{modifier.Magnitude.Kind}'."));
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnApply, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnTurnStart, store, errors);
@@ -582,11 +601,23 @@ public sealed class ContentDefinitionValidator
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnEnemyEntered, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCardSettled, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnOrbTriggered, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnOrbGranted, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnOrbAutoTriggered, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnShieldDepleted, store, errors);
             // 2026-09-25 受击钩子（参宿四被动4）：悬空 effectId 会让"受击回血"完全静默。
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnDamaged, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnBeforeFatalDamage, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnAnyAllyActiveSkillCast, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnAnyAllyCardSettled, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnAnyAllyCounterattack, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnAnyAllyShieldGained, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnDebuffAppliedToEnemy, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnEnemyKilled, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnBeforeMarbleAttackSettle, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleSettled, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCSkillSettled, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCardDiscarded, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleCountMilestone, store, errors);
 
             // 持有者条件（2026-09-26 统一为战斗条件列表）与连携属性注入：
             // 条件写错 = buff 永远休眠，注入写错 = 连携统计静默缺属性，都必须拦下。
@@ -623,7 +654,7 @@ public sealed class ContentDefinitionValidator
                 ValidateEffectRefs(EContentCategory.Effect, effect.Id, effect.EffectRefs, store, errors);
             }
 
-            if (effect.Kind == EEffectKind.ApplyBuff)
+            if (effect.Kind == EEffectKind.ApplyBuff || effect.Kind == EEffectKind.DetonateBuff)
             {
                 ValidateBuffIdInParams(effect, store, errors);
             }
@@ -836,7 +867,7 @@ public sealed class ContentDefinitionValidator
 
             // buff 类技能动作（2026-09-19 buff 运行时启用）：buffId 悬空 / 槽位索引非法
             // 在运行期都是静默失败，必须在内容准入阶段拒绝。
-            if (action.Kind is ESkillActionKind.ApplyBuff or ESkillActionKind.AttachSlotBuff)
+            if (action.Kind is ESkillActionKind.ApplyBuff or ESkillActionKind.AttachSlotBuff or ESkillActionKind.DetonateBuff)
             {
                 var buffId = GetStringParam(action.Params, "buffId");
                 if (string.IsNullOrWhiteSpace(buffId))
@@ -937,6 +968,7 @@ public sealed class ContentDefinitionValidator
         ValidateBoolParam(category, definitionId, parameters, "random", errors);
         ValidateBoolParam(category, definitionId, parameters, "allowFewer", errors);
         ValidateBoolParam(category, definitionId, parameters, "oncePerTurn", errors);
+        ValidateIntParam(category, definitionId, parameters, "maxPerTurn", errors, allowNegative: false);
         ValidateBoolParam(category, definitionId, parameters, "oncePerWave", errors);
         ValidateBoolParam(category, definitionId, parameters, "oncePerCombat", errors);
         ValidateOrbTiers(category, definitionId, parameters, errors);

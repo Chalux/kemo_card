@@ -1,7 +1,8 @@
 {
+  "displayNameId": "buff.kagi_vigilance.name",
+  "descId": "buff.kagi_vigilance.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "hidden": true,
   "tags": [
     "buff.passive",
     "buff.undispellable"
@@ -21,7 +22,7 @@
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": -0.25
+        "scalar": -0.15
       }
     }
   ]

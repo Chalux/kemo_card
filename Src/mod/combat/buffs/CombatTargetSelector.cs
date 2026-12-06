@@ -37,14 +37,48 @@ internal static class CombatTargetSelector
             switch (hookTargetsValue.ToString())
             {
                 case "randomEnemy":
+                {
                     var alive = AliveEnemies(simulation);
                     if (alive.Count == 0)
                         return [];
                     var pick = alive[simulation.RetargetRng.NextInt(0, alive.Count)];
                     return [pick];
+                }
+                case "highestHpEnemy":
+                {
+                    var alive = AliveEnemies(simulation);
+                    if (alive.Count == 0)
+                        return [];
+                    var best = alive[0];
+                    var bestHp = simulation.EnemyTeam.Enemies[best.Index].CurrentHp;
+                    for (var i = 1; i < alive.Count; i++)
+                    {
+                        var hp = simulation.EnemyTeam.Enemies[alive[i].Index].CurrentHp;
+                        if (hp > bestHp)
+                        {
+                            best = alive[i];
+                            bestHp = hp;
+                        }
+                    }
+                    return [best];
+                }
+                case "randomEnemyPreferMarked":
+                {
+                    var alive = AliveEnemies(simulation);
+                    if (alive.Count == 0)
+                        return [];
+                    var marked = simulation.MarbleMarkedEnemyIndex;
+                    if (marked >= 0 && marked < simulation.EnemyTeam.Enemies.Count &&
+                        simulation.EnemyTeam.Enemies[marked].IsAlive)
+                    {
+                        return [new CombatTargetRef(ECombatSide.Enemy, marked)];
+                    }
+                    var pick = alive[simulation.RetargetRng.NextInt(0, alive.Count)];
+                    return [pick];
+                }
                 case "allEnemies":
                     return AliveEnemies(simulation);
-                case "allies":
+                case "allies" when !parameters.ContainsKey("targetFilter"):
                     // 全部玩家角色（逐个槽位，不是队伍账本）："己方全体"的抽取/增益类效果用它。
                     // 与 team 的区别：team = 共享账本（治疗 / 队伍级效果），allies = 每个角色。
                     return ResolveAllAllies(simulation);

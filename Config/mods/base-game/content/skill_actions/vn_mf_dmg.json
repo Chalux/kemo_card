@@ -1,0 +1,10 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "red_heal_damage_lifesteal",
+    "Amount": 30,
+    "attackScale": 2.5,
+    "lifestealCap": 35,
+    "category": "Card"
+  }
+}

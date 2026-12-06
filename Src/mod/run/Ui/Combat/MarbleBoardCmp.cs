@@ -770,11 +770,12 @@ public partial class MarbleBoardCmp : BaseCmp
             var alpha = t < 0.62f ? 1f : 1f - (t - 0.62f) / 0.38f;
             var pos = map(new MarbleVec(popup.X, popup.Y));
 
+            var valueText = popup.Value.ToString("0.##", CultureInfo.InvariantCulture);
             var text = popup.IsMerge
-                ? string.Format(CultureInfo.InvariantCulture, Localization.Tr("UI_MARBLE_MERGE"), popup.Value)
-                : $"+{popup.Value.ToString(CultureInfo.InvariantCulture)}";
+                ? string.Format(CultureInfo.InvariantCulture, Localization.Tr("UI_MARBLE_MERGE"), valueText)
+                : $"+{valueText}";
             // 固定离散字号 + 变换缩放：大额加分字更大。
-            var fontSize = popup.IsMerge ? 22 : 16 + Math.Min(4, popup.Tier) * 2 + (popup.Value >= 6 ? 2 : 0);
+            var fontSize = popup.IsMerge ? 22 : 16 + Math.Min(4, popup.Tier) * 2 + (popup.Value >= 6d ? 2 : 0);
             var textSize = font.GetStringSize(text, HorizontalAlignment.Left, -1f, fontSize);
             var popupColor = popup.IsHeal
                 ? MarblePink
@@ -804,14 +805,14 @@ public partial class MarbleBoardCmp : BaseCmp
         if (alpha <= 0.01f)
             return;
 
-        var hasAttack = _fx.TallyTarget > 0;
-        var hasHeal = _fx.HealTallyTarget > 0;
+        var hasAttack = _fx.TallyTarget > 0d;
+        var hasHeal = _fx.HealTallyTarget > 0d;
         var centerX = boardRect.GetCenter().X;
         var spread = hasAttack && hasHeal ? MathF.Min(78f, boardRect.Size.X * 0.16f) : 0f;
 
         if (hasAttack)
         {
-            var value = (int)MathF.Round(_fx.TallyDisplay);
+            var value = ResolveTallyDisplayValue(_fx.TallyDisplay, _fx.TallyTarget);
             DrawSingleTally(
                 font,
                 new Vector2(centerX - spread, boardRect.Position.Y),
@@ -822,7 +823,7 @@ public partial class MarbleBoardCmp : BaseCmp
 
         if (hasHeal)
         {
-            var healValue = (int)MathF.Round(_fx.HealTallyDisplay);
+            var healValue = ResolveTallyDisplayValue(_fx.HealTallyDisplay, _fx.HealTallyTarget);
             DrawSingleTally(
                 font,
                 new Vector2(centerX + spread, boardRect.Position.Y),
@@ -832,16 +833,19 @@ public partial class MarbleBoardCmp : BaseCmp
         }
     }
 
-    private void DrawSingleTally(Font font, Vector2 topAnchor, int value, Color color, float alpha)
+    private static double ResolveTallyDisplayValue(float display, double target) =>
+        MathF.Abs(display - (float)target) < 0.05f ? target : Math.Round(display * 2f) * 0.5d;
+
+    private void DrawSingleTally(Font font, Vector2 topAnchor, double value, Color color, float alpha)
     {
         var pop = _fx.TallyPop;
         var slam = _fx.TallySlam;
-        var fontSize = value >= 100 ? 52 : value >= 20 ? 44 : 36;
-        var magnitude = MathF.Min(1f, MathF.Log2(value + 1f) / 7f);
+        var fontSize = value >= 100d ? 52 : value >= 20d ? 44 : 36;
+        var magnitude = MathF.Min(1f, MathF.Log2((float)value + 1f) / 7f);
         var scaleMul = (0.85f + magnitude * 0.25f) * (1f + pop * 0.3f + slam * slam * 0.55f);
         var wobble = MathF.Sin(_fx.Clock * 38f) * pop * 0.07f;
 
-        var text = value.ToString(CultureInfo.InvariantCulture);
+        var text = value.ToString("0.##", CultureInfo.InvariantCulture);
         var textSize = font.GetStringSize(text, HorizontalAlignment.Left, -1f, fontSize);
         var center = new Vector2(topAnchor.X, topAnchor.Y + 16f + fontSize * 0.75f);
 

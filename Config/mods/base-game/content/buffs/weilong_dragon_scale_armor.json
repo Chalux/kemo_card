@@ -1,0 +1,36 @@
+{
+  "displayNameId": "buff.weilong_dragon_scale_armor.name",
+  "descId": "buff.weilong_dragon_scale_armor.desc",
+  "durationType": "Permanent",
+  "stackRule": "Add",
+  "maxStacks": 15,
+  "tags": [
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 1
+      }
+    },
+    {
+      "attributeId": "MaxHealth",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 8
+      }
+    },
+    {
+      "attributeId": "CounterDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.05
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Add",
+  "tags": [
+    "buff.active"
+  ],
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "anubis_rite_draw_mod",
+        "params": {
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
+}

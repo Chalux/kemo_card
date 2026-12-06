@@ -3,18 +3,18 @@
   "descId": "skill.perseus_heroic_valor.desc",
   "targetOverride": {
     "side": "Enemy",
-    "scope": "All"
+    "scope": "Single",
+    "targetCount": 1
   },
   "actionRefs": [
     {
-      "actionId": "perseus_apply_valor"
+      "actionId": "perseus_hv_dmg"
     },
     {
-      "actionId": "perseus_charge_allies"
+      "actionId": "perseus_hv_debuff"
+    },
+    {
+      "actionId": "perseus_hv_charge"
     }
-  ],
-  "tags": [
-    "debuff",
-    "charge"
   ]
 }

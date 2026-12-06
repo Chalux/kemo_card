@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "zeus_judgment_god_aura",
+    "hookTargets": "allies"
+  }
+}

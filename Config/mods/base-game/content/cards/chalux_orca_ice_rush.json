@@ -2,7 +2,7 @@
   "displayNameId": "card.chalux_orca.name",
   "element": 2,
   "costType": "Energy",
-  "cost": 3,
+  "cost": 2,
   "baseValue": 12,
   "skillRefs": [
     {

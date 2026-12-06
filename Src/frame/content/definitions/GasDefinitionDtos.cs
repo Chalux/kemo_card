@@ -36,6 +36,12 @@ public enum EMagnitudeKind
     /// 「+1 防御，叠加 3% 队伍生命上限的数值（向下取整，仅在卡牌执行时取数值）」。
     /// </summary>
     TeamMaxHealthScaled,
+
+    /// <summary>按弹珠盘面指定颜色撞钉数分档缩放：min(maxValue, floor(colorPegs / perGroup) * valuePerGroup)。</summary>
+    PegColorCountScaled,
+
+    /// <summary>按队伍最大生命上限整档缩放：floor(TeamMaxHealth / step) * valuePerStep。</summary>
+    TeamMaxHealthStepScaled,
 }
 
 public enum EAttributeCapture
@@ -90,6 +96,26 @@ public sealed class MagnitudeDefDto
     /// </summary>
     [JsonPropertyName("matchAll")]
     public bool MatchAll { get; init; }
+
+    /// <summary><see cref="EMagnitudeKind.PegColorCountScaled"/>：撞钉颜色名（如 Red）。</summary>
+    [JsonPropertyName("pegColor")]
+    public string? PegColor { get; init; }
+
+    /// <summary><see cref="EMagnitudeKind.PegColorCountScaled"/>：每多少枚撞钉记 1 档（如 5）。</summary>
+    [JsonPropertyName("perGroup")]
+    public int PerGroup { get; init; } = 5;
+
+    /// <summary><see cref="EMagnitudeKind.PegColorCountScaled"/> / <see cref="EMagnitudeKind.TeamMaxHealthStepScaled"/>：每档数值。</summary>
+    [JsonPropertyName("valuePerStep")]
+    public float ValuePerStep { get; init; }
+
+    /// <summary><see cref="EMagnitudeKind.PegColorCountScaled"/>：总数值上限（<= 0 表示无上限）。</summary>
+    [JsonPropertyName("maxValue")]
+    public float MaxValue { get; init; }
+
+    /// <summary><see cref="EMagnitudeKind.TeamMaxHealthStepScaled"/>：每档队伍生命上限（如 100）。</summary>
+    [JsonPropertyName("step")]
+    public float Step { get; init; } = 100f;
 }
 
 public sealed class AttributeModifierDefDto

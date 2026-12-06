@@ -1,11 +1,32 @@
 {
   "displayNameId": "buff.fomalhaut_passive_p1.name",
-  "descId": "buff.fomalhaut_passive_p1.desc",
+  "descId": "buff.fomalhaut_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
-    "buff.undispellable",
-    "trait.immune_slot_damage"
-  ]
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "OrbDamageScale",
+      "elementMask": 2,
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    }
+  ],
+  "hooks": {
+    "onOrbTriggered": [
+      {
+        "effectId": "fh_p1_atk_buff",
+        "params": {
+          "hookTargets": "self",
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
 }

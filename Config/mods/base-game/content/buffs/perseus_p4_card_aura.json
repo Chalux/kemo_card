@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.perseus_p4_card_aura.name",
+  "descId": "buff.perseus_p4_card_aura.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "CardDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    }
+  ]
+}

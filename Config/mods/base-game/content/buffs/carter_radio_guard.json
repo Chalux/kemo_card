@@ -2,7 +2,7 @@
   "displayNameId": "buff.carter_radio_guard.name",
   "descId": "buff.carter_radio_guard.desc",
   "durationType": "Turns",
-  "duration": 1,
+  "duration": 2,
   "stackRule": "Refresh",
   "tags": [
     "buff.active"
@@ -12,9 +12,16 @@
       "attributeId": "Defense",
       "operation": "Add",
       "magnitude": {
-        "kind": "TeamMaxHealthScaled",
-        "flat": 25,
-        "ratio": 0.05
+        "kind": "Scalar",
+        "scalar": 8
+      }
+    },
+    {
+      "attributeId": "DamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -0.1
       }
     }
   ]

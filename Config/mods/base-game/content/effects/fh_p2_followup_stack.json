@@ -1,0 +1,17 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "OrbTriggered",
+      "params": {
+        "elementAny": [
+          "Blue"
+        ]
+      }
+    }
+  ],
+  "params": {
+    "buffId": "fh_p2_followup",
+    "percent": 25
+  }
+}

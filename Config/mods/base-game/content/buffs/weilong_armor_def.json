@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.weilong_armor_def.name",
+  "descId": "buff.weilong_armor_def.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 6
+      }
+    }
+  ]
+}

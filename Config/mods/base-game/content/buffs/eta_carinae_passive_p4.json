@@ -1,6 +1,6 @@
 {
   "displayNameId": "buff.eta_carinae_passive_p4.name",
-  "descId": "buff.eta_carinae_passive_p4.desc",
+  "descId": "buff.eta_carinae_p4.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
@@ -10,12 +10,24 @@
   "hooks": {
     "onOrbAutoTriggered": [
       {
-        "effectId": "eta_carinae_auto_shield"
+        "effectId": "eta_p4_auto_shield",
+        "params": {
+          "hookTargets": "self"
+        }
       }
     ],
     "onShieldDepleted": [
       {
-        "effectId": "eta_carinae_shieldbreak_boost"
+        "effectId": "eta_p4_depleted_orbs",
+        "params": {
+          "hookTargets": "self"
+        }
+      },
+      {
+        "effectId": "eta_p4_depleted_buff",
+        "params": {
+          "hookTargets": "self"
+        }
       }
     ]
   }

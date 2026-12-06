@@ -68,6 +68,42 @@ public sealed class RunSaveServiceTests
     }
 
     [Test]
+    public void Save_and_LoadOrDefault_round_trips_character_stars_and_rejects_invalid_stars()
+    {
+        var service = new RunSaveService(_tempDir);
+        var dto = new RunDto
+        {
+            RunId = "r-stars",
+            CharacterPool =
+            [
+                new CharacterPoolEntryDto
+                {
+                    DefinitionId = "hero",
+                    InstanceId = "inst-1",
+                    Stars = 2,
+                },
+            ],
+            PlayerStates = Enumerable.Range(0, RunConstants.SlotCount).Select(_ => new PlayerRunStateDto()).ToList(),
+        };
+
+        Assert.That(service.Save(dto), Is.True);
+        var loaded = service.LoadOrDefault();
+        Assert.That(loaded.CharacterPool, Has.Count.EqualTo(1));
+        Assert.That(loaded.CharacterPool[0].Stars, Is.EqualTo(2));
+
+        var invalidLow = dto with
+        {
+            CharacterPool = [dto.CharacterPool[0] with { Stars = -1 }],
+        };
+        var invalidHigh = dto with
+        {
+            CharacterPool = [dto.CharacterPool[0] with { Stars = 3 }],
+        };
+        Assert.That(invalidLow.HasRestorableStructure(), Is.False);
+        Assert.That(invalidHigh.HasRestorableStructure(), Is.False);
+    }
+
+    [Test]
     public void Save_creates_exists()
     {
         var service = new RunSaveService(_tempDir);

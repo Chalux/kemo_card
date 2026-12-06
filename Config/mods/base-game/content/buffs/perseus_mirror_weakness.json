@@ -3,18 +3,26 @@
   "descId": "buff.perseus_mirror_weakness.desc",
   "durationType": "Turns",
   "duration": 2,
-  "stackRule": "Refresh",
+  "stackRule": "Replace",
+  "tags": [
+    "debuff"
+  ],
   "modifiers": [
     {
       "attributeId": "Defense",
+      "operation": "Add",
       "magnitude": {
-        "scalar": -8,
-        "kind": "Scalar"
-      },
-      "operation": "Add"
+        "kind": "Scalar",
+        "scalar": -10
+      }
+    },
+    {
+      "attributeId": "CardDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
     }
-  ],
-  "tags": [
-    "debuff"
   ]
 }

@@ -1,19 +1,15 @@
 {
-  "displayNameId": "skill.fomalhaut_stellar_tide.name",
+  "displayNameId": "card.fomalhaut_stellar_tide.name",
   "descId": "skill.fomalhaut_stellar_tide.desc",
-  "targetOverride": {
-    "side": "Enemy",
-    "scope": "All"
-  },
   "actionRefs": [
     {
-      "actionId": "fomalhaut_tide_hit"
+      "actionId": "fh_st_dmg"
     },
     {
-      "actionId": "fomalhaut_tide_charge"
+      "actionId": "fh_st_orbs"
+    },
+    {
+      "actionId": "fh_st_charge"
     }
-  ],
-  "tags": [
-    "attack"
   ]
 }

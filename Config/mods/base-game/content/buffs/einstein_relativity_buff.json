@@ -1,19 +1,24 @@
 {
-  "displayNameId": "buff.einstein_relativity.name",
-  "descId": "buff.einstein_relativity.desc",
+  "displayNameId": "buff.einstein_relativity_buff.name",
+  "descId": "buff.einstein_relativity_buff.desc",
   "durationType": "Turns",
   "duration": 3,
-  "stackRule": "Refresh",
-  "tags": [
-    "buff.active"
-  ],
+  "stackRule": "Replace",
   "modifiers": [
     {
       "attributeId": "Attack",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": 12
+        "scalar": 10
+      }
+    },
+    {
+      "attributeId": "CardDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.2
       }
     }
   ]

@@ -1,0 +1,12 @@
+{
+  "kind": "GainShield",
+  "conditions": [
+    {
+      "kind": "ChargePegPresent"
+    }
+  ],
+  "params": {
+    "hookTargets": "allies",
+    "amount": 10
+  }
+}

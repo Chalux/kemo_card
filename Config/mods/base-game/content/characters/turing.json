@@ -2,10 +2,16 @@
   "displayNameId": "char.turing.name",
   "element": "Blue",
   "role": "Attack",
-  "race": ["Human", "Academic"],
+  "race": [
+    "Human",
+    "Academic"
+  ],
   "skillRefs": [],
   "activeSkillChain": [
-    { "skillId": "turing_puzzle_radix_ii", "cooldown": 7 }
+    {
+      "skillId": "turing_puzzle_base2",
+      "cooldown": 7
+    }
   ],
   "cards": [
     "turing_mechanical_origin",
@@ -16,10 +22,23 @@
   "maxEnergy": 8,
   "initialEnergy": 3,
   "passives": [
-    { "buffId": "turing_passive_p1" },
-    { "buffId": "turing_passive_p2" },
-    { "buffId": "turing_passive_p3" },
-    { "buffId": "turing_passive_p4" }
+    {
+      "requiredStars": 1,
+      "buffId": "turing_passive_p1"
+    },
+    {
+      "requiredStars": 1,
+      "buffId": "turing_passive_p3"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "turing_passive_p2"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "turing_passive_p4"
+    }
   ],
-  "tags": []
+  "tags": [],
+  "cSkillId": "turing_c_skill"
 }

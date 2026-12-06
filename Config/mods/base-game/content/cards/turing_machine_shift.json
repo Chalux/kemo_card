@@ -2,7 +2,7 @@
   "displayNameId": "card.turing_machine_shift.name",
   "element": 2,
   "costType": "Energy",
-  "cost": 3,
+  "cost": 2,
   "baseValue": 12,
   "skillRefs": [
     {
@@ -16,14 +16,12 @@
     }
   },
   "role": "Attack",
-  "cardType": "Magical",
+  "cardType": "Physics",
   "targetSide": "Enemy",
   "targetScope": "Single",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
   "tags": [
-    "attack",
-    "debuff",
     "exclusive"
   ],
   "rarity": "Exclusive",

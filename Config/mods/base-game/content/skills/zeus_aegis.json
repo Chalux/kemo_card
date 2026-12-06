@@ -1,12 +1,15 @@
 {
-  "displayNameId": "skill.zeus_aegis.name",
+  "displayNameId": "card.zeus_aegis.name",
+  "descId": "skill.zeus_aegis.desc",
   "actionRefs": [
     {
       "actionId": "zeus_aegis_shield"
     },
     {
-      "actionId": "zeus_aegis_taunt"
+      "actionId": "zeus_aegis_buff"
+    },
+    {
+      "actionId": "zeus_aegis_draw"
     }
-  ],
-  "descId": "skill.zeus_aegis.desc"
+  ]
 }

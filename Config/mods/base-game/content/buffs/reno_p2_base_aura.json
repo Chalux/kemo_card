@@ -1,0 +1,30 @@
+{
+  "displayNameId": "buff.reno_p2_base_aura.name",
+  "descId": "buff.reno_p2_base_aura.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "TeamMaxHealthStepScaled",
+        "step": 100,
+        "valuePerStep": 2
+      }
+    },
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "TeamMaxHealthStepScaled",
+        "step": 100,
+        "valuePerStep": 1
+      }
+    }
+  ]
+}

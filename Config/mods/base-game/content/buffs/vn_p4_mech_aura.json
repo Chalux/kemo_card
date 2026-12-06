@@ -1,0 +1,47 @@
+{
+  "displayNameId": "buff.vn_p4_mech_aura.name",
+  "descId": "buff.vn_p4_mech_aura.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "conditions": [
+    {
+      "kind": "PartyCountAtLeast",
+      "params": {
+        "count": 1,
+        "raceAny": [
+          "Machine"
+        ]
+      }
+    }
+  ],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 3
+      }
+    },
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 3
+      }
+    },
+    {
+      "attributeId": "MaxHealth",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 20
+      }
+    }
+  ]
+}

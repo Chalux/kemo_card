@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "einstein_peg_card_buff",
+    "hookTargets": "self"
+  }
+}

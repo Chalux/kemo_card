@@ -1,0 +1,27 @@
+{
+  "displayNameId": "buff.zeus_judgment_god_aura.name",
+  "descId": "buff.zeus_judgment_god_aura.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "raceAny": [
+          "God"
+        ]
+      }
+    }
+  ],
+  "modifiers": [
+    {
+      "attributeId": "SkillDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    }
+  ]
+}

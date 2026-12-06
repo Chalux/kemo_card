@@ -1,0 +1,17 @@
+{
+  "displayNameId": "skill.einstein_c_skill.name",
+  "descId": "skill.einstein_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "RandomN",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "einstein_c_dmg"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

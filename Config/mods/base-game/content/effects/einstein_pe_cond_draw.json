@@ -1,0 +1,12 @@
+{
+  "kind": "Draw",
+  "conditions": [
+    {
+      "kind": "ChargePegTriggeredLastTurn"
+    }
+  ],
+  "params": {
+    "count": 1,
+    "hookTargets": "self"
+  }
+}

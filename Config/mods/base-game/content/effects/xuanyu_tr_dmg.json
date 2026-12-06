@@ -1,0 +1,8 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "red_damage",
+    "amount": 25,
+    "attackScale": 1.5
+  }
+}

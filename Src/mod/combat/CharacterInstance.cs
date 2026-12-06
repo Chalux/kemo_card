@@ -6,6 +6,9 @@ namespace KemoCard.Mod.Combat;
 
 public sealed class CharacterInstance
 {
+    public const int MinStars = PassiveRefDto.MinRequiredStars;
+    public const int MaxStars = PassiveRefDto.MaxRequiredStars;
+
     private readonly List<DeckPreset> _decks = [];
     private readonly IReadOnlyList<DeckPreset> _deckView;
 
@@ -15,6 +18,9 @@ public sealed class CharacterInstance
     public IReadOnlyList<DeckPreset> Decks => _deckView;
     public int CurrentDeckIndex { get; private set; }
     public bool IsDeckLocked { get; private set; }
+
+    /// <summary>局内角色星级（默认 0 星，最高 2 星，只增不减；非局外成长）。</summary>
+    public int Stars { get; private set; }
 
     public CharacterInstance(CharacterDto definition, string? instanceId = null)
     {
@@ -41,6 +47,31 @@ public sealed class CharacterInstance
     }
 
     public void SetDeckLocked(bool locked) => IsDeckLocked = locked;
+
+    /// <summary>提升角色星级（只增不减，上限 <see cref="MaxStars"/>）；返回是否实际提升了星级。</summary>
+    public bool TryAddStars(int delta = 1)
+    {
+        if (delta <= 0 || Stars >= MaxStars)
+            return false;
+
+        Stars = Math.Min(MaxStars, Stars + delta);
+        return true;
+    }
+
+    /// <summary>从 Run 存档恢复星级（仅允许单调恢复到 <c>[MinStars, MaxStars]</c>，不可降低当前星级）。</summary>
+    internal void RestoreStars(int stars)
+    {
+        var clamped = Math.Clamp(stars, MinStars, MaxStars);
+        if (clamped > Stars)
+            Stars = clamped;
+    }
+
+    /// <summary>该角色当前星级是否已解锁指定被动。</summary>
+    public bool IsPassiveUnlocked(PassiveRefDto passive)
+    {
+        ArgumentNullException.ThrowIfNull(passive);
+        return Stars >= passive.RequiredStars;
+    }
 
     public bool TryCreateDeck()
     {

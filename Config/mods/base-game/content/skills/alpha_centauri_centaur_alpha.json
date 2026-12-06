@@ -1,23 +1,20 @@
 {
   "displayNameId": "skill.alpha_centauri_centaur_alpha.name",
   "descId": "skill.alpha_centauri_centaur_alpha.desc",
-  "cardPhaseOnly": true,
   "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
+    "side": "Ally",
+    "scope": "Team",
+    "targetCount": 1
   },
-  "tags": [
-    "active"
-  ],
-  "actionRefs": [
+  "effectRefs": [
     {
-      "actionId": "alpha_centauri_discard_two"
+      "effectId": "ac_active_orbs"
     },
     {
-      "actionId": "alpha_centauri_apply_alpha"
+      "effectId": "ac_active_heal"
     },
     {
-      "actionId": "alpha_centauri_extra_draw"
+      "effectId": "ac_active_aura"
     }
   ]
 }

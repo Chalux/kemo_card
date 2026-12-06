@@ -544,15 +544,24 @@ public sealed class RunDebugServiceTests
     #region 角色与检查
 
     [Test]
-    public void GrantCharacter_duplicate_keeps_one_instance()
+    public void GrantCharacter_duplicate_keeps_one_instance_and_upgrades_stars()
     {
         var (service, controller, _) = Build();
         service.GrantCharacter(HeroIds[0]);
+        Assert.That(controller.State.CharacterPool[0].Stars, Is.Zero);
 
-        var result = service.GrantCharacter(HeroIds[0]);
-
-        Assert.That(result.Ok, Is.True, result.Message);
+        var firstDup = service.GrantCharacter(HeroIds[0]);
+        Assert.That(firstDup.Ok, Is.True, firstDup.Message);
         Assert.That(controller.State.CharacterPool, Has.Count.EqualTo(1), "不入第二实例");
+        Assert.That(controller.State.CharacterPool[0].Stars, Is.EqualTo(1));
+
+        var secondDup = service.GrantCharacter(HeroIds[0]);
+        Assert.That(secondDup.Ok, Is.True, secondDup.Message);
+        Assert.That(controller.State.CharacterPool[0].Stars, Is.EqualTo(2));
+
+        var thirdDup = service.GrantCharacter(HeroIds[0]);
+        Assert.That(thirdDup.Ok, Is.True, thirdDup.Message);
+        Assert.That(controller.State.CharacterPool[0].Stars, Is.EqualTo(2));
     }
 
     [Test]

@@ -1,0 +1,18 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "weilong_t2_counter_buff",
+    "hookTargets": "allies",
+    "targetFilter": {
+      "condition": {
+        "kind": "IdentityMatch",
+        "params": {
+          "raceAny": [
+            "Machine",
+            "Dragon"
+          ]
+        }
+      }
+    }
+  }
+}

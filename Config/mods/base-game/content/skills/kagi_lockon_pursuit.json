@@ -1,17 +1,18 @@
 {
   "displayNameId": "skill.kagi_lockon_pursuit.name",
   "descId": "skill.kagi_lockon_pursuit.desc",
-  "targetOverride": {
-    "side": "Enemy",
-    "scope": "Single",
-    "targetCount": 1
-  },
-  "actionRefs": [
+  "effectRefs": [
     {
-      "actionId": "kagi_pursuit_hit"
+      "effectId": "kagi_pursuit_hit"
+    },
+    {
+      "effectId": "kagi_pursuit_destr_base"
+    },
+    {
+      "effectId": "kagi_pursuit_destr_marked"
+    },
+    {
+      "effectId": "kagi_pursuit_ball_marked"
     }
-  ],
-  "tags": [
-    "exclusive"
   ]
 }

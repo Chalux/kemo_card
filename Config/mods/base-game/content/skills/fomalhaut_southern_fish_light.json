@@ -1,16 +1,12 @@
 {
-  "displayNameId": "skill.fomalhaut_southern_fish_light.name",
+  "displayNameId": "card.fomalhaut_southern_fish_light.name",
   "descId": "skill.fomalhaut_southern_fish_light.desc",
-  "targetOverride": {
-    "side": "Enemy",
-    "scope": "Single"
-  },
   "actionRefs": [
     {
-      "actionId": "fomalhaut_light_hit"
+      "actionId": "fh_sfl_dmg"
+    },
+    {
+      "actionId": "fh_sfl_orbs"
     }
-  ],
-  "tags": [
-    "attack"
   ]
 }

@@ -1,4 +1,7 @@
 {
-  "kind": "ModifyDrawCount",
-  "params": { "amount": 3 }
+  "kind": "Draw",
+  "params": {
+    "count": 2,
+    "hookTargets": "team"
+  }
 }

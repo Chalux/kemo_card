@@ -1,8 +1,12 @@
 {
-  "displayNameId": "skill.bach_trio.name",
+  "displayNameId": "card.bach_trio.name",
   "descId": "skill.bach_trio.desc",
-  "actionRefs": [
-    { "actionId": "bach_trio_strike" }
-  ],
-  "tags": ["attack"]
+  "effectRefs": [
+    {
+      "effectId": "bach_trio_base_hits"
+    },
+    {
+      "effectId": "bach_trio_bonus_hit"
+    }
+  ]
 }

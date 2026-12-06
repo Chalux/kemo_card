@@ -1,15 +1,18 @@
 {
-  "displayNameId": "skill.zeus_olympian_edict.name",
+  "displayNameId": "card.zeus_olympian_edict.name",
+  "descId": "skill.zeus_olympian_edict.desc",
   "actionRefs": [
     {
-      "actionId": "zeus_edict_charge"
+      "actionId": "zeus_edict_team"
     },
     {
       "actionId": "zeus_edict_yellow"
     },
     {
       "actionId": "zeus_edict_god"
+    },
+    {
+      "actionId": "zeus_edict_draw"
     }
-  ],
-  "descId": "skill.zeus_olympian_edict.desc"
+  ]
 }

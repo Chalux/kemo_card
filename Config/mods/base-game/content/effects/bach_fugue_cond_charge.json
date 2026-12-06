@@ -1,0 +1,28 @@
+{
+  "kind": "GainResource",
+  "conditions": [
+    {
+      "kind": "CardPlayedThisTurn",
+      "params": {
+        "count": 3,
+        "teamWide": true
+      }
+    }
+  ],
+  "params": {
+    "resource": "skillcounter",
+    "amount": 2,
+    "hookTargets": "allies",
+    "targetFilter": {
+      "condition": {
+        "kind": "IdentityMatch",
+        "params": {
+          "raceAny": [
+            "Human",
+            "God"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "Heal",
+  "params": {
+    "amount": 28,
+    "healPowerScale": 1.0
+  }
+}

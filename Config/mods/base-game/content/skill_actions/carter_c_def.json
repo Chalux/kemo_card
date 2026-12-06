@@ -1,0 +1,20 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "carter_c_melody_guard",
+    "hookTargets": "allies",
+    "targetFilter": {
+      "condition": {
+        "kind": "IdentityMatch",
+        "params": {
+          "raceAny": [
+            "Melody",
+            "Animal"
+          ]
+        }
+      }
+    },
+    "setByCallerPerCCount": 0.5,
+    "setByCallerFloor": true
+  }
+}

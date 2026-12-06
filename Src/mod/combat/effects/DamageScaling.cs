@@ -40,6 +40,86 @@ internal static class DamageScaling
         return CombatGasBridge.ResolveSourceAsc(simulation, source)?.GetCurrentValue(AttributeIds.CardDamageDealtScale) ?? 0f;
     }
 
+    public static EDamageCategory ResolveDamageCategory(CombatSimulation simulation, IReadOnlyDictionary<string, object>? parameters)
+    {
+        if (parameters is not null &&
+            parameters.TryGetValue("category", out var raw) &&
+            raw is not null &&
+            Enum.TryParse<EDamageCategory>(raw.ToString(), ignoreCase: true, out var parsed))
+        {
+            return parsed;
+        }
+
+        if (simulation.IsInCSkillContext)
+            return EDamageCategory.CSkill;
+
+        if (simulation.CurrentCardType is not null)
+            return EDamageCategory.Card;
+
+        return EDamageCategory.Skill;
+    }
+
+    public static void ApplyDynamicDamageParams(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyDictionary<string, object>? parameters,
+        IDictionary<string, object> setByCaller)
+    {
+        if (parameters is null)
+            return;
+
+        if (parameters.ContainsKey("attackScale") && !setByCaller.ContainsKey(DamageExecution.SetByCallerAttackScale))
+            setByCaller[DamageExecution.SetByCallerAttackScale] = ContentParameters.ReadFloat(parameters, "attackScale", 1f);
+
+        if (parameters.TryGetValue("perCCount", out _))
+        {
+            var perC = ContentParameters.ReadFloat(parameters, "perCCount", 0f);
+            var existingFlat = ContentParameters.ReadFloat(setByCaller as IReadOnlyDictionary<string, object> ?? new Dictionary<string, object>(), DamageExecution.SetByCallerFlatDamageBonus, 0f);
+            setByCaller[DamageExecution.SetByCallerFlatDamageBonus] = existingFlat + simulation.CurrentCCount * perC;
+        }
+
+        if (parameters.TryGetValue("teamMaxHealthScale", out _))
+        {
+            var scale = ContentParameters.ReadFloat(parameters, "teamMaxHealthScale", 0f);
+            var bonus = simulation.PlayerTeam.MaxHp * scale;
+            var cap = ContentParameters.ReadFloat(parameters, "teamMaxHealthCap", 0f);
+            if (cap > 0f)
+                bonus = MathF.Min(bonus, cap);
+            var existingFlat = setByCaller.TryGetValue(DamageExecution.SetByCallerFlatDamageBonus, out var fbObj)
+                ? Convert.ToSingle(fbObj)
+                : 0f;
+            setByCaller[DamageExecution.SetByCallerFlatDamageBonus] = existingFlat + bonus;
+        }
+
+        if (parameters.TryGetValue("ignoreDefenseRatio", out _))
+        {
+            var ratio = Math.Clamp(ContentParameters.ReadFloat(parameters, "ignoreDefenseRatio", 0f), 0f, 1f);
+            setByCaller[DamageExecution.SetByCallerIgnoreDefenseRatio] = ratio;
+        }
+
+        if (parameters.TryGetValue("perCCountAttackScale", out _))
+        {
+            var perCScale = ContentParameters.ReadFloat(parameters, "perCCountAttackScale", 0f);
+            var baseScale = setByCaller.TryGetValue(DamageExecution.SetByCallerAttackScale, out var cur)
+                ? Convert.ToSingle(cur)
+                : ContentParameters.ReadFloat(parameters, "attackScale", 1f);
+            setByCaller[DamageExecution.SetByCallerAttackScale] = baseScale + simulation.CurrentCCount * perCScale;
+        }
+
+        if (parameters.TryGetValue("perDiscardedBonus", out _))
+        {
+            var perD = ContentParameters.ReadFloat(parameters, "perDiscardedBonus", 0f);
+            var bonus = simulation.DiscardedCountThisTurn * perD;
+            var cap = ContentParameters.ReadFloat(parameters, "perDiscardedCap", 0f);
+            if (cap > 0f)
+                bonus = MathF.Min(bonus, cap);
+            var existing = setByCaller.TryGetValue(DamageExecution.SetByCallerSkillDamageBonus, out var cur)
+                ? Convert.ToSingle(cur)
+                : 0f;
+            setByCaller[DamageExecution.SetByCallerSkillDamageBonus] = existing + bonus;
+        }
+    }
+
     /// <summary>
     /// 动态攻击系数：参数 <c>attackScaleFromOrbs = { elementMask, perOrb, maxBonus }</c> →
     /// <c>attackScale = 1 + min(maxBonus, perOrb × 本回合已触发的命中球数)</c>。
@@ -154,7 +234,8 @@ internal static class DamageScaling
         if (parameters.ContainsKey(AttackCountMinusDiscardParam))
         {
             var baseCount = ContentParameters.ReadInt(parameters, AttackCountMinusDiscardParam, 1);
-            return (int)Math.Clamp((long)baseCount - simulation.LastDiscardCount, 1, DamageExecution.MaxAttackCount);
+            var minCount = Math.Max(1, ContentParameters.ReadInt(parameters, "AttackCountMin", 1));
+            return (int)Math.Clamp((long)baseCount - simulation.LastDiscardCount, minCount, DamageExecution.MaxAttackCount);
         }
 
         return 1;

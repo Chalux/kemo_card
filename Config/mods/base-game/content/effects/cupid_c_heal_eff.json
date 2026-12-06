@@ -1,0 +1,10 @@
+{
+  "kind": "Heal",
+  "params": {
+    "amount": 0,
+    "healPowerScale": 0,
+    "perCCountHealPowerScale": 0.05,
+    "cap": 45,
+    "hookTargets": "team"
+  }
+}

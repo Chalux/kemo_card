@@ -1,0 +1,17 @@
+{
+  "kind": "ModifyMarbleBoard",
+  "params": {
+    "op": "spawnPeg",
+    "count": 2,
+    "color": "Red"
+  },
+  "conditions": [
+    {
+      "kind": "TurnInCycle",
+      "params": {
+        "cycle": 4,
+        "match": 0
+      }
+    }
+  ]
+}

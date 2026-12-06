@@ -1,0 +1,16 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "carter_p3_t4_def",
+    "hookTargets": "allies"
+  },
+  "conditions": [
+    {
+      "kind": "TurnInCycle",
+      "params": {
+        "cycle": 4,
+        "match": 0
+      }
+    }
+  ]
+}

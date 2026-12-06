@@ -1,12 +1,15 @@
 {
-  "displayNameId": "skill.perseus_winged_hunt.name",
+  "displayNameId": "card.perseus_winged_hunt.name",
   "descId": "skill.perseus_winged_hunt.desc",
   "actionRefs": [
     {
-      "actionId": "perseus_wing_charge"
+      "actionId": "perseus_wh_charge"
     },
     {
-      "actionId": "perseus_wing_draw"
+      "actionId": "perseus_wh_draw"
+    },
+    {
+      "actionId": "perseus_wh_atk"
     }
   ]
 }

@@ -71,12 +71,15 @@ public static class FollowUpAttack
             return DefaultPercent;
         }
 
-        return float.TryParse(
+        var basePercent = float.TryParse(
             value.ToString(),
             NumberStyles.Float,
             CultureInfo.InvariantCulture,
             out var parsed) && float.IsFinite(parsed) && parsed > 0f
             ? parsed
             : DefaultPercent;
+        return instance.Def.StackRule == EBuffStackRule.Add
+            ? basePercent * Math.Max(1, instance.Stacks)
+            : basePercent;
     }
 }

@@ -36,9 +36,9 @@ public sealed class AwakeningBrothersTests
             Assert.That(kyle.Race, Is.EqualTo(ERace.Human));
             Assert.That(george.Race, Is.EqualTo(ERace.Human));
             Assert.That(kyle.LifeBars.Select(bar => bar.MaxHp), Is.EqualTo(new[] { 400, 400 }));
-            Assert.That(george.LifeBars.Select(bar => bar.MaxHp), Is.EqualTo(new[] { 400, 600 }));
+            Assert.That(george.LifeBars.Select(bar => bar.MaxHp), Is.EqualTo(new[] { 400, 500 }));
             Assert.That(kyle.BaseAttributes[AttributeIds.Attack], Is.EqualTo(5));
-            Assert.That(george.BaseAttributes[AttributeIds.Attack], Is.EqualTo(5));
+            Assert.That(george.BaseAttributes[AttributeIds.Attack], Is.EqualTo(10));
         });
     }
 
@@ -124,7 +124,7 @@ public sealed class AwakeningBrothersTests
         Assert.That(enemy.CurrentHp, Is.EqualTo(400));
         Assert.That(enemy.IsAwaitingLifeBar, Is.False);
         Assert.That(enemy.Buffs.All, Is.Empty);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 25));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 95));
         Assert.That(enemy.ActionSequenceIndex, Is.EqualTo(1));
     }
 
@@ -263,21 +263,21 @@ public sealed class AwakeningBrothersTests
         sim.CheckEndConditions();
         Hit(sim, 999);
         var enemy = sim.EnemyTeam.Enemies[0];
-        Assert.That(enemy.MaxHp, Is.EqualTo(600));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(5));
+        Assert.That(enemy.MaxHp, Is.EqualTo(500));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10));
         var hp = sim.PlayerTeam.SharedHp;
         EnemyTurn(sim);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 20));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 40));
         EnemyTurn(sim);
         EnemyTurn(sim);
         Assert.That(enemy.Buffs.Find("george_chant")!.Stacks, Is.EqualTo(1));
         hp = sim.PlayerTeam.SharedHp;
         EnemyTurn(sim);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 30));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 50));
         for (var i = 0; i < 20; i++)
             sim.Buffs.Apply(sim, Boss, "george_chant");
         Assert.That(enemy.Buffs.Find("george_chant")!.Stacks, Is.EqualTo(15));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(155));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(160));
         Assert.That(sim.Buffs.Dispel(sim, Boss, "george_chant"), Is.Zero);
         Hit(sim, 999);
         sim.CheckEndConditions();

@@ -1,0 +1,10 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "red_damage",
+    "amount": 50,
+    "attackScale": 2.0,
+    "category": "Skill",
+    "hookTargets": "allEnemies"
+  }
+}

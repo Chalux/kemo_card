@@ -10,7 +10,7 @@
     {
       "actionId": "ghost_magical_damage",
       "params": {
-        "Amount": 50
+        "Amount": 145
       }
     }
   ],

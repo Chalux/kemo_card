@@ -1,13 +1,29 @@
 {
+  "displayNameId": "buff.von_neumann_passive_p2.name",
   "descId": "buff.von_neumann_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
-  "tags": ["buff.passive", "buff.undispellable"],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "TeamBaseBallsBonus",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 1
+      }
+    }
+  ],
   "hooks": {
-    "onCardSettled": [
+    "onWaveStart": [
       {
-        "effectId": "von_neumann_p2_fate_mending",
-        "params": { "hookTargets": "team" }
+        "effectId": "vn_p2_perm_peg",
+        "params": {
+          "hookTargets": "self"
+        }
       }
     ]
   }

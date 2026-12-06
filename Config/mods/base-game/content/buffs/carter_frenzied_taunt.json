@@ -4,8 +4,27 @@
   "durationType": "Turns",
   "duration": 2,
   "stackRule": "Refresh",
-  "tags": ["buff.active"],
+  "tags": [
+    "buff.active"
+  ],
   "modifiers": [
-    { "attributeId": "Taunt", "operation": "Add", "magnitude": { "kind": "Scalar", "scalar": 5 } }
-  ]
+    {
+      "attributeId": "Taunt",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 5
+      }
+    }
+  ],
+  "hooks": {
+    "onDamaged": [
+      {
+        "effectId": "carter_frenzied_counter_dmg",
+        "params": {
+          "hookTargets": "attacker"
+        }
+      }
+    ]
+  }
 }

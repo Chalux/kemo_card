@@ -1,8 +1,8 @@
-{
-  "displayNameId": "orb.yellow.name",
-  "dealsDamage": true,
-  "damageKind": "Elemental",
-  "element": "Yellow",
-  "perOrbAmount": 6,
-  "attackBonusScale": 1
+﻿{
+    "displayNameId":  "orb.yellow.name",
+    "dealsDamage":  true,
+    "damageKind":  "Elemental",
+    "element":  "Yellow",
+    "perOrbAmount":  9,
+    "attackBonusScale":  1
 }

@@ -1,0 +1,20 @@
+{
+  "displayNameId": "buff.carter_c_melody_guard.name",
+  "descId": "buff.carter_c_melody_guard.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Add",
+  "tags": [
+    "buff.active"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "SetByCaller",
+        "callerName": "Amount"
+      }
+    }
+  ]
+}

@@ -1,8 +1,12 @@
 {
-  "displayNameId": "skill.betelgeuse_key_closure.name",
+  "displayNameId": "card.betelgeuse_key_closure.name",
   "descId": "skill.betelgeuse_key_closure.desc",
   "actionRefs": [
-    { "actionId": "betelgeuse_key_closure_guard" }
-  ],
-  "tags": ["buff"]
+    {
+      "actionId": "bg_kc_ally_def"
+    },
+    {
+      "actionId": "bg_kc_watch"
+    }
+  ]
 }

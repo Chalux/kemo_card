@@ -1,0 +1,41 @@
+{
+  "displayNameId": "buff.reno_p4_dragon_heal.name",
+  "descId": "buff.reno_p4_dragon_heal.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Green"
+        ],
+        "raceAny": [
+          "Dragon"
+        ]
+      }
+    }
+  ],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "HealingDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    },
+    {
+      "attributeId": "ShieldDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    }
+  ]
+}

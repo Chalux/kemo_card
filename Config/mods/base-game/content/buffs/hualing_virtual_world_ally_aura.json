@@ -1,0 +1,44 @@
+{
+  "displayNameId": "buff.hualing_virtual_world.name",
+  "descId": "buff.hualing_virtual_world.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Blue"
+        ],
+        "raceAny": [
+          "Machine",
+          "Human"
+        ]
+      }
+    }
+  ],
+  "tags": [
+    "buff.domain",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "DamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -0.2
+      }
+    }
+  ],
+  "hooks": {
+    "onDamaged": [
+      {
+        "effectId": "hualing_vw_counter",
+        "params": {
+          "hookTargets": "attacker"
+        }
+      }
+    ]
+  }
+}

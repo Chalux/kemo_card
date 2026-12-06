@@ -96,9 +96,15 @@ public sealed class BuffContainer
     {
         foreach (var instance in _instances.ToArray())
         {
-            if (conditionKind is not null && !instance.Def.Conditions.Any(condition => condition.Kind == conditionKind))
-                continue;
-            EvaluateDormancy(instance, context);
+            if (conditionKind is null || instance.Def.Conditions.Any(condition => condition.Kind == conditionKind))
+                EvaluateDormancy(instance, context);
+
+            // 动态缩放属性（队伍人数 / 盘面撞钉数 / 队伍生命档位）在条件重估时同步刷新修正。
+            if (!instance.IsDormant && instance.Def.Modifiers.Any(m => m.Magnitude.Kind is
+                EMagnitudeKind.PartyCountScaled or EMagnitudeKind.PegColorCountScaled or EMagnitudeKind.TeamMaxHealthStepScaled))
+            {
+                instance.RegisterModifiers(_asc);
+            }
         }
     }
 

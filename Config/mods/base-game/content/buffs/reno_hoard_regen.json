@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.reno_hoard_regen.name",
+  "descId": "buff.reno_hoard_regen.desc",
+  "durationType": "Turns",
+  "duration": 3,
+  "stackRule": "Replace",
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "reno_hoard_regen_tick",
+        "params": {
+          "hookTargets": "team"
+        }
+      }
+    ]
+  }
+}

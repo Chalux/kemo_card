@@ -1,0 +1,15 @@
+{
+  "displayNameId": "buff.reinhardt_follow_up.name",
+  "descId": "buff.reinhardt_c_followup.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "deferFirstTurnEnd": true,
+  "tags": [
+    "buff.active",
+    "trait.follow_up"
+  ],
+  "params": {
+    "percent": 100
+  }
+}

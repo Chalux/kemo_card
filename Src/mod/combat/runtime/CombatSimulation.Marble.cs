@@ -22,13 +22,17 @@ public sealed partial class CombatSimulation
         if (owner >= 0)
         {
             var rawBonus = PlayerTeam.Characters[owner].Asc.GetCurrentValue(AttributeIds.NormalAttackCount);
-            var bonus = float.IsFinite(rawBonus)
-                ? Math.Clamp((int)rawBonus, 0, MarblePhysicsConfig.MaxActiveBallsLimit)
-                : 0;
+            var teamBonus = 0f;
+            foreach (var ch in PlayerTeam.Characters)
+                teamBonus += MathF.Max(0f, ch.Asc.GetCurrentValue(AttributeIds.TeamBaseBallsBonus));
+            var totalBonus = (float.IsFinite(rawBonus) ? MathF.Max(0f, rawBonus) : 0f) +
+                (float.IsFinite(teamBonus) ? teamBonus : 0f);
+            var bonus = Math.Clamp((int)totalBonus, 0, MarblePhysicsConfig.MaxActiveBallsLimit);
             for (var i = 0; i < bonus; i++)
                 Marble.EnqueueBall(Marble.BaseBallSpec);
         }
         RefreshMarbleMark();
+        SyncMarbleThresholds();
         TransitionTo(ECombatPhase.Marble);
         FinishIfMarblesEmpty();
     }

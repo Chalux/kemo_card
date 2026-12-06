@@ -1,0 +1,20 @@
+{
+  "displayNameId": "skill.von_neumann_c_skill.name",
+  "descId": "skill.von_neumann_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "vn_c_dmg"
+    },
+    {
+      "effectId": "vn_c_heal"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

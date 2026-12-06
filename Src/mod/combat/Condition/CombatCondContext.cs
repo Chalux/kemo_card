@@ -74,5 +74,183 @@ internal sealed class CombatCondContext : ICombatCondContext
         _subject.Side == ECombatSide.Player && _simulation.TookDamageLastTurn(_subject.Index);
 
     public bool AnyLivingEnemyHasBuffTag(string tag) =>
-        _simulation.EnemyTeam.Enemies.Any(enemy => enemy.IsAlive && enemy.Buffs.HasTag(tag));
+        (_simulation.CurrentKilledEnemyTags is not null
+            ? _simulation.CurrentKilledEnemyTags.Contains(tag)
+            : _simulation.EnemyTeam.Enemies.Any(enemy => enemy.IsAlive && enemy.Buffs.HasTag(tag)));
+
+    public int CountCardsPlayedThisTurn(
+        int characterIndex,
+        int elementFlags,
+        int raceFlags,
+        bool teamWide,
+        bool distinctActors,
+        bool matchAll = false)
+    {
+        var count = 0;
+        HashSet<int>? actors = distinctActors ? [] : null;
+        foreach (var record in _simulation.PlayedThisTurn)
+        {
+            if (!teamWide && record.CharacterIndex != characterIndex)
+                continue;
+            if (record.CharacterIndex < 0 || record.CharacterIndex >= _simulation.PlayerTeam.Characters.Count)
+                continue;
+
+            var hasRace = raceFlags == 0 || ((int)_simulation.PlayerTeam.Characters[record.CharacterIndex].Race & raceFlags) != 0;
+            var hasElement = elementFlags == 0 ||
+                (_simulation.Definitions.Store.TryGetCard(record.CardId, out var card) && (card.Element & elementFlags) != 0);
+
+            var matched = raceFlags != 0 && elementFlags != 0
+                ? (matchAll ? (hasRace && hasElement) : (hasRace || hasElement))
+                : (hasRace && hasElement);
+            if (!matched)
+                continue;
+
+            if (actors is not null)
+                actors.Add(record.CharacterIndex);
+            else
+                count++;
+        }
+
+        return actors?.Count ?? count;
+    }
+
+    public int CrescendoLevel => _simulation.CrescendoLevel;
+
+    public int? LastPlayedCardCost => _simulation.LastPlayedCardCost;
+
+    public int? PreviousCardPaidCostThisTurn => _simulation.PreviousCardPaidCostThisTurn;
+
+    public int CurrentCardPaidCost => _simulation.CurrentCardPaidCost;
+
+    public int OrbQueueCount => _simulation.Orbs.Queue.Count;
+
+    public bool HasChargePeg => _simulation.Marble.HasChargePeg();
+
+    public bool ChargePegTriggeredLastTurn => _simulation.ChargePegTriggeredLastTurn;
+
+    public bool SubjectHasShieldOrTaunt()
+    {
+        if (_subject.Side != ECombatSide.Player ||
+            _subject.Index < 0 ||
+            _subject.Index >= _simulation.PlayerTeam.Characters.Count)
+        {
+            return false;
+        }
+
+        var character = _simulation.PlayerTeam.Characters[_subject.Index];
+        return character.Asc.GetCurrentValue(KemoCard.Frame.Gas.AttributeIds.Shield) > 0f ||
+               character.Asc.GetCurrentValue(KemoCard.Frame.Gas.AttributeIds.Taunt) > 0f;
+    }
+
+    public bool ActiveSkillCastThisTurn(bool selfOnly) =>
+        _simulation.HasActiveSkillCastThisTurn(SourceCharacterIndex, selfOnly);
+
+    public int GetBuffStacks(string buffId, bool teamWide)
+    {
+        if (string.IsNullOrWhiteSpace(buffId))
+            return 0;
+
+        if (teamWide)
+        {
+            var max = 0;
+            foreach (var ch in _simulation.PlayerTeam.Characters)
+                max = Math.Max(max, ch.Buffs.Find(buffId)?.Stacks ?? 0);
+            return max;
+        }
+
+        if (_subject.Side == ECombatSide.Player &&
+            _subject.Index >= 0 &&
+            _subject.Index < _simulation.PlayerTeam.Characters.Count)
+        {
+            return _simulation.PlayerTeam.Characters[_subject.Index].Buffs.Find(buffId)?.Stacks ?? 0;
+        }
+
+        if (_subject.Side == ECombatSide.Enemy &&
+            _subject.Index >= 0 &&
+            _subject.Index < _simulation.EnemyTeam.Enemies.Count)
+        {
+            return _simulation.EnemyTeam.Enemies[_subject.Index].Buffs.Find(buffId)?.Stacks ?? 0;
+        }
+
+        return 0;
+    }
+
+    public int MaxLivingEnemyDebuffCount
+    {
+        get
+        {
+            var max = 0;
+            foreach (var enemy in _simulation.EnemyTeam.Enemies)
+            {
+                if (!enemy.IsAlive)
+                    continue;
+                max = Math.Max(max, CountEnemyDebuffs(enemy));
+            }
+
+            return max;
+        }
+    }
+
+    public bool CounteredLastTurn => _simulation.CounteredLastTurn;
+
+    public int CurrentCCount => _simulation.CurrentCCount;
+
+    public bool SubjectHasFollowUp()
+    {
+        if (_subject.Side != ECombatSide.Player ||
+            _subject.Index < 0 ||
+            _subject.Index >= _simulation.PlayerTeam.Characters.Count)
+        {
+            return false;
+        }
+
+        return _simulation.PlayerTeam.Characters[_subject.Index].Buffs
+            .HasTag(KemoCard.Frame.Content.Definitions.BuiltinBuffTags.TraitFollowUp);
+    }
+
+    public bool TargetEnemyHasDebuffCountAtLeast(int minCount)
+    {
+        if (_subject.Side != ECombatSide.Enemy ||
+            _subject.Index < 0 ||
+            _subject.Index >= _simulation.EnemyTeam.Enemies.Count)
+        {
+            return MaxLivingEnemyDebuffCount >= minCount;
+        }
+
+        var enemy = _simulation.EnemyTeam.Enemies[_subject.Index];
+        return enemy.IsAlive && CountEnemyDebuffs(enemy) >= minCount;
+    }
+
+    public bool LastSettledCardMatches(int elementFlags, int raceFlags, IReadOnlyCollection<string>? cardTypeNames)
+    {
+        var card = _simulation.LastSettledCard;
+        if (card is null)
+            return false;
+
+        if (cardTypeNames is { Count: > 0 } && !cardTypeNames.Contains(card.CardType.ToString()))
+            return false;
+
+        if (elementFlags == 0 && raceFlags == 0)
+            return true;
+
+        var elementMatched = elementFlags != 0 && (card.Element & elementFlags) != 0;
+        var ownerIdx = _simulation.LastSettledCardOwnerIndex;
+        var raceMatched = false;
+        if (raceFlags != 0 && ownerIdx >= 0 && ownerIdx < _simulation.PlayerTeam.Characters.Count)
+            raceMatched = ((int)_simulation.PlayerTeam.Characters[ownerIdx].Race & raceFlags) != 0;
+
+        return elementMatched || raceMatched;
+    }
+
+    private static int CountEnemyDebuffs(EnemyUnit enemy)
+    {
+        var count = 0;
+        foreach (var inst in enemy.Buffs.All)
+        {
+            if (inst.Def.EffectiveTags.Any(KemoCard.Frame.Content.Definitions.BuiltinBuffTags.IsDebuffTag))
+                count++;
+        }
+
+        return count;
+    }
 }

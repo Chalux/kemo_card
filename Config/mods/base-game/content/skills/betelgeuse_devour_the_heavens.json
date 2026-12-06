@@ -1,8 +1,9 @@
 {
-  "displayNameId": "skill.betelgeuse_devour_the_heavens.name",
+  "displayNameId": "card.betelgeuse_devour_the_heavens.name",
   "descId": "skill.betelgeuse_devour_the_heavens.desc",
   "actionRefs": [
-    { "actionId": "betelgeuse_devour_guard" }
-  ],
-  "tags": ["buff"]
+    {
+      "actionId": "bg_dth_stance"
+    }
+  ]
 }

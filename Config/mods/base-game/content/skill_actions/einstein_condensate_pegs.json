@@ -1,0 +1,11 @@
+{
+  "kind": "ModifyMarbleBoard",
+  "params": {
+    "op": "convertpegstoeffect",
+    "count": 2,
+    "pegEffectKind": "Charge",
+    "remainingTurns": 2,
+    "combatEffectId": "einstein_peg_photoelectric",
+    "maxTriggersPerTurn": 2
+  }
+}

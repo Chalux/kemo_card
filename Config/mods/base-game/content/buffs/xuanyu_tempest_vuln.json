@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.xuanyu_tempest_vuln.name",
+  "descId": "buff.xuanyu_tempest_vuln.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "CounterDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    },
+    {
+      "attributeId": "NormalAttackDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    }
+  ]
+}

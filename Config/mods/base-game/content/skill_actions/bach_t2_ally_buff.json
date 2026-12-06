@@ -1,0 +1,18 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "bach_t2_ally_aura",
+    "hookTargets": "allies",
+    "targetFilter": {
+      "condition": {
+        "kind": "IdentityMatch",
+        "params": {
+          "raceAny": [
+            "Human",
+            "God"
+          ]
+        }
+      }
+    }
+  }
+}

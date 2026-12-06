@@ -1,0 +1,6 @@
+﻿{
+    "displayNameId":  "attr.normal_attack_ignore_defense_ratio.name",
+    "defaultBase":  0,
+    "allowNegative":  false,
+    "isMeta":  false
+}

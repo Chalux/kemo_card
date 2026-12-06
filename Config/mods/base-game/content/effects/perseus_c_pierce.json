@@ -1,0 +1,19 @@
+{
+  "kind": "Damage",
+  "conditions": [
+    {
+      "kind": "EnemyDebuffCountAtLeast",
+      "params": {
+        "count": 1,
+        "subjectOnly": true
+      }
+    }
+  ],
+  "params": {
+    "damageGameplayEffectId": "green_c_damage",
+    "amount": 0,
+    "attackScale": 0,
+    "perCCount": 0.5,
+    "ignoreDefenseRatio": 1.0
+  }
+}

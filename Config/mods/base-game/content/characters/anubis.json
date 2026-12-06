@@ -23,19 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
-      "buffId": "anubis_passive_p1"
+      "buffId": "anubis_passive_p1",
+      "requiredStars": 1
     },
     {
-      "buffId": "anubis_passive_p2"
+      "buffId": "anubis_passive_p3",
+      "requiredStars": 1
     },
     {
-      "buffId": "anubis_passive_p3"
+      "buffId": "anubis_passive_p2",
+      "requiredStars": 2
     },
     {
-      "buffId": "anubis_passive_p4"
+      "buffId": "anubis_passive_p4",
+      "requiredStars": 2
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "anubis_c_skill"
 }

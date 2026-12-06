@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.weilong_p4_ally_aura.name",
+  "descId": "buff.weilong_p4_ally_aura.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 4
+      }
+    },
+    {
+      "attributeId": "CounterDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.35
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "SettledCardMatches",
+      "params": {
+        "elementAny": [
+          "Green"
+        ],
+        "raceAny": [
+          "Human"
+        ]
+      }
+    }
+  ],
+  "params": {
+    "buffId": "bach_p1_chord_stack"
+  }
+}

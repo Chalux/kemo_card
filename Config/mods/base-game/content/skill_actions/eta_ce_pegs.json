@@ -1,0 +1,10 @@
+{
+  "kind": "ModifyMarbleBoard",
+  "params": {
+    "op": "convertpegstoeffect",
+    "count": 2,
+    "pegEffectKind": "Burning",
+    "remainingTurns": 3,
+    "combatEffectId": "eta_peg_burning"
+  }
+}

@@ -1,12 +1,15 @@
 {
   "displayNameId": "skill.anubis_tomb_rite.name",
   "descId": "skill.anubis_tomb_rite.desc",
-  "actionRefs": [
+  "effectRefs": [
     {
-      "actionId": "anubis_rite_charge"
+      "effectId": "anubis_rite_self"
     },
     {
-      "actionId": "anubis_rite_draw"
+      "effectId": "anubis_rite_allies"
+    },
+    {
+      "effectId": "anubis_rite_apply_draw"
     }
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "kind": "ChainEffects",
+  "effectRefs": [
+    {
+      "effectId": "vn_peg_perm_heal"
+    },
+    {
+      "effectId": "vn_peg_perm_draw"
+    }
+  ]
+}

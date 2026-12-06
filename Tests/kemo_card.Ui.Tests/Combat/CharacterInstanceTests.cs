@@ -62,4 +62,32 @@ public sealed class CharacterInstanceTests
         Assert.That(attrs.HpCap, Is.EqualTo(4));
         Assert.That(attrs.Attack, Is.EqualTo(2));
     }
+
+    [Test]
+    public void Stars_start_at_zero_increment_monotonically_to_two_and_gate_passives()
+    {
+        var instance = new CharacterInstance(CreateDefinition("c1"));
+        var p1 = new PassiveRefDto { BuffId = "p1", RequiredStars = 1 };
+        var p3 = new PassiveRefDto { BuffId = "p3", RequiredStars = 2 };
+
+        Assert.That(instance.Stars, Is.Zero);
+        Assert.That(instance.IsPassiveUnlocked(p1), Is.False);
+        Assert.That(instance.IsPassiveUnlocked(p3), Is.False);
+
+        Assert.That(instance.TryAddStars(0), Is.False);
+        Assert.That(instance.TryAddStars(-1), Is.False);
+        Assert.That(instance.Stars, Is.Zero);
+
+        Assert.That(instance.TryAddStars(1), Is.True);
+        Assert.That(instance.Stars, Is.EqualTo(1));
+        Assert.That(instance.IsPassiveUnlocked(p1), Is.True);
+        Assert.That(instance.IsPassiveUnlocked(p3), Is.False);
+
+        Assert.That(instance.TryAddStars(1), Is.True);
+        Assert.That(instance.Stars, Is.EqualTo(CharacterInstance.MaxStars));
+        Assert.That(instance.IsPassiveUnlocked(p3), Is.True);
+
+        Assert.That(instance.TryAddStars(1), Is.False, "满 2 星后不再提升");
+        Assert.That(instance.Stars, Is.EqualTo(2));
+    }
 }

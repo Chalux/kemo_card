@@ -10,7 +10,7 @@
   "activeSkillChain": [
     {
       "skillId": "mother_machine_super_operator",
-      "cooldown": 10
+      "cooldown": 8
     }
   ],
   "cards": [
@@ -23,19 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "mother_machine_passive_p1"
     },
     {
-      "buffId": "mother_machine_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "mother_machine_passive_p3"
     },
     {
+      "requiredStars": 2,
+      "buffId": "mother_machine_passive_p2"
+    },
+    {
+      "requiredStars": 2,
       "buffId": "mother_machine_passive_p4"
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "mother_machine_c_skill"
 }

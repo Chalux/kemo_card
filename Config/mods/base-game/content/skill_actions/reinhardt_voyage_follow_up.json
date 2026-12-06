@@ -1,8 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "reinhardt_follow_up_4",
-    "percent": 100,
-    "targetFilter": { "self": true }
-  }
-}

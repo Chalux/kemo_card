@@ -1,0 +1,10 @@
+{
+  "displayNameId": "ge.vn_domain.name",
+  "durationPolicy": "HasDuration",
+  "durationTurns": 2,
+  "domainBuffRefs": [
+    {
+      "buffId": "vn_domain_aura"
+    }
+  ]
+}

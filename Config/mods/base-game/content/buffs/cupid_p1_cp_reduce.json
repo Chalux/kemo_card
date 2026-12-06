@@ -1,0 +1,18 @@
+{
+  "displayNameId": "buff.cupid_p1_cp_reduce.name",
+  "descId": "buff.cupid_p1_cp_reduce.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Add",
+  "maxStacks": 2,
+  "modifiers": [
+    {
+      "attributeId": "CpThresholdOffset",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -1
+      }
+    }
+  ]
+}

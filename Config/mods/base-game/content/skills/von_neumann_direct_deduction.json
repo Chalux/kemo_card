@@ -1,8 +1,12 @@
 {
-  "displayNameId": "skill.von_neumann_direct_deduction.name",
+  "displayNameId": "card.von_neumann_direct_deduction.name",
   "descId": "skill.von_neumann_direct_deduction.desc",
   "effectRefs": [
-    { "effectId": "von_neumann_direct_deduction_heal" }
-  ],
-  "tags": ["healing"]
+    {
+      "effectId": "vn_dd_heal"
+    },
+    {
+      "effectId": "vn_dd_cond_shield"
+    }
+  ]
 }

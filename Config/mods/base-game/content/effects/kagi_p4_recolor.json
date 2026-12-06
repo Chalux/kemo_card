@@ -1,0 +1,17 @@
+{
+  "kind": "ModifyMarbleBoard",
+  "conditions": [
+    {
+      "kind": "EnemyHasBuffTag",
+      "params": {
+        "tag": "debuff.marked"
+      }
+    }
+  ],
+  "params": {
+    "op": "recolorPegs",
+    "count": 2,
+    "color": "Red",
+    "bonusPoints": 1
+  }
+}

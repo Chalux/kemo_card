@@ -1,0 +1,9 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "turing_c_vuln",
+    "perCCountDivisor": 1,
+    "minStacks": 1,
+    "maxStacks": 25
+  }
+}

@@ -1,16 +1,21 @@
 {
-  "displayNameId": "skill.cupid_leaden_peace.name",
+  "displayNameId": "card.cupid_leaden_peace.name",
   "descId": "skill.cupid_leaden_peace.desc",
-  "targetOverride": {
-    "side": "Enemy",
-    "scope": "All"
-  },
   "effectRefs": [
     {
-      "effectId": "cupid_apply_peace"
+      "effectId": "cupid_lp_weaken"
+    },
+    {
+      "effectId": "cupid_lp_shield_2"
+    },
+    {
+      "effectId": "cupid_lp_shield_3"
+    },
+    {
+      "effectId": "cupid_lp_ball_2"
+    },
+    {
+      "effectId": "cupid_lp_ball_3"
     }
-  ],
-  "tags": [
-    "support"
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.reno_roar_ball_bonus.name",
+  "descId": "buff.reno_roar_ball_bonus.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "TeamBaseBallsBonus",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 1
+      }
+    }
+  ]
+}

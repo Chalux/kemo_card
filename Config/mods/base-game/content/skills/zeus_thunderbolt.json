@@ -1,9 +1,12 @@
 {
-  "displayNameId": "skill.zeus_thunderbolt.name",
+  "displayNameId": "card.zeus_thunderbolt.name",
+  "descId": "skill.zeus_thunderbolt.desc",
   "actionRefs": [
     {
-      "actionId": "zeus_thunderbolt_hit"
+      "actionId": "zeus_tb_dmg"
+    },
+    {
+      "actionId": "zeus_tb_charge"
     }
-  ],
-  "descId": "skill.zeus_thunderbolt.desc"
+  ]
 }

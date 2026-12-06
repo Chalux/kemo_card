@@ -1,0 +1,38 @@
+{
+  "displayNameId": "buff.ac_c_starlight.name",
+  "descId": "buff.ac_c_starlight.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Yellow"
+        ],
+        "raceAny": [
+          "Astronomy"
+        ]
+      }
+    }
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "SetByCaller",
+        "callerName": "Amount"
+      }
+    },
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "SetByCaller",
+        "callerName": "Amount"
+      }
+    }
+  ]
+}

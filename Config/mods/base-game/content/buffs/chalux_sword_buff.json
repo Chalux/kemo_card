@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.chalux_sword.name",
+  "descId": "buff.chalux_sword.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "tags": [
+    "buff.active"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 10
+      }
+    },
+    {
+      "attributeId": "NormalAttackDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.35
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "ChainEffects",
+  "conditions": [
+    {
+      "kind": "CrescendoAtLeast",
+      "params": {
+        "level": 3
+      }
+    }
+  ],
+  "effectRefs": [
+    {
+      "effectId": "carter_p1_c3_shield"
+    },
+    {
+      "effectId": "carter_p1_c3_draw"
+    },
+    {
+      "effectId": "carter_p1_c3_counter"
+    }
+  ]
+}

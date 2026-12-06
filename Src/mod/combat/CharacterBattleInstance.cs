@@ -19,6 +19,8 @@ public sealed class CharacterBattleInstance
     private CardRuntimeEntry? _resolvingCard;
     private Func<int, int, bool, int>? _partyCountQuery;
     private Func<float>? _teamMaxHealthQuery;
+    private Func<Marble.MarbleColor, int>? _pegColorCountQuery;
+    private readonly List<PendingNextCardCostModifier> _pendingCostMods = [];
 
     public string SourceInstanceId { get; }
     public string DefinitionId { get; }
@@ -80,6 +82,9 @@ public sealed class CharacterBattleInstance
     /// <summary>主动技蓄力链快照（规格 §5.1），开战时从角色定义读入，战斗内不再变化。</summary>
     public IReadOnlyList<ActiveSkillTier> ActiveSkillChain => _activeSkillChain;
 
+    /// <summary>专属 C 技能 id（弹珠 CP 结算时按 C-Count 执行）。</summary>
+    public string? CSkillId { get; }
+
     private CharacterBattleInstance(
         string sourceInstanceId,
         string definitionId,
@@ -90,7 +95,8 @@ public sealed class CharacterBattleInstance
         int skillCounterCap,
         IEnumerable<ActiveSkillTier>? activeSkillChain,
         EElement element = EElement.None,
-        ERace race = ERace.None)
+        ERace race = ERace.None,
+        string? cSkillId = null)
     {
         SourceInstanceId = sourceInstanceId;
         DefinitionId = definitionId;
@@ -98,6 +104,7 @@ public sealed class CharacterBattleInstance
         Asc = asc;
         Element = element;
         Race = race;
+        CSkillId = cSkillId;
         Buffs = new BuffContainer(
             asc,
             () => Element,
@@ -146,6 +153,69 @@ public sealed class CharacterBattleInstance
         _teamMaxHealthQuery = query;
     }
 
+    public void BindPegColorCountQuery(Func<Marble.MarbleColor, int> query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        _pegColorCountQuery = query;
+    }
+
+    internal void AddPendingCostModifier(int delta, int elementFlags = 0, int raceFlags = 0, int uses = 1, bool expiresTurnEnd = true)
+    {
+        if (delta == 0 || uses <= 0)
+            return;
+        _pendingCostMods.Add(new PendingNextCardCostModifier(delta, elementFlags, raceFlags, uses, expiresTurnEnd));
+    }
+
+    internal int PreviewPendingCostDelta(CardDto card)
+    {
+        var total = 0;
+        foreach (var mod in _pendingCostMods)
+        {
+            if (mod.RemainingUses > 0 && mod.Matches(card, Race))
+                total += mod.Delta;
+        }
+        return total;
+    }
+
+    internal int ConsumePendingCostDelta(CardDto card)
+    {
+        var total = 0;
+        for (var i = _pendingCostMods.Count - 1; i >= 0; i--)
+        {
+            var mod = _pendingCostMods[i];
+            if (!mod.Matches(card, Race))
+                continue;
+            total += mod.Delta;
+            mod.RemainingUses--;
+            if (mod.RemainingUses <= 0)
+                _pendingCostMods.RemoveAt(i);
+        }
+        return total;
+    }
+
+    internal void ClearTurnExpiringCostModifiers()
+    {
+        _pendingCostMods.RemoveAll(mod => mod.ExpiresTurnEnd);
+    }
+
+    private sealed class PendingNextCardCostModifier(int delta, int elementFlags, int raceFlags, int remainingUses, bool expiresTurnEnd)
+    {
+        public int Delta { get; } = delta;
+        public int ElementFlags { get; } = elementFlags;
+        public int RaceFlags { get; } = raceFlags;
+        public int RemainingUses { get; set; } = remainingUses;
+        public bool ExpiresTurnEnd { get; } = expiresTurnEnd;
+
+        public bool Matches(CardDto card, ERace ownerRace)
+        {
+            if (ElementFlags == 0 && RaceFlags == 0)
+                return true;
+            var hitElement = ElementFlags != 0 && (card.Element & ElementFlags) != 0;
+            var hitRace = RaceFlags != 0 && ((int)ownerRace & RaceFlags) != 0;
+            return hitElement || hitRace;
+        }
+    }
+
     /// <summary>队伍中命中元素/种族筛选的角色数（未注入查询时为 0）。</summary>
     private int CountPartyMembers(int elementFlags, int raceFlags, bool matchAll) =>
         _partyCountQuery?.Invoke(elementFlags, raceFlags, matchAll) ?? 0;
@@ -176,6 +246,25 @@ public sealed class CharacterBattleInstance
 
             case EMagnitudeKind.TeamMaxHealthScaled:
                 return magnitudeDef.Flat + MathF.Floor((_teamMaxHealthQuery?.Invoke() ?? 0f) * magnitudeDef.Ratio);
+
+            case EMagnitudeKind.PegColorCountScaled:
+                {
+                    if (_pegColorCountQuery is null ||
+                        !Enum.TryParse<Marble.MarbleColor>(magnitudeDef.PegColor, ignoreCase: true, out var color))
+                        return 0f;
+                    var perGroup = Math.Max(1, magnitudeDef.PerGroup);
+                    var groups = _pegColorCountQuery(color) / perGroup;
+                    var raw = groups * magnitudeDef.ValuePerStep;
+                    return magnitudeDef.MaxValue > 0f ? MathF.Min(magnitudeDef.MaxValue, raw) : raw;
+                }
+
+            case EMagnitudeKind.TeamMaxHealthStepScaled:
+                {
+                    var step = magnitudeDef.Step > 0f ? magnitudeDef.Step : 100f;
+                    var teamMaxHp = _teamMaxHealthQuery?.Invoke() ?? 0f;
+                    var steps = MathF.Floor(MathF.Max(0f, teamMaxHp) / step);
+                    return steps * magnitudeDef.ValuePerStep;
+                }
 
             default:
                 return 0f;
@@ -243,7 +332,8 @@ public sealed class CharacterBattleInstance
             skillCounterCap: 0,
             activeSkillChain: SnapshotActiveSkillChain(source.Definition),
             element: source.Definition?.Element ?? EElement.None,
-            race: source.Definition?.Race ?? ERace.None);
+            race: source.Definition?.Race ?? ERace.None,
+            cSkillId: source.Definition?.CSkillId);
     }
 
     /// <summary>
@@ -509,7 +599,8 @@ public sealed class CharacterBattleInstance
         int skillCounterCap = 0,
         IReadOnlyList<ActiveSkillChainEntryDto>? activeSkillChain = null,
         EElement element = EElement.None,
-        ERace race = ERace.None)
+        ERace race = ERace.None,
+        string? cSkillId = null)
     {
         ArgumentNullException.ThrowIfNull(baseAttributes);
         var copiedAttributes = new Dictionary<string, float>(baseAttributes, StringComparer.Ordinal);
@@ -537,7 +628,8 @@ public sealed class CharacterBattleInstance
                 ActiveSkillChain = [.. activeSkillChain ?? []],
             }),
             element: element,
-            race: race);
+            race: race,
+            cSkillId: cSkillId);
     }
 
     internal static CharacterBattleInstance CreateForTests(

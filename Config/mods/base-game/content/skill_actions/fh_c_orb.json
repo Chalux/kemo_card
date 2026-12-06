@@ -1,0 +1,8 @@
+{
+  "kind": "GainOrb",
+  "params": {
+    "orbTypeId": "blue",
+    "perCCountDivisor": 15,
+    "maxCount": 2
+  }
+}

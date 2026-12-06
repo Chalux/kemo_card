@@ -2,9 +2,13 @@
   "displayNameId": "card.chalux_path.name",
   "element": 2,
   "costType": "Energy",
-  "cost": 4,
+  "cost": 3,
   "baseValue": 12,
-  "skillRefs": [{ "skillId": "chalux_resplendent_path" }],
+  "skillRefs": [
+    {
+      "skillId": "chalux_resplendent_path"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 40
@@ -16,7 +20,11 @@
   "targetScope": "All",
   "targetCount": 1,
   "retargetPolicy": "RandomLegal",
-  "tags": ["attack", "aoe", "exclusive"],
+  "tags": [
+    "attack",
+    "aoe",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "ac_centaur_aura",
+    "hookTargets": "allies"
+  }
+}

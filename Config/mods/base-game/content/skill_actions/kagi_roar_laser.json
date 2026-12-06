@@ -1,0 +1,8 @@
+{
+  "kind": "FireLaser",
+  "params": {
+    "direction": 4,
+    "width": "Thin",
+    "color": "Red"
+  }
+}

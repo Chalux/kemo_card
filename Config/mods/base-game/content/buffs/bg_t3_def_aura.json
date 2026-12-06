@@ -1,0 +1,25 @@
+{
+  "displayNameId": "buff.bg_t3_def_aura.name",
+  "descId": "buff.bg_t3_def_aura.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 12
+      }
+    },
+    {
+      "attributeId": "DamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -0.15
+      }
+    }
+  ]
+}

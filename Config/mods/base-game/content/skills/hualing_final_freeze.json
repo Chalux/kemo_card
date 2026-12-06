@@ -1,16 +1,15 @@
 {
-  "displayNameId": "skill.hualing_final_freeze.name",
+  "displayNameId": "card.hualing_final_freeze.name",
   "descId": "skill.hualing_final_freeze.desc",
-  "targetOverride": {
-    "side": "Enemy",
-    "scope": "Single"
-  },
-  "effectRefs": [
+  "actionRefs": [
     {
-      "effectId": "hualing_delay_target"
+      "actionId": "hualing_ff_dmg"
     },
     {
-      "effectId": "hualing_apply_freeze"
+      "actionId": "hualing_ff_debuff"
+    },
+    {
+      "actionId": "hualing_ff_delay"
     }
   ]
 }

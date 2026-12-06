@@ -1,0 +1,10 @@
+{
+  "kind": "Damage",
+  "params": {
+    "damageGameplayEffectId": "red_c_damage",
+    "amount": 0,
+    "attackScale": 0,
+    "perCCountAttackScale": 0.1,
+    "category": "Skill"
+  }
+}

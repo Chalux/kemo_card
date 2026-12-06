@@ -3,7 +3,7 @@
 > 2026-11-24 更新。现行战斗为**单机三人队、即时出牌、队伍共享 10 张手牌、弹珠阶段轮值普攻**；标记队列、逐角色确认、固定手牌槽与旧自动全体普攻已移除。原《单机三人队与即时出牌重构决策》《弹珠阶段与轮值普攻设计》的耐用规则已并入本文与总规格，原件归档到 `Doc/archive/superpowers/specs/`。
 
 **日期**：2026-07-21  
-**最后修订**：2026-11-24（并入即时出牌 / 共享手牌 / 弹珠阶段与轮值普攻）  
+**最后修订**：2026-12-07（全角色与种族机制重构：4 色充能球池、C 技能结算、弹珠炸弹/激光/连锁/充能钉/渐强、动态卡费与统一目标筛选）  
 **状态**：权威（grilling 冻结；战斗域下级规格已于 2026-09-21 合并归档，本文为战斗域**唯一权威文档**）  
 **范围**：战斗阶段机、共享 HP、能量与抽牌、即时出牌与共享手牌、主动/蓄力技能、封印、弃牌通道、指令与回合开始管线、玩家侧伤害/治疗模型、**弹珠阶段与轮值普攻**；**并**（2026-09-21 合并）充能球（元素球）系统、普通攻击属性迁移、Buff 运行时与槽位效果、连携档位、伤害维度与 `attackScale`、Combat 条件域、新增取值与槽位机制（`PartyCountScaled` / 封印免疫）；2026-10-06 结算边界补充见文末。
 **非范围**（正文归其它权威规格，本文只留指针）：产品形态 / Run 环 / 角色池 / 奖励 / 存档（总规格与 Run 规格）、团体潜能（已移除，仅历史）、种族收敛、常驻天赋移除、卡组与卡牌数值预算、稀有度档名、角色简介与被动命名、正式战斗 UI 与美术  
@@ -418,6 +418,7 @@ activeSkillChain: [
 - 2026-09-26：新增 §14.8.7 **护盾**（`Shield` 属性 + `GainShield` 双通道 + 伤害包管线按 1:1 抵扣）；受击记数与最终伤害解耦（§14.8.5，护盾吃满整击仍触发 `onDamaged`）；效果通道补 `ModifyDrawCount`；新增角色卡特（红 / Shield / 动物，§15.5）。
 - 2026-11-24：并入《单机三人队与即时出牌重构决策》与《弹珠阶段与轮值普攻设计》——单机三人队、即时出牌（移除标记队列 / 优先级 / 逐角色确认 / 取消退费）、队伍共享 10 张手牌与回合内抽牌、角色级封印、消耗品战斗内使用；§12 重写为弹珠阶段与轮值普攻（盘面物理、计分合并、提前结束 / 困球、Count 分配、追打、UI / 性能边界）；原决策与设计文档归档到 `Doc/archive/superpowers/specs/`。
 - 2026-12-02：**统一攻防与移除魔法维度**——`PhysicalAttack` / `MagicAttack` 合并为 `Attack`，`PhysicalDefense` / `MagicDefense` 合并为 `Defense`；`EDamageKind.Magical`、`MagicDamageTakenScale`、`TookMagicDamageLastTurn`（改为通用 `TookDamageLastTurn`）与充能球 `attackSource` 一并移除。旧内容同时写物理/魔法数值时按**最大值**收敛；弹珠结算揭示的「Count × 攻击力」计入追打角色折算攻击力。
+- 2026-12-07：**全角色与种族机制重构**——收敛为红/蓝/绿/黄 4 色充能球池（移除物理/魔法球，回合末固定产出 1 颗四元素球）；新增每球独立 `CP` / `SCP` 与 `CardExecution` 阶段 `SettleCSkill` 结算（`MarbleHeal -> CSkill -> MarbleAttack`）；新增爆弹、毁灭、镭射、连锁、充能撞钉、渐强（`Crescendo`）、临时费用操控与 `CombatTargetSelector` / `ApplyGameplayEffect` / `ApplyHeal` 选择器统一，完成 21 名角色与 Ring 1–3 敌人重制。
 
 ---
 
@@ -430,7 +431,7 @@ activeSkillChain: [
 ### 11.1 球类型与内容注册（原 §1）
 
 - 新内容类别 `orbs`（`content/orbs/*.json`，DTO `OrbTypeDto`）：Mod 与 base-game 走同一条内容管道（校验失败即剔除、归属 mod、翻译扫描自动覆盖）。
-- 内建 6 种（base-game 声明）：红 / 蓝 / 绿 / 黄（元素球）+ 物理球 + 魔法球。
+- **现行（2026-12-07 起）**：收敛为红 / 蓝 / 绿 / 黄 **4 种元素球**（物理球 / 魔法球已移除，见变更记录）。（原内建 6 种声明：红 / 蓝 / 绿 / 黄 + 物理球 + 魔法球。）
 - 字段：
   - `dealsDamage`：是否造成伤害；`false` = 纯效果球（只跑 `triggerEffects`）。
   - `damageKind` + `element`（2026-12-02 精简）：元素球 = `Elemental` + 元素（必填）；物理球 / 魔法球 = `Physical`（不带元素）。
@@ -474,16 +475,12 @@ activeSkillChain: [
 
 ### 11.4 回合结束产出（原 §4）
 
-每个回合结束固定产出 **1 个四属性球 + 1 个物理/魔法球**：
+**现行（2026-12-07 起）**：每个回合结束仅产出 **1 个四属性球**（物理/魔法球已移除；按出牌元素计数取最多者，平局或未出牌时从红/蓝/绿/黄四色随机）：
 
 - 统计口径 = **本回合打出的卡牌**（含空放；卡牌结算入口登记，回合结束取走并清空）。
-  - 四属性球：按卡牌**自身 `element`** 计红/蓝/绿/黄出现次数，取最多者。chalux 被动2 的"注入红"**不**计入（统计只认卡面属性）。
-  - 物理/魔法球：按卡牌 `cardType`（`Physics` / `Magical`）计数，取最多者；其它类型（Support/Healing/Curse…）不计。
-  - 平局或本回合未打出任何卡牌：各在自己那一组里**随机**（走 `combat.orb` 独立随机流，同种子可复现）。
-- 产出顺序固定：先四属性球，后物理/魔法球。
-- **产球者**（回合结束产出的球）：
-  - 四属性球 / 物理球 / 魔法球 = 全队统一 `Attack` 最高者；
-  - 按当前有效值判定，并列取**槽序最小**（确定性）。
+  - 四属性球：按卡牌**自身 `element`** 计红/蓝/绿/黄出现次数，取最多者。
+  - 平局或本回合未打出任何卡牌：从四属性中随机（走 `combat.orb` 独立随机流，同种子可复现）。
+- **产球者**（回合结束产出的球）：全队统一 `Attack` 最高者；按当前有效值判定，并列取**槽序最小**（确定性）。
 
 > **2026-09-21 合并**：普攻**不计入**本节的卡牌分布统计（普攻不是打出牌），见 §12.6；「回合结束」这一步在敌方阶段末执行，顺序在普通攻击之后（§12.2）。
 
@@ -596,8 +593,9 @@ activeSkillChain: [
 - **计分与三段式撞钉钩子**：撞钉交互拆分为三个独立钩子，供后续非弹珠飞行道具（如星星、水滴）与状态效果（如燃烧）接入：
   1. **撞钉被球撞击（`OnPegStruckByBall`）**：仅弹珠本体物理接触撞钉时触发，随后触发「撞钉被命中」。
   2. **撞钉被命中（`OnPegHit`）**：弹珠或非弹珠飞行道具命中撞钉时触发；先触发一次记分，再按配置（`PegRadiusGrowthOnHit`，受 `MaxPegRadius` 约束）增大撞钉半径并执行撞钉附加效果与重叠合并 / 球位推出。
-  3. **撞钉触发一次记分（`OnPegScored`）**：每次记分增加 `来源点数 × 撞钉点数` 的整数增量；既可由命中触发，也可由燃烧等非命中效果单独触发（非命中记分不触发「被球撞击」「被命中」与命中半径增大）。
-  - **双 `Count` 粉色分流（2026-12-03）**：盘面同时维护本轮普攻 `Count` 与治疗 `HealCount`（均每回合清零，不跨回合/跨波继承）。在以上全部记分路径中，只要**来源颜色或撞钉颜色任意一方为 `MarbleColor.Pink`**，本次增量计入 **`HealCount`** 且不增加普攻 `Count`（双粉不翻倍，按 1 倍计）；否则计入普攻 `Count`。
+  3. **撞钉触发一次记分（`OnPegScored`）**：每次记分增加 `来源点数 × 撞钉点数 × 同色倍率` 的增量（以 `double` 保留小数累计，饱和到 `int.MaxValue`）；既可由命中触发，也可由燃烧等非命中效果单独触发（非命中记分不触发「被球撞击」「被命中」与命中半径增大）。
+  - **同色 1.5 倍加成（白色除外）**：在以上全部记分路径中，当来源颜色与撞钉颜色相同且均非白色（`sourceColor == pegColor && sourceColor != MarbleColor.None`）时，本次获得数值乘以 **`1.5`**；白色（`None`）撞白色或异色碰撞倍率为 **`1.0`**。计算 `Count` / `HealCount` 期间保留小数，不逐次取整。
+  - **双 `Count` 粉色分流（2026-12-03）**：盘面同时维护本轮普攻 `Count` 与治疗 `HealCount`（均每回合清零，不跨回合/跨波继承）。在以上全部记分路径中，只要**来源颜色或撞钉颜色任意一方为 `MarbleColor.Pink`**，本次增量计入 **`HealCount`** 且不增加普攻 `Count`；其中 `Pink + Pink` 同时满足非白同色条件，按 **1.5 倍**计入 `HealCount`（`White + Pink` 与 `Pink + 非粉` 仍按 1.0 倍计入 `HealCount`）；其余组合计入普攻 `Count`（`White + White` 按 1.0 倍计入 `Count`）。
   墙壁反弹不计分。持续贴合去重：中心距 `<= r_ball + r_peg + eps` 且钉 ID 不在集合内时计分；仅当后续物理步严格 `> r_ball + r_peg + detachMargin` 才移出。同一步同时接触多枚不同钉各计一次。
 - **瞄准预测**：读取发射前盘面快照，按真实 1/60s 步长复用实弹的重力、碰撞、擦边容差与同时接触规则，跳过命中效果与随机数；路径按折返累计至显示上限或离盘截断，并绘制首次碰撞落点。飞行中变径 / 增钉 / 合并会使实弹偏离预览；下一颗待发射时按最新盘面重算。
 
@@ -620,6 +618,7 @@ activeSkillChain: [
 ### 12.7 轮值普攻伤害、追打与弹珠治疗结算
 
 - **结算先后顺序（2026-12-03）**：弹珠阶段结束进入 `CardExecution` 后，**先结算本轮弹珠治疗，再结算轮值普攻与追打**。
+- **结算向下取整**：累计期间 `Count` 与 `HealCount` 保留小数；在进入结算与结算预演（`PreviewMarbles` / `CanClearWithMarbles` / `SettleMarbles`、`PreviewMarbleHeal` / `SettleMarbleHeal` 及清波/判胜静默治疗结算）时，均对累计值**向下取整（`Math.Floor`）**为非负整数后再分配与结算。
 - **弹珠治疗结算（2026-12-03）**：
   - 治疗归属本轮轮值角色（`(TurnNumber - 1) % 队伍人数`，被封印角色仍正常轮值）；「治疗量 / 回复量」统一读取 **`HealPower`**。
   - 单点有效治疗：`max(0, HealPower × MarbleHealScale) × max(0, 1 + HealingDealtScale)`（默认 `MarbleHealScale = 1.0`，吃轮值角色治疗输出倍率，不吃卡牌连携与充能球加成）；总治疗量 `HealCount × 单点有效治疗`。
@@ -730,7 +729,7 @@ activeSkillChain: [
 - **时长**：`durationType: Turns` 由 BuffRuntime 在回合结束统一 tick（先 onTurnEnd → 递减 → 到期 onRemove → 移除），覆盖角色/敌人/槽位全部容器（角色/敌方 ASC 回合钩子的历史缺口由本层接管）。
 - **快照语义**（2026-09-19 评审修正）：钩子分发一律在容器**快照**上枚举——钩子可能对自己的容器挂/删 buff，活列表枚举中修改会抛异常。回合结束以触发前快照为本回合基准（钩子期间新增的 buff 本回合不 tick）；到期补发只对**仍持有**的实例触发 onRemove（先被驱散的不双触发）。
 - 叠层：Add（至 MaxStacks；**`Turns` 型下每层独立计时**，新层拿完整时长、先挂的层先到期，层数脱落时重算属性修正）/ Refresh（重置时长，保持层数）/ Replace（移除重建）；互斥组 exclusiveGroup 先删后挂。
-- 开战被动：`RunController.StartBattle` 按各角色**全部被动**（槽序 + 定义顺序）构造 `BattleStartBuffEntry`，在 BattleStart 管线中于技能注入之后、冻结 SharedHp 之前挂载。
+- 开战被动：`RunController.StartBattle` 按各角色**当前星级已解锁的被动**（`character.Stars >= passive.RequiredStars`，槽序 + 定义顺序）构造 `BattleStartBuffEntry`，在 BattleStart 管线中于技能注入之后、冻结 SharedHp 之前挂载。
 - **敌人开战 buff（2026-09-20 接线）**：`EnemyDto.buffRefs` 声明的 buff 在 `RunBattleStart` 中（冻结 SharedHp 之后、`onWaveStart` 之前）逐敌挂到其自身，与玩家侧开战注入对称。此前该字段只做内容引用校验、从不生效。首个使用者是训练沙包「木桩」（`enemies/training_dummy.json` + `battles/training_dummy.json`：单波两个木桩、10000 血、每回合开始恢复 10000，无行动意图）。
   > 注：角色侧 `CharacterDto.buffRefs`（如 `kemo_talent`）仍是仅校验的旧通道，未接线（角色被动已统一走 `passives`）。
   >
@@ -1692,3 +1691,11 @@ P2 与 P4 均采用受击口径，防御或护盾完全抵消也触发；自身�
 - **内容准入与弹珠/运行时加固**：`GameDefinitionRegistry.Rebuild` 改为迭代级联剔除；`CombatContentValidator.TryValidateMarbleActiveSkills` 要求含非随机交互弃牌或全动作在弹珠期空过的主动技显式声明 `cardPhaseOnly: true`；弹珠撞钉膨胀与连锁合并（§12.5）、敌方 HP 基值/现值同步与死敌防复活、周期 GE/领域/护盾与充能球上下文隔离均已完成对齐。
 
 回归覆盖见 `Phase1CoreAlignmentTests`、`Phase2MarbleAlignmentTests`、`Phase3BuffOrbGasAlignmentTests`、`Phase4RunAndPresentationAlignmentTests` 与 `Phase5ContentAndValidationTests`。
+
+### 2026-12-07 全角色与种族机制重构扩展
+
+- **4 色充能球池与单球产出**：移除独立 `physical` / `magical` 充能球，队列与回合末产出收敛为 `red` / `blue` / `green` / `yellow` 四种元素球；每回合末按出牌元素分布（或等权随机）产出 **1 颗**四元素球。
+- **弹珠阶段 `CP`/`SCP` 与 C 技能结算（`SettleCSkill`）**：每颗弹珠独立统计物理撞击 `CP`（受 `AttributeIds.CpThresholdOffset` 动态偏移默认门槛）与特殊 `SCP`；弹珠结算顺序为 `MarbleHeal` → 轮值角色 `cSkillId` 对应的 `SettleCSkill`（触发 `onCSkillSettled` 与 `CSkillPowerScale` 加成）→ `onBeforeMarbleAttackSettle` → 轮值普攻/追打（`Add` 叠层型 `trait.follow_up` 按 `perStack × stacks` 结算）→ `onMarbleSettled`。
+- **弹珠与卡牌新增效果原语**：新增爆弹（按球半径缩放、6 档递进并按敌方存活人数计算后重置）、`Destruction`（毁灭）、`FireLaser`（8 方位 × 7 档镭射几何命中）、`TriggerChain`（非递归连锁传递）、`AttachChargePeg`（每球限 1 次充能撞钉锁，支持有限次数或永久 `Persistent`）、`TeamBaseBallsBonus`（本轮基础发球数加成）、`ModifyCrescendo`（渐强层数调整）以及 `ModifyCardCost`（`handrandom`/`handall` 临时增减费与打出时 CP / 团队技伤回调）。
+- **目标筛选与资源通道统一**：`CombatTargetSelector.Resolve` 在 `hookTargets: "allies"` 与 `targetFilter` 并存时继续执行 `targetFilter` 条件筛选，并支持 `highestHpEnemy`；`SkillActionExecutor.ApplyGameplayEffect` 与 `CombatEffectExecutor.ApplyHeal` 对含 `BuffActionParams.HasTargetSelector` 的参数统一重解析目标；`GainResource` 负数 `skillcounter` 走 `PaySkillCounter` 扣减。
+- **21 名角色与 Ring 1–3 敌人对齐**：21 名角色卡组、主动技链、专属 C 技与星级被动按种族联动重构；第 1–3 环敌人（`kyle`、`george`、`black_bear`、`elite_black_bear`、`black_bear_leader`、`undead_ghost`、`evil_thought`）数值按新基准调校；回归由 `21` 组角色内容单测、`OrbAndMagicDamageConditionTests`、`AwakeningBrothersTests`、`ForestBlackBearsTests`、`UndeadDiscoveryTests` 与全量 `kemo_card.Ui.Tests` 守卫。

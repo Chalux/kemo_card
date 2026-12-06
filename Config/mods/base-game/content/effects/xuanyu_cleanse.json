@@ -1,6 +1,0 @@
-{
-  "kind": "DispelDebuffs",
-  "params": {
-    "hookTargets": "self"
-  }
-}

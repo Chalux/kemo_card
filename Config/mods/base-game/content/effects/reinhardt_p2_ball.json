@@ -1,0 +1,23 @@
+{
+  "kind": "EnqueueMarbleBall",
+  "params": {
+    "count": 1,
+    "color": "Yellow",
+    "points": 1
+  },
+  "conditions": [
+    {
+      "kind": "CardPlayedThisTurn",
+      "params": {
+        "count": 2,
+        "elementAny": [
+          "Yellow"
+        ],
+        "raceAny": [
+          "Animal"
+        ],
+        "matchAll": false
+      }
+    }
+  ]
+}

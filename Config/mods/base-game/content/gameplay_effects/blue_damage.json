@@ -1,5 +1,11 @@
 {
   "displayNameId": "ge.blue_damage.name",
   "durationPolicy": "Instant",
-  "executions": [{ "kind": "Damage", "damageType": "Physical", "element": "Blue" }]
+  "executions": [
+    {
+      "kind": "Damage",
+      "damageType": "Physical",
+      "element": "Blue"
+    }
+  ]
 }

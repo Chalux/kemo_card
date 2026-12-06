@@ -1,5 +1,5 @@
 {
-  "displayNameId": "buff.einstein_p2.name",
+  "displayNameId": "buff.einstein_passive_p2.name",
   "descId": "buff.einstein_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
@@ -7,24 +7,12 @@
     "buff.passive",
     "buff.undispellable"
   ],
-  "modifiers": [
-    {
-      "attributeId": "DamageTakenScale",
-      "operation": "Add",
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": -0.25
-      }
-    }
-  ],
   "hooks": {
-    "onTurnStart": [
+    "onWaveStart": [
       {
-        "effectId": "einstein_p2_extra_draw",
+        "effectId": "einstein_p2_perm_peg",
         "params": {
-          "targetFilter": {
-            "self": true
-          }
+          "hookTargets": "self"
         }
       }
     ]

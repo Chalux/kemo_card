@@ -1,9 +1,26 @@
 {
-  "descId": "buff.perseus_passive_p2.desc",
+  "displayNameId": "buff.perseus_passive_p2.name",
+  "descId": "buff.perseus_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable"
-  ]
+  ],
+  "hooks": {
+    "onWaveStart": [
+      {
+        "effectId": "perseus_p2_wave_cannon",
+        "params": {
+          "hookTargets": "highestHpEnemy"
+        }
+      },
+      {
+        "effectId": "perseus_p2_wave_shatter",
+        "params": {
+          "hookTargets": "highestHpEnemy"
+        }
+      }
+    ]
+  }
 }

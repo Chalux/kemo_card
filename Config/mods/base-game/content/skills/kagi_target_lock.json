@@ -9,6 +9,12 @@
   "actionRefs": [
     {
       "actionId": "kagi_apply_target_mark"
+    },
+    {
+      "actionId": "kagi_active_destr"
+    },
+    {
+      "actionId": "kagi_active_laser"
     }
   ],
   "tags": [

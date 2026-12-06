@@ -186,9 +186,17 @@ public partial class CharacterDetailsDlg : BaseDlg
         _rtPassives.Visible = true;
         var store = AppRoot.Services.ContentModPipeline.Registry.Store;
         var entries = character.Passives
-            .Select(passive => store.TryGetBuff(passive.BuffId, out var buff) ? buff.DescId : "")
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Select(id => Localization.Tr(id));
+            .Select(passive => (
+                DescId: store.TryGetBuff(passive.BuffId, out var buff) ? buff.DescId : "",
+                passive.RequiredStars))
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.DescId))
+            .Select(entry =>
+            {
+                var desc = Localization.Tr(entry.DescId);
+                return entry.RequiredStars > 0
+                    ? $"{string.Format(Localization.Tr("UI_CHARACTER_PASSIVE_STAR_PREFIX"), entry.RequiredStars)} {desc}"
+                    : desc;
+            });
 
         _rtPassives.Text = $"[b]{Localization.Tr("UI_CHARACTER_PASSIVES_TITLE")}[/b]\n"
             + string.Join("\n", entries);

@@ -8,126 +8,132 @@
     "buff.undispellable"
   ],
   "hooks": {
-    "onTurnStart": [
-      {
-        "params": {
-          "turnInterval": 8,
-          "amount": 2,
-          "targetFilter": {
-            "self": true
-          }
-        },
-        "effectId": "gain_skill_counter"
-      },
-      {
-        "params": {
-          "turnInterval": 8,
-          "amount": 1,
-          "targetFilter": {
-            "condition": {
-              "params": {
-                "elementAny": [
-                  "Red"
-                ]
-              },
-              "kind": "IdentityMatch"
-            }
-          }
-        },
-        "effectId": "gain_skill_counter"
-      },
-      {
-        "params": {
-          "turnInterval": 8,
-          "amount": 1,
-          "targetFilter": {
-            "condition": {
-              "params": {
-                "raceAny": [
-                  "God"
-                ]
-              },
-              "kind": "IdentityMatch"
-            }
-          }
-        },
-        "effectId": "gain_skill_counter"
-      },
-      {
-        "params": {
-          "turnInterval": 8,
-          "amount": 1,
-          "targetFilter": {
-            "condition": {
-              "params": {
-                "raceAny": [
-                  "Animal"
-                ]
-              },
-              "kind": "IdentityMatch"
-            }
-          }
-        },
-        "effectId": "gain_skill_counter"
-      }
-    ],
     "onWaveStart": [
       {
+        "effectId": "gain_skill_counter",
         "params": {
           "amount": 2,
           "targetFilter": {
             "self": true
           }
-        },
-        "effectId": "gain_skill_counter"
+        }
       },
       {
+        "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
+              "kind": "IdentityMatch",
               "params": {
                 "elementAny": [
                   "Red"
                 ]
-              },
-              "kind": "IdentityMatch"
+              }
             }
           }
-        },
-        "effectId": "gain_skill_counter"
+        }
       },
       {
+        "effectId": "gain_skill_counter",
         "params": {
-          "amount": 1,
+          "amount": 2,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
+              "kind": "IdentityMatch",
               "params": {
                 "raceAny": [
                   "God"
                 ]
-              },
-              "kind": "IdentityMatch"
+              }
             }
           }
-        },
-        "effectId": "gain_skill_counter"
+        }
       },
       {
+        "effectId": "gain_skill_counter",
         "params": {
           "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
+              "kind": "IdentityMatch",
               "params": {
                 "raceAny": [
                   "Animal"
                 ]
-              },
-              "kind": "IdentityMatch"
+              }
             }
           }
-        },
-        "effectId": "gain_skill_counter"
+        }
+      }
+    ],
+    "onTurnStart": [
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 6,
+          "targetFilter": {
+            "self": true
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 6,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "elementAny": [
+                  "Red"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 2,
+          "turnInterval": 6,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "God"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "effectId": "gain_skill_counter",
+        "params": {
+          "amount": 1,
+          "turnInterval": 6,
+          "targetFilter": {
+            "excludeSelf": true,
+            "condition": {
+              "kind": "IdentityMatch",
+              "params": {
+                "raceAny": [
+                  "Animal"
+                ]
+              }
+            }
+          }
+        }
       }
     ]
   }

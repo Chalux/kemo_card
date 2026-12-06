@@ -3,7 +3,7 @@
   "element": 1,
   "role": "Attack",
   "costType": "Energy",
-  "cost": 1,
+  "cost": 2,
   "baseValue": 0,
   "skillRefs": [
     {
@@ -16,13 +16,14 @@
       "MaxHealth": 20
     }
   },
-  "cardType": "Physics",
-  "targetSide": "Enemy",
-  "targetScope": "Single",
+  "cardType": "Support",
+  "targetSide": "Self",
+  "targetScope": "Self",
   "targetCount": 1,
   "retargetPolicy": "Default",
   "tags": [
-    "exclusive"
+    "exclusive",
+    "buff"
   ],
   "rarity": "Exclusive",
   "isExclusive": true

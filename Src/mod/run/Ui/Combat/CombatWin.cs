@@ -1214,7 +1214,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _marbleMain.Bind(simulation.Marble);
 
         // 队伍手牌：按实际非空手牌总数动态池化，兼容任意手牌上限扩展。
-        var handEntries = new List<(int OwnerIndex, int SlotIndex, string? RuntimeId, CardDto? Card, bool Pending, bool Interactable, string OwnerName)>();
+        var handEntries = new List<(int OwnerIndex, int SlotIndex, string? RuntimeId, CardDto? Card, bool Pending, bool Interactable, string OwnerName, int? EffectiveCost)>();
         var discarding = _ui.PendingMode == ECombatPendingMode.PickDiscard;
         for (var i = 0; i < characters.Count; i++)
         {
@@ -1230,12 +1230,13 @@ public partial class CombatWin : BaseWin, ICombatStageView
                 var card = slot.CardId is not null && store.TryGetCard(slot.CardId, out var definition) ? definition : null;
                 var choice = new HandCardChoice(i, slot.RuntimeInstanceId ?? "");
                 var pending = discarding ? _ui.DiscardCards.Contains(choice) : _ui.PendingCard == choice;
-                handEntries.Add((i, j, slot.RuntimeInstanceId, card, pending, interactable, ownerName));
+                var effectiveCost = card is not null ? CardCostCalculator.Compute(simulation, i, slot, card) : (int?)null;
+                handEntries.Add((i, j, slot.RuntimeInstanceId, card, pending, interactable, ownerName, effectiveCost));
             }
         }
 
         _handPool.Sync(handEntries, (hand, entry, _) =>
-            hand.Bind(entry.OwnerIndex, entry.SlotIndex, entry.RuntimeId, entry.Card, entry.Pending, entry.Interactable, entry.OwnerName));
+            hand.Bind(entry.OwnerIndex, entry.SlotIndex, entry.RuntimeId, entry.Card, entry.Pending, entry.Interactable, entry.OwnerName, entry.EffectiveCost));
 
         // 底栏。
         _deck?.SetCount(simulation.PlayerTeam.CardPiles.DrawPile.Count);
@@ -1760,8 +1761,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
 
         simulation.Definitions.Store.TryGetCard(drawn.CardId, out var card);
+        int? effectiveCost = card is not null && drawn.SlotIndex >= 0 && drawn.SlotIndex < characters[characterIndex].HandSlots.Count
+            ? CardCostCalculator.Compute(simulation, characterIndex, characters[characterIndex].HandSlots[drawn.SlotIndex], card)
+            : null;
         hand.Bind(characterIndex, drawn.SlotIndex, drawn.RuntimeInstanceId, card, pending: false, interactable: false,
-            ResolveCharacterName(simulation, simulation.Definitions.Store, characterIndex));
+            ResolveCharacterName(simulation, simulation.Definitions.Store, characterIndex), effectiveCost);
     }
 
     #endregion

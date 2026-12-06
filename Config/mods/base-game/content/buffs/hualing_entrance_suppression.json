@@ -13,7 +13,15 @@
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": -12
+        "scalar": -6
+      }
+    },
+    {
+      "attributeId": "Defense",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -4
       }
     }
   ]

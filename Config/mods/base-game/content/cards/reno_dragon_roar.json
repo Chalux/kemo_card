@@ -2,9 +2,13 @@
   "displayNameId": "card.reno_dragon_roar.name",
   "element": 4,
   "costType": "Energy",
-  "cost": 5,
+  "cost": 3,
   "baseValue": 50,
-  "skillRefs": [{ "skillId": "reno_dragon_roar" }],
+  "skillRefs": [
+    {
+      "skillId": "reno_dragon_roar"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 40
@@ -16,7 +20,25 @@
   "targetScope": "Self",
   "targetCount": 1,
   "retargetPolicy": "Default",
-  "tags": ["buff", "exclusive"],
+  "tags": [
+    "buff",
+    "exclusive"
+  ],
   "rarity": "Exclusive",
-  "isExclusive": true
+  "isExclusive": true,
+  "costModifiers": [
+    {
+      "delta": -1,
+      "conditions": [
+        {
+          "kind": "BuffStacksAtLeast",
+          "params": {
+            "buffId": "reno_ancient_dragon_blood",
+            "stacks": 6,
+            "teamWide": true
+          }
+        }
+      ]
+    }
+  ]
 }

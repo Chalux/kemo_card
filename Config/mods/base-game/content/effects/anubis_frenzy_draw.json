@@ -1,9 +1,0 @@
-{
-  "params": {
-    "amount": 3,
-    "targetFilter": {
-      "self": true
-    }
-  },
-  "kind": "ModifyDrawCount"
-}

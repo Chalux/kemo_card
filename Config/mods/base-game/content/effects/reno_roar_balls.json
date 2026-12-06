@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "reno_roar_ball_bonus",
+    "hookTargets": "self"
+  }
+}

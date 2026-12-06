@@ -1,0 +1,8 @@
+{
+  "kind": "EnqueueMarbleBall",
+  "params": {
+    "count": 1,
+    "color": "None",
+    "points": 1
+  }
+}

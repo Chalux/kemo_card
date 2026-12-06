@@ -54,6 +54,8 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             OrbGainedEvent evt => PlayOrbGainedAsync(evt),
             OrbsTriggeredEvent => PlayOrbsTriggeredAsync(),
             EnergyChangedEvent evt => PlayEnergyChanged(evt),
+            CSkillTriggeredEvent evt => PlayCSkillTriggeredAsync(evt),
+            CrescendoChangedEvent => Task.CompletedTask,
             _ => Task.CompletedTask,
         };
     }
@@ -393,6 +395,16 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (evt.CharacterIndex == _view!.ControlledSlot)
             _view.ActorInfo?.SetEnergy(evt.Current, evt.Available, evt.Max);
         return Task.CompletedTask;
+    }
+
+    private async Task PlayCSkillTriggeredAsync(CSkillTriggeredEvent evt)
+    {
+        var caster = _view!.GetAllyUnit(evt.CharacterIndex);
+        if (caster is null)
+            return;
+
+        await caster.AttackPulseAsync(CombatAnimationTiming.UnitAttack);
+        caster.Play("idle");
     }
 
     #endregion

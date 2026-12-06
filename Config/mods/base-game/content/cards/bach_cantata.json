@@ -2,7 +2,7 @@
   "displayNameId": "card.bach_cantata.name",
   "element": 4,
   "costType": "Energy",
-  "cost": 3,
+  "cost": 2,
   "baseValue": 0,
   "skillRefs": [
     {
@@ -16,13 +16,11 @@
     }
   },
   "role": "Attack",
-  "cardType": "Support",
-  "targetSide": "Self",
-  "targetScope": "Self",
+  "cardType": "Physics",
+  "targetSide": "Enemy",
+  "targetScope": "All",
   "targetCount": 1,
   "tags": [
-    "buff",
-    "orb",
     "exclusive"
   ],
   "rarity": "Exclusive",

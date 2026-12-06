@@ -1,0 +1,25 @@
+{
+  "displayNameId": "buff.bach_t2_ally_aura.name",
+  "descId": "buff.bach_t2_ally_aura.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "modifiers": [
+    {
+      "attributeId": "CardDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.35
+      }
+    },
+    {
+      "attributeId": "SkillDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.35
+      }
+    }
+  ]
+}

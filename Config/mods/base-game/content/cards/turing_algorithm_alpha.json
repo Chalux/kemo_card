@@ -4,7 +4,11 @@
   "costType": "Energy",
   "cost": 1,
   "baseValue": 0,
-  "skillRefs": [{ "skillId": "turing_algorithm_alpha" }],
+  "skillRefs": [
+    {
+      "skillId": "turing_algorithm_alpha"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 40
@@ -15,7 +19,9 @@
   "targetSide": "Self",
   "targetScope": "Self",
   "targetCount": 1,
-  "tags": ["buff", "exclusive"],
+  "tags": [
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

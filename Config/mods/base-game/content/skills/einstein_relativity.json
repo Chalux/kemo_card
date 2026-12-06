@@ -1,9 +1,12 @@
 {
-  "displayNameId": "skill.einstein_relativity.name",
+  "displayNameId": "card.einstein_relativity.name",
   "descId": "skill.einstein_relativity.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
   "actionRefs": [
-    { "actionId": "einstein_apply_relativity" }
-  ],
-  "tags": ["buff"]
+    {
+      "actionId": "einstein_rel_buff"
+    },
+    {
+      "actionId": "einstein_rel_balls"
+    }
+  ]
 }

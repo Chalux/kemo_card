@@ -10,7 +10,7 @@
     {
       "actionId": "bear_fixed_damage",
       "params": {
-        "Amount": 35
+        "Amount": 42
       }
     }
   ]

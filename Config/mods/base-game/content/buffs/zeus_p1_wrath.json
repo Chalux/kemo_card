@@ -1,0 +1,20 @@
+{
+  "displayNameId": "buff.zeus_p1_wrath.name",
+  "descId": "buff.zeus_p1_wrath.desc",
+  "durationType": "Wave",
+  "stackRule": "Add",
+  "maxStacks": 12,
+  "tags": [
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 2
+      }
+    }
+  ]
+}

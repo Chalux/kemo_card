@@ -1,11 +1,26 @@
 {
   "displayNameId": "buff.fomalhaut_passive_p4.name",
-  "descId": "buff.fomalhaut_passive_p4.desc",
+  "descId": "buff.fomalhaut_p4.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
-    "buff.undispellable",
-    "trait.follow_up"
-  ]
+    "buff.undispellable"
+  ],
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "fh_p4_refill_low",
+        "params": {
+          "hookTargets": "self"
+        }
+      },
+      {
+        "effectId": "fh_p4_boost_high",
+        "params": {
+          "hookTargets": "self"
+        }
+      }
+    ]
+  }
 }

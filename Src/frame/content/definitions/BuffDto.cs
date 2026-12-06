@@ -146,6 +146,10 @@ public sealed class BuffEffectHooksDto
     [JsonPropertyName("onOrbTriggered")]
     public List<EffectRefDto> OnOrbTriggered { get; init; } = [];
 
+    /// <summary>获得充能球时触发（传给全队玩家角色；防止复制球死循环需配合次数上限或来源门闩）。</summary>
+    [JsonPropertyName("onOrbGranted")]
+    public List<EffectRefDto> OnOrbGranted { get; init; } = [];
+
     /// <summary>
     /// 持有者<b>受到一次敌方来源伤害</b>后触发（2026-09-25 新增）。
     /// 同一批次（一次敌方技能）内的全部伤害先结算完，再按受击次数逐次触发——
@@ -157,6 +161,50 @@ public sealed class BuffEffectHooksDto
     /// <summary>规则与护盾结算后、致命伤害写入前触发。</summary>
     [JsonPropertyName("onBeforeFatalDamage")]
     public List<EffectRefDto> OnBeforeFatalDamage { get; init; } = [];
+
+    /// <summary>任意友方释放主动技后触发（全队监听）。</summary>
+    [JsonPropertyName("onAnyAllyActiveSkillCast")]
+    public List<EffectRefDto> OnAnyAllyActiveSkillCast { get; init; } = [];
+
+    /// <summary>任意友方打出的卡牌结算完成后触发（全队监听）。</summary>
+    [JsonPropertyName("onAnyAllyCardSettled")]
+    public List<EffectRefDto> OnAnyAllyCardSettled { get; init; } = [];
+
+    /// <summary>任意友方触发反击后触发（全队监听）。</summary>
+    [JsonPropertyName("onAnyAllyCounterattack")]
+    public List<EffectRefDto> OnAnyAllyCounterattack { get; init; } = [];
+
+    /// <summary>任意友方获得护盾后触发（全队监听）。</summary>
+    [JsonPropertyName("onAnyAllyShieldGained")]
+    public List<EffectRefDto> OnAnyAllyShieldGained { get; init; } = [];
+
+    /// <summary>敌方被施加负面状态或行动推迟时触发。</summary>
+    [JsonPropertyName("onDebuffAppliedToEnemy")]
+    public List<EffectRefDto> OnDebuffAppliedToEnemy { get; init; } = [];
+
+    /// <summary>击杀存活敌人时触发。</summary>
+    [JsonPropertyName("onEnemyKilled")]
+    public List<EffectRefDto> OnEnemyKilled { get; init; } = [];
+
+    /// <summary>弹珠轮值普攻结算前触发（供 Count 转化为蓝球/技能进度等）。</summary>
+    [JsonPropertyName("onBeforeMarbleAttackSettle")]
+    public List<EffectRefDto> OnBeforeMarbleAttackSettle { get; init; } = [];
+
+    /// <summary>弹珠轮值普攻结算完成后触发（供 Count 转护盾等）。</summary>
+    [JsonPropertyName("onMarbleSettled")]
+    public List<EffectRefDto> OnMarbleSettled { get; init; } = [];
+
+    /// <summary>任意队友 C 技结算完成后触发。</summary>
+    [JsonPropertyName("onCSkillSettled")]
+    public List<EffectRefDto> OnCSkillSettled { get; init; } = [];
+
+    /// <summary>手牌被弃置时触发。</summary>
+    [JsonPropertyName("onCardDiscarded")]
+    public List<EffectRefDto> OnCardDiscarded { get; init; } = [];
+
+    /// <summary>弹珠累计 Count 跨越里程碑步长（默认 15）时触发。</summary>
+    [JsonPropertyName("onMarbleCountMilestone")]
+    public List<EffectRefDto> OnMarbleCountMilestone { get; init; } = [];
 }
 
 public sealed class BuffDto

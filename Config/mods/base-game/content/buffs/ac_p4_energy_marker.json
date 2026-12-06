@@ -1,0 +1,18 @@
+{
+  "displayNameId": "buff.ac_p4_energy_marker.name",
+  "descId": "buff.ac_p4_energy_marker.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "ac_p4_grant_energy",
+        "params": {
+          "hookTargets": "self",
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
+}

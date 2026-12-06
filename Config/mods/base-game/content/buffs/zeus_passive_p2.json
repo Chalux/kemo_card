@@ -1,26 +1,28 @@
 {
+  "displayNameId": "buff.zeus_passive_p2.name",
+  "descId": "buff.zeus_p2.desc",
+  "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable"
   ],
-  "descId": "buff.zeus_passive_p2.desc",
   "hooks": {
-    "onDamaged": [
+    "onBeforeFatalDamage": [
       {
-        "effectId": "zeus_gain_wrath"
+        "effectId": "zeus_p2_grant_immortal",
+        "params": {
+          "hookTargets": "self",
+          "oncePerCombat": true
+        }
+      },
+      {
+        "effectId": "zeus_p2_thunder_counter",
+        "params": {
+          "hookTargets": "allEnemies",
+          "oncePerCombat": true
+        }
       }
     ]
-  },
-  "durationType": "Permanent",
-  "modifiers": [
-    {
-      "magnitude": {
-        "kind": "Scalar",
-        "scalar": 5
-      },
-      "attributeId": "Taunt",
-      "operation": "Add"
-    }
-  ]
+  }
 }

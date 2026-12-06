@@ -1,0 +1,7 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "cupid_love_aura",
+    "hookTargets": "allies"
+  }
+}

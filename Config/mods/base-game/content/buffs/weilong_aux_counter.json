@@ -1,0 +1,17 @@
+{
+  "displayNameId": "buff.weilong_aux_counter.name",
+  "descId": "buff.weilong_aux_counter.desc",
+  "durationType": "Turns",
+  "duration": 1,
+  "stackRule": "Replace",
+  "hooks": {
+    "onDamaged": [
+      {
+        "effectId": "weilong_aux_counter_hit",
+        "params": {
+          "hookTargets": "attacker"
+        }
+      }
+    ]
+  }
+}

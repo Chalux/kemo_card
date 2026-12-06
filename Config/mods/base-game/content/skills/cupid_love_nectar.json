@@ -1,16 +1,15 @@
 {
-  "displayNameId": "skill.cupid_love_nectar.name",
+  "displayNameId": "card.cupid_love_nectar.name",
   "descId": "skill.cupid_love_nectar.desc",
-  "targetOverride": {
-    "side": "Ally",
-    "scope": "Team"
-  },
   "effectRefs": [
     {
-      "effectId": "cupid_nectar_heal"
+      "effectId": "cupid_ln_heal"
+    },
+    {
+      "effectId": "cupid_ln_discount"
+    },
+    {
+      "effectId": "cupid_ln_extra_shield"
     }
-  ],
-  "tags": [
-    "support"
   ]
 }

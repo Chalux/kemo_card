@@ -50,14 +50,14 @@ public sealed class MarbleBoardFx
 
     // ── 单发伤害累加器（哥布林弹珠式：本发弹珠飞行期间的总得分滚动计数，落袋时「砸」一下定格） ──
 
-    /// <summary>本发累计普攻得分目标值（逻辑真值，来自非粉色撞击 Gained 累加）。</summary>
-    public int TallyTarget { get; private set; }
+    /// <summary>本发累计普攻得分目标值（逻辑真值，来自非粉色撞击 Gained 累加，保留小数）。</summary>
+    public double TallyTarget { get; private set; }
 
     /// <summary>普攻滚动显示值（向目标值平滑追赶，制造数字飞涨感）。</summary>
     public float TallyDisplay { get; private set; }
 
-    /// <summary>本发累计治疗得分目标值（逻辑真值，来自粉色撞击 Gained 累加）。</summary>
-    public int HealTallyTarget { get; private set; }
+    /// <summary>本发累计治疗得分目标值（逻辑真值，来自粉色撞击 Gained 累加，保留小数）。</summary>
+    public double HealTallyTarget { get; private set; }
 
     /// <summary>治疗滚动显示值（向目标值平滑追赶）。</summary>
     public float HealTallyDisplay { get; private set; }
@@ -80,15 +80,15 @@ public sealed class MarbleBoardFx
     public float TallyAlpha => TallyLive ? 1f : Math.Clamp(_tallyHold / 0.45f, 0f, 1f);
 
     /// <summary>是否有任意单发累加数值可展示。</summary>
-    public bool HasAnyTally => TallyTarget > 0 || HealTallyTarget > 0;
+    public bool HasAnyTally => TallyTarget > 0d || HealTallyTarget > 0d;
 
     /// <summary>累加器档位：分值越高颜色越炽烈（0 青 → 4 彩虹）。</summary>
     public int TallyTier => TallyTarget switch
     {
-        >= 80 => 4,
-        >= 40 => 3,
-        >= 18 => 2,
-        >= 7 => 1,
+        >= 80d => 4,
+        >= 40d => 3,
+        >= 18d => 2,
+        >= 7d => 1,
         _ => 0,
     };
 
@@ -282,18 +282,18 @@ public sealed class MarbleBoardFx
         // 单发累加器：新一发的首次命中重新开局，之后按普攻 / 治疗分流滚动累加。
         if (!TallyLive)
         {
-            TallyTarget = 0;
+            TallyTarget = 0d;
             TallyDisplay = 0f;
-            HealTallyTarget = 0;
+            HealTallyTarget = 0d;
             HealTallyDisplay = 0f;
             TallyHits = 0;
             TallySlam = 0f;
             TallyLive = true;
         }
         if (hit.IsHeal)
-            HealTallyTarget = (int)Math.Clamp((long)HealTallyTarget + hit.Gained, 0, int.MaxValue);
+            HealTallyTarget = Math.Clamp(HealTallyTarget + hit.Gained, 0d, int.MaxValue);
         else
-            TallyTarget = (int)Math.Clamp((long)TallyTarget + hit.Gained, 0, int.MaxValue);
+            TallyTarget = Math.Clamp(TallyTarget + hit.Gained, 0d, int.MaxValue);
         TallyHits++;
         TallyPop = 1f;
         _tallyHold = 0f;
@@ -410,18 +410,18 @@ public sealed class MarbleBoardFx
 
         if (!TallyLive)
         {
-            TallyTarget = 0;
+            TallyTarget = 0d;
             TallyDisplay = 0f;
-            HealTallyTarget = 0;
+            HealTallyTarget = 0d;
             HealTallyDisplay = 0f;
             TallyHits = 0;
             TallySlam = 0f;
             TallyLive = true;
         }
         if (scored.IsHeal)
-            HealTallyTarget = (int)Math.Clamp((long)HealTallyTarget + scored.Gained, 0, int.MaxValue);
+            HealTallyTarget = Math.Clamp(HealTallyTarget + scored.Gained, 0d, int.MaxValue);
         else
-            TallyTarget = (int)Math.Clamp((long)TallyTarget + scored.Gained, 0, int.MaxValue);
+            TallyTarget = Math.Clamp(TallyTarget + scored.Gained, 0d, int.MaxValue);
         TallyHits++;
         TallyPop = 1f;
         _tallyHold = 0f;
@@ -668,26 +668,28 @@ public sealed class MarbleBoardFx
         TallySlam = MathF.Max(0f, TallySlam - dt * 2.6f);
 
         // 滚动计数：指数追赶 + 最低速度，保证大额跳分时数字「哗哗」往上涨。
-        var diff = TallyTarget - TallyDisplay;
+        var target = (float)TallyTarget;
+        var diff = target - TallyDisplay;
         if (diff > 0f)
         {
             var step = MathF.Max(diff * MathF.Min(1f, dt * 11f), dt * 24f);
-            TallyDisplay = MathF.Min(TallyTarget, TallyDisplay + step);
+            TallyDisplay = MathF.Min(target, TallyDisplay + step);
         }
         else
         {
-            TallyDisplay = TallyTarget;
+            TallyDisplay = target;
         }
 
-        var healDiff = HealTallyTarget - HealTallyDisplay;
+        var healTarget = (float)HealTallyTarget;
+        var healDiff = healTarget - HealTallyDisplay;
         if (healDiff > 0f)
         {
             var healStep = MathF.Max(healDiff * MathF.Min(1f, dt * 11f), dt * 24f);
-            HealTallyDisplay = MathF.Min(HealTallyTarget, HealTallyDisplay + healStep);
+            HealTallyDisplay = MathF.Min(healTarget, HealTallyDisplay + healStep);
         }
         else
         {
-            HealTallyDisplay = HealTallyTarget;
+            HealTallyDisplay = healTarget;
         }
 
         if (TallyLive)
@@ -906,7 +908,7 @@ public sealed class MarbleBoardFx
         _wallPulses.Add(pulse);
     }
 
-    private void AddOrCoalescePopup(float x, float y, int gained, int tier, bool isMerge, MarbleColor color, bool isHeal)
+    private void AddOrCoalescePopup(float x, float y, double gained, int tier, bool isMerge, MarbleColor color, bool isHeal)
     {
         if (!isMerge)
         {
@@ -919,7 +921,7 @@ public sealed class MarbleBoardFx
                 var dy = existing.Y - y;
                 if (dx * dx + dy * dy <= 28f * 28f)
                 {
-                    existing.Value = (int)Math.Clamp((long)existing.Value + gained, int.MinValue, int.MaxValue);
+                    existing.Value = Math.Clamp(existing.Value + gained, 0d, int.MaxValue);
                     existing.Tier = Math.Max(existing.Tier, tier);
                     existing.Age = 0f;
                     existing.Vy = -58f;
@@ -1070,7 +1072,7 @@ public sealed class MarbleBoardFx
         public float Vy;
         public float Age;
         public float Duration;
-        public int Value;
+        public double Value;
         public int Tier;
         public bool IsMerge;
         public bool IsHeal;

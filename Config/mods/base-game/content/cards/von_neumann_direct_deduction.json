@@ -2,9 +2,13 @@
   "displayNameId": "card.von_neumann_direct_deduction.name",
   "element": 1,
   "costType": "Energy",
-  "cost": 2,
+  "cost": 1,
   "baseValue": 20,
-  "skillRefs": [{ "skillId": "von_neumann_direct_deduction" }],
+  "skillRefs": [
+    {
+      "skillId": "von_neumann_direct_deduction"
+    }
+  ],
   "stats": {
     "attributes": {
       "MaxHealth": 20,
@@ -13,10 +17,12 @@
   },
   "role": "Support",
   "cardType": "Healing",
-  "targetSide": "Self",
+  "targetSide": "Ally",
   "targetScope": "Team",
   "targetCount": 1,
-  "tags": ["heal", "exclusive"],
+  "tags": [
+    "exclusive"
+  ],
   "rarity": "Exclusive",
   "isExclusive": true
 }

@@ -1,0 +1,13 @@
+{
+  "displayNameId": "ge.carter_counter_def.name",
+  "durationPolicy": "Instant",
+  "executions": [
+    {
+      "kind": "Damage",
+      "damageType": "Physical",
+      "element": "Red",
+      "attackScale": 2.2,
+      "attackAttribute": "Defense"
+    }
+  ]
+}

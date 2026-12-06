@@ -1,32 +1,40 @@
 {
+  "displayNameId": "buff.zeus_charged_guard.name",
   "descId": "buff.zeus_charged_guard.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Replace",
+  "exclusiveGroup": "zeus_guard",
   "tags": [
-    "buff.active"
+    "buff.active",
+    "buff.taunt"
   ],
   "modifiers": [
     {
+      "attributeId": "Taunt",
+      "operation": "Add",
       "magnitude": {
         "kind": "Scalar",
-        "scalar": 20
-      },
+        "scalar": 5
+      }
+    },
+    {
       "attributeId": "Defense",
-      "operation": "Add"
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 12
+      }
     }
   ],
-  "durationType": "Turns",
-  "duration": 2,
-  "displayNameId": "buff.zeus_charged_guard.name",
   "hooks": {
     "onDamaged": [
       {
-        "effectId": "zeus_counterattack",
+        "effectId": "zeus_t2_counter",
         "params": {
-          "AttackScale": 1.0,
           "hookTargets": "attacker"
         }
       }
     ]
-  },
-  "stackRule": "Refresh",
-  "exclusiveGroup": "zeus_lord_guard"
+  }
 }

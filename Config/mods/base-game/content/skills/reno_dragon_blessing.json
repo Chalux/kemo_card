@@ -1,9 +1,12 @@
 {
-  "displayNameId": "skill.reno_dragon_blessing.name",
+  "displayNameId": "card.reno_dragon_blessing.name",
   "descId": "skill.reno_dragon_blessing.desc",
-  "targetOverride": { "side": "Ally", "scope": "Single", "targetCount": 1 },
   "actionRefs": [
-    { "actionId": "reno_apply_blessing" }
-  ],
-  "tags": ["buff"]
+    {
+      "actionId": "reno_blessing_ally"
+    },
+    {
+      "actionId": "reno_blessing_blood"
+    }
+  ]
 }

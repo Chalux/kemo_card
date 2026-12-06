@@ -1,16 +1,15 @@
 {
-  "displayNameId": "skill.fomalhaut_dust_ring.name",
+  "displayNameId": "card.fomalhaut_dust_ring.name",
   "descId": "skill.fomalhaut_dust_ring.desc",
-  "targetOverride": {
-    "side": "Self",
-    "scope": "Self"
-  },
   "actionRefs": [
     {
-      "actionId": "fomalhaut_apply_dust"
+      "actionId": "fh_dr_atk"
+    },
+    {
+      "actionId": "fh_dr_balls"
+    },
+    {
+      "actionId": "fh_dr_pegs"
     }
-  ],
-  "tags": [
-    "support"
   ]
 }

@@ -1,8 +1,0 @@
-{
-  "kind": "ApplyGameplayEffect",
-  "params": {
-    "gameplayEffectId": "perseus_physical_damage",
-    "AttackScale": 0.75,
-    "Amount": 6
-  }
-}

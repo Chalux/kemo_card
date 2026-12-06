@@ -23,19 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "eta_carinae_passive_p1"
     },
     {
-      "buffId": "eta_carinae_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "eta_carinae_passive_p3"
     },
     {
+      "requiredStars": 2,
+      "buffId": "eta_carinae_passive_p2"
+    },
+    {
+      "requiredStars": 2,
       "buffId": "eta_carinae_passive_p4"
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "eta_carinae_c_skill"
 }

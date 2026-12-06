@@ -1,0 +1,23 @@
+{
+  "displayNameId": "skill.carter_c_skill.name",
+  "descId": "skill.carter_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "carter_c_dmg"
+    },
+    {
+      "actionId": "carter_c_shield"
+    },
+    {
+      "actionId": "carter_c_def"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

@@ -3,11 +3,15 @@
   "descId": "skill.hualing_holographic_dance.desc",
   "targetOverride": {
     "side": "Enemy",
-    "scope": "All"
+    "scope": "All",
+    "targetCount": 1
   },
-  "effectRefs": [
+  "actionRefs": [
     {
-      "effectId": "hualing_apply_dance"
+      "actionId": "hualing_hd_debuff"
+    },
+    {
+      "actionId": "hualing_hd_dmg"
     }
   ]
 }

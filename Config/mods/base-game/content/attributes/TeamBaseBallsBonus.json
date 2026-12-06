@@ -1,0 +1,6 @@
+﻿{
+    "displayNameId":  "attr.team_base_balls_bonus.name",
+    "defaultBase":  0,
+    "allowNegative":  false,
+    "isMeta":  false
+}

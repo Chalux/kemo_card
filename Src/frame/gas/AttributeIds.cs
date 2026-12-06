@@ -111,4 +111,46 @@ public static class AttributeIds
     /// <summary>某元素专属的球伤害增加键（由带掩码的修正写入，形如 <c>OrbDamageScale:Green</c>）。</summary>
     public static string OrbDamageScaleFor(KemoCard.Frame.Content.Definitions.EElement element) =>
         $"{OrbDamageScale}:{element}";
+
+    /// <summary>技能伤害增加（主动技炮 / 阶层炮 / 技能类伤害），与全伤害增加同桶加算。</summary>
+    public const string SkillDamageDealtScale = "SkillDamageDealtScale";
+
+    /// <summary>反击伤害增加（受击反击与反击弹幕），与全伤害增加同桶加算。</summary>
+    public const string CounterDamageDealtScale = "CounterDamageDealtScale";
+
+    /// <summary>C 技能效果增幅（放大 C 技的伤害与附带治疗/护盾）。</summary>
+    public const string CSkillPowerScale = "CSkillPowerScale";
+
+    /// <summary>授予护盾效果增幅（1 + ShieldDealtScale）。</summary>
+    public const string ShieldDealtScale = "ShieldDealtScale";
+
+    /// <summary>弹珠 CP 阈值偏移（负数为降低阈值，如 -1 / -2）。</summary>
+    public const string CpThresholdOffset = "CpThresholdOffset";
+
+    /// <summary>弹珠 SCP 阈值偏移（负数为降低阈值）。</summary>
+    public const string ScpThresholdOffset = "ScpThresholdOffset";
+
+    /// <summary>目标受到卡牌伤害倍率增加。</summary>
+    public const string CardDamageTakenScale = "CardDamageTakenScale";
+
+    /// <summary>目标受到技能伤害倍率增加。</summary>
+    public const string SkillDamageTakenScale = "SkillDamageTakenScale";
+
+    /// <summary>目标受到反击伤害倍率增加。</summary>
+    public const string CounterDamageTakenScale = "CounterDamageTakenScale";
+
+    /// <summary>目标受到充能球伤害倍率增加。</summary>
+    public const string OrbDamageTakenScale = "OrbDamageTakenScale";
+
+    /// <summary>全队基础弹珠发射数加成（按所有友方累加）。</summary>
+    public const string TeamBaseBallsBonus = "TeamBaseBallsBonus";
+
+    /// <summary>普攻与追打无视目标防御比例（[0, 1]）。</summary>
+    public const string NormalAttackIgnoreDefenseRatio = "NormalAttackIgnoreDefenseRatio";
+
+    /// <summary>普攻与追打额外折算队伍最大生命上限的比例（如 0.03）。</summary>
+    public const string NormalAttackTeamMaxHpScale = "NormalAttackTeamMaxHpScale";
+
+    /// <summary>普攻转盾单次上限（0 = 无上限，>0 时封顶）。</summary>
+    public const string NormalAttackShieldGainCap = "NormalAttackShieldGainCap";
 }

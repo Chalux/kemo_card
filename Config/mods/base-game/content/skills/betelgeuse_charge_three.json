@@ -1,11 +1,26 @@
 {
   "displayNameId": "skill.betelgeuse_charge_three.name",
   "descId": "skill.betelgeuse_charge_three.desc",
-  "targetOverride": { "side": "Self", "scope": "Self" },
+  "targetOverride": {
+    "side": "Self",
+    "scope": "Self",
+    "targetCount": 1
+  },
   "actionRefs": [
-    { "actionId": "betelgeuse_charge_three_self" },
-    { "actionId": "betelgeuse_charge_three_draw" },
-    { "actionId": "betelgeuse_charge_three_guard" }
-  ],
-  "tags": ["active"]
+    {
+      "actionId": "bg_t3_draw"
+    },
+    {
+      "actionId": "bg_t3_ally_aura"
+    },
+    {
+      "actionId": "bg_t3_shield"
+    },
+    {
+      "actionId": "bg_t3_fill_orbs"
+    },
+    {
+      "actionId": "bg_t3_refund"
+    }
+  ]
 }

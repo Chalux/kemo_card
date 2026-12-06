@@ -1,9 +1,9 @@
 {
   "displayNameId": "enemy.evil_thought.name",
   "descId": "enemy.evil_thought.desc",
-  "maxHp": 1800,
+  "maxHp": 1600,
   "baseAttributes": {
-    "MaxHealth": 1800,
+    "MaxHealth": 1600,
     "Attack": 40,
     "Defense": 0
   },
@@ -12,7 +12,7 @@
   "role": "None",
   "lifeBars": [
     {
-      "maxHp": 1800,
+      "maxHp": 1600,
       "actionSequence": [
         {
           "skillId": "evil_thought_double",
@@ -35,7 +35,7 @@
       }
     },
     {
-      "maxHp": 2400,
+      "maxHp": 2000,
       "actionSequence": [
         {
           "skillId": "evil_thought_double",
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "maxHp": 2800,
+      "maxHp": 2400,
       "actionSequence": [
         {
           "skillId": "evil_thought_double",

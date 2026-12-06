@@ -98,6 +98,7 @@ public static class CodexFilterDefinitions
             ERace.Hero => "UI_RACE_HERO",
             ERace.Calamity => "UI_RACE_CALAMITY",
             ERace.Unknown => "UI_RACE_UNKNOWN",
+            ERace.Melody => "UI_RACE_MELODY",
             _ => "",
         };
         return key.Length > 0;

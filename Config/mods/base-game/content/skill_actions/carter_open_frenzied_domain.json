@@ -1,4 +1,7 @@
 {
   "kind": "SetDomain",
-  "params": { "gameplayEffectId": "carter_frenzied_domain", "turns": 2 }
+  "params": {
+    "gameplayEffectId": "carter_frenzied_domain",
+    "turns": 2
+  }
 }

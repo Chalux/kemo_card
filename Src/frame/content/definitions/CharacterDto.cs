@@ -26,6 +26,10 @@ public sealed class CharacterDto
     [JsonPropertyName("activeSkillChain")]
     public List<ActiveSkillChainEntryDto> ActiveSkillChain { get; init; } = [];
 
+    /// <summary>专属 C 技能 id（弹珠 CP 结算时按 C-Count 执行）。</summary>
+    [JsonPropertyName("cSkillId")]
+    public string? CSkillId { get; init; }
+
     /// <summary>
     /// 角色被动：出战时按顺序挂载对应 buff（见 <see cref="PassiveRefDto"/>）。
     /// 2026-09-21 起这是角色唯一的"常驻增益"通道——旧的 <c>buffRefs</c>（常驻天赋）已移除，

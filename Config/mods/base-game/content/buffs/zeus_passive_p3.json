@@ -1,19 +1,29 @@
 {
+  "displayNameId": "buff.zeus_passive_p3.name",
+  "descId": "buff.zeus_p3.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
   "hooks": {
     "onWaveStart": [
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 2,
           "targetFilter": {
             "self": true
-          },
-          "amount": 2
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 1,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -22,14 +32,15 @@
                 ]
               }
             }
-          },
-          "amount": 1
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 2,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -38,8 +49,7 @@
                 ]
               }
             }
-          },
-          "amount": 1
+          }
         }
       }
     ],
@@ -47,17 +57,20 @@
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 2,
+          "turnInterval": 6,
           "targetFilter": {
             "self": true
-          },
-          "turnInterval": 6,
-          "amount": 2
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 1,
+          "turnInterval": 6,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -66,15 +79,16 @@
                 ]
               }
             }
-          },
-          "turnInterval": 6,
-          "amount": 1
+          }
         }
       },
       {
         "effectId": "gain_skill_counter",
         "params": {
+          "amount": 2,
+          "turnInterval": 6,
           "targetFilter": {
+            "excludeSelf": true,
             "condition": {
               "kind": "IdentityMatch",
               "params": {
@@ -83,18 +97,9 @@
                 ]
               }
             }
-          },
-          "turnInterval": 6,
-          "amount": 1
+          }
         }
       }
     ]
-  },
-  "tags": [
-    "buff.passive",
-    "buff.undispellable"
-  ],
-  "stackRule": "Replace",
-  "descId": "buff.zeus_passive_p3.desc",
-  "durationType": "Permanent"
+  }
 }

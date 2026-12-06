@@ -1,0 +1,30 @@
+{
+  "kind": "GainResource",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "partyRaceAny": [
+          "God",
+          "Animal"
+        ],
+        "partyMinCount": 2
+      }
+    }
+  ],
+  "params": {
+    "resource": "skillcounter",
+    "amount": 1,
+    "targetFilter": {
+      "condition": {
+        "kind": "IdentityMatch",
+        "params": {
+          "raceAny": [
+            "God",
+            "Animal"
+          ]
+        }
+      }
+    }
+  }
+}

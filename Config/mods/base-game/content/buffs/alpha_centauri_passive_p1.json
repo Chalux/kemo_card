@@ -1,11 +1,21 @@
 {
   "displayNameId": "buff.alpha_centauri_passive_p1.name",
-  "descId": "buff.alpha_centauri_passive_p1.desc",
+  "descId": "buff.alpha_centauri_p1.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable",
     "trait.immune_poison"
-  ]
+  ],
+  "hooks": {
+    "onOrbTriggered": [
+      {
+        "effectId": "ac_p1_orb_heal",
+        "params": {
+          "oncePerTurn": false
+        }
+      }
+    ]
+  }
 }

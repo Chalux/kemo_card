@@ -1,0 +1,10 @@
+{
+  "kind": "ModifyCardCost",
+  "params": {
+    "scope": "handrandom",
+    "delta": 1,
+    "expiresTurnEnd": true,
+    "onPlayCpDelta": -1,
+    "onPlayTeamSkillDamageBonus": 0.2
+  }
+}

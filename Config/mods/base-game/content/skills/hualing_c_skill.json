@@ -1,0 +1,17 @@
+{
+  "displayNameId": "skill.hualing_c_skill.name",
+  "descId": "skill.hualing_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "All",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "hualing_c_dmg"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

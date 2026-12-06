@@ -1,6 +1,6 @@
 {
   "displayNameId": "buff.hualing_passive_p2.name",
-  "descId": "buff.hualing_passive_p2.desc",
+  "descId": "buff.hualing_p2.desc",
   "durationType": "Permanent",
   "stackRule": "Replace",
   "tags": [
@@ -8,9 +8,12 @@
     "buff.undispellable"
   ],
   "hooks": {
-    "onEnemyEntered": [
+    "onActiveSkillCast": [
       {
-        "effectId": "hualing_apply_entrance_suppression"
+        "effectId": "hualing_deploy_virtual_world",
+        "params": {
+          "hookTargets": "self"
+        }
       }
     ]
   }

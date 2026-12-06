@@ -1,0 +1,15 @@
+{
+  "kind": "GainShield",
+  "conditions": [
+    {
+      "kind": "PlayedCardCostExact",
+      "params": {
+        "cost": 2
+      }
+    }
+  ],
+  "params": {
+    "hookTargets": "allies",
+    "amount": 15
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "displayNameId": "buff.eta_p2_out_faction.name",
+  "descId": "buff.eta_p2_out_faction.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Green"
+        ],
+        "raceAny": [
+          "Astronomy",
+          "Calamity"
+        ],
+        "negate": true
+      }
+    }
+  ],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -4
+      }
+    },
+    {
+      "attributeId": "HealPower",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": -3
+      }
+    }
+  ],
+  "hooks": {
+    "onTurnStart": [
+      {
+        "effectId": "eta_p2_drain_progress"
+      }
+    ]
+  }
+}

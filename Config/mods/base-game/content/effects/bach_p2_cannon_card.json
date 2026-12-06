@@ -1,0 +1,17 @@
+{
+  "kind": "Damage",
+  "conditions": [
+    {
+      "kind": "CardPlayedThisTurn",
+      "params": {
+        "count": 3
+      }
+    }
+  ],
+  "params": {
+    "damageGameplayEffectId": "green_damage",
+    "amount": 55,
+    "attackScale": 2.0,
+    "category": "Skill"
+  }
+}

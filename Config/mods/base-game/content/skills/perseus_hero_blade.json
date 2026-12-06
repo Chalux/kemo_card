@@ -1,9 +1,12 @@
 {
-  "displayNameId": "skill.perseus_hero_blade.name",
+  "displayNameId": "card.perseus_hero_blade.name",
   "descId": "skill.perseus_hero_blade.desc",
-  "actionRefs": [
+  "effectRefs": [
     {
-      "actionId": "perseus_hero_blade_hit"
+      "effectId": "perseus_hb_dmg"
+    },
+    {
+      "effectId": "perseus_hb_refund"
     }
   ]
 }

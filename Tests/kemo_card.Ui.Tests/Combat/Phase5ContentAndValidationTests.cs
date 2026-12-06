@@ -35,11 +35,8 @@ public sealed class Phase5ContentAndValidationTests
 
     private static readonly string[] CardPhaseOnlyActiveSkillIds =
     [
-        "alpha_centauri_centaur_alpha",
         "einstein_myriad_grace",
         "einstein_charge_one",
-        "anubis_tomb_officiant",
-        "betelgeuse_orion_alpha",
     ];
 
     [OneTimeSetUp]
@@ -439,13 +436,13 @@ public sealed class Phase5ContentAndValidationTests
         Assert.That(registry.Store.TryGetCard("chalux_resplendent_path", out var chaluxCard), Is.True);
         Assert.That(chaluxCard.TargetCount, Is.EqualTo(1));
 
-        // 真实进入弹珠阶段，验证第 1 档主动技 betelgeuse_orion_alpha（cooldown=6）被命令层拒绝
-        var sim = CreateShippedSimulation(registry, partyCharacterIds: ["betelgeuse", "chalux", "einstein"]);
-        var betelgeuse = sim.PlayerTeam.Characters[0];
-        betelgeuse.GainSkillCounter(Math.Max(0, 6 - betelgeuse.SkillCounter));
-        var tier = betelgeuse.ResolveCastableTier();
+        // 真实进入弹珠阶段，验证第 1 档主动技 einstein_myriad_grace（cooldown=6）被命令层拒绝
+        var sim = CreateShippedSimulation(registry, partyCharacterIds: ["einstein", "chalux", "betelgeuse"]);
+        var einstein = sim.PlayerTeam.Characters[0];
+        einstein.GainSkillCounter(Math.Max(0, 6 - einstein.SkillCounter));
+        var tier = einstein.ResolveCastableTier();
         Assert.That(tier, Is.EqualTo(0));
-        Assert.That(betelgeuse.ActiveSkillChain[tier].SkillId, Is.EqualTo("betelgeuse_orion_alpha"));
+        Assert.That(einstein.ActiveSkillChain[tier].SkillId, Is.EqualTo("einstein_myriad_grace"));
         var endCardResult = sim.TryApply(new EndTurnCommand());
         Assert.That(endCardResult.Success, Is.True, endCardResult.Error);
         Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Marble));

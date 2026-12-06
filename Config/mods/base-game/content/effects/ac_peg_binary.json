@@ -1,0 +1,11 @@
+{
+  "kind": "ChainEffects",
+  "effectRefs": [
+    {
+      "effectId": "ac_peg_yellow_orb"
+    },
+    {
+      "effectId": "ac_peg_heal"
+    }
+  ]
+}

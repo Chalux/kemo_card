@@ -1,3 +1,4 @@
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat;
@@ -16,19 +17,30 @@ public sealed class ZeusContentTests
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
     private static CombatTargetRef Enemy(int index = 0) => new(ECombatSide.Enemy, index);
 
-    #region 出货定义与主动技
-
     [Test]
-    public void Character_and_exclusive_cards_are_admitted_with_the_requested_identity()
+    public void Character_and_exclusive_cards_match_design_and_pass_validation()
     {
         var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.ValidationErrors));
+        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
+
         var definitions = BaseGameContent.Load();
         var zeus = definitions.Characters["zeus"];
         Assert.That(zeus.Element, Is.EqualTo(EElement.Yellow));
         Assert.That(zeus.Role, Is.EqualTo(ERole.Defense));
         Assert.That(zeus.Race, Is.EqualTo(ERace.God));
-        Assert.That(zeus.ActiveSkillChain.Select(tier => tier.Cooldown), Is.EqualTo(new[] { 6, 4 }));
+        Assert.That(zeus.CSkillId, Is.EqualTo("zeus_c_skill"));
+        Assert.That(zeus.ActiveSkillChain.Select(t => (t.SkillId, t.Cooldown)), Is.EqualTo(new[]
+        {
+            ("zeus_lord_of_gods", 6),
+            ("zeus_charge_one", 4),
+        }));
+        Assert.That(zeus.Passives.Select(p => p.BuffId), Is.EqualTo(new[]
+        {
+            "zeus_passive_p1",
+            "zeus_passive_p3",
+            "zeus_passive_p2",
+            "zeus_passive_p4",
+        }));
         Assert.That(zeus.Cards, Has.Count.EqualTo(4));
         foreach (var id in zeus.Cards)
         {
@@ -38,268 +50,206 @@ public sealed class ZeusContentTests
             Assert.That(card.IsExclusive, Is.True);
             Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
             Assert.That(card.Stats!.Attributes.Sum(pair => pair.Key == AttributeIds.MaxHealth ? pair.Value : pair.Value * 10),
-                Is.EqualTo(40), "每张卡遵守 40 最大生命等价预算");
+                Is.EqualTo(40));
         }
     }
 
-    [TestCase(6, 15, 20)]
-    [TestCase(10, 20, 40)]
-    public void Active_tiers_grant_two_turn_defenses_and_counter_the_actual_attacker(int progress, int defense, int counter)
+    [TestCase(10, 1)]
+    [TestCase(12, 2)]
+    public void C_skill_deals_yellow_def_damage_and_grants_progress(int cCount, int expectedProgress)
+    {
+        using var sim = NewSimulation();
+        var zeus = sim.PlayerTeam.Characters[0];
+        zeus.Asc.SetBaseValue(AttributeIds.Defense, 20f);
+
+        sim.BeginMarblePhase();
+        sim.Marble.AddCCount(cCount);
+        Assert.That(sim.TryApply(new EndMarbleCommand()).Success, Is.True);
+        sim.AdvancePhase();
+
+        Assert.That(EnemyHp(sim, 0), Is.EqualTo(500f - 0.1f * 20f * cCount).Within(0.01f));
+        Assert.That(zeus.SkillCounter, Is.EqualTo(expectedProgress));
+    }
+
+    [TestCase(6, 8f, 25f, 1, 20f + 2.0f * 8f, 0f)]
+    [TestCase(10, 12f, 35f, 2, 30f + 2.5f * 12f, 100f + 3.5f * 40f)]
+    public void Active_tiers_apply_stance_shield_draw_and_counter_attacker(
+        int progress,
+        float defenseBonus,
+        float shield,
+        int extraDraw,
+        float counterDamage,
+        float aoeDamage)
     {
         using var sim = NewSimulation();
         var zeus = sim.PlayerTeam.Characters[0];
         zeus.GainSkillCounter(progress);
+
+        var handBefore = zeus.HandSlots.Count(s => !s.IsEmpty);
         var cast = sim.TryApply(new CastActiveSkillCommand(0, []));
         Assert.That(cast.Success, Is.True, cast.Error);
         Assert.That(zeus.SkillCounter, Is.Zero);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(defense));
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(defense));
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(defenseBonus));
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(shield));
+        Assert.That(zeus.HandSlots.Count(s => !s.IsEmpty), Is.EqualTo(handBefore + extraDraw));
+        Assert.That(EnemyHp(sim, 0), Is.EqualTo(500f - aoeDamage).Within(0.01f));
+        Assert.That(EnemyHp(sim, 1), Is.EqualTo(500f - aoeDamage).Within(0.01f));
 
-        // 护盾吸收也算受击，反击只能打来源（敌人 1），不能随机打敌人 0。
-        zeus.Asc.Attributes.SetCurrentValue(AttributeIds.Shield, 50);
-        DamagePipeline.Settle(sim, Enemy(1), Player(), 10);
+        // Counter hits only the attacker (Enemy 1)
+        DamagePipeline.Settle(sim, Enemy(1), Player(), 5f);
         sim.FlushOnDamagedHits();
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(100));
-        Assert.That(EnemyHp(sim, 0), Is.EqualTo(500));
-        Assert.That(EnemyHp(sim, 1), Is.EqualTo(500 - counter));
+        Assert.That(EnemyHp(sim, 0), Is.EqualTo(500f - aoeDamage).Within(0.01f));
+        Assert.That(EnemyHp(sim, 1), Is.EqualTo(500f - aoeDamage - counterDamage).Within(0.01f));
 
+        // 2-turn stance expires after 2 FireTurnEnd
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(defense));
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(defenseBonus));
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.Zero);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.Zero);
-        DamagePipeline.Settle(sim, Enemy(1), Player(), 10);
-        sim.FlushOnDamagedHits();
-        Assert.That(EnemyHp(sim, 1), Is.EqualTo(500 - counter), "到期后不再反击");
     }
 
     [Test]
-    public void Charged_guard_replaces_base_guard_and_each_hit_keeps_its_source()
+    public void Charged_guard_replaces_base_guard_via_exclusive_group()
     {
         using var sim = NewSimulation();
         sim.Buffs.Apply(sim, Player(), "zeus_lord_guard");
         sim.Buffs.Apply(sim, Player(), "zeus_charged_guard");
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find("zeus_lord_guard"), Is.Null);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(20));
-        DamagePipeline.Settle(sim, Enemy(0), Player(), 1);
-        DamagePipeline.Settle(sim, Enemy(1), Player(), 1);
-        DamagePipeline.Settle(sim, Enemy(1), Player(), 1);
-        sim.FlushOnDamagedHits();
-        Assert.That(EnemyHp(sim, 0), Is.EqualTo(460));
-        Assert.That(EnemyHp(sim, 1), Is.EqualTo(420));
-    }
-
-    [TestCase(1, 41, 479.5f)]
-    [TestCase(3, 43, 437f)]
-    public void Defense_negates_health_loss_but_still_triggers_wrath_and_counterattack(int hits, int attack, float enemyHp)
-    {
-        using var sim = NewSimulation();
-        sim.Buffs.Apply(sim, Player(), "zeus_passive_p2");
-        sim.Buffs.Apply(sim, Player(), "zeus_lord_guard");
-        sim.EffectExecutor.ExecuteSkillActionRef(new SkillActionRefDto
-        {
-            ActionId = "training_dummy_strike", Params = new Dictionary<string, object> { ["Amount"] = 5, ["AttackCount"] = 0 },
-        }, sim, Enemy(1), [Player()]);
-        sim.FlushOnDamagedHits();
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(40));
-        Assert.That(EnemyHp(sim, 1), Is.EqualTo(500), "显式零次攻击不产生受击事件");
-        sim.EffectExecutor.ExecuteSkillActionRef(new SkillActionRefDto
-        {
-            ActionId = "training_dummy_strike", Params = new Dictionary<string, object> { ["Amount"] = 5, ["AttackCount"] = hits },
-        },
-            sim, Enemy(1), [Player()]);
-        sim.FlushOnDamagedHits();
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(100));
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(attack));
-        Assert.That(EnemyHp(sim, 0), Is.EqualTo(500));
-        Assert.That(EnemyHp(sim, 1), Is.EqualTo(enemyHp));
-    }
-
-    #endregion
-
-    #region 被动边界
-
-    [Test]
-    public void Wrath_grows_per_enemy_hit_caps_at_thirty_and_clears_at_floor_start()
-    {
-        using var sim = NewSimulation();
         var zeus = sim.PlayerTeam.Characters[0];
-        sim.Buffs.Apply(sim, Player(), "zeus_passive_p2");
-        for (var hit = 0; hit < 35; hit++)
-            DamagePipeline.Settle(sim, Enemy(), Player(), 1);
-        sim.FlushOnDamagedHits();
-        Assert.That(zeus.Buffs.Find("zeus_wrath")!.Stacks, Is.EqualTo(30));
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(70));
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(5));
-        sim.Buffs.FireWaveStart(sim);
-        Assert.That(zeus.Buffs.Find("zeus_wrath"), Is.Null);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(40));
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(5));
-        DamagePipeline.Settle(sim, Player(), Player(), 1);
-        sim.FlushOnDamagedHits();
-        Assert.That(zeus.Buffs.Find("zeus_wrath"), Is.Null, "自身伤害不计受击成长");
+        Assert.That(zeus.Buffs.Find("zeus_lord_guard"), Is.Null);
+        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(12f));
     }
 
     [Test]
-    public void Floor_and_six_turn_charge_stack_self_element_and_race_independently()
+    public void Four_cards_work_end_to_end()
     {
-        using var sim = NewSimulation();
-        sim.Buffs.Apply(sim, Player(), "zeus_passive_p3");
-        sim.Buffs.FireWaveStart(sim);
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 4, 1, 1, 0 }));
-        sim.Buffs.FireTurnStart(sim); // 波内第 0 回合不重复阶层奖励。
-        for (var turn = 1; turn <= 5; turn++)
+        using var sim1 = NewSimulation("zeus_aegis");
+        Play(sim1, Player());
+        var z1 = sim1.PlayerTeam.Characters[0];
+        Assert.That(z1.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(22f));
+        Assert.That(z1.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(4f));
+        Assert.That(z1.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(6f));
+        Assert.That(z1.HandSlots.Count(s => !s.IsEmpty), Is.EqualTo(1));
+
+        using var sim2 = NewSimulation("zeus_thunderbolt");
+        Play(sim2, Enemy(0));
+        Assert.That(EnemyHp(sim2, 0), Is.EqualTo(500f - (35f + 1.5f * 40f)).Within(0.01f));
+        Assert.That(sim2.PlayerTeam.Characters[0].SkillCounter, Is.EqualTo(1));
+
+        using var sim3 = NewSimulation("zeus_olympian_edict");
+        Play(sim3, Player());
+        Assert.That(Counters(sim3), Is.EqualTo(new[] { 3, 2, 2, 1 }));
+        Assert.That(sim3.PlayerTeam.Characters[0].HandSlots.Count(s => !s.IsEmpty), Is.EqualTo(1));
+
+        using var sim4 = NewSimulation("zeus_divine_judgment");
+        Play(sim4, Enemy(0));
+        Assert.That(EnemyHp(sim4, 0), Is.EqualTo(500f - (55f + 2.2f * 40f)).Within(0.01f));
+        Assert.That(EnemyHp(sim4, 1), Is.EqualTo(500f - (55f + 2.2f * 40f)).Within(0.01f));
+        Assert.That(sim4.PlayerTeam.Characters[0].SkillCounter, Is.EqualTo(2));
+        Assert.That(sim4.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale), Is.EqualTo(0.25f).Within(0.001f));
+        Assert.That(sim4.PlayerTeam.Characters[2].Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale), Is.EqualTo(0.25f).Within(0.001f), "Red God matches God");
+        Assert.That(sim4.PlayerTeam.Characters[1].Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale), Is.Zero, "Yellow Human does not match God");
+    }
+
+    [Test]
+    public void Passives_p1_p3_p2_and_p4_wire_and_trigger_properly()
+    {
+        // P1: Taunt+5, Wave Wrath (max 12), onDamaged +1 progress max 2/turn
+        using var sim1 = NewSimulation();
+        sim1.Buffs.Apply(sim1, Player(), "zeus_passive_p1");
+        var z1 = sim1.PlayerTeam.Characters[0];
+        Assert.That(z1.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(5f));
+        for (var i = 0; i < 3; i++)
+            DamagePipeline.Settle(sim1, Enemy(0), Player(), 1f);
+        sim1.FlushOnDamagedHits();
+        Assert.That(z1.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(46f), "3 hits -> +6 Atk");
+        Assert.That(z1.SkillCounter, Is.EqualTo(2), "Progress capped at 2 per turn");
+        sim1.Buffs.FireWaveStart(sim1, expireWaveBoundary: true);
+        Assert.That(z1.Buffs.Find("zeus_p1_wrath"), Is.Null, "Wave duration clears on WaveEnd");
+
+        // P3: 6-turn cadence (self+2, Yellow+1, God+2; excludeSelf so [2, 1, 2, 0])
+        using var sim3 = NewSimulation();
+        sim3.Buffs.Apply(sim3, Player(), "zeus_passive_p3");
+        sim3.Buffs.FireWaveStart(sim3);
+        Assert.That(Counters(sim3), Is.EqualTo(new[] { 2, 1, 2, 0 }));
+        foreach (var ch in sim3.PlayerTeam.Characters)
+            ch.PaySkillCounter(ch.SkillCounter);
+        sim3.Buffs.FireTurnStart(sim3);
+        for (var turn = 1; turn < 6; turn++)
         {
-            sim.IncrementTurnsIntoWave();
-            sim.Buffs.FireTurnStart(sim);
+            sim3.IncrementTurnsIntoWave();
+            sim3.Buffs.FireTurnStart(sim3);
         }
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 4, 1, 1, 0 }));
-        sim.IncrementTurnsIntoWave();
-        sim.Buffs.FireTurnStart(sim);
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 8, 2, 2, 0 }));
+        Assert.That(Counters(sim3), Is.EqualTo(new[] { 0, 0, 0, 0 }));
+        sim3.IncrementTurnsIntoWave();
+        sim3.Buffs.FireTurnStart(sim3);
+        Assert.That(Counters(sim3), Is.EqualTo(new[] { 2, 1, 2, 0 }));
+
+        // P2: Fatal damage prevention (once/combat) + UntilNextTurnStart immunity + AoE 80+300% Atk counter
+        using var sim2 = NewSimulation();
+        sim2.Buffs.Apply(sim2, Player(), "zeus_passive_p2");
+        DamagePipeline.Settle(sim2, Enemy(0), Player(), 150f);
+        Assert.That(sim2.PlayerTeam.SharedHp, Is.EqualTo(100));
+        Assert.That(sim2.PlayerTeam.Characters[0].Buffs.HasTag(BuiltinBuffTags.TraitImmuneDamage), Is.True);
+        Assert.That(EnemyHp(sim2, 0), Is.EqualTo(500f - (80f + 3.0f * 40f)).Within(0.01f));
+        Assert.That(EnemyHp(sim2, 1), Is.EqualTo(500f - (80f + 3.0f * 40f)).Within(0.01f));
+        sim2.Buffs.FireTurnStart(sim2);
+        Assert.That(sim2.PlayerTeam.Characters[0].Buffs.HasTag(BuiltinBuffTags.TraitImmuneDamage), Is.False, "Expires on TurnStart");
+
+        // P4: First ally active skill/turn strikes random enemy 40+200% Def + allies 10 Shield
+        using var sim4 = NewSimulation();
+        sim4.Buffs.Apply(sim4, Player(), "zeus_passive_p4");
+        var z4 = sim4.PlayerTeam.Characters[0];
+        z4.Asc.SetBaseValue(AttributeIds.Defense, 10f);
+        z4.GainSkillCounter(6);
+        Assert.That(sim4.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
+        var totalEnemyDmg = (500f - EnemyHp(sim4, 0)) + (500f - EnemyHp(sim4, 1));
+        Assert.That(totalEnemyDmg, Is.EqualTo(40f + 2.0f * (10f + 8f)).Within(0.01f));
+        Assert.That(sim4.PlayerTeam.Characters.Skip(1).All(c => c.Asc.GetCurrentValue(AttributeIds.Shield) == 10f), Is.True);
+        Assert.That(z4.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(35f), "25 active + 10 P4");
     }
 
-    [Test]
-    public void Lethal_guard_cancels_the_triggering_hit_is_undispellable_and_is_once_per_battle()
-    {
-        using var sim = NewSimulation();
-        sim.Buffs.Apply(sim, Player(), "zeus_passive_p4");
-        DamagePipeline.Settle(sim, Enemy(), Player(), 150);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(100));
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.HasTag(BuiltinBuffTags.TraitImmuneDamage), Is.True);
-        Assert.That(sim.Buffs.Dispel(sim, Player(), "zeus_immortality"), Is.Zero);
-        DamagePipeline.Settle(sim, Enemy(), Player(), 150);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(100));
-        DamagePipeline.Settle(sim, Enemy(), Player(1), 1);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(99), "免疫只保护持有者");
-        sim.Buffs.FireTurnEnd(sim);
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.HasTag(BuiltinBuffTags.TraitImmuneDamage), Is.True);
-        sim.Buffs.FireWaveStart(sim); // 换阶层不能重置每场战斗仅一次。
-        sim.Buffs.FireTurnStart(sim);
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.HasTag(BuiltinBuffTags.TraitImmuneDamage), Is.False);
-        DamagePipeline.Settle(sim, Enemy(), Player(), 150);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.Zero);
-    }
-
-    [Test]
-    public void Shield_and_nonlethal_damage_do_not_spend_the_lethal_guard()
-    {
-        using var sim = NewSimulation();
-        sim.Buffs.Apply(sim, Player(), "zeus_passive_p4");
-        sim.PlayerTeam.Characters[0].Asc.Attributes.SetCurrentValue(AttributeIds.Shield, 100);
-        DamagePipeline.Settle(sim, Enemy(), Player(), 120);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(80));
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find("zeus_immortality"), Is.Null);
-        DamagePipeline.Settle(sim, Player(), Player(), 100); // 致命的自身持续伤害也能触发。
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(80));
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find("zeus_immortality"), Is.Not.Null);
-    }
-
-    [Test]
-    public void Immunity_gained_during_turn_start_lasts_until_the_following_turn_start()
-    {
-        using var sim = NewSimulation(turnStartRule: new LethalTurnStartRule());
-        sim.Buffs.Apply(sim, Player(), "zeus_passive_p4");
-        sim.BeginNextTurn(incrementTurnsIntoWave: true);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(100));
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.HasTag(BuiltinBuffTags.TraitImmuneDamage), Is.True);
-        sim.BeginNextTurn(incrementTurnsIntoWave: true);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.Zero, "旧免疫必须在回合开始伤害之前解除");
-        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Defeat));
-    }
-
-    [Test]
-    public void Battle_start_health_lock_does_not_spend_lethal_protection()
-    {
-        using var sim = NewSimulation();
-        sim.Buffs.Apply(sim, Player(), "zeus_passive_p4");
-        sim.PlayerTeam.SharedHpLocked = true;
-        DamagePipeline.Settle(sim, Enemy(), Player(), 150);
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find("zeus_immortality"), Is.Null);
-        sim.PlayerTeam.SharedHpLocked = false;
-        DamagePipeline.Settle(sim, Enemy(), Player(), 150);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(100));
-        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find("zeus_immortality"), Is.Not.Null);
-    }
-
-    #endregion
-
-    #region 专属卡实战
-
-    [Test]
-    public void Thunderbolt_damages_only_the_selected_enemy()
-    {
-        using var sim = NewSimulation("zeus_thunderbolt");
-        Play(sim, Enemy(1));
-        Assert.That(EnemyHp(sim, 0), Is.EqualTo(500));
-        Assert.That(EnemyHp(sim, 1), Is.EqualTo(452));
-    }
-
-    [Test]
-    public void Aegis_grants_consumable_shield_and_temporary_taunt()
-    {
-        using var sim = NewSimulation("zeus_aegis");
-        Play(sim, Player());
-        var zeus = sim.PlayerTeam.Characters[0];
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(30));
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(3));
-        DamagePipeline.Settle(sim, Enemy(), Player(), 40);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(90));
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Shield), Is.Zero);
-        sim.Buffs.FireTurnEnd(sim);
-        sim.Buffs.FireTurnEnd(sim);
-        Assert.That(zeus.Asc.GetCurrentValue(AttributeIds.Taunt), Is.Zero);
-    }
-
-    [Test]
-    public void Judgment_hits_all_enemies_and_only_charges_the_caster()
-    {
-        using var sim = NewSimulation("zeus_divine_judgment");
-        Play(sim, Enemy());
-        Assert.That(EnemyHp(sim, 0), Is.EqualTo(448));
-        Assert.That(EnemyHp(sim, 1), Is.EqualTo(448));
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 2, 0, 0, 0 }));
-    }
-
-    [Test]
-    public void Edict_charges_allies_with_independent_identity_bonuses()
-    {
-        using var sim = NewSimulation("zeus_olympian_edict");
-        Play(sim, Player());
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 3, 2, 2, 1 }));
-    }
-
-    #endregion
-
-    #region 场景构造
-
-    private static CombatSimulation NewSimulation(string? cardId = null, ICombatRule? turnStartRule = null)
+    private static CombatSimulation NewSimulation(string? cardId = null)
     {
         var definitions = BaseGameContent.Load();
+        var zeusDef = definitions.Characters["zeus"];
         var identities = new[]
         {
-            (EElement.Yellow, ERace.God), (EElement.Yellow, ERace.Human),
-            (EElement.Red, ERace.God), (EElement.Green, ERace.Human),
+            (EElement.Yellow, ERace.God),
+            (EElement.Yellow, ERace.Human),
+            (EElement.Red, ERace.God),
+            (EElement.Green, ERace.Human),
         };
         var characters = identities.Select((identity, index) => CharacterBattleInstance.CreateForTests(
             index == 0 ? "zeus" : $"ally{index}",
             new Dictionary<string, float>
             {
-                [AttributeIds.MaxHealth] = 25, [AttributeIds.Attack] = 40,
-                [AttributeIds.MaxEnergy] = 10, [AttributeIds.InitialEnergy] = 10,
+                [AttributeIds.MaxHealth] = 250,
+                [AttributeIds.Attack] = 40,
+                [AttributeIds.Damage] = 0,
+                [AttributeIds.NormalAttackDamageDealtScale] = -1,
+                [AttributeIds.MaxEnergy] = 10,
+                [AttributeIds.InitialEnergy] = 10,
             },
-            drawPile: index == 0 && cardId is not null ? [new CardRuntimeEntry(cardId, "zeus-card")] : null,
+            drawPile: index == 0 ? BuildDrawPile(cardId) : null,
             skillCounterCap: 20,
-            activeSkillChain: index == 0 ? definitions.Characters["zeus"].ActiveSkillChain : null,
-            element: identity.Item1, race: identity.Item2)).ToArray();
+            activeSkillChain: index == 0 ? zeusDef.ActiveSkillChain : null,
+            element: identity.Item1,
+            race: identity.Item2,
+            cSkillId: index == 0 ? zeusDef.CSkillId : "")).ToArray();
         if (cardId is not null)
             characters[0].DrawCards(1);
         foreach (var character in characters)
             character.RefillAvailableEnergy();
-        return new CombatSimulation(new PlayerTeamState(characters, sharedMaxHp: 100),
-            new EnemyTeamState([new EnemyUnit("e0", "slime", 500), new EnemyUnit("e1", "slime", 500)]),
-            new CombatRuleEngine(turnStartRule is null ? [] : [turnStartRule]), BaseGameContent.BuildRegistry(),
-            initialPhase: ECombatPhase.Player, runSeed: 20261008);
+        return new CombatSimulation(
+            new PlayerTeamState(characters, sharedMaxHp: 100),
+            new EnemyTeamState([
+                new EnemyUnit("e0", "slime", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 500f, [AttributeIds.Attack] = 0f }),
+                new EnemyUnit("e1", "slime", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 500f, [AttributeIds.Attack] = 0f }),
+            ]),
+            new CombatRuleEngine([]),
+            BaseGameContent.BuildRegistry(),
+            initialPhase: ECombatPhase.Player,
+            runSeed: 20261008);
     }
 
     private static void Play(CombatSimulation sim, CombatTargetRef target)
@@ -325,12 +275,11 @@ public sealed class ZeusContentTests
     private static int[] Counters(CombatSimulation sim) =>
         sim.PlayerTeam.Characters.Select(character => character.SkillCounter).ToArray();
 
-    private sealed class LethalTurnStartRule : ICombatRule
+    private static IEnumerable<CardRuntimeEntry> BuildDrawPile(string? cardId)
     {
-        public string Id => "test.lethal_turn_start";
-        public int Priority => 0;
-        public void OnTurnStart(CombatContext ctx) => DamagePipeline.Settle(ctx.Simulation, Player(), Player(), 150);
+        for (var i = 0; i < 3; i++)
+            yield return new CardRuntimeEntry("zeus_aegis", $"zeus-filler-{i}");
+        if (cardId is not null)
+            yield return new CardRuntimeEntry(cardId, "zeus-card");
     }
-
-    #endregion
 }

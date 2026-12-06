@@ -3,7 +3,8 @@
   "element": "Blue",
   "role": "Support",
   "race": [
-    "God"
+    "God",
+    "Angel"
   ],
   "skillRefs": [],
   "activeSkillChain": [
@@ -22,19 +23,24 @@
   "initialEnergy": 3,
   "passives": [
     {
+      "requiredStars": 1,
       "buffId": "cupid_passive_p1"
     },
     {
-      "buffId": "cupid_passive_p2"
-    },
-    {
+      "requiredStars": 1,
       "buffId": "cupid_passive_p3"
     },
     {
+      "requiredStars": 2,
+      "buffId": "cupid_passive_p2"
+    },
+    {
+      "requiredStars": 2,
       "buffId": "cupid_passive_p4"
     }
   ],
   "tags": [
     "starter"
-  ]
+  ],
+  "cSkillId": "cupid_c_skill"
 }

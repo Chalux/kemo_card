@@ -230,6 +230,7 @@ public sealed partial class RunMod : BaseMod
             DefinitionCardIds = c.Definition?.Cards.ToList() ?? [],
             Decks = c.Decks.Select(d => new DeckSnapshotDto { CardIds = d.CardIds.ToList() }).ToList(),
             CurrentDeckIndex = c.CurrentDeckIndex,
+            Stars = c.Stars,
         }).ToList();
 
         var playerStateDtos = new List<PlayerRunStateDto>();
@@ -305,6 +306,7 @@ public sealed partial class RunMod : BaseMod
         {
             if (instanceLookup.TryGetValue(entry.InstanceId, out var existing))
             {
+                existing.RestoreStars(entry.Stars);
                 _characterPool.Add(existing);
                 continue;
             }
@@ -315,6 +317,7 @@ public sealed partial class RunMod : BaseMod
             var definition = definitionResolver?.Invoke(entry.DefinitionId)
                 ?? new CharacterDto { Id = entry.DefinitionId, Cards = entry.DefinitionCardIds };
             var instance = new CharacterInstance(definition, entry.InstanceId);
+            instance.RestoreStars(entry.Stars);
             if (entry.Decks.Count > 0)
             {
                 instance.ApplyDeckSnapshots(

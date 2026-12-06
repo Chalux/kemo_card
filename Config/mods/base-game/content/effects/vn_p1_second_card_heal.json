@@ -1,0 +1,16 @@
+{
+  "kind": "Heal",
+  "conditions": [
+    {
+      "kind": "CardPlayedThisTurn",
+      "params": {
+        "count": 2,
+        "teamWide": true
+      }
+    }
+  ],
+  "params": {
+    "amount": 18,
+    "healPowerScale": 0.8
+  }
+}

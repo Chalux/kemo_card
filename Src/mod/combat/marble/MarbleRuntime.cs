@@ -39,11 +39,17 @@ public sealed class MarbleRuntime
 
     public IReadOnlyList<MarbleBall> ActiveBalls => _board.ActiveBalls;
 
-    /// <summary>本轮累计普攻点数（每轮从 0 开始，不跨波继承；饱和到 <see cref="int.MaxValue"/>）。</summary>
-    public int Count => _board.Count;
+    /// <summary>本轮累计普攻点数（保留小数，每轮从 0 开始，不跨波继承；饱和到 <see cref="int.MaxValue"/>）。</summary>
+    public double Count => _board.Count;
 
-    /// <summary>本轮累计治疗点数（每轮从 0 开始，不跨波继承；饱和到 <see cref="int.MaxValue"/>）。</summary>
-    public int HealCount => _board.HealCount;
+    /// <summary>本轮累计治疗点数（保留小数，每轮从 0 开始，不跨波继承；饱和到 <see cref="int.MaxValue"/>）。</summary>
+    public double HealCount => _board.HealCount;
+
+    /// <summary>结算时使用的普攻点数（对 <see cref="Count"/> 向下取整）。</summary>
+    public int SettledCount => _board.SettledCount;
+
+    /// <summary>结算时使用的治疗点数（对 <see cref="HealCount"/> 向下取整）。</summary>
+    public int SettledHealCount => _board.SettledHealCount;
 
     internal bool TryMarkHealSettled() => _board.TryMarkHealSettled();
 
@@ -276,6 +282,86 @@ public sealed class MarbleRuntime
 
     /// <summary>膨胀指定撞钉半径（受最大半径约束，重叠时触发连锁合并与球位推出）。</summary>
     public bool TryExpandPeg(string pegId, float deltaRadius) => _board.TryExpandPeg(pegId, deltaRadius);
+
+    /// <summary>本轮累计 C-Count（由弹珠 CP 触发或效果添加）。</summary>
+    public int CCount => _board.CCount;
+
+    public int CpThresholdOffset
+    {
+        get => _board.CpThresholdOffset;
+        set => _board.CpThresholdOffset = value;
+    }
+
+    public int ScpThresholdOffset
+    {
+        get => _board.ScpThresholdOffset;
+        set => _board.ScpThresholdOffset = value;
+    }
+
+    public bool ExpandPegOnBlueHit
+    {
+        get => _board.ExpandPegOnBlueHit;
+        set => _board.ExpandPegOnBlueHit = value;
+    }
+
+    public bool ChargePegTriggeredThisTurn => _board.ChargePegTriggeredThisTurn;
+
+    public void AddCCount(int delta) => _board.AddCCount(delta);
+
+    public void AddDestructionCount(double amount) => _board.AddDestructionCount(amount);
+
+    public void AddDestructionHealCount(double amount) => _board.AddDestructionHealCount(amount);
+
+    public IReadOnlyList<string> TriggerBomb(
+        MarbleVec center,
+        EMarbleBombSize size,
+        float radiusScale = 1f,
+        int multiplierPoints = 1,
+        MarbleColor sourceColor = MarbleColor.None,
+        string? excludePegId = null,
+        int? sourceBallId = null,
+        List<MarbleEvent>? events = null) =>
+        _board.TriggerBomb(center, size, radiusScale, multiplierPoints, sourceColor, excludePegId, sourceBallId, events);
+
+    public IReadOnlyList<string> FireLaser(
+        EMarbleLaserDirection direction,
+        EMarbleLaserWidth width,
+        MarbleColor color = MarbleColor.None,
+        int multiplierPoints = 1,
+        List<MarbleEvent>? events = null) =>
+        _board.FireLaser(direction, width, color, multiplierPoints, events);
+
+    public bool TrySpawnRandomPeg(
+        MarbleColor color,
+        int points = 1,
+        MarblePegEffect? effect = null,
+        List<MarbleEvent>? events = null) =>
+        _board.TrySpawnRandomPeg(color, points, effect, events);
+
+    public int RecolorRandomPegs(int count, MarbleColor color, int bonusPoints = 0) =>
+        _board.RecolorRandomPegs(count, color, bonusPoints);
+
+    public int BoostRandomPegPoints(int count, int deltaPoints) =>
+        _board.BoostRandomPegPoints(count, deltaPoints);
+
+    public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect) =>
+        _board.ConvertRandomPegsToEffect(count, effect);
+
+    public int CountPegsByColor(MarbleColor color) => _board.CountPegsByColor(color);
+
+    public bool HasChargePeg() => _board.HasChargePeg();
+
+    public void TickTurnEndPegEffects(List<MarbleEvent>? events = null) =>
+        _board.TickTurnEndPegEffects(events);
+
+    public int RecolorQueuedBalls(MarbleColor color, bool onlyColorless = false) =>
+        _queue.RecolorAll(color, onlyColorless);
+
+    public bool ModifyNextQueuedBallPoints(int deltaPoints) =>
+        _queue.ModifyFirstBallPoints(deltaPoints);
+
+    public bool AddChainToQueuedBalls(MarbleChainSpec chain, bool all = false) =>
+        _queue.AddChainToQueued(chain, all);
 
     /// <summary>设置或替换指定撞钉的唯一附加效果。</summary>
     public bool TrySetPegEffect(string pegId, MarblePegEffect? effect) => _board.TrySetPegEffect(pegId, effect);

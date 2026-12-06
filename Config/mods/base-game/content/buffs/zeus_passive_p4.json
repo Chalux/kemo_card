@@ -1,19 +1,28 @@
 {
-  "hooks": {
-    "onBeforeFatalDamage": [
-      {
-        "effectId": "zeus_gain_immunity",
-        "params": {
-          "oncePerCombat": true
-        }
-      }
-    ]
-  },
+  "displayNameId": "buff.zeus_passive_p4.name",
+  "descId": "buff.zeus_p4.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
   "tags": [
     "buff.passive",
     "buff.undispellable"
   ],
-  "stackRule": "Replace",
-  "descId": "buff.zeus_passive_p4.desc",
-  "durationType": "Permanent"
+  "hooks": {
+    "onAnyAllyActiveSkillCast": [
+      {
+        "effectId": "zeus_p4_zap",
+        "params": {
+          "hookTargets": "randomEnemy",
+          "oncePerTurn": true
+        }
+      },
+      {
+        "effectId": "zeus_p4_shield",
+        "params": {
+          "hookTargets": "allies",
+          "oncePerTurn": true
+        }
+      }
+    ]
+  }
 }

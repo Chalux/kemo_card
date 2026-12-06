@@ -1,12 +1,15 @@
 {
-  "displayNameId": "skill.weilong_core_recharge.name",
+  "displayNameId": "card.weilong_core_recharge.name",
   "descId": "skill.weilong_core_recharge.desc",
-  "actionRefs": [
+  "effectRefs": [
     {
-      "actionId": "weilong_recharge_shield"
+      "effectId": "weilong_cr_draw"
     },
     {
-      "actionId": "weilong_recharge_progress"
+      "effectId": "weilong_cr_charge"
+    },
+    {
+      "effectId": "weilong_cr_cond_shield"
     }
   ]
 }

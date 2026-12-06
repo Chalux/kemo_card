@@ -1,0 +1,15 @@
+{
+  "kind": "GainOrb",
+  "conditions": [
+    {
+      "kind": "OrbQueueCount",
+      "params": {
+        "max": 2
+      }
+    }
+  ],
+  "params": {
+    "orbTypeId": "blue",
+    "count": 1
+  }
+}

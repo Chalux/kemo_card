@@ -1,0 +1,7 @@
+{
+  "kind": "SetDomain",
+  "params": {
+    "gameplayEffectId": "von_neumann_reckoning_domain",
+    "turns": 2
+  }
+}
