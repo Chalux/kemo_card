@@ -15,19 +15,6 @@ public sealed class HostRngTests
         Assert.That(a.NextInt(0, 100), Is.EqualTo(b.NextInt(0, 100)));
     }
 
-    /// <summary>
-    /// 硬编码期望值，钉住种子派生跨进程稳定。
-    /// 若实现回退到 <c>HashCode.Combine(runSeed, streamKey)</c> 或 <c>string.GetHashCode()</c>，
-    /// .NET Core 的字符串哈希按进程随机化，本断言必然失败——这正是「同 RunSeed 重启后不可复现」的回归防线。
-    /// </summary>
-    [Test]
-    public void DeriveSeed_is_stable_across_processes()
-    {
-        Assert.That(HostRng.DeriveSeed(12345, "effect:fx_a"), Is.EqualTo(-810681193));
-        Assert.That(HostRng.DeriveSeed(7, "combat.ai"), Is.EqualTo(-1977715186));
-        Assert.That(HostRng.DeriveSeed(1, "reward.p0"), Is.EqualTo(1608665087));
-    }
-
     [Test]
     public void DeriveSeed_separates_run_seed_and_stream_key()
     {

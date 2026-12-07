@@ -39,18 +39,13 @@ public sealed class KeywordCatalogTests
     }
 
     [Test]
-    public void Unregister_removes_entry()
+    public void Unregister_and_Clear_remove_entries()
     {
         var catalog = new KeywordCatalog();
         catalog.Register(new KeywordEntry("retain", "T", "D"));
         catalog.Unregister("retain");
         Assert.That(catalog.TryGet("retain", out _), Is.False);
-    }
 
-    [Test]
-    public void Clear_removes_all()
-    {
-        var catalog = new KeywordCatalog();
         catalog.Register(new KeywordEntry("a", "t", "d"));
         catalog.Clear();
         Assert.That(catalog.TryGet("a", out _), Is.False);

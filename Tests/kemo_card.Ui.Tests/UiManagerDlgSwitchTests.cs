@@ -54,33 +54,6 @@ public sealed class UiManagerDlgSwitchTests
     }
 
     [Test]
-    public void Full_open_lifecycle_sequence_transitions_correctly()
-    {
-        var sm = new StateMachine<EUIState, IUIStateContext>();
-        var steps = new List<EUIState>();
-
-        sm.Configure(EUIState.Wait, null,
-            onExit: (target, _) => steps.Add(EUIState.Wait));
-        sm.Configure(EUIState.Load,
-            onEnter: (from, _, _) => steps.Add(EUIState.Load));
-        sm.Configure(EUIState.PreLoad,
-            onEnter: (from, _, _) => steps.Add(EUIState.PreLoad));
-        sm.Configure(EUIState.Create,
-            onEnter: (from, _, _) => steps.Add(EUIState.Create));
-        sm.Configure(EUIState.Open,
-            onEnter: (from, _, _) => steps.Add(EUIState.Open));
-
-        sm.SetInitialState(EUIState.Wait);
-        sm.TransitionTo(EUIState.Load);
-        sm.TransitionTo(EUIState.PreLoad);
-        sm.TransitionTo(EUIState.Create);
-        sm.TransitionTo(EUIState.Open);
-
-        Assert.That(sm.CurrentState, Is.EqualTo(EUIState.Open));
-        Assert.That(steps, Is.EqualTo(new[] { EUIState.Wait, EUIState.Load, EUIState.PreLoad, EUIState.Create, EUIState.Open }));
-    }
-
-    [Test]
     public void Close_lifecycle_sequence_transitions_correctly()
     {
         var sm = new StateMachine<EUIState, IUIStateContext>();

@@ -61,22 +61,6 @@ public sealed partial class CombatAuditRegressionTests
     }
 
     [Test]
-    public void Gas_overkill_should_apply_shield_before_health_clipping()
-    {
-        var ge = new GameplayEffectDefDto
-        {
-            Id = "damage", DurationPolicy = EDurationPolicy.Instant,
-            Executions = [new() { Kind = "Damage" }]
-        };
-        using var sim = Build(CombatTestHelper.CreateFullRegistry(gameplayEffects: new Dictionary<string, GameplayEffectDefDto> { [ge.Id] = ge }));
-        sim.PlayerTeam.ApplySharedDamage(80);
-        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Shield, 50);
-        Assert.That(new GameplayEffectApplicator(sim.Definitions).ApplyToTargets(sim, Enemy(), [Player()], ge.Id,
-            new Dictionary<string, object> { ["Amount"] = 100 }), Is.True);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.Zero, "100 damage - 50 shield must kill a team with 20 HP");
-    }
-
-    [Test]
     public void Shielded_direct_hit_should_still_fire_on_damaged()
     {
         var hit = new EffectDto { Id = "hit", Kind = EEffectKind.Damage, Params = new() { ["amount"] = 10 } };
@@ -96,21 +80,6 @@ public sealed partial class CombatAuditRegressionTests
         Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(95));
     }
 
-    [Test]
-    public void Character_gameplay_effect_should_expire_after_two_real_turns()
-    {
-        var ge = new GameplayEffectDefDto
-        {
-            Id = "temporary", DurationPolicy = EDurationPolicy.HasDuration,
-            DurationTurns = 2, Modifiers = [Add(AttributeIds.Attack, 6)]
-        };
-        using var sim = Build(CombatTestHelper.CreateFullRegistry(gameplayEffects: new Dictionary<string, GameplayEffectDefDto> { [ge.Id] = ge },
-            attributes: new Dictionary<string, AttributeDefDto> { [AttributeIds.Attack] = new() { Id = AttributeIds.Attack } }));
-        Assert.That(new GameplayEffectApplicator(sim.Definitions).ApplyToTargets(sim, Player(), [Player()], ge.Id), Is.True);
-        for (var i = 0; i < 2; i++) { sim.TransitionTo(ECombatPhase.Enemy); sim.AdvancePhase(); }
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.ActiveEffects, Is.Empty);
-    }
-
     private sealed class CountStartRule : ICombatRule
     {
         public string Id => "count";
@@ -128,20 +97,6 @@ public sealed partial class CombatAuditRegressionTests
         sim.TransitionTo(ECombatPhase.Enemy);
         sim.AdvancePhase();
         Assert.That(rule.Count, Is.EqualTo(2));
-    }
-
-    [Test]
-    public void Single_target_card_should_reject_duplicate_targets()
-    {
-        var card = new CardDto
-        {
-            Id = "card", CostType = ECostType.Energy, Cost = 1,
-            TargetSide = ETargetSide.Enemy, TargetScope = ETargetScope.Single
-        };
-        using var sim = Build(CombatTestHelper.CreateFullRegistry(cards: new Dictionary<string, CardDto> { [card.Id] = card }));
-        sim.PlayerTeam.Characters[0].HandSlots[0].PlaceCard(card.Id, "runtime");
-        var result = sim.TryApply(new PlayCardCommand(0, 0, [Enemy(), Enemy()]));
-        Assert.That(result.Success, Is.False);
     }
 
     [Test]

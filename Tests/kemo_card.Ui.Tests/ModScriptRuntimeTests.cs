@@ -83,13 +83,17 @@ public sealed class ModScriptRuntimeTests
             scriptPath,
             """
 			export function execute(ctx) {
-			  return { proposedEffects: [{ kind: "Damage", params: { amount: 99 } }] };
+			  return { proposedEffects: [{ kind: "Heal", params: { amount: 99 } }] };
 			}
 			""");
         runtime.Recreate();
 
         var second = runtime.Invoke("base.game", "effects/demo.js", "execute", call);
         Assert.That(second.Success, Is.True);
-        Assert.That(second.RawReturn, Is.Not.Null);
+        Assert.That(
+            ModScriptResultParser.TryParseProposedEffects(second.RawReturn, out var effects, out var parseError),
+            Is.True,
+            parseError);
+        Assert.That(effects[0]["kind"], Is.EqualTo("Heal"), "Recreate 后必须命中磁盘上的新脚本");
     }
 }

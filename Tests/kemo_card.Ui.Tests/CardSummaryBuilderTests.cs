@@ -24,28 +24,12 @@ public sealed class CardSummaryBuilderTests
         _ => key,
     };
 
-    [Test]
-    public void FormatCostForTip_energy_appends_suffix()
+    [TestCase(ECostType.Energy, 3, "3费")]
+    [TestCase(ECostType.X, 0, "X费")]
+    [TestCase(ECostType.None, 5, "")]
+    public void FormatCostForTip_formats_by_cost_type(ECostType costType, int cost, string expected)
     {
-        Assert.That(
-            CardUiDefinitions.FormatCostForTip(ECostType.Energy, 3, Tr),
-            Is.EqualTo("3费"));
-    }
-
-    [Test]
-    public void FormatCostForTip_x_uses_x_suffix()
-    {
-        Assert.That(
-            CardUiDefinitions.FormatCostForTip(ECostType.X, 0, Tr),
-            Is.EqualTo("X费"));
-    }
-
-    [Test]
-    public void FormatCostForTip_none_returns_empty()
-    {
-        Assert.That(
-            CardUiDefinitions.FormatCostForTip(ECostType.None, 5, Tr),
-            Is.EqualTo(""));
+        Assert.That(CardUiDefinitions.FormatCostForTip(costType, cost, Tr), Is.EqualTo(expected));
     }
 
     [Test]

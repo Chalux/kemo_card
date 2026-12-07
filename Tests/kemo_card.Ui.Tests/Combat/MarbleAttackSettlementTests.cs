@@ -80,31 +80,19 @@ public sealed class MarbleAttackSettlementTests
         Assert.That(result.Allocations[1].IsFocused, Is.False);
     }
 
-    [Test]
-    public void Kill_cost_ties_resolve_by_enemy_station_order()
+    [TestCase(15f, 2)]
+    [TestCase(100f, 3)]
+    public void Kill_and_damage_floor_ties_resolve_by_enemy_station_order(float enemyHp, int count)
     {
-        using var sim = Build([Character(0)], [Enemy(0, 15f), Enemy(1, 15f)]);
+        using var sim = Build([Character(0)], [Enemy(0, enemyHp), Enemy(1, enemyHp)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 2, focusedEnemyIndex: -1);
+        sim.NormalAttacks.SettleMarbles(sim, count, focusedEnemyIndex: -1);
 
         var allocation = sim.NormalAttacks.LastMarbleSettlement!.Allocations.Single();
         Assert.That(allocation.EnemyIndex, Is.Zero, "平手按敌方站位升序");
-        Assert.That(allocation.AssignedCount, Is.EqualTo(2));
-        Assert.That(Hp(sim, 1), Is.EqualTo(15f).Within(Epsilon));
-    }
-
-    [Test]
-    public void Damage_floor_ties_also_resolve_by_station_order()
-    {
-        using var sim = Build([Character(0)], [Enemy(0, 100f), Enemy(1, 100f)]);
-
-        sim.NormalAttacks.SettleMarbles(sim, 3, focusedEnemyIndex: -1);
-
-        var allocation = sim.NormalAttacks.LastMarbleSettlement!.Allocations.Single();
-        Assert.That(allocation.EnemyIndex, Is.Zero);
-        Assert.That(allocation.AssignedCount, Is.EqualTo(3));
-        Assert.That(Hp(sim, 0), Is.EqualTo(70f).Within(Epsilon));
-        Assert.That(Hp(sim, 1), Is.EqualTo(100f).Within(Epsilon));
+        Assert.That(allocation.AssignedCount, Is.EqualTo(count));
+        Assert.That(Hp(sim, 0), Is.EqualTo(Math.Max(0f, enemyHp - count * 10f)).Within(Epsilon));
+        Assert.That(Hp(sim, 1), Is.EqualTo(enemyHp).Within(Epsilon));
     }
 
     [Test]

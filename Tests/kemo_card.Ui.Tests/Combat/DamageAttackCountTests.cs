@@ -129,71 +129,44 @@ public sealed class DamageAttackCountTests
 
     #region 按弃牌数递减
 
-    [Test]
-    public void Attack_count_minus_discard_subtracts_the_discarded_cards()
+    [TestCase(1, 2)]
+    [TestCase(3, 1)]
+    public void Attack_count_minus_discard_subtracts_discards_and_floors_at_one(int discarded, int hits)
     {
         var rule = new RecordingRule();
         using var sim = Build(rule, handSize: 3);
 
-        Discard(sim, 1);
-        Assert.That(sim.LastDiscardCount, Is.EqualTo(1), "弃牌数必须记在模拟上（另一条并行特性）");
+        Discard(sim, discarded);
+        Assert.That(sim.LastDiscardCount, Is.EqualTo(discarded), "弃牌数必须记在模拟上（另一条并行特性）");
 
         Execute(sim, HitAction, [Enemy(0)], ("Amount", 5), ("AttackCountMinusDiscard", 3));
 
-        // 基准 3 − 弃 1 = 2 次。
-        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { SingleHit, SingleHit }));
+        Assert.That(rule.BeforeAmounts, Is.EqualTo(Enumerable.Repeat(SingleHit, hits)));
         Assert.That(
             sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health),
-            Is.EqualTo(EnemyMaxHealth - (2 * SingleHit)).Within(0.001f));
-    }
-
-    [Test]
-    public void Attack_count_minus_discard_floors_at_one()
-    {
-        var rule = new RecordingRule();
-        using var sim = Build(rule, handSize: 3);
-
-        Discard(sim, 3);
-        Assert.That(sim.LastDiscardCount, Is.EqualTo(3));
-
-        Execute(sim, HitAction, [Enemy(0)], ("Amount", 5), ("AttackCountMinusDiscard", 3));
-
-        // 基准 3 − 弃 3 = 0 → 下限 1 次（弃得再多也至少打一下）。
-        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { SingleHit }));
-        Assert.That(
-            sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health),
-            Is.EqualTo(EnemyMaxHealth - SingleHit).Within(0.001f));
+            Is.EqualTo(EnemyMaxHealth - (hits * SingleHit)).Within(0.001f));
     }
 
     #endregion
 
     #region 按连携人数
 
-    [Test]
-    public void Attack_count_by_chain_uses_the_participant_count()
+    [TestCase(2, 2)]
+    [TestCase(0, 1)]
+    public void Attack_count_by_chain_uses_the_participant_count_with_a_floor_of_one(
+        int participants, int hits)
     {
         var rule = new RecordingRule();
         using var sim = Build(rule);
-        SetChain(sim, EElement.Blue, participants: 2);
+        if (participants > 0)
+            SetChain(sim, EElement.Blue, participants);
 
         Execute(sim, HitAction, [Enemy(0)], ("Amount", 5), ("AttackCountByChain", true));
 
-        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { SingleHit, SingleHit }), "2 人连携 = 打 2 次");
+        Assert.That(rule.BeforeAmounts, Is.EqualTo(Enumerable.Repeat(SingleHit, hits)));
         Assert.That(
             sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health),
-            Is.EqualTo(EnemyMaxHealth - (2 * SingleHit)).Within(0.001f));
-    }
-
-    [Test]
-    public void Attack_count_by_chain_without_a_chain_applies_once()
-    {
-        var rule = new RecordingRule();
-        using var sim = Build(rule);
-
-        // 结算区间之外连携为空 → 人数 0 → 下限 1。
-        Execute(sim, HitAction, [Enemy(0)], ("Amount", 5), ("AttackCountByChain", true));
-
-        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { SingleHit }));
+            Is.EqualTo(EnemyMaxHealth - (hits * SingleHit)).Within(0.001f));
     }
 
     [Test]

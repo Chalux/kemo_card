@@ -34,18 +34,12 @@ public sealed class RedDotServiceTests
         Assert.That(RedDotService.IsActive("A"), Is.True, "旧触发器反订阅失败不得阻断重注册");
     }
 
-    [Test]
-    public void RegisterNode_with_checkFunc_evaluates_immediately()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void RegisterNode_with_checkFunc_evaluates_immediately(bool initial)
     {
-        RedDotService.RegisterNode("A", () => true);
-        Assert.That(RedDotService.IsActive("A"), Is.True);
-    }
-
-    [Test]
-    public void RegisterNode_checkFunc_returns_false()
-    {
-        RedDotService.RegisterNode("A", () => false);
-        Assert.That(RedDotService.IsActive("A"), Is.False);
+        RedDotService.RegisterNode("A", () => initial);
+        Assert.That(RedDotService.IsActive("A"), Is.EqualTo(initial));
     }
 
     [Test]
@@ -54,21 +48,22 @@ public sealed class RedDotServiceTests
         Assert.That(RedDotService.IsActive("nonexistent"), Is.False);
     }
 
-    [Test]
-    public void RegisterParent_after_RegisterNode_propagates_state_upward()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void RegisterParent_propagates_state_regardless_of_registration_order(bool parentFirst)
     {
-        RedDotService.RegisterNode("Menu/Codex", () => true);
-        RedDotService.RegisterNode("Menu");
-        RedDotService.RegisterParent("Menu/Codex", "Menu");
-        Assert.That(RedDotService.IsActive("Menu"), Is.True);
-    }
-
-    [Test]
-    public void RegisterParent_before_RegisterNode_works()
-    {
-        RedDotService.RegisterNode("Menu");
-        RedDotService.RegisterParent("Menu/Codex", "Menu");
-        RedDotService.RegisterNode("Menu/Codex", () => true);
+        if (parentFirst)
+        {
+            RedDotService.RegisterNode("Menu");
+            RedDotService.RegisterParent("Menu/Codex", "Menu");
+            RedDotService.RegisterNode("Menu/Codex", () => true);
+        }
+        else
+        {
+            RedDotService.RegisterNode("Menu/Codex", () => true);
+            RedDotService.RegisterNode("Menu");
+            RedDotService.RegisterParent("Menu/Codex", "Menu");
+        }
         Assert.That(RedDotService.IsActive("Menu"), Is.True);
     }
 
@@ -618,24 +613,15 @@ public sealed class RedDotServiceTests
         Assert.That(RedDotService.IsActive("A"), Is.True);
     }
 
-    [Test]
-    public void SetOverride_ForceActive_overrides_checkFunc()
+    [TestCase(false, RedDotOverride.ForceActive, true)]
+    [TestCase(true, RedDotOverride.ForceInactive, false)]
+    public void SetOverride_forces_state_regardless_of_checkFunc(bool initial, RedDotOverride value, bool expected)
     {
-        RedDotService.RegisterNode("A", () => false);
-        Assert.That(RedDotService.IsActive("A"), Is.False);
-        RedDotService.SetOverride("A", RedDotOverride.ForceActive);
+        RedDotService.RegisterNode("A", () => initial);
+        Assert.That(RedDotService.IsActive("A"), Is.EqualTo(initial));
+        RedDotService.SetOverride("A", value);
         RedDotService.InternalFlushAll();
-        Assert.That(RedDotService.IsActive("A"), Is.True);
-    }
-
-    [Test]
-    public void SetOverride_ForceInactive_overrides_checkFunc()
-    {
-        RedDotService.RegisterNode("A", () => true);
-        Assert.That(RedDotService.IsActive("A"), Is.True);
-        RedDotService.SetOverride("A", RedDotOverride.ForceInactive);
-        RedDotService.InternalFlushAll();
-        Assert.That(RedDotService.IsActive("A"), Is.False);
+        Assert.That(RedDotService.IsActive("A"), Is.EqualTo(expected));
     }
 
     [Test]
@@ -691,14 +677,6 @@ public sealed class RedDotServiceTests
 
         Assert.That(RedDotService.IsActive("Parent"), Is.True);
         Assert.That(RedDotService.IsActive("Parent/Child"), Is.True);
-    }
-
-    [Test]
-    public void SetOverride_same_value_noop()
-    {
-        RedDotService.RegisterNode("A", () => false);
-        RedDotService.SetOverride("A", RedDotOverride.None);
-        Assert.That(RedDotService.IsActive("A"), Is.False);
     }
 
     private static ListenerHandle Subscribe(List<RedDotChangedPayload> events)

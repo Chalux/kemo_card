@@ -52,30 +52,18 @@ public sealed class CombatEndConditionTests
         Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Defeat));
     }
 
-    [Test]
-    public void Victory_rule_does_not_override_an_existing_defeat_decision()
+    [TestCase(EEndDecisionKind.Defeat, EEndDecisionKind.Defeat)]
+    [TestCase(EEndDecisionKind.None, EEndDecisionKind.Victory)]
+    public void Victory_rule_only_fills_an_undecided_result(EEndDecisionKind initial, EEndDecisionKind expected)
     {
         var sim = CombatSimulationTestBuilder.Standard();
         foreach (var enemy in sim.EnemyTeam.Enemies)
             enemy.ApplyDamage(enemy.MaxHp);
 
-        var decision = new EndDecision { Kind = EEndDecisionKind.Defeat };
+        var decision = new EndDecision { Kind = initial };
         new AllEnemiesDefeatedVictoryRule().OnCheckEndCondition(new CombatContext(sim, 1), ref decision);
 
-        Assert.That(decision.Kind, Is.EqualTo(EEndDecisionKind.Defeat));
-    }
-
-    [Test]
-    public void Victory_rule_still_decides_victory_when_nothing_decided_yet()
-    {
-        var sim = CombatSimulationTestBuilder.Standard();
-        foreach (var enemy in sim.EnemyTeam.Enemies)
-            enemy.ApplyDamage(enemy.MaxHp);
-
-        var decision = new EndDecision { Kind = EEndDecisionKind.None };
-        new AllEnemiesDefeatedVictoryRule().OnCheckEndCondition(new CombatContext(sim, 1), ref decision);
-
-        Assert.That(decision.Kind, Is.EqualTo(EEndDecisionKind.Victory));
+        Assert.That(decision.Kind, Is.EqualTo(expected));
     }
 
     [Test]
@@ -95,32 +83,29 @@ public sealed class CombatEndConditionTests
     /// <summary>
     /// 卡牌打死最后一名敌人：卡牌结算完立即判定胜利，不再空放普攻（普攻已无目标）。
     /// </summary>
-    [Test]
-    public void Card_kill_of_the_last_enemy_settles_immediately_without_normal_attack()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Last_enemy_kill_settles_immediately(bool useOrbs)
     {
-        using var sim = CombatSimulationTestBuilder.PlayerPhaseWithHand();
-        sim.EnemyTeam.Enemies[0].ApplyDamage(99);
+        using var sim = useOrbs
+            ? OrbPlayerPhaseSim(enemyHp: 30)
+            : CombatSimulationTestBuilder.PlayerPhaseWithHand();
 
-        var result = sim.TryApply(new PlayCardCommand(0, 0, [new(ECombatSide.Enemy, 0)]));
-        Assert.That(result.Success, Is.True, result.Error);
+        bool success;
+        if (useOrbs)
+        {
+            Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3), Is.True);
+            success = sim.TryApply(new TriggerOrbsCommand()).Success;
+        }
+        else
+        {
+            sim.EnemyTeam.Enemies[0].ApplyDamage(99);
+            success = sim.TryApply(new PlayCardCommand(0, 0, [new(ECombatSide.Enemy, 0)])).Success;
+        }
 
-        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Victory));
-        Assert.That(sim.NormalAttacks.ExecutionCount, Is.Zero, "全灭后不再空放普攻");
-    }
-
-    /// <summary>
-    /// 玩家阶段（充能球）打死最后一名敌人：操作成功后立即判定胜利，不必把本回合走完。
-    /// </summary>
-    [Test]
-    public void Player_phase_orb_kill_settles_immediately()
-    {
-        using var sim = OrbPlayerPhaseSim(enemyHp: 30);
-        Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3), Is.True);
-
-        var result = sim.TryApply(new TriggerOrbsCommand());
-
-        Assert.That(result.Success, Is.True, result.Error);
+        Assert.That(success, Is.True);
         Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Victory), "最后一名敌人死亡即结算");
+        Assert.That(sim.NormalAttacks.ExecutionCount, Is.Zero, "全灭后不再空放普攻");
     }
 
     [TestCase(false)]
@@ -150,16 +135,28 @@ public sealed class CombatEndConditionTests
         Assert.That(sim.NormalAttacks.ExecutionCount, Is.Zero);
     }
 
-    [Test]
-    public void Card_wave_clear_keeps_the_current_turn()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Wave_clear_keeps_the_current_turn(bool useOrbs)
     {
-        using var sim = TwoWaveBattle(enemyHp: 10, withOrbs: false, withLethalCard: true, initialPhase: ECombatPhase.Player);
-        sim.EnemyTeam.Enemies[0].ApplyDamage(9); // 第一波 10 → 1
+        using var sim = useOrbs
+            ? TwoWaveBattle(enemyHp: 15, withOrbs: true, withLethalCard: false, initialPhase: ECombatPhase.Player)
+            : TwoWaveBattle(enemyHp: 10, withOrbs: false, withLethalCard: true, initialPhase: ECombatPhase.Player);
         var turnBefore = sim.TurnNumber;
 
-        var result = sim.TryApply(new PlayCardCommand(0, 0, [new(ECombatSide.Enemy, 0)]));
-        Assert.That(result.Success, Is.True, result.Error);
+        bool success;
+        if (useOrbs)
+        {
+            Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3), Is.True);
+            success = sim.TryApply(new TriggerOrbsCommand()).Success;
+        }
+        else
+        {
+            sim.EnemyTeam.Enemies[0].ApplyDamage(9); // 第一波 10 → 1
+            success = sim.TryApply(new PlayCardCommand(0, 0, [new(ECombatSide.Enemy, 0)])).Success;
+        }
 
+        Assert.That(success, Is.True);
         Assert.That(sim.CurrentWaveIndex, Is.EqualTo(1), "换波已发生");
         Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Player));
         Assert.That(sim.TurnNumber, Is.EqualTo(turnBefore), "玩家行动中换波保留回合");
@@ -168,72 +165,36 @@ public sealed class CombatEndConditionTests
         Assert.That(sim.NormalAttacks.ExecutionCount, Is.Zero, "被切掉的回合不空放普攻");
     }
 
-    /// <summary>
-    /// 玩家阶段全灭 + 还有下一波：同样切到下一个回合（新波登场、回合 +1、全员解除已行动）。
-    /// </summary>
-    [Test]
-    public void Orb_wave_clear_keeps_the_current_turn()
-    {
-        using var sim = TwoWaveBattle(enemyHp: 15, withOrbs: true, withLethalCard: false, initialPhase: ECombatPhase.Player);
-        Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3), Is.True);
-        var turnBefore = sim.TurnNumber;
-
-        var result = sim.TryApply(new TriggerOrbsCommand());
-
-        Assert.That(result.Success, Is.True, result.Error);
-        Assert.That(sim.CurrentWaveIndex, Is.EqualTo(1), "换波已发生");
-        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Player));
-        Assert.That(sim.TurnNumber, Is.EqualTo(turnBefore), "玩家行动中换波保留回合");
-        Assert.That(sim.EnemyTeam.Enemies[0].IsAlive, Is.True, "新波敌人已登场");
-    }
-
     #region 换波补跑回合结束（2026-09-26）
 
     /// <summary>
     /// 卡牌清波：本回合的回合结束管线必须在换波前补跑一次（buff 时长 tick 一次、不重复结算）。
     /// </summary>
-    [Test]
-    public void Card_wave_clear_does_not_resolve_turn_end()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Wave_clear_does_not_resolve_turn_end(bool useOrbs)
     {
-        using var sim = TwoWaveBattle(
-            enemyHp: 10,
-            withOrbs: false,
-            withLethalCard: true,
-            initialPhase: ECombatPhase.Player,
-            buffs: WaveTurnEndBuffs());
+        using var sim = useOrbs
+            ? TwoWaveBattle(enemyHp: 15, withOrbs: true, withLethalCard: false, initialPhase: ECombatPhase.Player, buffs: WaveTurnEndBuffs())
+            : TwoWaveBattle(enemyHp: 10, withOrbs: false, withLethalCard: true, initialPhase: ECombatPhase.Player, buffs: WaveTurnEndBuffs());
         var ticking = ApplyTickingBuff(sim);
-        sim.EnemyTeam.Enemies[0].ApplyDamage(9); // 第一波 10 → 1
         var turnBefore = sim.TurnNumber;
 
-        var result = sim.TryApply(new PlayCardCommand(0, 0, [new(ECombatSide.Enemy, 0)]));
-        Assert.That(result.Success, Is.True, result.Error);
+        bool success;
+        if (useOrbs)
+        {
+            Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3), Is.True);
+            success = sim.TryApply(new TriggerOrbsCommand()).Success;
+        }
+        else
+        {
+            sim.EnemyTeam.Enemies[0].ApplyDamage(9); // 第一波 10 → 1
+            success = sim.TryApply(new PlayCardCommand(0, 0, [new(ECombatSide.Enemy, 0)])).Success;
+        }
 
+        Assert.That(success, Is.True);
         Assert.That(sim.CurrentWaveIndex, Is.EqualTo(1), "换波已发生");
-        Assert.That(sim.TurnNumber, Is.EqualTo(turnBefore));
-        Assert.That(ticking.RemainingTurns, Is.EqualTo(2), "当前回合尚未结束");
-    }
-
-    /// <summary>
-    /// 玩家阶段（充能球）清波：与卡牌清波同口径，补跑回合结束且只跑一次。
-    /// </summary>
-    [Test]
-    public void Orb_wave_clear_does_not_resolve_turn_end()
-    {
-        using var sim = TwoWaveBattle(
-            enemyHp: 15,
-            withOrbs: true,
-            withLethalCard: false,
-            initialPhase: ECombatPhase.Player,
-            buffs: WaveTurnEndBuffs());
-        var ticking = ApplyTickingBuff(sim);
-        Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3), Is.True);
-        var turnBefore = sim.TurnNumber;
-
-        var result = sim.TryApply(new TriggerOrbsCommand());
-
-        Assert.That(result.Success, Is.True, result.Error);
-        Assert.That(sim.CurrentWaveIndex, Is.EqualTo(1), "换波已发生");
-        Assert.That(sim.TurnNumber, Is.EqualTo(turnBefore));
+        Assert.That(sim.TurnNumber, Is.EqualTo(turnBefore), "玩家行动中换波保留回合");
         Assert.That(ticking.RemainingTurns, Is.EqualTo(2), "当前回合尚未结束");
     }
 

@@ -30,41 +30,25 @@ public sealed class CardUiDefinitionsTests
     }
 
     [Test]
-    public void CollectElementColors_none_flags_returns_none_color()
+    public void CollectElementColors_maps_flags_in_order_and_caps_at_three()
     {
-        var colors = CardUiDefinitions.CollectElementColors(0);
-        Assert.That(colors, Has.Length.EqualTo(1));
-        Assert.That(colors[0], Is.EqualTo(ColorDefinitions.NoneElement));
-    }
+        var none = CardUiDefinitions.CollectElementColors(0);
+        Assert.That(none, Is.EqualTo(new[] { ColorDefinitions.NoneElement }));
 
-    [Test]
-    public void CollectElementColors_single_red()
-    {
-        var colors = CardUiDefinitions.CollectElementColors((int)EElement.Red);
-        Assert.That(colors, Has.Length.EqualTo(1));
-        Assert.That(colors[0], Is.EqualTo(ColorDefinitions.RedElement));
-    }
+        var single = CardUiDefinitions.CollectElementColors((int)EElement.Red);
+        Assert.That(single, Is.EqualTo(new[] { ColorDefinitions.RedElement }));
 
-    [Test]
-    public void CollectElementColors_three_elements_in_flag_order()
-    {
-        var flags = (int)(EElement.Red | EElement.Blue | EElement.Green);
-        var colors = CardUiDefinitions.CollectElementColors(flags);
-        Assert.That(colors, Has.Length.EqualTo(3));
-        Assert.That(colors[0], Is.EqualTo(ColorDefinitions.RedElement));
-        Assert.That(colors[1], Is.EqualTo(ColorDefinitions.BlueElement));
-        Assert.That(colors[2], Is.EqualTo(ColorDefinitions.GreenElement));
-    }
+        var three = CardUiDefinitions.CollectElementColors((int)(EElement.Red | EElement.Blue | EElement.Green));
+        Assert.That(three, Is.EqualTo(new[]
+        {
+            ColorDefinitions.RedElement,
+            ColorDefinitions.BlueElement,
+            ColorDefinitions.GreenElement,
+        }));
 
-    [Test]
-    public void CollectElementColors_more_than_three_truncates()
-    {
-        var flags = (int)(EElement.Red | EElement.Blue | EElement.Green | EElement.Yellow);
-        var colors = CardUiDefinitions.CollectElementColors(flags);
-        Assert.That(colors, Has.Length.EqualTo(3));
-        Assert.That(colors[0], Is.EqualTo(ColorDefinitions.RedElement));
-        Assert.That(colors[1], Is.EqualTo(ColorDefinitions.BlueElement));
-        Assert.That(colors[2], Is.EqualTo(ColorDefinitions.GreenElement));
+        var truncated = CardUiDefinitions.CollectElementColors(
+            (int)(EElement.Red | EElement.Blue | EElement.Green | EElement.Yellow));
+        Assert.That(truncated, Is.EqualTo(three), "超过三色只保留 flag 顺序中的前三个");
     }
 
     [Test]

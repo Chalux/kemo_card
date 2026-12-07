@@ -107,16 +107,6 @@ public sealed class SharedSettlementTests
 
     #region Team 账本一次结算
 
-    [Test]
-    public void Team_damage_settles_the_ledger_once()
-    {
-        using var sim = Build();
-
-        Execute(sim, "effect.slot_damage", [CombatTargetRef.PlayerTeam]);
-
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(SharedMaxHp - SlotDamage));
-    }
-
     /// <summary>
     /// 2026-09-19 统一伤害包语义后：账本结算<b>也</b>过规则管线（队伍级减伤规则可以修正它），
     /// 但分槽护盾规则按 <c>packet.Target.Index</c> 匹配槽位，Index &lt; 0 的账本目标天然不匹配。
@@ -274,46 +264,34 @@ public sealed class SharedSettlementTests
 
     #region 内容校验：Heal 目标
 
-    [Test]
-    public void Heal_card_targeting_player_slots_fails_content_validation()
+    [TestCase(ETargetSide.Ally, ETargetScope.Single, false)]
+    [TestCase(ETargetSide.Ally, ETargetScope.All, false)]
+    [TestCase(ETargetSide.Ally, ETargetScope.Team, true)]
+    [TestCase(ETargetSide.Enemy, ETargetScope.Single, true)]
+    public void Heal_card_targeting_is_validated_by_side_and_scope(
+        ETargetSide side, ETargetScope scope, bool expected)
     {
-        var registry = HealCardRegistry(ETargetSide.Ally, ETargetScope.Single);
+        var registry = HealCardRegistry(side, scope);
 
         var valid = CombatContentValidator.TryValidateHealTargeting(registry, out var error);
 
-        Assert.That(valid, Is.False);
-        Assert.That(error, Does.Contain("card.heal"));
+        Assert.That(valid, Is.EqualTo(expected));
+        if (!expected)
+            Assert.That(error, Does.Contain("card.heal"));
     }
 
-    [Test]
-    public void Heal_card_targeting_all_player_slots_fails_content_validation()
+    [TestCase(ETargetSide.Ally, ETargetScope.Single, false)]
+    [TestCase(ETargetSide.Ally, ETargetScope.Team, true)]
+    public void Heal_active_skill_tier_targeting_is_validated_by_scope(
+        ETargetSide side, ETargetScope scope, bool expected)
     {
-        var registry = HealCardRegistry(ETargetSide.Ally, ETargetScope.All);
-
-        Assert.That(CombatContentValidator.TryValidateHealTargeting(registry, out _), Is.False);
-    }
-
-    [Test]
-    public void Heal_card_targeting_the_team_passes_content_validation()
-    {
-        var registry = HealCardRegistry(ETargetSide.Ally, ETargetScope.Team);
-
-        Assert.That(CombatContentValidator.TryValidateHealTargeting(registry, out _), Is.True);
-    }
-
-    [Test]
-    public void Heal_active_skill_tier_targeting_a_player_slot_fails_content_validation()
-    {
-        var registry = HealChainRegistry(new TargetSpecDto
-        {
-            Side = ETargetSide.Ally,
-            Scope = ETargetScope.Single,
-        });
+        var registry = HealChainRegistry(new TargetSpecDto { Side = side, Scope = scope });
 
         var valid = CombatContentValidator.TryValidateHealTargeting(registry, out var error);
 
-        Assert.That(valid, Is.False);
-        Assert.That(error, Does.Contain("skill.heal"));
+        Assert.That(valid, Is.EqualTo(expected));
+        if (!expected)
+            Assert.That(error, Does.Contain("skill.heal"));
     }
 
     [Test]
@@ -325,18 +303,6 @@ public sealed class SharedSettlementTests
             CombatContentValidator.TryValidateHealTargeting(registry, out _),
             Is.False,
             "缺省视作 Self 单体，治疗会打到施法者自己的槽位");
-    }
-
-    [Test]
-    public void Heal_active_skill_tier_targeting_the_team_passes_content_validation()
-    {
-        var registry = HealChainRegistry(new TargetSpecDto
-        {
-            Side = ETargetSide.Ally,
-            Scope = ETargetScope.Team,
-        });
-
-        Assert.That(CombatContentValidator.TryValidateHealTargeting(registry, out _), Is.True);
     }
 
     [Test]

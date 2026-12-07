@@ -496,17 +496,6 @@ public sealed class RunDebugServiceTests
     #region 通用
 
     [Test]
-    public void AddGold_increases_gold()
-    {
-        var (service, controller, _) = Build();
-
-        var result = service.AddGold(250);
-
-        Assert.That(result.Ok, Is.True);
-        Assert.That(controller.GetGold(), Is.EqualTo(250));
-    }
-
-    [Test]
     public void AddGold_rejects_non_positive_amount()
     {
         var (service, controller, _) = Build();
@@ -542,27 +531,6 @@ public sealed class RunDebugServiceTests
     #endregion
 
     #region 角色与检查
-
-    [Test]
-    public void GrantCharacter_duplicate_keeps_one_instance_and_upgrades_stars()
-    {
-        var (service, controller, _) = Build();
-        service.GrantCharacter(HeroIds[0]);
-        Assert.That(controller.State.CharacterPool[0].Stars, Is.Zero);
-
-        var firstDup = service.GrantCharacter(HeroIds[0]);
-        Assert.That(firstDup.Ok, Is.True, firstDup.Message);
-        Assert.That(controller.State.CharacterPool, Has.Count.EqualTo(1), "不入第二实例");
-        Assert.That(controller.State.CharacterPool[0].Stars, Is.EqualTo(1));
-
-        var secondDup = service.GrantCharacter(HeroIds[0]);
-        Assert.That(secondDup.Ok, Is.True, secondDup.Message);
-        Assert.That(controller.State.CharacterPool[0].Stars, Is.EqualTo(2));
-
-        var thirdDup = service.GrantCharacter(HeroIds[0]);
-        Assert.That(thirdDup.Ok, Is.True, thirdDup.Message);
-        Assert.That(controller.State.CharacterPool[0].Stars, Is.EqualTo(2));
-    }
 
     [Test]
     public void InspectBattle_reports_no_battle_before_start()

@@ -97,15 +97,27 @@ public sealed class PersistentCondTypeTests
         Assert.That(result.Leaves[0].Refs!.ItemIds, Is.EqualTo(new[] { "wood", "stone" }));
     }
 
-    [Test]
-    public void Combined_persistent_conditions_parse_and_evaluate()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Combined_persistent_conditions_parse_and_evaluate(bool itemsSatisfied)
     {
         var context = new FakePersistentCondContext();
         context.Flags.Add("intro");
-        context.Items["wood"] = 1;
+        string json;
+        if (itemsSatisfied)
+        {
+            context.Items["wood"] = 1;
+            json = """{"HasFlag":["intro"],"HasAllItems":[["wood",1]]}""";
+        }
+        else
+        {
+            context.Items["wood"] = 2;
+            context.Items["stone"] = 0;
+            json = """{"HasFlag":["intro"],"HasAllItems":[["wood",2],["stone",1]]}""";
+        }
 
         var parsed = ConditionParser.TryParse(
-            El("""{"HasFlag":["intro"],"HasAllItems":[["wood",1]]}"""),
+            El(json),
             CreateRegistry(),
             "persistent.json:condition",
             out var expression,
@@ -113,7 +125,7 @@ public sealed class PersistentCondTypeTests
         var result = ConditionEvaluator.Evaluate(expression!, context, CreateRegistry());
 
         Assert.That(parsed, Is.True);
-        Assert.That(result.Passed, Is.True);
+        Assert.That(result.Passed, Is.EqualTo(itemsSatisfied));
         Assert.That(result.Leaves, Has.Count.EqualTo(2));
     }
 }

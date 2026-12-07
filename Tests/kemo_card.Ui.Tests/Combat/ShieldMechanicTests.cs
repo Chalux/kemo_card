@@ -38,58 +38,39 @@ public sealed class ShieldMechanicTests
         Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(20f));
     }
 
-    [Test]
-    public void Enemy_damage_is_absorbed_then_the_overflow_reaches_the_ledger()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Enemy_damage_is_absorbed_by_shield_then_the_overflow_reaches_the_ledger(bool granted)
     {
         using var sim = BuildSim();
-        Execute(sim, GrantEffect, Player(0), [Player(0)]);
+        if (granted)
+            Execute(sim, GrantEffect, Player(0), [Player(0)]);
 
         Execute(sim, DamageEffect, Enemy(0), [Player(0)]);
 
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.Zero, "护盾被吃光");
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.Zero);
         Assert.That(
             sim.PlayerTeam.SharedHp,
-            Is.EqualTo(TeamMaxHp - (DamageAmount - ShieldGrant)),
-            "超出护盾的部分落到共享账本");
+            Is.EqualTo(granted ? TeamMaxHp - (DamageAmount - ShieldGrant) : TeamMaxHp - DamageAmount),
+            granted ? "超出护盾的部分落到共享账本" : "无盾时全额落到共享账本");
     }
 
-    [Test]
-    public void Damage_without_a_shield_hits_the_ledger_in_full()
-    {
-        using var sim = BuildSim();
-
-        Execute(sim, DamageEffect, Enemy(0), [Player(0)]);
-
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(TeamMaxHp - DamageAmount));
-    }
-
-    [Test]
-    public void Team_ledger_damage_is_not_absorbed()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Non_slot_damage_is_not_absorbed(bool teamLedger)
     {
         using var sim = BuildSim();
         Execute(sim, GrantEffect, Player(0), [Player(0)]);
 
-        Execute(sim, DamageEffect, Enemy(0), [CombatTargetRef.PlayerTeam]);
+        if (teamLedger)
+            Execute(sim, DamageEffect, Enemy(0), [CombatTargetRef.PlayerTeam]);
+        else
+            Execute(sim, DamageEffect, Player(0), [Player(0)]);
 
         Assert.That(
             sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield),
             Is.EqualTo((float)ShieldGrant),
-            "账本目标没有具体受击角色，不吃分槽护盾");
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(TeamMaxHp - DamageAmount));
-    }
-
-    [Test]
-    public void Self_inflicted_damage_is_not_absorbed()
-    {
-        using var sim = BuildSim();
-        Execute(sim, GrantEffect, Player(0), [Player(0)]);
-
-        Execute(sim, DamageEffect, Player(0), [Player(0)]);
-
-        Assert.That(
-            sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield),
-            Is.EqualTo((float)ShieldGrant),
-            "中毒 / 手牌槽伤害这类自身结算的来源不吃护盾");
+            teamLedger ? "账本目标没有具体受击角色，不吃分槽护盾" : "自身结算的来源不吃护盾");
         Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(TeamMaxHp - DamageAmount));
     }
 

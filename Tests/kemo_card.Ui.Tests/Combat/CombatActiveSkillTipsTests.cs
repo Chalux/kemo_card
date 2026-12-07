@@ -44,12 +44,13 @@ public sealed class CombatActiveSkillTipsTests
             ]);
 
     [Test]
-    public void Progress_suffix_is_null_before_the_first_tier()
+    public void Progress_suffix_is_null_before_the_first_tier_or_without_a_chain()
     {
         var character = Character(6, 4);
         character.GainSkillCounter(5);
-
         Assert.That(CombatActiveSkillTips.ResolveProgressSuffix(character, Tr), Is.Null);
+
+        Assert.That(CombatActiveSkillTips.ResolveProgressSuffix(Character(), Tr), Is.Null);
     }
 
     [Test]
@@ -80,12 +81,6 @@ public sealed class CombatActiveSkillTipsTests
             CombatActiveSkillTips.ResolveProgressSuffix(character, Tr),
             Is.EqualTo("主动技能最大"),
             "单档角色可用即满档：只提示最大");
-    }
-
-    [Test]
-    public void Progress_suffix_is_null_without_active_chain()
-    {
-        Assert.That(CombatActiveSkillTips.ResolveProgressSuffix(Character(), Tr), Is.Null);
     }
 
     [Test]

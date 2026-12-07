@@ -148,15 +148,23 @@ public sealed class MarbleSimulationTests
     [Test]
     public void Launch_accepts_every_angle_and_uses_the_requested_direction()
     {
-        var angles = new[] { 0f, MathF.PI / 2f, -MathF.PI / 2f, MathF.PI, 2.4f };
-        foreach (var angle in angles)
+        // 用独立的单位方向（而非生产的 MarbleVec.FromAngle）钉住角度约定。
+        var cases = new (float Angle, MarbleVec Direction)[]
+        {
+            (0f, new MarbleVec(1f, 0f)),
+            (MathF.PI / 2f, new MarbleVec(0f, 1f)),
+            (-MathF.PI / 2f, new MarbleVec(0f, -1f)),
+            (MathF.PI, new MarbleVec(-1f, 0f)),
+            (2.4f, new MarbleVec(MathF.Cos(2.4f), MathF.Sin(2.4f))),
+        };
+        foreach (var (angle, direction) in cases)
         {
             var runtime = new MarbleRuntime(MarblePhysicsConfig.Default with { Gravity = 0f });
             runtime.BeginTurn(1, 3);
 
             Assert.That(runtime.TryLaunch(angle), Is.True, $"角度 {angle} 必须可发射");
             var velocity = runtime.ActiveBalls.Single().Velocity;
-            var expected = MarbleVec.FromAngle(angle) * runtime.Config.LaunchSpeed;
+            var expected = direction * runtime.Config.LaunchSpeed;
             AssertClose(expected.X, velocity.X, 1e-3f);
             AssertClose(expected.Y, velocity.Y, 1e-3f);
         }

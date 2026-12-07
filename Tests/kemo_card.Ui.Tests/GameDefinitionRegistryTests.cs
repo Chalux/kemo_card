@@ -8,16 +8,7 @@ namespace KemoCard.Ui.Tests;
 public sealed class GameDefinitionRegistryTests
 {
     [Test]
-    public void Contains_returns_false_for_unknown_card()
-    {
-        var reg = new GameDefinitionRegistry();
-        reg.Rebuild(Array.Empty<ModContentBundle>(), out _);
-
-        Assert.That(reg.Contains(EContentCategory.Card, "missing"), Is.False);
-    }
-
-    [Test]
-    public void Contains_returns_true_after_registering_card()
+    public void Contains_reflects_registered_and_unknown_cards()
     {
         var reg = new GameDefinitionRegistry();
         var bundle = ContentModTestHelper.Bundle(
@@ -33,6 +24,7 @@ public sealed class GameDefinitionRegistryTests
         reg.Rebuild(new[] { bundle }, out var report);
 
         Assert.That(reg.Contains(EContentCategory.Card, "strike"), Is.True);
+        Assert.That(reg.Contains(EContentCategory.Card, "missing"), Is.False);
         Assert.That(reg.Store.TryGetCard("strike", out var card), Is.True);
         Assert.That(card.DisplayNameId, Is.EqualTo("card.strike.name"));
         Assert.That(report.IdConflicts, Is.Empty);

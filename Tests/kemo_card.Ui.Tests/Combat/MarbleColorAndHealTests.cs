@@ -414,6 +414,9 @@ public sealed class MarbleColorAndHealTests
 
         Assert.That(sim.CurrentWaveIndex, Is.EqualTo(1));
         Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(44), "1.5 向下取整为 1，静默回血 1*4 = 4");
+        var events = sim.Presentation.Drain();
+        Assert.That(events.OfType<MarbleHealSettlementRevealEvent>(), Is.Empty, "清波中断时静默结算不播过场");
+        Assert.That(events.OfType<HealedEvent>().Any(e => MathF.Abs(e.Amount - 4f) < 0.01f), Is.True);
     }
 
     [Test]
@@ -563,67 +566,6 @@ public sealed class MarbleColorAndHealTests
         Assert.That(fullEvents.OfType<MarbleHealSettlementRevealEvent>(), Is.Empty);
         Assert.That(fullEvents.OfType<HealedEvent>(), Is.Empty, "溢出满血实际回血量为 0 时不发舞台回血动画");
         Assert.That(fullSim.PlayerTeam.SharedHp, Is.EqualTo(90));
-    }
-
-    [Test]
-    public void Wave_clear_during_marble_phase_silently_settles_accumulated_heal_count()
-    {
-        const string enemyId = "marble_heal_wave_dummy";
-        var battle = new BattleDto
-        {
-            Id = "marble_heal_wave_battle",
-            Waves =
-            [
-                new BattleWaveDto { EnemySpawns = [new EnemySpawnDto { EnemyId = enemyId, Count = 1 }] },
-                new BattleWaveDto { EnemySpawns = [new EnemySpawnDto { EnemyId = enemyId, Count = 1 }] },
-            ],
-        };
-        var registry = CombatTestHelper.CreateFullRegistry(
-            enemies: new Dictionary<string, EnemyDto> { [enemyId] = new() { Id = enemyId, MaxHp = 20 } },
-            battles: new Dictionary<string, BattleDto> { [battle.Id] = battle });
-        var attrs = new Dictionary<string, float>
-        {
-            [AttributeIds.MaxHealth] = 20f,
-            [AttributeIds.HealPower] = 4f,
-            [AttributeIds.MaxEnergy] = 5f,
-            [AttributeIds.InitialEnergy] = 5f,
-        };
-        var party = Enumerable.Range(0, CombatConstants.SlotCount)
-            .Select(i => CharacterBattleInstance.CreateForTests($"w-{i}", attrs))
-            .ToArray();
-        var team = new PlayerTeamState(party, 60);
-        team.ApplySharedDamage(20f); // 40 / 60
-        var wave0 = CombatSimulationFactory.SpawnWaveEnemies(battle.Waves[0], registry, out _)!;
-        using var sim = new CombatSimulation(
-            team,
-            new EnemyTeamState(wave0),
-            new CombatRuleEngine([]),
-            registry,
-            initialPhase: ECombatPhase.Player,
-            battle: battle);
-
-        const float angle = 1.35f;
-        sim.TryApply(new EndTurnCommand());
-        var config = sim.Marble.Config;
-        sim.Marble.ResetBoard(
-        [
-            new MarblePegDefinition("p-pink", HitPointForAngle(config, angle), config.PegRadius, 3, color: MarbleColor.Pink),
-        ]);
-        sim.TryApply(new LaunchMarbleCommand(angle));
-        for (var i = 0; i < 600 && sim.Marble.ActiveBalls.Count > 0; i++)
-            sim.StepMarble();
-        Assert.That(sim.Marble.HealCount, Is.EqualTo(3));
-
-        // 模拟弹珠阶段中途技能直接击杀场上全部敌人并触发清波。
-        sim.Presentation.Drain();
-        sim.EnemyTeam.Enemies[0].ApplyDamage(20);
-        sim.CheckEndConditions();
-
-        Assert.That(sim.CurrentWaveIndex, Is.EqualTo(1));
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(52), "40 + 3*4 = 52 应在清波前静默结算");
-        var events = sim.Presentation.Drain();
-        Assert.That(events.OfType<MarbleHealSettlementRevealEvent>(), Is.Empty, "清波中断时静默结算不播过场");
-        Assert.That(events.OfType<HealedEvent>().Any(e => MathF.Abs(e.Amount - 12f) < 0.01f), Is.True);
     }
 
     #endregion

@@ -86,25 +86,6 @@ public sealed class RunControllerTests
     }
 
     [Test]
-    public void CreateRun_sets_initial_state()
-    {
-        var controller = new RunController(new RunMod());
-        var candidates = new List<CharacterDto>
-        {
-            new() { Id = "hero_a", Cards = [] },
-            new() { Id = "hero_b", Cards = [] },
-            new() { Id = "hero_c", Cards = [] },
-        };
-        var rng = new HostRng(1, "create");
-
-        var dto = controller.CreateRun("story_a", rng, candidates);
-
-        Assert.That(dto.Phase, Is.EqualTo(ERunPhase.Event));
-        Assert.That(dto.CurrentRing, Is.EqualTo(1));
-        Assert.That(dto.RunId, Is.Not.Empty);
-    }
-
-    [Test]
     public void CreateRun_fixes_story_id_and_uses_host_rng_seed()
     {
         var controller = new RunController(new RunMod());
@@ -114,6 +95,9 @@ public sealed class RunControllerTests
 
         Assert.That(dto.StoryId, Is.EqualTo("base-rogue"));
         Assert.That(dto.RunSeed, Is.EqualTo(42));
+        Assert.That(dto.Phase, Is.EqualTo(ERunPhase.Event));
+        Assert.That(dto.CurrentRing, Is.EqualTo(1));
+        Assert.That(dto.RunId, Is.Not.Empty);
         Assert.That(controller.State.StoryId, Is.EqualTo("base-rogue"));
     }
 
@@ -262,34 +246,17 @@ public sealed class RunControllerTests
         Assert.That(controller.State.Phase, Is.EqualTo(ERunPhase.Event));
     }
 
-    [Test]
-    public void EnterExploration_returns_to_event_from_reward()
+    [TestCase(ERunPhase.Reward, true, ERunPhase.Event)]
+    [TestCase(ERunPhase.Finished, false, ERunPhase.Finished)]
+    [TestCase(ERunPhase.RingEnd, false, ERunPhase.RingEnd)]
+    public void EnterExploration_only_advances_from_reward(
+        ERunPhase initial, bool expectedResult, ERunPhase expectedPhase)
     {
-        var mod = new RunMod { Phase = ERunPhase.Reward };
+        var mod = new RunMod { Phase = initial };
         var controller = new RunController(mod);
 
-        Assert.That(controller.EnterExploration(), Is.True);
-        Assert.That(mod.Phase, Is.EqualTo(ERunPhase.Event));
-    }
-
-    [Test]
-    public void EnterExploration_does_not_revive_finished_run()
-    {
-        var mod = new RunMod { Phase = ERunPhase.Finished };
-        var controller = new RunController(mod);
-
-        Assert.That(controller.EnterExploration(), Is.False);
-        Assert.That(mod.Phase, Is.EqualTo(ERunPhase.Finished));
-    }
-
-    [Test]
-    public void EnterExploration_does_not_skip_ring_end()
-    {
-        var mod = new RunMod { Phase = ERunPhase.RingEnd };
-        var controller = new RunController(mod);
-
-        Assert.That(controller.EnterExploration(), Is.False);
-        Assert.That(mod.Phase, Is.EqualTo(ERunPhase.RingEnd));
+        Assert.That(controller.EnterExploration(), Is.EqualTo(expectedResult));
+        Assert.That(mod.Phase, Is.EqualTo(expectedPhase));
     }
 
     [Test]
@@ -321,26 +288,6 @@ public sealed class RunControllerTests
 
         Assert.Throws<InvalidOperationException>(() =>
             controller.StartBattle(CombatTestHelper.CreateFullRegistry(), new HostRng(1, "battle"), 1));
-    }
-
-    [Test]
-    public void StartBattle_creates_snapshot_and_changes_phase()
-    {
-        var registry = RunTestHelper.CreateRegistryWithHpCard();
-        var mod = new RunMod { Phase = ERunPhase.Event };
-        for (var i = 0; i < RunConstants.SlotCount; i++)
-        {
-            var c = RunTestHelper.CreateCharacterWithHp(i);
-            mod.AddToCharacterPool(c);
-            mod.PlayerStates[i].SetActiveCharacter(c);
-        }
-        var controller = new RunController(mod);
-
-        var simulation = controller.StartBattle(registry, new HostRng(1, "battle"), 1);
-
-        Assert.That(simulation, Is.Not.Null);
-        Assert.That(mod.Phase, Is.EqualTo(ERunPhase.Battle));
-        simulation.Dispose();
     }
 
     [Test]
@@ -427,17 +374,6 @@ public sealed class RunControllerTests
         Assert.That(controller.EndBattle(won: false), Is.False, "胜利后已无快照可回滚");
 
         Assert.That(mod.CurrentRing, Is.EqualTo(2), "胜利快照不得让后续回滚把当前环倒退");
-    }
-
-    [Test]
-    public void EndBattle_victory_sets_phase_to_ring_end()
-    {
-        var mod = new RunMod { Phase = ERunPhase.BattleEnd };
-        var controller = new RunController(mod);
-
-        controller.EndBattle(won: true);
-
-        Assert.That(mod.Phase, Is.EqualTo(ERunPhase.RingEnd));
     }
 
     [Test]

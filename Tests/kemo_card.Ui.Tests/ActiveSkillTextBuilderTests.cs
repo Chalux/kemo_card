@@ -28,24 +28,12 @@ public sealed class ActiveSkillTextBuilderTests
     };
 
     [Test]
-    public void Entry_formats_name_threshold_and_description()
+    public void Entry_formats_present_sections_and_omits_absent_ones()
     {
         Assert.That(
             ActiveSkillTextBuilder.Entry("冰川溢出", 8, "自身 3 回合物理攻击 +6。", Translate),
             Is.EqualTo("[font_size=16]冰川溢出[/font_size]（技能 8）\n自身 3 回合物理攻击 +6。"));
-    }
-
-    [Test]
-    public void Entry_without_name_and_threshold_keeps_description_only()
-    {
-        Assert.That(
-            ActiveSkillTextBuilder.Entry("", 0, "描述", Translate),
-            Is.EqualTo("描述"));
-    }
-
-    [Test]
-    public void Entry_without_description_keeps_header_only()
-    {
+        Assert.That(ActiveSkillTextBuilder.Entry("", 0, "描述", Translate), Is.EqualTo("描述"));
         Assert.That(
             ActiveSkillTextBuilder.Entry("冰川溢出", 8, "", Translate),
             Is.EqualTo("[font_size=16]冰川溢出[/font_size]（技能 8）"));
@@ -94,14 +82,6 @@ public sealed class ActiveSkillTextBuilderTests
     }
 
     [Test]
-    public void Entries_return_empty_for_empty_chain()
-    {
-        Assert.That(
-            ActiveSkillTextBuilder.Entries(new CharacterDto(), _ => null, Translate),
-            Is.Empty);
-    }
-
-    [Test]
     public void Block_includes_section_title_and_entries()
     {
         var character = new CharacterDto
@@ -120,8 +100,10 @@ public sealed class ActiveSkillTextBuilderTests
     }
 
     [Test]
-    public void Block_is_empty_without_active_skills()
+    public void Empty_chain_yields_empty_entries_and_block()
     {
-        Assert.That(ActiveSkillTextBuilder.Block(new CharacterDto(), _ => null, Translate), Is.Empty);
+        var character = new CharacterDto();
+        Assert.That(ActiveSkillTextBuilder.Entries(character, _ => null, Translate), Is.Empty);
+        Assert.That(ActiveSkillTextBuilder.Block(character, _ => null, Translate), Is.Empty);
     }
 }

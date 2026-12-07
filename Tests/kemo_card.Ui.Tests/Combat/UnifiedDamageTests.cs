@@ -23,32 +23,20 @@ public sealed class UnifiedDamageTests
 
     #region 公式
 
-    [Test]
-    public void Unified_damage_uses_attack_and_defense()
+    [TestCase(UnifiedEffect)]
+    [TestCase(PhysicalEffect)]
+    public void Unified_damage_uses_attack_and_defense(string effectId)
     {
         var rule = new RecordingRule();
         using var sim = Build(rule);
         var enemy = sim.EnemyTeam.Enemies[0];
 
-        Execute(sim, UnifiedEffect, [Enemy(0)]);
+        Execute(sim, effectId, [Enemy(0)]);
 
-        // Amount 0 + Attack 30 − Defense 5 = 25。
+        // Amount 0 + Attack 30 − Defense 5 = 25；旧写法（damageType 直接写属性名）同样走统一公式。
         Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { 25f }));
         Assert.That(rule.Kinds, Is.EqualTo(new[] { EDamageKind.Physical }), "统一后只保留物理维度");
         Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f - 25f));
-    }
-
-    [Test]
-    public void Physical_damage_still_uses_physical_attack_and_physical_defense()
-    {
-        var rule = new RecordingRule();
-        using var sim = Build(rule);
-
-        Execute(sim, PhysicalEffect, [Enemy(0)]);
-
-        // Amount 0 + Attack 30 − Defense 5 = 25：旧写法同样走统一公式。
-        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { 25f }));
-        Assert.That(rule.Kinds, Is.EqualTo(new[] { EDamageKind.Physical }));
     }
 
     [Test]

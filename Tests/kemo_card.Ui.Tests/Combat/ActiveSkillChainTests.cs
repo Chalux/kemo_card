@@ -45,16 +45,7 @@ public sealed class ActiveSkillChainTests
     #region 档位阈值与扣费
 
     [Test]
-    public void Cap_is_the_sum_of_tier_cooldowns()
-    {
-        var host = new RecordingScriptHost();
-        using var sim = Build(host);
-
-        Assert.That(sim.PlayerTeam.Characters[0].SkillCounterCap, Is.EqualTo(16));
-    }
-
-    [Test]
-    public void Tier_thresholds_are_cumulative()
+    public void Tier_thresholds_are_cumulative_and_cap_is_the_last_threshold()
     {
         var host = new RecordingScriptHost();
         using var sim = Build(host);
@@ -63,6 +54,7 @@ public sealed class ActiveSkillChainTests
         Assert.That(character.GetTierThreshold(0), Is.EqualTo(4));
         Assert.That(character.GetTierThreshold(1), Is.EqualTo(10));
         Assert.That(character.GetTierThreshold(2), Is.EqualTo(16));
+        Assert.That(character.SkillCounterCap, Is.EqualTo(16));
     }
 
     [Test]
@@ -80,53 +72,30 @@ public sealed class ActiveSkillChainTests
         Assert.That(host.Invocations, Is.Empty);
     }
 
-    [Test]
-    [TestCase(4)]
-    [TestCase(9)]
-    public void Counter_inside_base_band_casts_the_base_tier(int counter)
+    [TestCase(4, 0, "tier0.js", 0)]
+    [TestCase(9, 0, "tier0.js", 5)]
+    [TestCase(10, 1, "tier1.js", 0)]
+    [TestCase(15, 1, "tier1.js", 5)]
+    [TestCase(16, 2, "tier2.js", 0)]
+    public void Counter_in_each_band_casts_its_tier_and_pays_the_cumulative_threshold(
+        int counter, int targetMode, string expectedScript, int expectedRemaining)
     {
         var host = new RecordingScriptHost();
         using var sim = Build(host);
         var character = sim.PlayerTeam.Characters[0];
         SetCounter(character, counter);
+        IReadOnlyList<CombatTargetRef> targets = targetMode switch
+        {
+            0 => Enemy0,
+            1 => BothEnemies,
+            _ => [],
+        };
 
-        var result = sim.TryApply(new CastActiveSkillCommand(0, Enemy0));
-
-        Assert.That(result.Success, Is.True, result.Error);
-        Assert.That(host.Invocations, Is.EqualTo(new[] { "tier0.js" }));
-        Assert.That(character.SkillCounter, Is.EqualTo(counter - 4), "扣累计阈值 T_0");
-    }
-
-    [Test]
-    [TestCase(10)]
-    [TestCase(15)]
-    public void Counter_inside_first_charge_band_casts_the_first_charge_tier(int counter)
-    {
-        var host = new RecordingScriptHost();
-        using var sim = Build(host);
-        var character = sim.PlayerTeam.Characters[0];
-        SetCounter(character, counter);
-
-        var result = sim.TryApply(new CastActiveSkillCommand(0, BothEnemies));
+        var result = sim.TryApply(new CastActiveSkillCommand(0, targets));
 
         Assert.That(result.Success, Is.True, result.Error);
-        Assert.That(host.Invocations, Is.EqualTo(new[] { "tier1.js" }));
-        Assert.That(character.SkillCounter, Is.EqualTo(counter - 10), "扣累计阈值 T_1");
-    }
-
-    [Test]
-    public void Counter_at_cap_casts_the_highest_charge_tier()
-    {
-        var host = new RecordingScriptHost();
-        using var sim = Build(host);
-        var character = sim.PlayerTeam.Characters[0];
-        SetCounter(character, 16);
-
-        var result = sim.TryApply(new CastActiveSkillCommand(0, []));
-
-        Assert.That(result.Success, Is.True, result.Error);
-        Assert.That(host.Invocations, Is.EqualTo(new[] { "tier2.js" }));
-        Assert.That(character.SkillCounter, Is.Zero);
+        Assert.That(host.Invocations, Is.EqualTo(new[] { expectedScript }));
+        Assert.That(character.SkillCounter, Is.EqualTo(expectedRemaining));
     }
 
     [Test]
@@ -309,51 +278,34 @@ public sealed class ActiveSkillChainTests
         Assert.That(rejected.Success, Is.False, "缺省 self 单体不接受敌方目标");
         Assert.That(character.SkillCounter, Is.EqualTo(16));
 
+        var rejectedAlly = sim.TryApply(new CastActiveSkillCommand(0, [new CombatTargetRef(ECombatSide.Player, 1)]));
+        Assert.That(rejectedAlly.Success, Is.False, "缺省 self 只接受指向施法者自己的目标");
+        Assert.That(character.SkillCounter, Is.EqualTo(16));
+
         var accepted = sim.TryApply(new CastActiveSkillCommand(0, [new CombatTargetRef(ECombatSide.Player, 0)]));
         Assert.That(accepted.Success, Is.True, accepted.Error);
         Assert.That(host.Invocations, Is.EqualTo(new[] { "tier2.js" }));
-    }
-
-    [Test]
-    public void Missing_target_override_rejects_another_ally_slot()
-    {
-        var host = new RecordingScriptHost();
-        using var sim = Build(host);
-        var character = sim.PlayerTeam.Characters[0];
-        SetCounter(character, 16);
-
-        var result = sim.TryApply(
-            new CastActiveSkillCommand(0, [new CombatTargetRef(ECombatSide.Player, 1)]));
-
-        Assert.That(result.Success, Is.False, "缺省 self 只接受指向施法者自己的目标");
-        Assert.That(character.SkillCounter, Is.EqualTo(16));
     }
 
     #endregion
 
     #region 内容校验器
 
-    [Test]
-    public void Validator_accepts_an_empty_chain()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Validator_accepts_empty_and_well_formed_chains(bool empty)
     {
-        var character = new CharacterDto { Id = "no_active" };
-
-        Assert.That(CombatContentValidator.TryValidateActiveSkillChain(character, out var error), Is.True);
-        Assert.That(error, Is.Null);
-    }
-
-    [Test]
-    public void Validator_accepts_a_well_formed_chain()
-    {
-        var character = new CharacterDto
-        {
-            Id = "hero",
-            ActiveSkillChain =
-            [
-                new ActiveSkillChainEntryDto { SkillId = "skill.a", Cooldown = 4 },
-                new ActiveSkillChainEntryDto { SkillId = "skill.b", Cooldown = 1 },
-            ],
-        };
+        var character = empty
+            ? new CharacterDto { Id = "no_active" }
+            : new CharacterDto
+            {
+                Id = "hero",
+                ActiveSkillChain =
+                [
+                    new ActiveSkillChainEntryDto { SkillId = "skill.a", Cooldown = 4 },
+                    new ActiveSkillChainEntryDto { SkillId = "skill.b", Cooldown = 1 },
+                ],
+            };
 
         Assert.That(CombatContentValidator.TryValidateActiveSkillChain(character, out var error), Is.True, error);
     }

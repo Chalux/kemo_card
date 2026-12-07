@@ -9,15 +9,6 @@ namespace KemoCard.Ui.Tests;
 public sealed class UiStateMachineTests
 {
     [Test]
-    public void SetInitialState_sets_CurrentState()
-    {
-        var sm = new StateMachine<EUIState, IUIStateContext>();
-        sm.SetInitialState(EUIState.Wait);
-
-        Assert.That(sm.CurrentState, Is.EqualTo(EUIState.Wait));
-    }
-
-    [Test]
     public void TransitionTo_changes_state_and_invokes_callbacks()
     {
         var sm = new StateMachine<EUIState, IUIStateContext>();
@@ -30,6 +21,7 @@ public sealed class UiStateMachineTests
             onEnter: (from, _, _) => enteredState = from);
 
         sm.SetInitialState(EUIState.Wait);
+        Assert.That(sm.CurrentState, Is.EqualTo(EUIState.Wait));
         sm.TransitionTo(EUIState.Load);
 
         Assert.That(sm.CurrentState, Is.EqualTo(EUIState.Load));

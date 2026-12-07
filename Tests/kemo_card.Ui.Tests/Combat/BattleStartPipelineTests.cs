@@ -88,47 +88,24 @@ public sealed class BattleStartPipelineTests
 
     #region SharedHp ???????
 
-    [Test]
-    public void Locked_shared_hp_blocks_damage_and_counts_the_attempt()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Locked_shared_hp_blocks_writes_and_counts_the_attempt(bool heal)
     {
         using var sim = Build([]);
         var team = sim.PlayerTeam;
+        if (heal)
+            team.ApplySharedDamage(5);
         var before = team.SharedHp;
 
         team.SharedHpLocked = true;
-        team.ApplySharedDamage(7);
+        if (heal)
+            team.HealShared(7);
+        else
+            team.ApplySharedDamage(7);
 
-        Assert.That(team.SharedHp, Is.EqualTo(before), "?????????");
+        Assert.That(team.SharedHp, Is.EqualTo(before), "锁定时任何写入都不生效");
         Assert.That(team.BlockedSharedHpWriteCount, Is.EqualTo(1));
-    }
-
-    [Test]
-    public void Locked_shared_hp_blocks_heal_and_counts_the_attempt()
-    {
-        using var sim = Build([]);
-        var team = sim.PlayerTeam;
-        team.ApplySharedDamage(5);
-        var damaged = team.SharedHp;
-
-        team.SharedHpLocked = true;
-        team.HealShared(7);
-
-        Assert.That(team.SharedHp, Is.EqualTo(damaged), "?????????");
-        Assert.That(team.BlockedSharedHpWriteCount, Is.EqualTo(1));
-    }
-
-    [Test]
-    public void Injected_skills_leave_shared_hp_at_max_after_the_fill()
-    {
-        using var sim = Build(
-            [
-                new BattleStartSkillEntry("skill.shared_damage", 0),
-                new BattleStartSkillEntry("skill.shared_heal", 0),
-            ]);
-
-        sim.RunBattleStart();
-
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp), "????????");
     }
 
     [Test]

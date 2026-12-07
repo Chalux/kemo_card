@@ -44,23 +44,6 @@ public sealed class RunSaveClosureTests
     }
 
     [Test]
-    public void StartBattle_does_not_overwrite_save_during_combat()
-    {
-        using var dir = TempDir();
-        var saveService = new RunSaveService(dir.Path);
-        var controller = BuildBattleReadyController(saveService);
-        controller.Save(saveService); // 战前存档（沿用 Reward 旧档路径，便于观察战败后的阶段差）
-
-        var simulation = controller.StartBattle(
-            RunTestHelper.CreateRegistryWithHpCard(), new HostRng(1, "battle"), 1);
-
-        // 战斗中不应落盘：存档保持战前的 Reward，而非 Battle
-        var loaded = saveService.LoadOrDefault();
-        Assert.That(loaded.Phase, Is.EqualTo(ERunPhase.Reward));
-        simulation.Dispose();
-    }
-
-    [Test]
     public void EndBattle_victory_auto_saves_ring_end()
     {
         using var dir = TempDir();

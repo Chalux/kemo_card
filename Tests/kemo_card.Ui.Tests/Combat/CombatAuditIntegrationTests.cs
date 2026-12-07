@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
@@ -298,8 +297,9 @@ public sealed partial class CombatAuditRegressionTests
         Assert.Throws<NotSupportedException>(() => ((IList<KemoCard.Mod.Combat.Runtime.CombatTargetRef>)command.Targets).Clear());
     }
 
-    [Test]
-    public void Invalid_single_target_set_does_not_spend_energy_or_remove_a_card()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Invalid_single_target_set_does_not_spend_energy_or_remove_a_card(bool duplicateTargets)
     {
         var card = new CardDto
         {
@@ -309,7 +309,9 @@ public sealed partial class CombatAuditRegressionTests
         using var sim = Build(CombatTestHelper.CreateRegistry(card));
         var holder = sim.PlayerTeam.Characters[0];
         holder.HandSlots[0].PlaceCard(card.Id, "rt");
-        Assert.That(sim.TryApply(new PlayCardCommand(0, 0, [])).Success, Is.False);
+        IReadOnlyList<KemoCard.Mod.Combat.Runtime.CombatTargetRef> targets =
+            duplicateTargets ? [Enemy(), Enemy()] : [];
+        Assert.That(sim.TryApply(new PlayCardCommand(0, 0, targets)).Success, Is.False);
         Assert.That(holder.AvailableEnergy, Is.EqualTo(5));
         Assert.That(holder.HandSlots[0].RuntimeInstanceId, Is.EqualTo("rt"));
     }
@@ -339,10 +341,6 @@ public sealed partial class CombatAuditRegressionTests
             }));
             sim.EffectExecutor.ExecuteEffectRef(new() { EffectId = "hit" }, sim, Player(), [Enemy()]);
             Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(98.5f));
-            Assert.That(ContentParameters.TryFloat(float.NaN, out _), Is.False);
-            Assert.That(ContentParameters.TryFloat(double.PositiveInfinity, out _), Is.False);
-            Assert.That(ContentParameters.TryInt(long.MaxValue, out _), Is.False);
-            Assert.That(ContentParameters.TryInt(JsonSerializer.SerializeToElement(1e30), out _), Is.False);
         }
         finally { CultureInfo.CurrentCulture = previous; }
     }

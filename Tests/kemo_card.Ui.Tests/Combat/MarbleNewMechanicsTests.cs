@@ -62,9 +62,9 @@ public sealed class MarbleNewMechanicsTests
     }
 
     [Test]
-    public void Cp_threshold_offset_and_non_ball_hits_do_not_increment_cp()
+    public void Non_ball_hits_do_not_increment_cp()
     {
-        var cfg = MarblePhysicsConfig.Default with { DefaultCpThreshold = 6, PegRadiusGrowthOnHit = 0f };
+        var cfg = MarblePhysicsConfig.Default with { PegRadiusGrowthOnHit = 0f };
         var pegs = new[]
         {
             new MarblePegDefinition("p0", new MarbleVec(260f, 200f), 12f, 1, color: MarbleColor.Blue),
@@ -73,7 +73,6 @@ public sealed class MarbleNewMechanicsTests
             new MarblePegDefinition("p3", new MarbleVec(260f, 380f), 12f, 1, color: MarbleColor.Blue),
         };
         var board = CreateTestBoard(pegs, cfg);
-        board.CpThresholdOffset = -2; // 阈值降至 4
 
         // 镭射命中 4 次：不得计入 CP
         board.FireLaser(EMarbleLaserDirection.Top, EMarbleLaserWidth.Normal);

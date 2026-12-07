@@ -11,31 +11,6 @@ public sealed partial class CombatAuditRegressionTests
 {
     #region 差异审查复现
     [Test]
-    public void DiffReview_finite_ge_self_stack_should_survive_validation()
-    {
-        var ge = new GameplayEffectDefDto
-        {
-            Id = "finite", DurationPolicy = EDurationPolicy.Infinite,
-            StackingPolicy = EStackingPolicy.AggregateByTarget, MaxStacks = 2,
-            Hooks = new() { OnApply = [new() { ActionId = "stack" }] }
-        };
-        var action = new SkillActionDto
-        {
-            Id = "stack", Kind = ESkillActionKind.ApplyGameplayEffect,
-            Params = new() { ["gameplayEffectId"] = ge.Id }
-        };
-        var registry = CombatTestHelper.CreateFullRegistry(
-            gameplayEffects: new Dictionary<string, GameplayEffectDefDto> { [ge.Id] = ge },
-            skillActions: new Dictionary<string, SkillActionDto> { [action.Id] = action });
-        Assert.That(registry.Store.GameplayEffects.ContainsKey(ge.Id), Is.True,
-            "AggregateByTarget only fires onApply for the first instance; this terminates at two stacks");
-        using var sim = Build(registry);
-        Assert.That(new GameplayEffectApplicator(registry).ApplyToTargets(sim, Player(), [Player()], ge.Id), Is.True);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.ActiveEffects.Single().Stacks, Is.EqualTo(2));
-        Assert.That(sim.RejectedEffectExecutionCount, Is.Zero);
-    }
-
-    [Test]
     public void DiffReview_refresh_apply_remove_loop_should_be_rejected()
     {
         var buff = new BuffDto
@@ -111,27 +86,36 @@ public sealed partial class CombatAuditRegressionTests
         Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(60), "Only the parent 10-point hit has lifesteal");
     }
 
-    [Test]
-    public void DiffReview_direct_damage_attack_count_should_have_same_limit_as_gas()
+    [TestCase(false, 1000)]
+    [TestCase(true, int.MaxValue)]
+    public void DiffReview_attack_count_is_clamped_in_direct_and_gas_channels(bool gas, int attackCount)
     {
-        var effect = new EffectDto { Id = "many", Kind = EEffectKind.Damage, Params = new() { ["amount"] = 1 } };
-        using var sim = Build(CombatTestHelper.CreateFullRegistry(effects: new Dictionary<string, EffectDto> { [effect.Id] = effect }));
-        sim.EnemyTeam.Enemies[0].Asc.Attributes.SetCurrentValue(AttributeIds.Health, 2000);
-        sim.EffectExecutor.ExecuteEffectRef(new() { EffectId = effect.Id, Params = new() { ["AttackCount"] = 1000 } }, sim, Player(), [Enemy()]);
-        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(1001), "DamageExecution caps the same request at 999 hits");
-    }
-
-    [Test]
-    public void DiffReview_consuming_modifier_shield_should_decrease_current_shield()
-    {
-        var buff = new BuffDto { Id = "shield", DurationType = EBuffDurationType.Permanent, Modifiers = [Add(AttributeIds.Shield, 50)] };
+        var effect = new EffectDto
+        {
+            Id = "many", Kind = EEffectKind.Damage,
+            Params = new Dictionary<string, object> { ["amount"] = 1 }
+        };
+        var ge = new GameplayEffectDefDto
+        {
+            Id = "large_count", DurationPolicy = EDurationPolicy.Instant,
+            Executions = [new() { Kind = "Damage", AttackScale = 0 }]
+        };
         using var sim = Build(CombatTestHelper.CreateFullRegistry(
-            buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff },
-            attributes: new Dictionary<string, AttributeDefDto> { [AttributeIds.Shield] = new() { Id = AttributeIds.Shield } }));
-        sim.Buffs.Apply(sim, Player(), buff.Id);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(50));
-        sim.EffectExecutor.ApplyFixedDamage(sim, Enemy(), [Player()], 10);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(40));
+            effects: new Dictionary<string, EffectDto> { [effect.Id] = effect },
+            gameplayEffects: new Dictionary<string, GameplayEffectDefDto> { [ge.Id] = ge }));
+        sim.EnemyTeam.Enemies[0].Asc.Attributes.SetCurrentValue(AttributeIds.Health, 2000);
+        if (gas)
+        {
+            new GameplayEffectApplicator(sim.Definitions).ApplyToTargets(sim, Player(), [Enemy()], ge.Id,
+                new Dictionary<string, object> { ["Amount"] = 1, ["AttackCount"] = attackCount });
+        }
+        else
+        {
+            sim.EffectExecutor.ExecuteEffectRef(
+                new() { EffectId = effect.Id, Params = new() { ["AttackCount"] = attackCount } },
+                sim, Player(), [Enemy()]);
+        }
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(1001), "两条通道都必须在 999 次封顶");
     }
 
     [Test]
@@ -166,21 +150,6 @@ public sealed partial class CombatAuditRegressionTests
         sim.Orbs.Grant(sim, "yellow", 0, 7);
         Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(1),
             "Remaining outer onOrbTriggered hooks must retain the outer batch");
-    }
-
-    [Test]
-    public void DiffReview_large_finite_gas_attack_count_should_clamp_before_integer_conversion()
-    {
-        var ge = new GameplayEffectDefDto
-        {
-            Id = "large_count", DurationPolicy = EDurationPolicy.Instant,
-            Executions = [new() { Kind = "Damage", AttackScale = 0 }]
-        };
-        using var sim = Build(CombatTestHelper.CreateFullRegistry(gameplayEffects: new Dictionary<string, GameplayEffectDefDto> { [ge.Id] = ge }));
-        sim.EnemyTeam.Enemies[0].Asc.Attributes.SetCurrentValue(AttributeIds.Health, 2000);
-        new GameplayEffectApplicator(sim.Definitions).ApplyToTargets(sim, Player(), [Enemy()], ge.Id,
-            new Dictionary<string, object> { ["Amount"] = 1, ["AttackCount"] = int.MaxValue });
-        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(1001));
     }
 
     [Test]

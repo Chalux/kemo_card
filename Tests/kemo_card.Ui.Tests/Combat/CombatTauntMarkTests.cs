@@ -18,36 +18,21 @@ namespace KemoCard.Ui.Tests.Combat;
 public sealed class CombatTauntMarkTests
 {
     [Test]
-    public void All_zero_marks_nobody()
+    public void Resolve_marks_every_slot_at_the_highest_value()
     {
-        Assert.That(CombatTauntMarks.Resolve([0f, 0f, 0f, 0f]), Is.EqualTo(new[] { false, false, false, false }));
-    }
-
-    [Test]
-    public void Highest_zero_with_a_negative_marks_the_zero_slots()
-    {
-        // 例：嘲讽值 0,-2,0,0 → 1/3/4 号显示。
-        Assert.That(CombatTauntMarks.Resolve([0f, -2f, 0f, 0f]), Is.EqualTo(new[] { true, false, true, true }));
-    }
-
-    [Test]
-    public void Tied_highest_values_are_all_marked()
-    {
-        // 例：嘲讽值 0,2,0,2 → 2/4 号显示。
-        Assert.That(CombatTauntMarks.Resolve([0f, 2f, 0f, 2f]), Is.EqualTo(new[] { false, true, false, true }));
-    }
-
-    [Test]
-    public void Single_highest_value_is_marked()
-    {
-        // 唯一最高（且非零）时只标那一个：嘲讽标识的意义就是指出"会被优先攻击的队友"。
-        Assert.That(CombatTauntMarks.Resolve([0f, 2f, 0f, 0f]), Is.EqualTo(new[] { false, true, false, false }));
-    }
-
-    [Test]
-    public void Highest_is_marked_even_with_three_way_tie()
-    {
-        Assert.That(CombatTauntMarks.Resolve([5f, 5f, 0f, 5f]), Is.EqualTo(new[] { true, true, false, true }));
+        Assert.That(CombatTauntMarks.Resolve([0f, 0f, 0f, 0f]),
+            Is.EqualTo(new[] { false, false, false, false }), "全 0 不标");
+        // 最高为 0 而有人为负时，标 0 的那些。
+        Assert.That(CombatTauntMarks.Resolve([0f, -2f, 0f, 0f]),
+            Is.EqualTo(new[] { true, false, true, true }));
+        // 并列最高全部标出。
+        Assert.That(CombatTauntMarks.Resolve([0f, 2f, 0f, 2f]),
+            Is.EqualTo(new[] { false, true, false, true }));
+        Assert.That(CombatTauntMarks.Resolve([5f, 5f, 0f, 5f]),
+            Is.EqualTo(new[] { true, true, false, true }));
+        // 唯一最高只标那一个。
+        Assert.That(CombatTauntMarks.Resolve([0f, 2f, 0f, 0f]),
+            Is.EqualTo(new[] { false, true, false, false }));
     }
 
     [Test]

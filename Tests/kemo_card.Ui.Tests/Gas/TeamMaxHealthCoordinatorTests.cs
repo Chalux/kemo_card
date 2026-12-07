@@ -9,31 +9,20 @@ namespace KemoCard.Ui.Tests.Gas;
 [TestFixture]
 public sealed class TeamMaxHealthCoordinatorTests
 {
-    [Test]
-    public void Character_max_health_increase_raises_max_but_leaves_shared_hp_untouched()
+    [TestCase(0, 20)]
+    [TestCase(4, 16)]
+    public void Character_max_health_increase_raises_max_without_topping_up(int initialDamage, int expectedSharedHp)
     {
         var team = CreateTeam(10, 10);
         using var coordinator = new TeamMaxHealthCoordinator(team);
-        team.ApplySharedDamage(4);
+        if (initialDamage > 0)
+            team.ApplySharedDamage(initialDamage);
 
         var ge = GasTestHelper.InstantAddModifier(AttributeIds.MaxHealth, 5f);
         team.Characters[0].Asc.ApplyGameplayEffect(new GameplayEffectSpec(ge, targetAsc: team.Characters[0].Asc));
 
         Assert.That(team.MaxHp, Is.EqualTo(25));
-        Assert.That(team.SharedHp, Is.EqualTo(16), "规格 §1.2：重算 MaxSharedHp 不跟涨 SharedHp");
-    }
-
-    [Test]
-    public void Character_max_health_increase_does_not_top_up_a_full_team()
-    {
-        var team = CreateTeam(10, 10);
-        using var coordinator = new TeamMaxHealthCoordinator(team);
-
-        var ge = GasTestHelper.InstantAddModifier(AttributeIds.MaxHealth, 5f);
-        team.Characters[0].Asc.ApplyGameplayEffect(new GameplayEffectSpec(ge, targetAsc: team.Characters[0].Asc));
-
-        Assert.That(team.MaxHp, Is.EqualTo(25));
-        Assert.That(team.SharedHp, Is.EqualTo(20), "上升不补血，需要补满时走 FreezeAndFillSharedHp");
+        Assert.That(team.SharedHp, Is.EqualTo(expectedSharedHp), "规格 §1.2：重算 MaxSharedHp 不跟涨 SharedHp");
     }
 
     [Test]

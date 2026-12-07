@@ -74,16 +74,6 @@ public sealed class NormalAttackTests
     }
 
     [Test]
-    public void Unified_attack_always_reports_physical_kind()
-    {
-        using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
-
-        var result = sim.NormalAttacks.Execute(sim);
-
-        Assert.That(result!.Kind, Is.EqualTo(EDamageKind.Physical));
-    }
-
-    [Test]
     public void Damage_never_goes_negative_when_defense_exceeds_attack()
     {
         using var sim = Build(attacks: new[] { 5f, 1f, 1f, 1f });

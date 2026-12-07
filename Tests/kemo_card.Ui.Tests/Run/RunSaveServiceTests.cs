@@ -57,14 +57,17 @@ public sealed class RunSaveServiceTests
             SharedGold = 100,
         };
 
-        service.Save(dto);
+        Assert.That(service.Exists, Is.False);
+        Assert.That(service.Save(dto), Is.True);
         var loaded = service.LoadOrDefault();
 
+        Assert.That(service.Exists, Is.True);
         Assert.That(loaded, Is.Not.Null);
         Assert.That(loaded!.RunId, Is.EqualTo("r-test-001"));
         Assert.That(loaded.CurrentRing, Is.EqualTo(2));
         Assert.That(loaded.RunSeed, Is.EqualTo(42));
         Assert.That(loaded.SharedGold, Is.EqualTo(100));
+        Assert.That(loaded.SchemaVersion, Is.EqualTo(RunDto.CurrentSchemaVersion));
     }
 
     [Test]
@@ -104,16 +107,6 @@ public sealed class RunSaveServiceTests
     }
 
     [Test]
-    public void Save_creates_exists()
-    {
-        var service = new RunSaveService(_tempDir);
-        Assert.That(service.Exists, Is.False);
-
-        service.Save(new RunDto { RunId = "r-exists" });
-        Assert.That(service.Exists, Is.True);
-    }
-
-    [Test]
     public void Delete_removes_file()
     {
         var service = new RunSaveService(_tempDir);
@@ -133,25 +126,6 @@ public sealed class RunSaveServiceTests
         Assert.That(loaded, Is.Not.Null);
         Assert.That(loaded.RunId, Is.Empty);
         Assert.That(loaded.Phase, Is.EqualTo(ERunPhase.Init));
-    }
-
-    [Test]
-    public void LoadOrDefault_falls_back_to_backup_when_primary_corrupt()
-    {
-        var service = new RunSaveService(_tempDir);
-        var validDto = new RunDto { RunId = "r-backup", RunSeed = 99 };
-        service.Save(validDto);
-        service.Save(validDto with { SharedGold = 1 });
-
-        var primaryPath = Path.Combine(_tempDir, "r-backup.json");
-        File.WriteAllText(primaryPath, "not valid json{{{");
-
-        Assert.That(service.Exists, Is.True);
-        var loaded = service.LoadOrDefault();
-        Assert.That(loaded, Is.Not.Null);
-        Assert.That(loaded!.RunSeed, Is.EqualTo(99));
-        Assert.That(File.Exists(primaryPath), Is.False);
-        Assert.That(service.Exists, Is.True, "A readable backup alone can be continued.");
     }
 
     [Test]
@@ -187,8 +161,10 @@ public sealed class RunSaveServiceTests
 
         var loaded = service.LoadOrDefault();
 
+        Assert.That(service.Exists, Is.True, "A readable backup alone can be continued.");
         Assert.That(loaded.RunSeed, Is.EqualTo(99), "应回退到备份");
         Assert.That(File.Exists(primaryPath), Is.False, "坏档必须被移走，否则每次读取都重复处理");
+        Assert.That(service.Exists, Is.True);
         var archives = Directory.GetFiles(_tempDir, "*.corrupt.*.json");
         Assert.That(archives, Has.Length.EqualTo(1), "坏档必须归档保留用户数据（此前实现是 File.Delete，不可逆丢失）");
         Assert.That(File.ReadAllText(archives[0]), Is.EqualTo("not valid json{{{"), "归档必须保留原始内容");
@@ -441,15 +417,6 @@ public sealed class RunSaveServiceTests
         Assert.DoesNotThrow(() => new RunMod().RestoreFrom(restored));
     }
 
-    [Test]
-    public void Save_writes_current_schema_version()
-    {
-        var service = new RunSaveService(_tempDir);
-        service.Save(new RunDto { RunId = "r-version" });
-
-        Assert.That(service.LoadOrDefault().SchemaVersion, Is.EqualTo(RunDto.CurrentSchemaVersion));
-    }
-
     #endregion
 
     #region P1：写盘失败不抛异常
@@ -460,14 +427,6 @@ public sealed class RunSaveServiceTests
         var service = new RunSaveService(_tempDir);
 
         Assert.That(service.Save(new RunDto { RunId = "" }), Is.False);
-    }
-
-    [Test]
-    public void Save_returns_true_on_success()
-    {
-        var service = new RunSaveService(_tempDir);
-
-        Assert.That(service.Save(new RunDto { RunId = "r-ok" }), Is.True);
     }
 
     [Test]

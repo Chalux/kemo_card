@@ -18,7 +18,7 @@ public sealed class UiFrameworkTests
         var sm = new StateMachine<EUIState, IUIStateContext>();
         var visited = new List<EUIState>();
 
-        sm.Configure(EUIState.Wait, null);
+        sm.Configure(EUIState.Wait, null, onExit: (_, _) => visited.Add(EUIState.Wait));
         sm.Configure(EUIState.Load, onEnter: (_, _, _) => visited.Add(EUIState.Load));
         sm.Configure(EUIState.PreLoad, onEnter: (_, _, _) => visited.Add(EUIState.PreLoad));
         sm.Configure(EUIState.Create, onEnter: (_, _, _) => visited.Add(EUIState.Create));
@@ -39,6 +39,7 @@ public sealed class UiFrameworkTests
 
         Assert.That(visited, Is.EqualTo(new[]
         {
+            EUIState.Wait,
             EUIState.Load,
             EUIState.PreLoad,
             EUIState.Create,
@@ -54,27 +55,12 @@ public sealed class UiFrameworkTests
     #region 强类型 OpenTransitionData
 
     [Test]
-    public void FirstOpen_has_no_flags()
+    public void Open_transition_presets_carry_expected_flags()
     {
-        var data = OpenTransitionData.FirstOpen;
-        Assert.That(data.IsReopen, Is.False);
-        Assert.That(data.IsCloseOpen, Is.False);
-    }
-
-    [Test]
-    public void Reopen_has_IsReopen_flag()
-    {
-        var data = OpenTransitionData.Reopen;
-        Assert.That(data.IsReopen, Is.True);
-        Assert.That(data.IsCloseOpen, Is.False);
-    }
-
-    [Test]
-    public void CloseOpen_has_both_flags()
-    {
-        var data = OpenTransitionData.CloseOpen;
-        Assert.That(data.IsReopen, Is.True);
-        Assert.That(data.IsCloseOpen, Is.True);
+        Assert.That(OpenTransitionData.FirstOpen, Is.EqualTo(default(OpenTransitionData)));
+        Assert.That(OpenTransitionData.Reopen, Is.EqualTo(new OpenTransitionData { IsReopen = true }));
+        Assert.That(OpenTransitionData.CloseOpen,
+            Is.EqualTo(new OpenTransitionData { IsReopen = true, IsCloseOpen = true }));
     }
 
     #endregion

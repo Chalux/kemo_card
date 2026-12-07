@@ -20,13 +20,17 @@ public sealed class CombatActionMarkTests
     private const string FollowUpBuffId = "test.follow_up";
 
     [Test]
-    public void Owner_slot_does_not_show_normal_attack_mark()
+    public void Owner_slot_never_shows_a_mark()
     {
         using var sim = BuildPlayerPhase();
 
         Assert.That(sim.NormalAttacks.ResolveSlotIndex(sim), Is.EqualTo(0), "第 1 回合归属槽位 = 0");
         Assert.That(CombatActionMarks.Resolve(sim, 0), Is.EqualTo(ECombatActionMark.None));
         Assert.That(CombatActionMarks.Resolve(sim, 1), Is.EqualTo(ECombatActionMark.None));
+
+        // 归属者自己持有追打也不会补打，因此同样不显示追打或普攻标记。
+        ApplyFollowUp(sim, 0);
+        Assert.That(CombatActionMarks.Resolve(sim, 0), Is.EqualTo(ECombatActionMark.None));
     }
 
     [Test]
@@ -36,18 +40,6 @@ public sealed class CombatActionMarkTests
         ApplyFollowUp(sim, 2);
 
         Assert.That(CombatActionMarks.Resolve(sim, 2), Is.EqualTo(ECombatActionMark.FollowUp));
-    }
-
-    [Test]
-    public void Owner_holding_follow_up_keeps_no_mark()
-    {
-        using var sim = BuildPlayerPhase();
-        ApplyFollowUp(sim, 0);
-
-        Assert.That(
-            CombatActionMarks.Resolve(sim, 0),
-            Is.EqualTo(ECombatActionMark.None),
-            "归属者持有追打也不会补打，不显示追打或普攻标记");
     }
 
     [Test]
