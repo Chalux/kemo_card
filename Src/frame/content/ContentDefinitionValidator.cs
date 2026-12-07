@@ -554,6 +554,11 @@ public sealed class ContentDefinitionValidator
 
     private static void ValidateSkills(GameDefinitionStore store, List<ContentDefinitionValidationError> errors)
     {
+        var cSkillIds = store.Characters.Values
+            .Select(character => character.CSkillId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .ToHashSet(StringComparer.Ordinal);
+
         foreach (var skill in store.Skills.Values)
         {
             if (skill.EnemyRandomTargetRepeats < 1 || skill.EnemyRandomTargetRepeats > 100 ||
@@ -563,6 +568,8 @@ public sealed class ContentDefinitionValidator
             if (skill.ActionRefs.Count > 0)
             {
                 ValidateActionRefs(EContentCategory.Skill, skill.Id, skill.ActionRefs, store, errors);
+                if (cSkillIds.Contains(skill.Id))
+                    ValidateCSkillPayloadPhases(EContentCategory.Skill, skill.Id, skill.ActionRefs, store, errors);
             }
             else
             {
@@ -969,6 +976,9 @@ public sealed class ContentDefinitionValidator
         ValidateBoolParam(category, definitionId, parameters, "allowFewer", errors);
         ValidateBoolParam(category, definitionId, parameters, "oncePerTurn", errors);
         ValidateIntParam(category, definitionId, parameters, "maxPerTurn", errors, allowNegative: false);
+        ValidateIntParam(category, definitionId, parameters, "maxTriggersPerTurn", errors, allowNegative: false);
+        ValidateIntParam(category, definitionId, parameters, "chainCharges", errors, allowNegative: false);
+        ValidateIntParam(category, definitionId, parameters, "chainTargets", errors, allowNegative: false);
         ValidateBoolParam(category, definitionId, parameters, "oncePerWave", errors);
         ValidateBoolParam(category, definitionId, parameters, "oncePerCombat", errors);
         ValidateOrbTiers(category, definitionId, parameters, errors);
@@ -1675,6 +1685,77 @@ public sealed class ContentDefinitionValidator
             ValidateTargetFilterCondition(category, definitionId, actionRef.Params, errors);
             ValidateScaledRuntimeParams(category, definitionId, actionRef.Params, errors);
         }
+    }
+
+    /// <summary>
+    /// C 技两段结算要求每个载荷能明确落到 Support / Damage。链式动作按子动作展开；
+    /// 复合 GE（伤害 + Modifier / 领域 Buff / 非伤害执行）无法安全分相，必须显式声明 payloadPhase。
+    /// </summary>
+    private static void ValidateCSkillPayloadPhases(
+        EContentCategory category,
+        string definitionId,
+        IReadOnlyList<SkillActionRefDto> actionRefs,
+        GameDefinitionStore store,
+        List<ContentDefinitionValidationError> errors,
+        int depth = 0)
+    {
+        if (depth > 32)
+            return;
+
+        foreach (var actionRef in actionRefs)
+        {
+            if (actionRef.PayloadPhase != EPayloadPhase.Auto ||
+                !store.TryGetSkillAction(actionRef.ActionId, out var action))
+            {
+                continue;
+            }
+
+            if (action.Kind == ESkillActionKind.ChainActions)
+            {
+                ValidateCSkillPayloadPhases(category, definitionId, action.ActionRefs, store, errors, depth + 1);
+                continue;
+            }
+
+            if (action.Kind != ESkillActionKind.ApplyGameplayEffect)
+                continue;
+
+            if (TryGetMergedGameplayEffect(action.Params, actionRef.Params, store, out var gameplayEffect) &&
+                HasMixedExecutions(gameplayEffect))
+            {
+                errors.Add(new(
+                    category,
+                    definitionId,
+                    $"C-skill payload GE '{gameplayEffect.Id}' mixes damage and support; set payloadPhase on the actionRef."));
+            }
+        }
+    }
+
+    /// <summary>合并动作定义与引用参数后解析 GE；供分相 / 引用校验共用。</summary>
+    private static bool TryGetMergedGameplayEffect(
+        Dictionary<string, object>? actionParams,
+        Dictionary<string, object>? refParams,
+        GameDefinitionStore store,
+        out GameplayEffectDefDto gameplayEffect)
+    {
+        var merged = ContentParameters.Merge(actionParams, refParams);
+        var gameplayEffectId = merged.TryGetValue("gameplayEffectId", out var rawValue)
+            ? rawValue?.ToString()
+            : null;
+        gameplayEffect = null!;
+        return !string.IsNullOrWhiteSpace(gameplayEffectId) &&
+            store.TryGetGameplayEffect(gameplayEffectId, out gameplayEffect);
+    }
+
+    /// <summary>GE 是否同时包含伤害与非伤害载荷（运行期无法安全分相）。</summary>
+    private static bool HasMixedExecutions(GameplayEffectDefDto gameplayEffect)
+    {
+        var hasDamage = gameplayEffect.Executions.Any(execution =>
+            string.Equals(execution.Kind, DamageExecution.DamageKind, StringComparison.Ordinal));
+        var hasSupport = gameplayEffect.Modifiers.Count > 0 ||
+            gameplayEffect.DomainBuffRefs.Count > 0 ||
+            gameplayEffect.Executions.Any(execution =>
+                !string.Equals(execution.Kind, DamageExecution.DamageKind, StringComparison.Ordinal));
+        return hasDamage && hasSupport;
     }
 
     private static void ValidateGameplayEffectIdParam(

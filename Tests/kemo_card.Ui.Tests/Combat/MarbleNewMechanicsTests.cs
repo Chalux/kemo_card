@@ -210,6 +210,31 @@ public sealed class MarbleNewMechanicsTests
     }
 
     [Test]
+    public void Charge_peg_respects_max_triggers_per_turn()
+    {
+        var chargeEffect = new MarblePegEffect(
+            "charge_cap",
+            Kind: EMarblePegEffectKind.Charge,
+            CombatEffectId: "eff.charge",
+            MaxTriggersPerTurn: 2);
+        var board = CreateTestBoard(
+            [new MarblePegDefinition("p_charge", new MarbleVec(260f, 220f), 20f, 1, effect: chargeEffect, color: MarbleColor.Yellow)],
+            MarblePhysicsConfig.Default with { PegRadiusGrowthOnHit = 0f });
+        var events = new List<MarbleEvent>();
+
+        for (var i = 0; i < 3; i++)
+        {
+            board.TrySpawnActive(new MarbleBallSpec(1, 8f), new MarbleVec(260f, 160f), new MarbleVec(0f, 200f));
+            StepUntilNoBalls(board, events);
+        }
+
+        Assert.That(
+            events.OfType<MarbleChargePegTriggeredEvent>().Count(),
+            Is.EqualTo(2),
+            "每回合上限 2 次，第三颗球不得继续触发");
+    }
+
+    [Test]
     public void Destruction_and_board_manipulation_helpers_work()
     {
         var board = CreateTestBoard([
@@ -226,10 +251,11 @@ public sealed class MarbleNewMechanicsTests
         Assert.That(board.TrySpawnRandomPeg(MarbleColor.Red), Is.True);
         Assert.That(board.CountPegsByColor(MarbleColor.Red), Is.EqualTo(1));
 
-        // 燃烧撞钉回合末计分 1 点并随 1 回合到期移除
+        // 燃烧撞钉回合末触发一次 OnPegScored，但不再写入已结算的本轮 Count，并随 1 回合到期移除
         var events = new List<MarbleEvent>();
         board.TickTurnEndPegEffects(events);
-        Assert.That(board.SettledCount, Is.EqualTo(16));
+        Assert.That(events.OfType<MarblePegScoredEvent>().Count(), Is.EqualTo(1));
+        Assert.That(board.SettledCount, Is.EqualTo(15));
         Assert.That(board.Pegs.First(p => p.Id == "p1").AttachedEffect, Is.Null);
     }
 }

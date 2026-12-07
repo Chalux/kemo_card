@@ -147,8 +147,8 @@ public static class MarbleUiMotion
         target.SelfModulate = Colors.White;
     }
 
-    /// <summary>敌方弹珠标记 ◎ 弹入（参考 100bcards <c>.favorite.pop</c>），播完回调可接续呼吸循环。</summary>
-    public static Tween? PlayMarkPop(Control target, Action? onFinished = null)
+    /// <summary>敌方弹珠聚焦 ◎ 弹入（参考 100bcards <c>.favorite.pop</c>），播完回调可接续呼吸循环。</summary>
+    public static Tween? PlayFocusPop(Control target, Action? onFinished = null)
     {
         if (!IsReadyForTween(target))
             return null;
@@ -166,8 +166,8 @@ public static class MarbleUiMotion
         return tween;
     }
 
-    /// <summary>敌方弹珠标记 ◎ 呼吸缩放循环；返回的 Tween 由调用方持有并在取消标记 / 离场时 Kill。</summary>
-    public static Tween? PlayMarkBreath(Control target)
+    /// <summary>敌方弹珠聚焦 ◎ 呼吸缩放循环；返回的 Tween 由调用方持有并在取消标记 / 离场时 Kill。</summary>
+    public static Tween? PlayFocusBreath(Control target)
     {
         if (!IsReadyForTween(target) || !target.Visible)
             return null;

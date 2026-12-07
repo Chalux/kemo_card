@@ -98,9 +98,10 @@ public partial class MainRoot : Control
             ],
             TopLayers =
             [
-                EUILayer.Debug,
+                // 调试面板永远压在 Toast / Guide 等顶层之上，避免被战斗提示或关键词提示遮挡。
                 EUILayer.Notice,
                 EUILayer.Guide,
+                EUILayer.Debug,
             ],
         });
 

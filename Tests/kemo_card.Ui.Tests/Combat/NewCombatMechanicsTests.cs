@@ -406,7 +406,7 @@ public sealed class NewCombatMechanicsTests
             initialPhase: ECombatPhase.Player,
             runSeed: 5);
 
-        sim.BeginNextTurn(incrementTurnsIntoWave: true);
+        sim.BeginNextTurn(incrementTurnsIntoWave: false);
         var source = new CombatTargetRef(ECombatSide.Player, 0);
         var enemyTarget = new CombatTargetRef(ECombatSide.Enemy, 0);
         for (var i = 0; i < 3; i++)
@@ -562,5 +562,165 @@ public sealed class NewCombatMechanicsTests
         // 主反击：20 * 1.5 = 30；onAnyAllyCounterattack 触发队友反击 5（且内部重入被 EnterCounterattackScope 拦截，不无限递归）
         Assert.That(enemy.CurrentHp, Is.EqualTo(500 - 30 - 5));
         Assert.That(sim.CounteredThisTurn, Is.True);
+    }
+
+    [Test]
+    public void Target_scoped_condition_only_affects_marked_target()
+    {
+        var registry = CombatTestHelper.CreateFullRegistry(
+            buffs: new Dictionary<string, BuffDto>
+            {
+                ["buff.marked"] = new()
+                {
+                    Id = "buff.marked",
+                    DescId = "buff.marked.desc",
+                    DurationType = EBuffDurationType.Permanent,
+                    Tags = ["debuff.marked"],
+                },
+            },
+            effects: new Dictionary<string, EffectDto>
+            {
+                ["eff.target_hit"] = new()
+                {
+                    Id = "eff.target_hit",
+                    Kind = EEffectKind.Damage,
+                    Params = new Dictionary<string, object> { ["amount"] = 10 },
+                    Conditions =
+                    [
+                        new ConditionRefDto
+                        {
+                            Kind = BuiltinCombatConditions.TargetHasBuffTag,
+                            Params = JsonDict("""{"tag":"debuff.marked"}"""),
+                        },
+                    ],
+                },
+            });
+
+        var chars = Enumerable.Range(0, 4)
+            .Select(i => CharacterBattleInstance.CreateForTests($"c{i}", DefaultAttrs(attack: 0f)))
+            .ToArray();
+        var enemy0 = new EnemyUnit("e0", "slime", maxHp: 500);
+        var enemy1 = new EnemyUnit("e1", "slime", maxHp: 500);
+
+        using var sim = new CombatSimulation(
+            new PlayerTeamState(chars, 400),
+            new EnemyTeamState([enemy0, enemy1]),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.Player,
+            runSeed: 11);
+
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Enemy, 0), "buff.marked");
+        sim.EffectExecutor.ExecuteEffectRef(
+            new EffectRefDto { EffectId = "eff.target_hit" },
+            sim,
+            new CombatTargetRef(ECombatSide.Player, 0),
+            [new CombatTargetRef(ECombatSide.Enemy, 0), new CombatTargetRef(ECombatSide.Enemy, 1)]);
+
+        Assert.That(enemy0.CurrentHp, Is.EqualTo(490f));
+        Assert.That(enemy1.CurrentHp, Is.EqualTo(500f));
+    }
+
+    [Test]
+    public void Zero_damage_counterattack_still_counts_as_triggered()
+    {
+        var registry = CombatTestHelper.CreateFullRegistry();
+        var chars = Enumerable.Range(0, 4)
+            .Select(i => CharacterBattleInstance.CreateForTests($"c{i}", DefaultAttrs(attack: 0f)))
+            .ToArray();
+        var enemy = new EnemyUnit("e0", "slime", maxHp: 500);
+
+        using var sim = new CombatSimulation(
+            new PlayerTeamState(chars, 400),
+            new EnemyTeamState([enemy]),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.Player,
+            runSeed: 12);
+
+        DamagePipeline.Settle(
+            sim,
+            new CombatTargetRef(ECombatSide.Player, 0),
+            new CombatTargetRef(ECombatSide.Enemy, 0),
+            0f,
+            category: EDamageCategory.Counter);
+
+        Assert.That(sim.CounteredThisTurn, Is.True, "零伤害反击仍应记账");
+    }
+
+    [Test]
+    public void ExecutePhase_expands_chain_actions_and_splits_support_before_damage()
+    {
+        var registry = CombatTestHelper.CreateFullRegistry(
+            buffs: new Dictionary<string, BuffDto>
+            {
+                ["buff.phase"] = new()
+                {
+                    Id = "buff.phase",
+                    DurationType = EBuffDurationType.Permanent,
+                },
+            },
+            gameplayEffects: new Dictionary<string, GameplayEffectDefDto>
+            {
+                ["ge.phase_damage"] = new()
+                {
+                    Id = "ge.phase_damage",
+                    DurationPolicy = EDurationPolicy.Instant,
+                    Executions = [new() { Kind = "Damage", AttackScale = 1f }],
+                },
+            },
+            skillActions: new Dictionary<string, SkillActionDto>
+            {
+                ["act.phase_buff"] = new()
+                {
+                    Id = "act.phase_buff",
+                    Kind = ESkillActionKind.ApplyBuff,
+                    Params = new Dictionary<string, object> { ["buffId"] = "buff.phase" },
+                },
+                ["act.phase_damage"] = new()
+                {
+                    Id = "act.phase_damage",
+                    Kind = ESkillActionKind.ApplyGameplayEffect,
+                    Params = new Dictionary<string, object> { ["gameplayEffectId"] = "ge.phase_damage" },
+                },
+                ["act.phase_chain"] = new()
+                {
+                    Id = "act.phase_chain",
+                    Kind = ESkillActionKind.ChainActions,
+                    ActionRefs =
+                    [
+                        new SkillActionRefDto { ActionId = "act.phase_buff" },
+                        new SkillActionRefDto { ActionId = "act.phase_damage" },
+                    ],
+                },
+            });
+
+        var characters = Enumerable.Range(0, 4)
+            .Select(i => CharacterBattleInstance.CreateForTests($"c{i}", DefaultAttrs(attack: 10f)))
+            .ToArray();
+        var enemy = new EnemyUnit("e0", "slime", maxHp: 500);
+        using var sim = new CombatSimulation(
+            new PlayerTeamState(characters, 400),
+            new EnemyTeamState([enemy]),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.Player,
+            runSeed: 13);
+
+        var skill = new SkillDto
+        {
+            Id = "skill.phase",
+            ActionRefs = [new SkillActionRefDto { ActionId = "act.phase_chain" }],
+        };
+        var source = new CombatTargetRef(ECombatSide.Player, 0);
+        var targets = new[] { new CombatTargetRef(ECombatSide.Enemy, 0) };
+
+        SkillPayloadExecutor.ExecutePhase(sim, skill, source, targets, damagePhase: false);
+        Assert.That(enemy.CurrentHp, Is.EqualTo(500f), "Support 阶段不得结算伤害");
+        Assert.That(enemy.Buffs.All.Any(buff => buff.Def.Id == "buff.phase"), Is.True,
+            "链式动作中的 Buff 应在 Support 阶段生效");
+
+        SkillPayloadExecutor.ExecutePhase(sim, skill, source, targets, damagePhase: true);
+        Assert.That(enemy.CurrentHp, Is.EqualTo(490f), "Damage 阶段应结算链式动作中的伤害");
     }
 }

@@ -4,6 +4,7 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
+using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui.Comp;
 using KemoCard.Mod.Global.Ui.Themes;
 using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
@@ -20,6 +21,8 @@ public partial class AllyUnitCmp : BaseCmp
     [Export] private Label? _lblName;
     [Export] private Label? _lblState;
     [Export] private Label? _lblShield;
+    [Export] private Label? _lblCCount;
+    [Export] private Panel? _cSkillGlow;
     [Export] private Panel? _highlight;
     [Export] private TextureRect? _crosshair;
 
@@ -34,6 +37,9 @@ public partial class AllyUnitCmp : BaseCmp
     private bool _targetable;
     private CharacterBattleInstance? _boundCharacter;
     private CharacterDto? _boundDefinition;
+    private int _lastCCount;
+    private EElement _lastCElement = EElement.None;
+    private bool _cSkillHighlighting;
 
     protected override void OnReady()
     {
@@ -49,13 +55,14 @@ public partial class AllyUnitCmp : BaseCmp
         });
     }
 
-    public void Bind(int slotIndex, CharacterBattleInstance character, CharacterDto? definition)
+    public void Bind(int slotIndex, CharacterBattleInstance character, CharacterDto? definition, int cCount = 0)
     {
         if (_lblShield != null)
         {
             _lblShield.Text = CombatUnitFormat.ShieldLabel(character.Asc);
             _lblShield.Visible = character.Asc.GetCurrentValue(AttributeIds.Shield) > 0f;
         }
+        SetCCount(cCount, character.Element);
         SlotIndex = slotIndex;
         if (_lblName != null)
             _lblName.Text = CombatUnitFormat.DisplayName(definition?.DisplayNameId, character.DefinitionId);
@@ -83,6 +90,77 @@ public partial class AllyUnitCmp : BaseCmp
             _lblState.Visible = key.Length > 0;
             _lblState.Text = key.Length > 0 ? Localization.Tr(key) : "";
         }
+    }
+
+    /// <summary>脚下 C-Count：按角色独立累计，颜色取角色元素色。</summary>
+    public void SetCCount(int cCount, EElement element)
+    {
+        if (_cSkillHighlighting)
+            return;
+
+        SetCCountVisual(cCount, element);
+    }
+
+    /// <summary>
+    /// C 技释放时的高光：临时保留本次消耗的 C-Count，给脚下数字做弹跳，并点亮角色外圈。
+    /// 结算后逻辑层会立即清零，这里用临时展示避免数字在动画开始前就消失。
+    /// </summary>
+    public async Task PlayCSkillHighlightAsync(int cCount)
+    {
+        _cSkillHighlighting = true;
+        try
+        {
+            var element = _boundCharacter?.Element ?? EElement.None;
+            SetCCountVisual(cCount, element);
+
+            if (_cSkillGlow is not null)
+            {
+                var color = CardUiDefinitions.TryGetElementColor(element, out var elementColor)
+                    ? elementColor
+                    : KemoPalette.Accent;
+                _cSkillGlow.SelfModulate = new Color(color.R, color.G, color.B, 0.42f);
+                _cSkillGlow.Visible = true;
+                _ = UnitTweens.PulseAsync(_cSkillGlow, 1.04f, 0.45f);
+            }
+
+            if (_lblCCount is not null)
+                _ = UnitTweens.PulseAsync(_lblCCount, 1.5f, 0.45f);
+
+            await UnitTweens.WaitAsync(this, 0.5f);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(this))
+            {
+                _cSkillHighlighting = false;
+                if (_cSkillGlow is not null)
+                    _cSkillGlow.Visible = false;
+            }
+        }
+    }
+
+    private void SetCCountVisual(int cCount, EElement element)
+    {
+        if (_lblCCount is null)
+            return;
+
+        var changed = cCount != _lastCCount || element != _lastCElement;
+        if (!changed)
+            return;
+
+        var increased = cCount > _lastCCount;
+        _lastCCount = cCount;
+        _lastCElement = element;
+        _lblCCount.Visible = cCount > 0;
+        _lblCCount.Text = cCount > 0
+            ? string.Format(Localization.Tr("UI_COMBAT_C_COUNT_FORMAT"), cCount)
+            : "";
+        _lblCCount.SelfModulate = CardUiDefinitions.TryGetElementColor(element, out var color)
+            ? color
+            : KemoPalette.Accent;
+
+        if (increased && _lblCCount.Visible)
+            _ = UnitTweens.PulseAsync(_lblCCount, 1.28f, 0.16f);
     }
 
     /// <summary>当前操控和可选目标分别使用强调色和警示色描边。</summary>

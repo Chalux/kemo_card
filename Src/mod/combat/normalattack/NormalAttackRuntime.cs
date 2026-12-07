@@ -155,7 +155,15 @@ public sealed partial class NormalAttackRuntime
 
         foreach (var target in targets)
         {
-            var defense = ResolveDefense(simulation, target, kind);
+            var ignoreDefense = Math.Clamp(asc.GetCurrentValue(AttributeIds.NormalAttackIgnoreDefenseRatio), 0f, 1f);
+            if (CombatTargetQueries.IsMarkedEnemy(simulation, target))
+            {
+                ignoreDefense = MathF.Max(
+                    ignoreDefense,
+                    Math.Clamp(asc.GetCurrentValue(AttributeIds.NormalAttackIgnoreDefenseVsMarked), 0f, 1f));
+            }
+
+            var defense = ResolveDefense(simulation, target, kind) * (1f - ignoreDefense);
             var baseDamage = MathF.Max(0f, (attack * percent * CombatConstants.NormalAttackScale) - defense);
             if (baseDamage <= 0f)
                 continue;
@@ -179,7 +187,10 @@ public sealed partial class NormalAttackRuntime
         // 只取本角色本次普攻实际损血；包含追打，不包含过量伤害、反击、卡牌或元素球。
         var shieldGain = damage * MathF.Max(0f, asc.GetCurrentValue(AttributeIds.NormalAttackShieldGainScale));
         if (shieldGain > 0f)
+        {
             asc.SetBaseValue(AttributeIds.Shield, asc.GetBaseValue(AttributeIds.Shield) + shieldGain);
+            simulation.Buffs.FireAnyAllyShieldGained(simulation, characterIndex);
+        }
 
         strikes.Add(new NormalAttackStrike(
             characterIndex,
@@ -198,13 +209,8 @@ public sealed partial class NormalAttackRuntime
     /// 目标受伤倍率（普攻口径）：通用受伤倍率与 NormalAttackDamageTakenScale 同桶加算，
     /// 与 <c>DamagePipeline.ResolveTakenScale</c> 的队伍账本回落规则保持一致。
     /// </summary>
-    private static float ResolveTakenScale(CombatSimulation simulation, CombatTargetRef target, EDamageKind kind)
-    {
-        var asc = SharedHpSettlement.IsPlayerTeamLedger(target)
-            ? simulation.PlayerTeam.Asc : CombatGasBridge.ResolveTargetAsc(simulation, target);
-        return DamagePipeline.ResolveTakenScale(simulation, target, kind) +
-            (asc?.GetCurrentValue(AttributeIds.NormalAttackDamageTakenScale) ?? 0f);
-    }
+    private static float ResolveTakenScale(CombatSimulation simulation, CombatTargetRef target, EDamageKind kind) =>
+        DamagePipeline.ResolveTakenScale(simulation, target, kind, EDamageCategory.Normal);
 
     /// <summary>统一减目标 Defense；元素类伤害或带有防御归零标记的目标不吃防御。</summary>
     private static float ResolveDefense(CombatSimulation simulation, CombatTargetRef target, EDamageKind kind)

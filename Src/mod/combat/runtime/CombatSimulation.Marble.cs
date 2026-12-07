@@ -7,7 +7,11 @@ namespace KemoCard.Mod.Combat.Runtime;
 
 public sealed partial class CombatSimulation
 {
-    public int MarbleMarkedEnemyIndex { get; private set; } = -1;
+    /// <summary>
+    /// 弹珠阶段玩家聚焦（Focus）的敌方索引；-1 表示未聚焦。
+    /// 注意与角色施加的 <c>debuff.marked</c>「标记」区分：Focus 是玩家本轮 Count 的分配优先级，Mark 是内容 Buff。
+    /// </summary>
+    public int MarbleFocusedEnemyIndex { get; private set; } = -1;
 
     public bool CanUseItemInCurrentPhase(ItemDto item) => Phase == ECombatPhase.Player ||
         Phase == ECombatPhase.Marble && !item.CardPhaseOnly && item.UseSkillRefs.All(reference =>
@@ -17,7 +21,7 @@ public sealed partial class CombatSimulation
 
     internal void BeginMarblePhase()
     {
-        MarbleMarkedEnemyIndex = -1;
+        MarbleFocusedEnemyIndex = -1;
         var owner = Marble.OwnerSlotIndex;
         if (owner >= 0)
         {
@@ -31,7 +35,7 @@ public sealed partial class CombatSimulation
             for (var i = 0; i < bonus; i++)
                 Marble.EnqueueBall(Marble.BaseBallSpec);
         }
-        RefreshMarbleMark();
+        RefreshMarbleFocus();
         SyncMarbleThresholds();
         TransitionTo(ECombatPhase.Marble);
         FinishIfMarblesEmpty();
@@ -81,22 +85,22 @@ public sealed partial class CombatSimulation
         return new(true);
     }
 
-    internal CombatApplyResult MarkMarbleTarget(int index)
+    internal CombatApplyResult FocusMarbleTarget(int index)
     {
-        if (index < 0 || !LegalMarbleMarks().Contains(index))
+        if (index < 0 || !LegalMarbleFocusTargets().Contains(index))
             return new(false, "UI_COMBAT_ILLEGAL_TARGET");
-        MarbleMarkedEnemyIndex = index;
+        MarbleFocusedEnemyIndex = index;
         return new(true);
     }
 
-    internal void RefreshMarbleMark()
+    internal void RefreshMarbleFocus()
     {
-        var legal = LegalMarbleMarks();
-        if (!legal.Contains(MarbleMarkedEnemyIndex))
-            MarbleMarkedEnemyIndex = legal.FirstOrDefault(-1);
+        var legal = LegalMarbleFocusTargets();
+        if (!legal.Contains(MarbleFocusedEnemyIndex))
+            MarbleFocusedEnemyIndex = legal.FirstOrDefault(-1);
     }
 
-    public IReadOnlyList<int> LegalMarbleMarks() => NormalAttack.NormalAttackRuntime.LegalMarks(this);
+    public IReadOnlyList<int> LegalMarbleFocusTargets() => NormalAttack.NormalAttackRuntime.LegalFocusTargets(this);
 
     #endregion
 }

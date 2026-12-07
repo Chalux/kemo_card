@@ -1,7 +1,7 @@
 namespace KemoCard.Mod.Combat;
 
 /// <summary>
-/// 嘲讽筛选统一口径（UI 准星 / 敌方 AI / 玩家点选 / 弹珠标记四端共用）：
+/// 嘲讽筛选统一口径（UI 准星 / 敌方 AI / 玩家点选 / 弹珠聚焦四端共用）：
 /// 全员嘲讽均为 0 时不做筛选；存在任意非 0 嘲讽（含负嘲讽）时，仅保留等于最大值（容差 1e-4）的槽位。
 /// </summary>
 public static class CombatTauntPolicy

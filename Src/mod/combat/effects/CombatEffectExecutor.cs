@@ -104,13 +104,18 @@ public sealed class CombatEffectExecutor
                         return;
                 }
 
-                if (!ConditionsPass(effect, simulation, source))
+                if (!TryResolveEffectTargets(
+                        effect, simulation, source, targets, effectRef.Params, payloadOverrides, out var resolvedTargets))
                     return;
+                targets = resolvedTargets;
             }
         }
-        else if (!ConditionsPass(effect, simulation, source))
+        else
         {
-            return;
+            if (!TryResolveEffectTargets(
+                    effect, simulation, source, targets, effectRef.Params, payloadOverrides, out var resolvedTargets))
+                return;
+            targets = resolvedTargets;
         }
 
         var mergedParams = ContentParameters.Merge(effect.Params, effectRef.Params, payloadOverrides);
@@ -187,14 +192,80 @@ public sealed class CombatEffectExecutor
     internal static bool ConditionsPass(
         EffectDto effect,
         CombatSimulation simulation,
-        CombatTargetRef source)
+        CombatTargetRef source) =>
+        ConditionsPass(effect.Conditions, simulation, source, $"effect:{effect.Id}:conditions");
+
+    internal static bool ConditionsPass(
+        IReadOnlyList<ConditionRefDto> conditions,
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        string sourcePath)
     {
-        if (effect.Conditions.Count == 0)
+        if (conditions.Count == 0)
             return true;
 
         var (elementFlags, raceFlags) = CombatIdentity.Resolve(simulation, source);
         var context = new CombatCondContext(simulation, source, elementFlags, raceFlags);
-        return CombatConditionEvaluator.Pass(effect.Conditions, context, $"effect:{effect.Id}:conditions");
+        return CombatConditionEvaluator.Pass(conditions, context, sourcePath);
+    }
+
+    /// <summary>
+    /// 效果条件求值：目标限定条件（<c>TargetHasBuffTag</c> / <c>TargetDebuffCountAtLeast</c>）
+    /// 逐目标求值并过滤 <paramref name="targets"/>；其余条件仍按来源/全局求值一次。
+    /// 返回 false 表示整条效果不执行。
+    /// </summary>
+    private static bool TryResolveEffectTargets(
+        EffectDto effect,
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyList<CombatTargetRef> targets,
+        IReadOnlyDictionary<string, object>? effectRefParams,
+        IReadOnlyDictionary<string, object>? payloadOverrides,
+        out IReadOnlyList<CombatTargetRef> resolvedTargets)
+    {
+        resolvedTargets = targets;
+        if (effect.Conditions.Count == 0)
+            return true;
+
+        var targetScoped = effect.Conditions
+            .Where(condition => ConditionDomains.Combat.IsTargetScoped(condition.Kind))
+            .ToArray();
+        if (targetScoped.Length == 0)
+            return ConditionsPass(effect, simulation, source);
+
+        var sourceScoped = effect.Conditions
+            .Where(condition => !ConditionDomains.Combat.IsTargetScoped(condition.Kind))
+            .ToArray();
+        if (sourceScoped.Length > 0 &&
+            !ConditionsPass(sourceScoped, simulation, source, $"effect:{effect.Id}:sourceConditions"))
+        {
+            return false;
+        }
+
+        var conditionParams = ContentParameters.Merge(effect.Params, effectRefParams, payloadOverrides);
+        var candidates = BuffActionParams.HasTargetSelector(conditionParams)
+            ? CombatTargetSelector.Resolve(simulation, source, conditionParams)
+            : targets;
+
+        var matched = new List<CombatTargetRef>(candidates.Count);
+        foreach (var target in candidates)
+        {
+            // 主体保持来源（身份类条件语义不变），目标单独通过 Target* 条件读取。
+            var context = new CombatCondContext(simulation, source, target: target);
+            if (CombatConditionEvaluator.Pass(
+                targetScoped,
+                context,
+                $"effect:{effect.Id}:targetConditions"))
+            {
+                matched.Add(target);
+            }
+        }
+
+        if (matched.Count == 0)
+            return false;
+
+        resolvedTargets = matched;
+        return true;
     }
 
     public void ExecuteSkillActionRef(

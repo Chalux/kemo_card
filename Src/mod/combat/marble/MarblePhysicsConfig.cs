@@ -44,6 +44,9 @@ public sealed record MarblePhysicsConfig
     /// <summary>SCP 默认撞击阈值（§3.1，默认 8）。</summary>
     public int DefaultScpThreshold { get; init; } = 8;
 
+    /// <summary>弹珠 Count 里程碑步长（onMarbleCountMilestone；当前为固定规则值）。</summary>
+    public const int CountMilestoneStep = 15;
+
     /// <summary>单次 CP 触发增加的 C-Count 上限（§3.2，封顶 32）。</summary>
     public const int MaxCpGainPerTrigger = 32;
 

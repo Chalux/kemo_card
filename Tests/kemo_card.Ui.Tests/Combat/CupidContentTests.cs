@@ -4,6 +4,7 @@ using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Marble;
+using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
@@ -103,7 +104,7 @@ public sealed class CupidContentTests
         Assert.That(simCombo.PlayerTeam.SharedHpExact, Is.EqualTo(528).Within(0.01));
         Assert.That(simCombo.PlayerTeam.Characters.All(c => c.Asc.GetCurrentValue(AttributeIds.Shield) == 10f), Is.True);
 
-        // United Guard at inflated cost 4 -> 18 shield, 34 heal, +(4-2)*4 = 8 C-Count, allies +(4-2) = +2 progress
+        // United Guard at inflated cost 4 -> 18 shield, 34 heal, +(4-3)*4 = 4 C-Count, allies +(4-3) = +1 progress
         using var simUnited = NewSimulation(["cupid_golden_blessing", "cupid_united_guard"]);
         simUnited.PlayerTeam.ApplySharedDamage(500);
         Mark(simUnited, 0);
@@ -111,8 +112,12 @@ public sealed class CupidContentTests
         simUnited.TransitionTo(ECombatPhase.Player);
         Mark(simUnited, 1);
         Execute(simUnited);
-        Assert.That(simUnited.Marble.CCount, Is.EqualTo(8));
-        Assert.That(Counters(simUnited), Is.EqualTo(new[] { 3, 2, 3, 3 }), "1+2 on God/Angel, 0+2 on others");
+        Assert.That(simUnited.Marble.GetCCount(0), Is.Zero, "回合结束 C 技结算后清空该角色的 C-Count");
+        var cSkill = simUnited.Presentation.Drain()
+            .OfType<CSkillTriggeredEvent>()
+            .SingleOrDefault(evt => evt.CharacterIndex == 0);
+        Assert.That(cSkill?.CCount, Is.EqualTo(4));
+        Assert.That(Counters(simUnited), Is.EqualTo(new[] { 2, 1, 2, 2 }), "1+1 on God/Angel, 0+1 on others");
     }
 
     [Test]

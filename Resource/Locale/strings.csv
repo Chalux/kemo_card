@@ -230,9 +230,23 @@ UI_DEBUG_TAB_CHARACTERS,角色,Characters
 UI_DEBUG_TAB_BATTLES,战斗,Battles
 UI_DEBUG_TAB_EVENTS,事件,Events
 UI_DEBUG_TAB_TOOLS,通用,General
+UI_DEBUG_TAB_BATTLE_FX,战斗操作,Battle Actions
+UI_DEBUG_BOMB_LABEL,爆弹档位,Bomb Size
+UI_DEBUG_TRIGGER_BOMB,触发爆弹,Trigger Bomb
+UI_DEBUG_LASER_LABEL,镭射,Laser
+UI_DEBUG_TRIGGER_LASER,发射镭射,Fire Laser
+UI_DEBUG_TRIGGER_CHAIN,触发连锁,Trigger Chain
+UI_DEBUG_SPAWN_CHARGE_PEG,生成充能钉,Spawn Charge Pegs
+UI_DEBUG_TRIGGER_CHARGE_PEG,触发充能钉,Trigger Charge Peg
+UI_DEBUG_CCOUNT_LABEL,C-Count,C-Count
+UI_DEBUG_ADD_CCOUNT,增加 C-Count,Add C-Count
+UI_DEBUG_SETTLE_CSKILL,结算 C 技,Settle C-Skills
+UI_DEBUG_CRESCENDO_LABEL,渐强,Crescendo
+UI_DEBUG_SET_CRESCENDO,设置渐强,Set Crescendo
 UI_DEBUG_OWNED,已拥有,Owned
 UI_DEBUG_IN_POOL,已在池中,In Pool
 UI_DEBUG_NO_SELECTION,请先在上方列表中选择一项,Select an item in the list first
+UI_DEBUG_NO_COMBAT_CHARACTERS,当前没有可用的战斗角色,No combat characters available
 UI_DEBUG_NO_RUN,当前没有进行中的 Run,No active run
 UI_DEBUG_INVALID_NUMBER,请输入正整数,Enter a positive integer
 UI_DEBUG_STATUS_FORMAT,阶段 {0} · 环 {1}/{2} · 金币 {3} · 收藏 {4} 张 · 角色池 {5} · 上阵 [{6}],Phase {0} · Ring {1}/{2} · Gold {3} · Cards {4} · Pool {5} · Party [{6}]
@@ -312,6 +326,8 @@ UI_GLOSSARY_ORB_BODY_ELEMENTAL,元素球：触发时对全部存活敌人造成�
 UI_GLOSSARY_ORB_BODY_PHYSICAL,物理球：按攻击计算（每球 {0} 点 + 攻击的 {1}%）；对全部存活敌人结算且不吃防御。,Physical orb. Scales with attack (flat {0} + {1}% of it) against every living enemy and ignores defense.
 UI_GLOSSARY_ORB_BODY_SUPPORT,支援球：不造成伤害；触发时改为执行自身携带的效果（效果来源为该球的产球者）。,Support orb. It deals no damage and instead runs its own effects with the orb producer as the source.
 UI_COMBAT_PAUSE,暂停,Pause
+UI_COMBAT_C_COUNT_FORMAT,C{0},C{0}
+UI_COMBAT_CRESCENDO_FORMAT,渐强 {0},Crescendo {0}
 UI_COMBAT_SHARED_HP,队伍生命,Team HP
 UI_COMBAT_DECK,队伍牌堆,Team Draw Pile
 UI_COMBAT_GRAVEYARD,队伍墓地,Team Discard Pile
@@ -363,6 +379,8 @@ UI_COMBAT_SLOT_CHARGE,{0} / {1},{0} / {1}
 UI_MARBLE_PANEL_TITLE,弹珠盘面,Marble Board
 UI_MARBLE_PREVIEW_TITLE,弹珠盘面预览,Marble Board Preview
 UI_MARBLE_PREVIEW_OPEN,放大,Enlarge
+UI_MARBLE_COLLAPSE,收起盘面,Collapse Board
+UI_MARBLE_EXPAND,展开盘面,Expand Board
 UI_MARBLE_PREVIEW_CLOSE,关闭,Close
 UI_MARBLE_STATS,普攻 {0} · 治疗 {1} · 待发 {2} · 场上 {3} / {4},Count {0} · Heal {1} · Queue {2} · Live {3} / {4}
 UI_MARBLE_QUEUE_EMPTY,暂无待发弹珠,No queued marbles
@@ -377,7 +395,7 @@ UI_MARBLE_PHASE_TITLE,弹珠阶段,Marble Phase
 UI_COMBAT_MARBLE_END,提前结束,End Marbles
 UI_COMBAT_MARBLE_HINT_AIM,移动指针瞄准，左键发射；右键或 ESC 取消瞄准,Aim with the pointer and left click to launch (right click or ESC cancels)
 UI_COMBAT_MARBLE_HINT_FLYING,弹珠飞行中……,Marbles in flight...
-UI_COMBAT_MARBLE_MARK,本轮分配标记,Allocation Mark
+UI_COMBAT_MARBLE_FOCUS,本轮聚焦目标,Focused Target
 UI_COMBAT_MARBLE_ACTION_INVALID,此刻无法进行该弹珠操作,That marble action is unavailable right now
 UI_MARBLE_COMBO,连击 ×{0},COMBO ×{0}
 UI_MARBLE_MERGE,合并 {0},MERGE {0}
@@ -642,6 +660,8 @@ skill.slot_timer_attack.desc,为目标角色随机一个手牌槽施加3回合�
 UI_COMBAT_SLOT_TIMER_DETAIL,倒计时：{0}回合；引爆伤害：{1},Countdown: {0} turns; detonation damage: {1}
 UI_COMBAT_HINT_PICK_ACTIVE_TARGET,请选择主动技能的目标（ESC取消）,Choose an active skill target (ESC cancels)
 COND_ENEMY_BUFF_TAG_SHORT,存活敌人标签{0}存在：{1},Living enemy tag {0} present: {1}
+COND_TARGET_BUFF_TAG_SHORT,目标标签{0}存在：{1},Target tag {0} present: {1}
+COND_TARGET_BUFF_TAG_LONG,效果目标需要满足标签 {0} 存在={1},Requires target tag {0} present={1}
 COND_ENEMY_BUFF_TAG_LONG,检查存活敌人是否持有有效的{0}标签，要求存在状态为{1}。,Check whether a living enemy has the active tag {0}; expected presence is {1}.
 attr.normal_attack_shield_gain_scale.name,普攻伤害获得护盾比例,Normal Attack Shield Gain Ratio
 char.weilong.name,自主战斗型机甲——威龙,Autonomous Combat Mecha — Weilong
@@ -1008,6 +1028,8 @@ COND_BUFF_STACKS_SHORT,层数不足,Not enough stacks
 COND_BUFF_STACKS_LONG,指定效果层数需要达到 {0},Requires at least {0} stacks of the specified effect
 COND_ENEMY_DEBUFF_COUNT_SHORT,减益数量不足,Not enough enemy debuffs
 COND_ENEMY_DEBUFF_COUNT_LONG,需要存活敌人身上的减益效果数达到 {0},Requires at least {0} debuffs on a living enemy
+COND_TARGET_DEBUFF_COUNT_SHORT,目标减益数量不足,Not enough target debuffs
+COND_TARGET_DEBUFF_COUNT_LONG,需要效果目标身上的减益效果数达到 {0},Requires at least {0} debuffs on the effect target
 COND_COUNTERED_LAST_TURN_SHORT,上回合未反击,Did not counter last turn
 COND_COUNTERED_LAST_TURN_LONG,上一回合需要触发过反击,Requires triggering a counterattack last turn
 COND_C_COUNT_AT_LEAST_SHORT,C 计数不足,C-Count too low

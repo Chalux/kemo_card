@@ -7,5 +7,15 @@
   "tags": [
     "debuff",
     "debuff.defense_zero"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Defense",
+      "operation": "Override",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0
+      }
+    }
   ]
 }

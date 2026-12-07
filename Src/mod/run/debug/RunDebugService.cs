@@ -5,6 +5,7 @@ using KemoCard.Frame.Scripting;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Orbs;
+using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Run.Debug;
 
@@ -33,7 +34,7 @@ public sealed record RunDebugOption(string Id, string Label);
 /// <see cref="RunController.StartBattle"/>。绕过的是「怎么走到这一步」，进入战斗后走的仍是生产管线
 /// （内容定义 + BattleStart 管线）。所有绕过入口集中在本类的显式方法里，业务代码不直接写阶段。</para>
 /// </remarks>
-public sealed class RunDebugService
+public sealed partial class RunDebugService
 {
     private const string DebugScriptEntry = "execute";
     private const string LastEventFlagKey = "debug.lastTriggeredEventId";
@@ -80,6 +81,15 @@ public sealed class RunDebugService
 
     private static RunDebugOption ToOption(string id, string displayNameId) =>
         new(id, string.IsNullOrWhiteSpace(displayNameId) ? id : $"{id}（{displayNameId}）");
+
+    /// <summary>当前战斗模拟（非战斗阶段为 null）。</summary>
+    public CombatSimulation? Simulation => _run.Simulation;
+
+    public IReadOnlyList<RunDebugOption> ListCombatCharacters() =>
+        Simulation is null
+            ? []
+            : [.. Simulation.PlayerTeam.Characters.Select((character, index) =>
+                new RunDebugOption(index.ToString(), $"{index + 1}. {character.DefinitionId}"))];
 
     #endregion
 

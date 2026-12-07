@@ -20,6 +20,7 @@ public partial class MarblePanelCmp : BaseCmp
     [Export] private Label? _lblQueue;
     [Export] private ScrollContainer? _queueScroll;
     [Export] private Button? _btnToggle;
+    [Export] private Button? _btnCollapse;
     [Export] private Panel? _face;
     [Export] private MarginContainer? _margin;
     [Export] private AudioStreamPlayer? _sfx;
@@ -82,6 +83,11 @@ public partial class MarblePanelCmp : BaseCmp
     private Tween? _statsPopTween;
     private Tween? _queueNudgeTween;
     private Tween? _hoverLiftTween;
+    private float? _expandedAnchorBottom;
+    private float? _expandedOffsetBottom;
+
+    /// <summary>当前是否收起了盘面（仅主盘面使用）。</summary>
+    public bool IsCollapsed { get; private set; }
 
     /// <summary>弹珠阶段主盘面打开交互（左键发射 / 右键取消）；预览与缩略面板恒为只读。</summary>
     public void SetInteractive(bool interactive)
@@ -104,6 +110,48 @@ public partial class MarblePanelCmp : BaseCmp
             _btnToggle.Visible = visible;
     }
 
+    /// <summary>主盘面显示「收起盘面 / 展开盘面」按钮；缩略与预览实例不显示。</summary>
+    public void SetCollapseVisible(bool visible)
+    {
+        if (_btnCollapse != null)
+            _btnCollapse.Visible = visible;
+    }
+
+    /// <summary>切换盘面收起 / 展开：收起时只保留标题栏，盘面、统计与队列隐藏。</summary>
+    public void ToggleCollapsed() => SetCollapsed(!IsCollapsed);
+
+    public void SetCollapsed(bool collapsed)
+    {
+        if (collapsed == IsCollapsed)
+            return;
+
+        IsCollapsed = collapsed;
+        if (collapsed)
+        {
+            _expandedAnchorBottom = AnchorBottom;
+            _expandedOffsetBottom = OffsetBottom;
+            if (_board != null) _board.Visible = false;
+            if (_lblStats != null) _lblStats.Visible = false;
+            if (_queueScroll != null) _queueScroll.Visible = false;
+            // 面板锚点跨 0.095..0.97，只改 offset 不会真正收缩；收起时把底边锚点贴到顶边。
+            AnchorBottom = AnchorTop;
+            OffsetBottom = OffsetTop + 44f;
+        }
+        else
+        {
+            if (_board != null) _board.Visible = true;
+            if (_lblStats != null) _lblStats.Visible = true;
+            if (_queueScroll != null) _queueScroll.Visible = true;
+            if (_expandedAnchorBottom is { } anchorBottom)
+                AnchorBottom = anchorBottom;
+            if (_expandedOffsetBottom is { } bottom)
+                OffsetBottom = bottom;
+        }
+
+        if (_btnCollapse != null)
+            _btnCollapse.Text = Localization.Tr(IsCollapsed ? "UI_MARBLE_EXPAND" : "UI_MARBLE_COLLAPSE");
+    }
+
     private void ApplyInputState()
     {
         if (_board != null)
@@ -123,6 +171,8 @@ public partial class MarblePanelCmp : BaseCmp
     {
         if (_btnToggle != null)
             OnClicks(_btnToggle, () => ToggleRequested?.Invoke());
+        if (_btnCollapse != null)
+            OnClicks(_btnCollapse, ToggleCollapsed);
     }
 
     protected override void OnExitTree()
@@ -211,6 +261,21 @@ public partial class MarblePanelCmp : BaseCmp
                     break;
                 case MarbleBallStuckEvent:
                     _audio.PlayBallStuck(_sfx);
+                    break;
+                case MarbleBombExplodedEvent:
+                    _audio.PlayBomb(_sfx);
+                    break;
+                case MarbleLaserFiredEvent:
+                    _audio.PlayLaser(_sfx);
+                    break;
+                case MarbleChainTriggeredEvent:
+                    _audio.PlayChain(_sfx);
+                    break;
+                case MarbleChargePegTriggeredEvent:
+                    _audio.PlayCharge(_sfx);
+                    break;
+                case MarbleCpGainedEvent:
+                    _audio.PlayCCount(_sfx);
                     break;
             }
         }

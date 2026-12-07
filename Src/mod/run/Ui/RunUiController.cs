@@ -32,6 +32,14 @@ public static class RunUiController
             ?? Task.FromResult<UIVo?>(null));
     }
 
+    /// <summary>
+    /// 调试面板直接改战斗状态后调用：由界面层主动对账一次，避免核心循环为调试面板做每帧轮询。
+    /// </summary>
+    public static void NotifyCombatDebugStateChanged()
+    {
+        UIManager.Instance?.GetWin<CombatWin>(RunUiIds.Combat)?.SyncDebugState();
+    }
+
     /// <summary>打开队伍编辑（槽位 / 角色池 / 详情预览）。</summary>
     public static async Task<UIVo?> OpenTeamEditAsync()
     {

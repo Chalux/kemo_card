@@ -65,6 +65,12 @@ public static class BuiltinCombatConditions
     /// <summary>存活敌人中是否存在指定 Buff 标签；params: { tag, exists? }。</summary>
     public const string EnemyHasBuffTag = "EnemyHasBuffTag";
 
+    /// <summary>效果目标是否持有指定 Buff 标签；params: { tag, exists? }。按目标逐个求值。</summary>
+    public const string TargetHasBuffTag = "TargetHasBuffTag";
+
+    /// <summary>效果目标身上的负面 Buff 数量；params: { count }。按目标逐个求值。</summary>
+    public const string TargetDebuffCountAtLeast = "TargetDebuffCountAtLeast";
+
     public const string CrescendoAtLeast = "CrescendoAtLeast";
     public const string TurnInCycle = "TurnInCycle";
     public const string PlayedCardCostExact = "PlayedCardCostExact";
@@ -90,6 +96,24 @@ public static class BuiltinCombatConditions
             EnemyHasBuffTag, "COND_ENEMY_BUFF_TAG_SHORT", "COND_ENEMY_BUFF_TAG_LONG",
             TryParseEnemyBuffTag, (args, context) => new LeafEvalData
             { Passed = context.AnyLivingEnemyHasBuffTag(args.Tag) == args.Exists, Fill = [args.Tag, args.Exists] }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, EnemyBuffTagArgs>(
+            TargetHasBuffTag, "COND_TARGET_BUFF_TAG_SHORT", "COND_TARGET_BUFF_TAG_LONG",
+            TryParseEnemyBuffTag, (args, context) => new LeafEvalData
+            { Passed = context.TargetHasBuffTag(args.Tag, args.Exists), Fill = [args.Tag, args.Exists] },
+            targetScoped: true));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, IntMinArgs>(
+            TargetDebuffCountAtLeast, "COND_TARGET_DEBUFF_COUNT_SHORT", "COND_TARGET_DEBUFF_COUNT_LONG",
+            (JsonElement args, string path, out IntMinArgs? parsed, out string? error) =>
+                TryParseIntMin(args, path, "count", 1, out parsed, out error),
+            (args, context) => new LeafEvalData
+            {
+                Passed = context.TargetDebuffCount >= args.Min,
+                Fill = [context.TargetDebuffCount, args.Min],
+                Progress = new ConditionProgress(Math.Min(context.TargetDebuffCount, args.Min), args.Min),
+            },
+            targetScoped: true));
 
         registry.Register(CondTypeHandler.Create<ICombatCondContext, CardPlayedArgs>(
             CardPlayedThisTurn,
@@ -912,7 +936,8 @@ public static class BuiltinCombatConditions
 
     private static LeafEvalData CheckTurnInCycle(TurnInCycleArgs args, ICombatCondContext context)
     {
-        var turn = args.GlobalScope ? context.TurnNumber : context.TurnsIntoWave;
+        // TurnsIntoWave 在首回合为 0，对外口径按 1 基回合数计算。
+        var turn = args.GlobalScope ? context.TurnNumber : context.TurnsIntoWave + 1;
         if (turn <= 0)
             return new LeafEvalData { Passed = false };
         var value = args.OnZeroBasedStart ? (turn - 1) : turn;

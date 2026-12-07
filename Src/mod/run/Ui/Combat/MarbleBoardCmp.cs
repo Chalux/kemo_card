@@ -208,6 +208,8 @@ public partial class MarbleBoardCmp : BaseCmp
         {
             DrawPegs(runtime, aimedPegId, Map, scale, font);
             DrawShockwaves(Map, scale);
+            DrawLaserEffects(Map, scale);
+            DrawChainArcs(Map, scale);
             DrawActiveBalls(runtime, Map, scale, font);
             DrawSparks(Map, scale);
         }
@@ -493,6 +495,7 @@ public partial class MarbleBoardCmp : BaseCmp
             {
                 var glow = lit * 0.7f + flash * 0.9f + heat * 0.18f +
                     (peg.AttachedEffect is not null ? 0.22f : 0f) +
+                    (peg.AttachedEffect?.Kind == EMarblePegEffectKind.Charge ? 0.18f : 0f) +
                     (peg.Color == MarbleColor.Pink ? 0.14f : 0f);
                 DrawSoftGlow(center, radius, baseColor, glow);
             }
@@ -504,15 +507,50 @@ public partial class MarbleBoardCmp : BaseCmp
                 DrawArc(center, radius + 3.5f + breathe * 1.5f, 0f, Mathf.Tau, 28, WithAlpha(Colors.White, (0.5f + 0.4f * breathe) * _fx.AimAlpha), 1.8f, true);
             }
 
-            // 附带效果的撞钉：旋转金色虚线环。
+            // 附带效果的撞钉：充能钉画外围圆形进度，其它附加效果保留金色虚线环。
             if (peg.AttachedEffect is not null)
             {
                 var ringR = radius + (Compact ? 2f : 4.5f);
-                var spin = _fx.Clock * 1.8f;
-                for (var i = 0; i < 4; i++)
+                if (peg.AttachedEffect.Kind == EMarblePegEffectKind.Charge)
                 {
-                    var start = spin + i * MathF.PI * 0.5f;
-                    DrawArc(center, ringR, start, start + MathF.PI * 0.32f, 8, WithAlpha(TierGold, 0.9f), Compact ? 1.2f : 2f, true);
+                    var (chargeCurrent, chargeMax) = runtime.GetChargePegProgress(peg.Id);
+                    var progressR = ringR + 2f;
+                    var progressWidth = Compact ? 2f : 3f;
+                    // 常驻金色刻度：即使 0 进度也与普通撞钉明显区分。
+                    DrawArc(center, progressR, 0f, Mathf.Tau, 32, WithAlpha(TierGold, 0.34f), progressWidth, true);
+                    var spin = _fx.Clock * 1.6f;
+                    for (var tick = 0; tick < 4; tick++)
+                    {
+                        var start = spin + tick * MathF.PI * 0.5f;
+                        DrawArc(center, progressR, start, start + MathF.PI * 0.22f, 8, WithAlpha(TierGold, 0.92f), progressWidth, true);
+                    }
+
+                    if (chargeMax > 0)
+                    {
+                        var ratio = Math.Clamp(chargeCurrent / (float)chargeMax, 0f, 1f);
+                        var progressColor = LerpColor(baseColor, Colors.White, 0.55f);
+                        if (ratio > 0.001f)
+                        {
+                            DrawArc(
+                                center,
+                                progressR,
+                                -MathF.PI * 0.5f,
+                                -MathF.PI * 0.5f + Mathf.Tau * ratio,
+                                32,
+                                progressColor,
+                                progressWidth + 1f,
+                                true);
+                        }
+                    }
+                }
+                else
+                {
+                    var spin = _fx.Clock * 1.8f;
+                    for (var i = 0; i < 4; i++)
+                    {
+                        var start = spin + i * MathF.PI * 0.5f;
+                        DrawArc(center, ringR, start, start + MathF.PI * 0.32f, 8, WithAlpha(TierGold, 0.9f), Compact ? 1.2f : 2f, true);
+                    }
                 }
             }
 
@@ -698,6 +736,45 @@ public partial class MarbleBoardCmp : BaseCmp
                 var innerFade = (1f - innerT) * (1f - innerT);
                 DrawArc(center, innerRadius, 0f, Mathf.Tau, 28, WithAlpha(Colors.White, innerFade * 0.8f), MathF.Max(1f, width * 0.6f), true);
             }
+        }
+    }
+
+    private void DrawLaserEffects(Func<MarbleVec, Vector2> map, float scale)
+    {
+        var lasers = _fx.Lasers;
+        for (var i = 0; i < lasers.Count; i++)
+        {
+            var laser = lasers[i];
+            var t = Math.Clamp(laser.Age / laser.Duration, 0f, 1f);
+            var fade = (1f - t) * (1f - t);
+            var start = map(new MarbleVec(laser.StartX, laser.StartY));
+            var end = map(new MarbleVec(laser.EndX, laser.EndY));
+            // 默认色（None）镭射表现必须是纯白；KemoPalette.Accent 是暖金色，会被误读为黄/橙。
+            var tint = laser.Color == MarbleColor.None ? Colors.White : ResolveMarbleColor(laser.Color);
+            var halfWidth = float.IsFinite(laser.HalfWidth) ? laser.HalfWidth : 260f;
+            var width = MathF.Max(1f, halfWidth * scale * 0.8f * (1f - t * 0.35f));
+            if (!Compact)
+                DrawLine(start, end, WithAlpha(tint, fade * 0.28f), width * 4f, true);
+            DrawLine(start, end, WithAlpha(LerpColor(tint, Colors.White, 0.55f), fade), width, true);
+        }
+    }
+
+    private void DrawChainArcs(Func<MarbleVec, Vector2> map, float scale)
+    {
+        var arcs = _fx.ChainArcs;
+        for (var i = 0; i < arcs.Count; i++)
+        {
+            var arc = arcs[i];
+            var t = Math.Clamp(arc.Age / arc.Duration, 0f, 1f);
+            var fade = (1f - t) * (1f - t);
+            var start = map(new MarbleVec(arc.StartX, arc.StartY));
+            var end = map(new MarbleVec(arc.EndX, arc.EndY));
+            var tint = arc.Color == MarbleColor.Blue || arc.Color == MarbleColor.None
+                ? ResolveMarbleColor(MarbleColor.Blue)
+                : ResolveMarbleColor(arc.Color);
+            var width = MathF.Max(1f, 2.2f * scale);
+            DrawLine(start, end, WithAlpha(tint, fade * 0.25f), width * 3f, true);
+            DrawLine(start, end, WithAlpha(LerpColor(tint, Colors.White, 0.6f), fade), width, true);
         }
     }
 

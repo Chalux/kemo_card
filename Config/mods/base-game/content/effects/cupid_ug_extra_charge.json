@@ -12,7 +12,7 @@
     "resource": "skillcounter",
     "amount": 0,
     "perExtraCostAbove": 1,
-    "perExtraCostAboveThreshold": 2,
+    "perExtraCostAboveThreshold": 3,
     "hookTargets": "allies"
   }
 }

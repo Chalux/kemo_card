@@ -62,16 +62,17 @@ internal static class CombatTargetSelector
                     }
                     return [best];
                 }
-                case "randomEnemyPreferMarked":
+                case "randomEnemyPreferFocused":
+                case "randomEnemyPreferMarked": // 兼容旧内容关键字；语义已统一为「聚焦」。
                 {
                     var alive = AliveEnemies(simulation);
                     if (alive.Count == 0)
                         return [];
-                    var marked = simulation.MarbleMarkedEnemyIndex;
-                    if (marked >= 0 && marked < simulation.EnemyTeam.Enemies.Count &&
-                        simulation.EnemyTeam.Enemies[marked].IsAlive)
+                    var focused = simulation.MarbleFocusedEnemyIndex;
+                    if (focused >= 0 && focused < simulation.EnemyTeam.Enemies.Count &&
+                        simulation.EnemyTeam.Enemies[focused].IsAlive)
                     {
-                        return [new CombatTargetRef(ECombatSide.Enemy, marked)];
+                        return [new CombatTargetRef(ECombatSide.Enemy, focused)];
                     }
                     var pick = alive[simulation.RetargetRng.NextInt(0, alive.Count)];
                     return [pick];

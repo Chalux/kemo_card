@@ -1,4 +1,5 @@
 using Godot;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
@@ -16,6 +17,12 @@ public interface ICombatStageView
     int AllyCount { get; }
 
     AllyUnitCmp? GetAllyUnit(int slotIndex);
+
+    /// <summary>更新渐强等级显示（0 时隐藏）。</summary>
+    void SetCrescendo(int level, int? lastPlayedCost) { }
+
+    /// <summary>把技能动作直接产生的弹珠表现事件交给当前可见的弹珠面板。</summary>
+    void PlayMarbleFxEvent(MarbleEvent evt) { }
 
     EnemyUnitCmp? GetEnemyUnit(int enemyIndex);
 
@@ -51,6 +58,9 @@ public interface ICombatStageView
 
     /// <summary>弹珠阶段结束后的前摇停顿与 Balatro 风格「Count × 攻击力 = 结果」结算动画。</summary>
     Task PlayMarbleSettlementRevealAsync(MarbleSettlementRevealEvent evt) => Task.CompletedTask;
+
+    /// <summary>弹珠结算前的纯计算展示：同时显示 Count / 治疗 Count，1 秒后收起盘面。</summary>
+    Task PlayMarbleCalculationRevealAsync(MarbleCalculationRevealEvent evt) => Task.CompletedTask;
 
     /// <summary>换波：按模拟器状态重建敌方舞台。</summary>
     void RebuildEnemies();

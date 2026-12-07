@@ -15,6 +15,8 @@ public sealed class MarbleBoardFx
     public const int MaxSparks = 160;
     public const int MaxPopups = 24;
     public const int MaxWallPulses = 14;
+    public const int MaxLasers = 8;
+    public const int MaxChainArcs = 32;
 
     private readonly Dictionary<string, PegFxState> _pegs = new(StringComparer.Ordinal);
     private readonly Dictionary<int, BallFxState> _balls = new();
@@ -22,6 +24,8 @@ public sealed class MarbleBoardFx
     private readonly List<SparkFx> _sparks = new(MaxSparks);
     private readonly List<ScorePopupFx> _popups = new(MaxPopups);
     private readonly List<WallPulseFx> _wallPulses = new(MaxWallPulses);
+    private readonly List<LaserFx> _lasers = new(MaxLasers);
+    private readonly List<ChainArcFx> _chainArcs = new(MaxChainArcs);
     private readonly HashSet<int> _aliveBallScratch = [];
     private readonly List<int> _deadBallScratch = [];
     private readonly List<string> _deadPegScratch = [];
@@ -111,6 +115,8 @@ public sealed class MarbleBoardFx
     public IReadOnlyList<SparkFx> Sparks => _sparks;
     public IReadOnlyList<ScorePopupFx> Popups => _popups;
     public IReadOnlyList<WallPulseFx> WallPulses => _wallPulses;
+    public IReadOnlyList<LaserFx> Lasers => _lasers;
+    public IReadOnlyList<ChainArcFx> ChainArcs => _chainArcs;
 
     /// <summary>盘面仍有活跃特效需要逐帧重绘。</summary>
     public bool HasActiveEffects =>
@@ -118,6 +124,8 @@ public sealed class MarbleBoardFx
         _sparks.Count > 0 ||
         _popups.Count > 0 ||
         _wallPulses.Count > 0 ||
+        _lasers.Count > 0 ||
+        _chainArcs.Count > 0 ||
         LauncherRecoil > 0.004f ||
         MuzzleFlash > 0.004f ||
         ShakeIntensity > 0.05f ||
@@ -155,6 +163,8 @@ public sealed class MarbleBoardFx
         _sparks.Clear();
         _popups.Clear();
         _wallPulses.Clear();
+        _lasers.Clear();
+        _chainArcs.Clear();
         LauncherRecoil = 0f;
         MuzzleFlash = 0f;
         ComboCount = 0;
@@ -250,6 +260,21 @@ public sealed class MarbleBoardFx
                     break;
                 case MarbleBallStuckEvent stuck:
                     HandleBallStuck(stuck);
+                    break;
+                case MarbleBombExplodedEvent bomb:
+                    HandleBombExploded(bomb, config);
+                    break;
+                case MarbleLaserFiredEvent laser:
+                    HandleLaserFired(laser);
+                    break;
+                case MarbleChainTriggeredEvent chain:
+                    HandleChainTriggered(chain, runtime);
+                    break;
+                case MarbleChargePegTriggeredEvent charge:
+                    HandleChargePegTriggered(charge, runtime);
+                    break;
+                case MarbleCpGainedEvent:
+                    // C-Count 数值由 CombatWin 直接刷新到每个角色的脚下；这里只保留音效入口。
                     break;
             }
         }
@@ -427,6 +452,114 @@ public sealed class MarbleBoardFx
         _tallyHold = 0f;
 
         AddOrCoalescePopup(pegX, pegY - pegRadius * 0.85f, scored.Gained, tier, isMerge: false, effectColor, scored.IsHeal);
+    }
+
+    private void HandleBombExploded(MarbleBombExplodedEvent bomb, MarblePhysicsConfig config)
+    {
+        var maxRadius = MathF.Sqrt(config.Width * config.Width + config.Height * config.Height);
+        var radius = float.IsPositiveInfinity(bomb.EffectiveRadius)
+            ? maxRadius
+            : Math.Clamp(bomb.EffectiveRadius, 12f, maxRadius);
+        AddShockwave(new ShockwaveFx
+        {
+            X = bomb.Position.X,
+            Y = bomb.Position.Y,
+            StartRadius = radius * 0.18f,
+            EndRadius = radius,
+            Duration = 0.42f,
+            Thickness = 3.4f,
+            Tier = (int)bomb.Size,
+            IsDouble = true,
+            Color = MarbleColor.None,
+        });
+        ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.28f + (int)bomb.Size * 0.035f);
+        ScreenFlashTier = Math.Max(ScreenFlashTier, (int)bomb.Size);
+        AddShake(1.4f + (int)bomb.Size * 0.35f);
+    }
+
+    private void HandleLaserFired(MarbleLaserFiredEvent laser)
+    {
+        AddLaser(new LaserFx
+        {
+            StartX = laser.Start.X,
+            StartY = laser.Start.Y,
+            EndX = laser.End.X,
+            EndY = laser.End.Y,
+            HalfWidth = MarblePhysicsConfig.GetLaserHalfWidth(laser.Width),
+            Color = laser.Color,
+            Duration = 0.34f,
+        });
+        ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.16f);
+    }
+
+    private void HandleChainTriggered(MarbleChainTriggeredEvent chain, MarbleRuntime? runtime)
+    {
+        var source = FindPeg(runtime, chain.SourcePegId);
+        var sourceX = source?.Position.X;
+        var sourceY = source?.Position.Y;
+        if (sourceX is null || sourceY is null)
+            return;
+
+        var color = source?.Color is { } sourceColor && sourceColor != MarbleColor.None
+            ? sourceColor
+            : MarbleColor.Blue;
+        foreach (var targetId in chain.TargetPegIds)
+        {
+            var target = FindPeg(runtime, targetId);
+            if (target is null)
+                continue;
+
+            AddChainArc(new ChainArcFx
+            {
+                StartX = sourceX.Value,
+                StartY = sourceY.Value,
+                EndX = target.Position.X,
+                EndY = target.Position.Y,
+                Color = color,
+                Duration = 0.38f,
+            });
+
+            for (var i = 0; i < 3; i++)
+            {
+                var angle = NextFloat() * MathF.Tau;
+                var speed = 46f + NextFloat() * 70f;
+                AddSpark(new SparkFx
+                {
+                    X = target.Position.X,
+                    Y = target.Position.Y,
+                    Vx = MathF.Cos(angle) * speed,
+                    Vy = MathF.Sin(angle) * speed,
+                    Duration = 0.3f + NextFloat() * 0.2f,
+                    Size = 2.2f + NextFloat() * 1.8f,
+                    Gravity = 20f,
+                    Tier = 2,
+                    IsStar = true,
+                    Color = color,
+                });
+            }
+        }
+    }
+
+    private void HandleChargePegTriggered(MarbleChargePegTriggeredEvent charge, MarbleRuntime? runtime)
+    {
+        var peg = FindPeg(runtime, charge.PegId);
+        if (peg is null)
+            return;
+
+        var state = GetOrCreatePeg(peg.Id);
+        state.Flash = 1f;
+        state.Lit = 1f;
+        AddShockwave(new ShockwaveFx
+        {
+            X = peg.Position.X,
+            Y = peg.Position.Y,
+            StartRadius = 6f,
+            EndRadius = peg.Radius * 2.4f,
+            Duration = 0.3f,
+            Thickness = 2.2f,
+            Tier = 1,
+            Color = peg.Color,
+        });
     }
 
     private void HandleWallHit(MarbleWallHitEvent wall)
@@ -660,6 +793,8 @@ public sealed class MarbleBoardFx
         UpdateSparks(dt);
         UpdatePopups(dt);
         UpdateWallPulses(dt);
+        UpdateLasers(dt);
+        UpdateChainArcs(dt);
     }
 
     private void UpdateTally(float dt, bool hasActiveBalls)
@@ -700,7 +835,7 @@ public sealed class MarbleBoardFx
                 TallyLive = false;
                 TallySlam = 1f;
                 _tallyHold = 1.6f;
-                if ((long)TallyTarget + HealTallyTarget >= 18)
+                if (TallyTarget + HealTallyTarget >= 18d)
                     AddShake(2.2f + TallyTier * 0.6f);
             }
         }
@@ -861,6 +996,32 @@ public sealed class MarbleBoardFx
         }
     }
 
+    private void UpdateLasers(float dt)
+    {
+        for (var i = _lasers.Count - 1; i >= 0; i--)
+        {
+            var item = _lasers[i];
+            item.Age += dt;
+            if (item.Age >= item.Duration)
+                _lasers.RemoveAt(i);
+            else
+                _lasers[i] = item;
+        }
+    }
+
+    private void UpdateChainArcs(float dt)
+    {
+        for (var i = _chainArcs.Count - 1; i >= 0; i--)
+        {
+            var item = _chainArcs[i];
+            item.Age += dt;
+            if (item.Age >= item.Duration)
+                _chainArcs.RemoveAt(i);
+            else
+                _chainArcs[i] = item;
+        }
+    }
+
     #endregion
 
     #region 辅助池化
@@ -906,6 +1067,20 @@ public sealed class MarbleBoardFx
         if (_wallPulses.Count >= MaxWallPulses)
             _wallPulses.RemoveAt(0);
         _wallPulses.Add(pulse);
+    }
+
+    private void AddLaser(LaserFx laser)
+    {
+        if (_lasers.Count >= MaxLasers)
+            _lasers.RemoveAt(0);
+        _lasers.Add(laser);
+    }
+
+    private void AddChainArc(ChainArcFx arc)
+    {
+        if (_chainArcs.Count >= MaxChainArcs)
+            _chainArcs.RemoveAt(0);
+        _chainArcs.Add(arc);
     }
 
     private void AddOrCoalescePopup(float x, float y, double gained, int tier, bool isMerge, MarbleColor color, bool isHeal)
@@ -1088,5 +1263,28 @@ public sealed class MarbleBoardFx
         public float Age;
         public float Duration;
         public float Intensity;
+    }
+
+    public struct LaserFx
+    {
+        public float StartX;
+        public float StartY;
+        public float EndX;
+        public float EndY;
+        public float HalfWidth;
+        public float Age;
+        public float Duration;
+        public MarbleColor Color;
+    }
+
+    public struct ChainArcFx
+    {
+        public float StartX;
+        public float StartY;
+        public float EndX;
+        public float EndY;
+        public float Age;
+        public float Duration;
+        public MarbleColor Color;
     }
 }

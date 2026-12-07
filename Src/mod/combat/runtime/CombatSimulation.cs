@@ -32,7 +32,8 @@ public sealed partial class CombatSimulation : IDisposable
     private readonly HashSet<int> _activeSkillCastCharactersThisTurn = [];
     private readonly Dictionary<int, int> _actionDelayLastTurn = [];
     private int _counterattackRecursionDepth;
-    private double _countMilestoneTracker;
+    private int _counterattackDeferDepth;
+    private readonly List<int> _deferredCounterattacks = [];
 
     public sealed record TempCardModifier(
         int CostDelta = 0,
@@ -413,6 +414,27 @@ public sealed partial class CombatSimulation : IDisposable
         public void Dispose() => simulation._counterattackRecursionDepth--;
     }
 
+    /// <summary>
+    /// 弹珠结算期间延迟反击钩子：C 技 → 治疗 → 普攻全部结束后再统一触发，
+    /// 避免反击伤害插入结算中间改变属性/伤害结果。
+    /// </summary>
+    internal CounterattackDeferralScope BeginCounterattackDeferral()
+    {
+        _counterattackDeferDepth++;
+        return new CounterattackDeferralScope(this);
+    }
+
+    internal readonly struct CounterattackDeferralScope(CombatSimulation simulation) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (--simulation._counterattackDeferDepth > 0)
+                return;
+
+            simulation.FlushDeferredCounterattacks();
+        }
+    }
+
     internal void SetCurrentCardPaidCost(int paidCost) => CurrentCardPaidCost = paidCost;
 
     internal void RecordCardPaidCostAfterPlay(int paidCost) => PreviousCardPaidCostThisTurn = paidCost;
@@ -474,11 +496,33 @@ public sealed partial class CombatSimulation : IDisposable
     internal void RecordAllyCounterattack(int characterIndex)
     {
         CounteredThisTurn = true;
-        if (!IsInCounterattackScope)
+        if (_counterattackDeferDepth > 0)
         {
-            using var scope = EnterCounterattackScope();
-            Buffs.FireAnyAllyCounterattack(this, characterIndex);
+            _deferredCounterattacks.Add(characterIndex);
+            return;
         }
+
+        FireAllyCounterattack(characterIndex);
+    }
+
+    private void FireAllyCounterattack(int characterIndex)
+    {
+        if (IsInCounterattackScope)
+            return;
+
+        using var scope = EnterCounterattackScope();
+        Buffs.FireAnyAllyCounterattack(this, characterIndex);
+    }
+
+    private void FlushDeferredCounterattacks()
+    {
+        if (_deferredCounterattacks.Count == 0)
+            return;
+
+        var pending = _deferredCounterattacks.ToArray();
+        _deferredCounterattacks.Clear();
+        foreach (var characterIndex in pending)
+            FireAllyCounterattack(characterIndex);
     }
 
     internal void AddNextTurnFirstBallPointsBonus(int delta)
@@ -543,7 +587,6 @@ public sealed partial class CombatSimulation : IDisposable
         TurnCpOffsetBonus = 0;
         TurnTeamSkillDamageBonus = 0f;
         _activeSkillCastCharactersThisTurn.Clear();
-        _countMilestoneTracker = 0d;
 
         foreach (var ch in PlayerTeam.Characters)
             ch.ClearTurnExpiringCostModifiers();
@@ -597,15 +640,12 @@ public sealed partial class CombatSimulation : IDisposable
 
         public void OnCountChanged(MarbleBoard board, double oldCount, double newCount)
         {
-            // 当本轮 Count 跨越 15 整数倍时，触发持有「countMilestoneStep」参数的 onMarbleCountMilestone 钩子（如玄羽 P3）。
-            // 实际执行通过 BuffRuntime 广播。
-            var oldStep = (int)Math.Floor(oldCount / 15d);
-            var newStep = (int)Math.Floor(newCount / 15d);
+            // 当本轮 Count 跨越里程碑步长时，触发 onMarbleCountMilestone 钩子（如玄羽 P3）。
+            var step = MarblePhysicsConfig.CountMilestoneStep;
+            var oldStep = (int)Math.Floor(oldCount / step);
+            var newStep = (int)Math.Floor(newCount / step);
             if (newStep > oldStep)
-            {
-                simulation._countMilestoneTracker = newCount;
                 simulation.Buffs.FireMarbleCountMilestone(simulation, newStep - oldStep);
-            }
         }
     }
 
@@ -957,6 +997,8 @@ public sealed partial class CombatSimulation : IDisposable
             throw new InvalidOperationException(error ?? "下一波敌人生成失败。");
 
         EnemyTeam.ReplaceEnemies(enemies);
+        // 延迟冷却按敌人下标记账；换波后下标会指向全新敌人，必须清空以免继承上一波冷却。
+        _actionDelayLastTurn.Clear();
         EffectLifecycle.AttachHolders();
         TurnsIntoWave = 0;
         Presentation.Emit(new WaveStartedEvent(CurrentWaveIndex));

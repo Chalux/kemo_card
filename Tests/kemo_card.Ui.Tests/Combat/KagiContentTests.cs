@@ -67,7 +67,7 @@ public sealed class KagiContentTests
         sim.Buffs.Apply(sim, Enemy(), "kagi_target_mark");
         Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(26f));
         Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.NormalAttackDamageDealtScale), Is.EqualTo(0.25f));
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.NormalAttackIgnoreDefenseRatio), Is.EqualTo(0.5f));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.NormalAttackIgnoreDefenseVsMarked), Is.EqualTo(0.5f));
         Assert.That(sim.Marble.Count, Is.EqualTo(12d));
 
         // 击杀最后一个带标记敌人：技能进度 +4，切回防御姿态

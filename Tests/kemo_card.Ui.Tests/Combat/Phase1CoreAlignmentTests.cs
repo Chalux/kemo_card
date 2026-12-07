@@ -168,7 +168,7 @@ public sealed class Phase1CoreAlignmentTests
         }));
 
         // 4. 弹珠标记合法池避开 -2 嘲讽的 0 号敌人。
-        Assert.That(sim.LegalMarbleMarks(), Is.EqualTo(new[] { 1, 2 }));
+        Assert.That(sim.LegalMarbleFocusTargets(), Is.EqualTo(new[] { 1, 2 }));
     }
 
     [Test]

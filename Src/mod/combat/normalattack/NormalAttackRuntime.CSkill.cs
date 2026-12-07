@@ -10,34 +10,62 @@ namespace KemoCard.Mod.Combat.NormalAttack;
 public sealed partial class NormalAttackRuntime
 {
     /// <summary>
-    /// C 技能结算（§3.2）：若本轮累计 <c>C-Count &gt; 0</c>，按当前轮值角色的专属 C 技执行。
-    /// 若无敌方存活目标且技能只针对敌方，跳过伤害；C-Count &lt;= 0 时空过。
+    /// C 技能结算（§3.2）：回合结束时，每名角色用自己的 C-Count 结算自己的专属 C 技。
+    /// 逻辑顺序：所有 C 技的非伤害载荷（Buff / 护盾 / 治疗 / 资源）→ 所有 C 技的伤害载荷 → 各自 C-Count 清零。
     /// </summary>
     public void SettleCSkill(CombatSimulation simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
-        var cCount = simulation.Marble.CCount;
-        var slotIndex = ResolveSlotIndex(simulation);
-        if (slotIndex < 0 || cCount <= 0)
-            return;
-
-        var owner = simulation.PlayerTeam.Characters[slotIndex];
-        if (string.IsNullOrWhiteSpace(owner.CSkillId) ||
-            !simulation.Definitions.Store.TryGetSkill(owner.CSkillId, out var skill))
-            return;
-
-        var powerScale = MathF.Max(0f, 1f + owner.Asc.GetCurrentValue(AttributeIds.CSkillPowerScale));
-        var source = new CombatTargetRef(ECombatSide.Player, slotIndex);
-        var targets = ResolveCSkillTargets(simulation, skill, slotIndex);
-
-        simulation.Presentation.Emit(new CSkillTriggeredEvent(slotIndex, skill.Id, cCount));
-        using (simulation.EnterCSkillContext(cCount, powerScale))
+        var casts = new List<(int Slot, int CCount, SkillDto Skill, CombatTargetRef Source, IReadOnlyList<CombatTargetRef> Targets, float PowerScale)>();
+        for (var slotIndex = 0; slotIndex < simulation.PlayerTeam.Characters.Count; slotIndex++)
         {
-            SkillPayloadExecutor.Execute(simulation, skill, source, targets);
+            var cCount = simulation.Marble.GetCCount(slotIndex);
+            if (cCount <= 0)
+                continue;
+
+            var owner = simulation.PlayerTeam.Characters[slotIndex];
+            if (string.IsNullOrWhiteSpace(owner.CSkillId) ||
+                !simulation.Definitions.Store.TryGetSkill(owner.CSkillId, out var skill))
+            {
+                simulation.Marble.ClearCCount(slotIndex);
+                continue;
+            }
+
+            var powerScale = MathF.Max(0f, 1f + owner.Asc.GetCurrentValue(AttributeIds.CSkillPowerScale));
+            var source = new CombatTargetRef(ECombatSide.Player, slotIndex);
+            var targets = ResolveCSkillTargets(simulation, skill, slotIndex);
+            casts.Add((slotIndex, cCount, skill, source, targets, powerScale));
         }
 
-        simulation.Buffs.FireCSkillSettled(simulation, slotIndex);
+        try
+        {
+            // 表现上先依次亮起所有 C 技（C-Count 动效 / 高光）。
+            foreach (var cast in casts)
+                simulation.Presentation.Emit(new CSkillTriggeredEvent(cast.Slot, cast.Skill.Id, cast.CCount));
+
+            // 逻辑上先结算所有 C 技的 Buff / 护盾 / 治疗 / 资源，再统一结算伤害。
+            foreach (var cast in casts)
+            {
+                using (simulation.EnterCSkillContext(cast.CCount, cast.PowerScale))
+                    SkillPayloadExecutor.ExecutePhase(simulation, cast.Skill, cast.Source, cast.Targets, damagePhase: false);
+            }
+
+            foreach (var cast in casts)
+            {
+                using (simulation.EnterCSkillContext(cast.CCount, cast.PowerScale))
+                    SkillPayloadExecutor.ExecutePhase(simulation, cast.Skill, cast.Source, cast.Targets, damagePhase: true);
+            }
+
+            foreach (var cast in casts)
+                simulation.Buffs.FireCSkillSettled(simulation, cast.Slot);
+        }
+        finally
+        {
+            // 回合结束时所有角色的 C-Count 都清空；C 技自身追加的 C-Count 也不留到下回合。
+            for (var slotIndex = 0; slotIndex < simulation.PlayerTeam.Characters.Count; slotIndex++)
+                simulation.Marble.ClearCCount(slotIndex);
+        }
     }
 
     private static IReadOnlyList<CombatTargetRef> ResolveCSkillTargets(
@@ -64,12 +92,12 @@ public sealed partial class NormalAttackRuntime
                 return CombatTargetResolver.PickRandomTargets(new List<CombatTargetRef>(alive), count, simulation.RetargetRng);
             }
 
-            // Single：优先已标记的存活敌人，否则取首个合法/存活目标
-            var marked = simulation.MarbleMarkedEnemyIndex;
-            if (marked >= 0 && marked < simulation.EnemyTeam.Enemies.Count &&
-                simulation.EnemyTeam.Enemies[marked].IsAlive)
+            // Single：优先玩家聚焦（Focus）的存活敌人，否则取首个合法/存活目标
+            var focused = simulation.MarbleFocusedEnemyIndex;
+            if (focused >= 0 && focused < simulation.EnemyTeam.Enemies.Count &&
+                simulation.EnemyTeam.Enemies[focused].IsAlive)
             {
-                return [new CombatTargetRef(ECombatSide.Enemy, marked)];
+                return [new CombatTargetRef(ECombatSide.Enemy, focused)];
             }
 
             var legal = CombatTargeting.CollectLegalTargetsForScope(simulation, ETargetSide.Enemy, ETargetScope.Single, ownerSlotIndex);

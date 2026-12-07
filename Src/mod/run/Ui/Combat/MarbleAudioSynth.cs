@@ -30,6 +30,11 @@ public sealed class MarbleAudioSynth
     private static AudioStreamWav? _mergeSfx;
     private static AudioStreamWav? _exitSfx;
     private static AudioStreamWav? _stuckSfx;
+    private static AudioStreamWav? _bombSfx;
+    private static AudioStreamWav? _laserSfx;
+    private static AudioStreamWav? _chainSfx;
+    private static AudioStreamWav? _chargeSfx;
+    private static AudioStreamWav? _ccountSfx;
     private static AudioStreamWav? _settleChipSfx;
     private static AudioStreamWav? _settleMultSfx;
     private static AudioStreamWav? _settleResultSfx;
@@ -105,6 +110,56 @@ public sealed class MarbleAudioSynth
         PlayStream(player!, _stuckSfx!, volumeDb: -10f);
     }
 
+    /// <summary>爆弹：低频轰鸣 + 短促冲击。</summary>
+    public void PlayBomb(AudioStreamPlayer? player)
+    {
+        if (!CanPlay(player))
+            return;
+
+        EnsureInitialized();
+        PlayStream(player!, _bombSfx!, volumeDb: -4.5f);
+    }
+
+    /// <summary>镭射：高频掠过声。</summary>
+    public void PlayLaser(AudioStreamPlayer? player)
+    {
+        if (!CanPlay(player))
+            return;
+
+        EnsureInitialized();
+        PlayStream(player!, _laserSfx!, volumeDb: -6.5f);
+    }
+
+    /// <summary>连锁：亮色星珠式上行三音。</summary>
+    public void PlayChain(AudioStreamPlayer? player)
+    {
+        if (!CanPlay(player))
+            return;
+
+        EnsureInitialized();
+        PlayStream(player!, _chainSfx!, volumeDb: -7f);
+    }
+
+    /// <summary>充能撞钉触发：短促上扬充能音。</summary>
+    public void PlayCharge(AudioStreamPlayer? player)
+    {
+        if (!CanPlay(player))
+            return;
+
+        EnsureInitialized();
+        PlayStream(player!, _chargeSfx!, volumeDb: -8f);
+    }
+
+    /// <summary>C-Count 增长：轻量计数滴答。</summary>
+    public void PlayCCount(AudioStreamPlayer? player)
+    {
+        if (!CanPlay(player))
+            return;
+
+        EnsureInitialized();
+        PlayStream(player!, _ccountSfx!, volumeDb: -9.5f);
+    }
+
     /// <summary>Balatro 风格结算：Count 落位脆响。</summary>
     public void PlaySettlementChip(AudioStreamPlayer? player)
     {
@@ -177,6 +232,11 @@ public sealed class MarbleAudioSynth
         _mergeSfx = BuildMergeChord();
         _exitSfx = BuildSweep(startHz: 460f, endHz: 210f, durationSec: 0.12f, amplitude: 0.28f);
         _stuckSfx = BuildSweep(startHz: 640f, endHz: 320f, durationSec: 0.16f, amplitude: 0.30f);
+        _bombSfx = BuildSweep(startHz: 180f, endHz: 48f, durationSec: 0.30f, amplitude: 0.62f);
+        _laserSfx = BuildSweep(startHz: 1600f, endHz: 320f, durationSec: 0.14f, amplitude: 0.36f);
+        _chainSfx = BuildSweep(startHz: 720f, endHz: 1660f, durationSec: 0.18f, amplitude: 0.34f);
+        _chargeSfx = BuildSweep(startHz: 380f, endHz: 980f, durationSec: 0.13f, amplitude: 0.34f);
+        _ccountSfx = BuildPegChime(1318.51f, harmonicGain: 0.22f);
         _settleChipSfx = BuildPegChime(659.25f, harmonicGain: 0.34f);
         _settleMultSfx = BuildPegChime(987.77f, harmonicGain: 0.40f);
         _settleResultSfx = BuildSettlementChord();

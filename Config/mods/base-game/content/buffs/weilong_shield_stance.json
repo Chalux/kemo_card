@@ -4,7 +4,7 @@
   "durationType": "Turns",
   "duration": 2,
   "stackRule": "Replace",
-  "mutexGroup": "weilong_active_stance",
+  "exclusiveGroup": "weilong_active_stance",
   "tags": [
     "buff.taunt"
   ],

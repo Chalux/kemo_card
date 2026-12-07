@@ -51,7 +51,7 @@ internal static class CombatTargetResolver
     }
 
     /// <summary>
-    /// 嘲讽优先（与 UI 准星 / 玩家选目标 / 弹珠标记统一口径）：
+    /// 嘲讽优先（与 UI 准星 / 玩家选目标 / 弹珠聚焦统一口径）：
     /// 合法玩家目标中只要存在非 0 嘲讽（含负嘲讽），只保留嘲讽值最高者；全 0 时原样返回。
     /// </summary>
     private static List<CombatTargetRef> ApplyTauntPriority(

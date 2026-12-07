@@ -225,12 +225,12 @@ public partial class UiFrameworkHeadlessTests
             Require(!pause.Disabled, "pause entry must stay available during the marble phase");
             Require(endTurn.Text == "End Marbles", $"early end button was not localized: {endTurn.Text}");
             Require(!endTurn.Disabled, "early end must stay available during the marble phase");
-            Require(simulation.MarbleMarkedEnemyIndex == 0, "marble phase did not default the allocation mark");
+            Require(simulation.MarbleFocusedEnemyIndex == 0, "marble phase did not default the focus target");
 
             // 2) 点击敌方切换本轮标记。
             Click(window.GetEnemyUnit(1)!);
             await NextFramesAsync();
-            Require(simulation.MarbleMarkedEnemyIndex == 1, "clicking an enemy did not switch the marble mark");
+            Require(simulation.MarbleFocusedEnemyIndex == 1, "clicking an enemy did not switch the focus target");
 
             // 3) 点击盘面发射第一颗：队列 -1、场上出现 1 颗活跃球。
             var board = mainBoard!;

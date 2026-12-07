@@ -12,7 +12,7 @@
     "resource": "ccount",
     "amount": 0,
     "perExtraCostAbove": 4,
-    "perExtraCostAboveThreshold": 2,
+    "perExtraCostAboveThreshold": 3,
     "hookTargets": "self"
   }
 }

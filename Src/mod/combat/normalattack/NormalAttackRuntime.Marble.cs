@@ -36,7 +36,7 @@ public enum MarbleRemainderReason
 /// </summary>
 /// <param name="EnemyIndex">目标敌人槽位。</param>
 /// <param name="AssignedCount">分配给该目标的整数 <c>Count</c>（0 = 未分配）。</param>
-/// <param name="IsMarked">是否为玩家标记目标。</param>
+/// <param name="IsFocused">是否为玩家聚焦（Focus）目标。</param>
 /// <param name="Damage">基础普攻包过规则与护盾后的伤害（不含追打；= 实际损血 + 溢出）。</param>
 /// <param name="ShieldAbsorbed">基础普攻包被目标护盾吸收的数额。</param>
 /// <param name="HealthLoss">基础普攻包造成的实际生命损失（不超过当前血条）。</param>
@@ -48,7 +48,7 @@ public enum MarbleRemainderReason
 public sealed record MarbleAttackAllocation(
     int EnemyIndex,
     int AssignedCount,
-    bool IsMarked,
+    bool IsFocused,
     float Damage,
     float ShieldAbsorbed,
     float HealthLoss,
@@ -94,7 +94,7 @@ public sealed record MarbleAttackSettlement(
 /// 弹珠阶段的轮值普攻结算（2026-11-23 设计）：用本轮累计 <c>Count</c> 替换旧的自动全体普攻。
 /// </summary>
 /// <remarks>
-/// <para><b>分配</b>：标记目标优先；足以击杀时只分配所需的最小整数 <c>Count</c>（Boss 以当前血条为止），
+/// <para><b>分配</b>：聚焦目标优先；足以击杀时只分配所需的最小整数 <c>Count</c>（Boss 以当前血条为止），
 /// 不足以击杀时拿走全部剩余 <c>Count</c>。其余目标优先选择"可击杀且所需 <c>Count</c> 最少"者，
 /// 都无法击杀时选择剩余 <c>Count</c> 能造成最多实际扣血者；平手按敌方站位（索引）升序。</para>
 /// <para><b>伤害</b>：每个目标只合并为一包基础普攻，公式继承旧普攻
@@ -116,27 +116,27 @@ public sealed partial class NormalAttackRuntime
     public MarbleAttackSettlement? LastMarbleSettlement { get; private set; }
 
     /// <summary>
-    /// 无副作用的伤害分配预演：与 <see cref="SettleMarbles"/> 共用同一套标记、嘲讽、最少击杀、
+    /// 无副作用的伤害分配预演：与 <see cref="SettleMarbles"/> 共用同一套聚焦、嘲讽、最少击杀、
     /// 站位平手、护盾、免疫与追打口径，但不写生命 / 护盾、不发表现事件、不消耗效果预算。
     /// </summary>
-    public MarbleAttackSettlement PreviewMarbles(CombatSimulation simulation, int count, int markedEnemyIndex)
+    public MarbleAttackSettlement PreviewMarbles(CombatSimulation simulation, int count, int focusedEnemyIndex)
     {
         ArgumentNullException.ThrowIfNull(simulation);
-        return ToSettlement(BuildPlan(simulation, count, markedEnemyIndex));
+        return ToSettlement(BuildPlan(simulation, count, focusedEnemyIndex));
     }
 
     /// <inheritdoc cref="PreviewMarbles(CombatSimulation, int, int)"/>
-    public MarbleAttackSettlement PreviewMarbles(CombatSimulation simulation, double count, int markedEnemyIndex) =>
-        PreviewMarbles(simulation, MarbleBoard.FloorCount(count), markedEnemyIndex);
+    public MarbleAttackSettlement PreviewMarbles(CombatSimulation simulation, double count, int focusedEnemyIndex) =>
+        PreviewMarbles(simulation, MarbleBoard.FloorCount(count), focusedEnemyIndex);
 
     /// <summary>
     /// 当前 <c>Count</c> 是否已足够清场：全部普通敌人都会死亡，且每个 Boss 都会死亡、
     /// 已受换条保护或将在本次结算中触发换条保护。只做无副作用预演。
     /// </summary>
-    public bool CanClearWithMarbles(CombatSimulation simulation, int count, int markedEnemyIndex)
+    public bool CanClearWithMarbles(CombatSimulation simulation, int count, int focusedEnemyIndex)
     {
         ArgumentNullException.ThrowIfNull(simulation);
-        var plan = BuildPlan(simulation, count, markedEnemyIndex);
+        var plan = BuildPlan(simulation, count, focusedEnemyIndex);
         if (plan.SlotIndex < 0)
             return false;
 
@@ -161,29 +161,30 @@ public sealed partial class NormalAttackRuntime
     }
 
     /// <inheritdoc cref="CanClearWithMarbles(CombatSimulation, int, int)"/>
-    public bool CanClearWithMarbles(CombatSimulation simulation, double count, int markedEnemyIndex) =>
-        CanClearWithMarbles(simulation, MarbleBoard.FloorCount(count), markedEnemyIndex);
+    public bool CanClearWithMarbles(CombatSimulation simulation, double count, int focusedEnemyIndex) =>
+        CanClearWithMarbles(simulation, MarbleBoard.FloorCount(count), focusedEnemyIndex);
 
     /// <summary>
     /// 以本轮累计 <c>Count</c> 结算轮值普攻：分配、基础普攻一包 / 目标、追打与转盾。
     /// <c>count</c> 为零时完全空过（不写伤害、不发命中事件）；不调用旧的全自动普攻。
     /// </summary>
-    public void SettleMarbles(CombatSimulation simulation, int count, int markedEnemyIndex) =>
-        SettleMarbles(simulation, count, markedEnemyIndex, deferredHealEvent: null);
+    public void SettleMarbles(CombatSimulation simulation, int count, int focusedEnemyIndex) =>
+        SettleMarbles(simulation, count, focusedEnemyIndex, deferredHealEvent: null, emitReveal: true);
 
     /// <inheritdoc cref="SettleMarbles(CombatSimulation, int, int)"/>
-    public void SettleMarbles(CombatSimulation simulation, double count, int markedEnemyIndex) =>
-        SettleMarbles(simulation, MarbleBoard.FloorCount(count), markedEnemyIndex);
+    public void SettleMarbles(CombatSimulation simulation, double count, int focusedEnemyIndex) =>
+        SettleMarbles(simulation, MarbleBoard.FloorCount(count), focusedEnemyIndex);
 
     private void SettleMarbles(
         CombatSimulation simulation,
         int count,
-        int markedEnemyIndex,
-        HealedEvent? deferredHealEvent)
+        int focusedEnemyIndex,
+        HealedEvent? deferredHealEvent,
+        bool emitReveal = true)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
-        var plan = BuildPlan(simulation, count, markedEnemyIndex);
+        var plan = BuildPlan(simulation, count, focusedEnemyIndex);
         if (plan.SlotIndex < 0 || plan.Attacks.Count == 0)
         {
             if (deferredHealEvent is not null)
@@ -202,13 +203,16 @@ public sealed partial class NormalAttackRuntime
         foreach (var follower in plan.FollowerProfiles)
             effectiveAttack += MathF.Max(0f, follower.Attack * follower.Percent * CombatConstants.NormalAttackScale);
         var rawTotal = MathF.Max(0f, plan.TotalCount * effectiveAttack);
-        simulation.Presentation.Emit(new MarbleSettlementRevealEvent(
-            plan.SlotIndex,
-            plan.TotalCount,
-            effectiveAttack,
-            plan.Kind,
-            plan.Element,
-            rawTotal));
+        if (emitReveal)
+        {
+            simulation.Presentation.Emit(new MarbleSettlementRevealEvent(
+                plan.SlotIndex,
+                plan.TotalCount,
+                effectiveAttack,
+                plan.Kind,
+                plan.Element,
+                rawTotal));
+        }
         if (deferredHealEvent is not null)
             simulation.Presentation.Emit(deferredHealEvent);
 
@@ -243,7 +247,7 @@ public sealed partial class NormalAttackRuntime
             {
                 EnemyIndex = attack.EnemyIndex,
                 Count = attack.Count,
-                IsMarked = attack.IsMarked,
+                IsFocused = attack.IsFocused,
                 HealthBefore = healthBefore,
                 HadNextLifeBar = enemy.HasNextLifeBar,
                 Base = result,
@@ -253,7 +257,7 @@ public sealed partial class NormalAttackRuntime
             ownerHealthLoss += result.HealthLoss;
         }
 
-        ApplyShieldGain(owner, ownerHealthLoss);
+        ApplyShieldGain(simulation, plan.SlotIndex, owner, ownerHealthLoss);
 
         // 追打：复用锁定 Count 时快照的 FollowerProfiles，确保与 PreviewMarbles / CanClearWithMarbles 100% 一致；
         // 已死 / 换条免疫 / 基础普攻已打空血条的目标跳过。
@@ -301,7 +305,7 @@ public sealed partial class NormalAttackRuntime
                 followerHealthLoss += result.HealthLoss;
             }
 
-            ApplyShieldGain(follower, followerHealthLoss);
+            ApplyShieldGain(simulation, followerIndex, follower, followerHealthLoss);
         }
 
         LastMarbleSettlement = ToSettlement(plan, settled);
@@ -309,7 +313,7 @@ public sealed partial class NormalAttackRuntime
 
     #region 纯预演分配
 
-    private static MarblePlan BuildPlan(CombatSimulation simulation, int count, int markedEnemyIndex)
+    private static MarblePlan BuildPlan(CombatSimulation simulation, int count, int focusedEnemyIndex)
     {
         var plan = new MarblePlan { TotalCount = Math.Max(0, count) };
         var slotIndex = ResolveSlotIndex(
@@ -355,18 +359,18 @@ public sealed partial class NormalAttackRuntime
             return plan;
         }
 
-        var legalMarks = ResolveLegalMarks(simulation, candidates);
-        var mark = legalMarks.Contains(markedEnemyIndex) ? markedEnemyIndex : -1;
+        var legalFocusTargets = ResolveLegalFocusTargets(simulation, candidates);
+        var focus = legalFocusTargets.Contains(focusedEnemyIndex) ? focusedEnemyIndex : -1;
         var allocated = new HashSet<int>();
         var remaining = plan.TotalCount;
 
-        // 1. 标记目标优先：够击杀只拿最小整数 Count；不够则拿走全部剩余。
-        if (mark >= 0)
+        // 1. 聚焦目标优先：够击杀只拿最小整数 Count；不够则拿走全部剩余。
+        if (focus >= 0)
         {
-            var killCount = FindMinimumKillCount(simulation, plan.OwnerProfile, plan.TargetStates[mark], remaining);
+            var killCount = FindMinimumKillCount(simulation, plan.OwnerProfile, plan.TargetStates[focus], remaining);
             var assigned = killCount ?? remaining;
-            plan.Attacks.Add(new PlannedAttack(mark, assigned, true));
-            allocated.Add(mark);
+            plan.Attacks.Add(new PlannedAttack(focus, assigned, true));
+            allocated.Add(focus);
             remaining -= assigned;
         }
 
@@ -516,8 +520,8 @@ public sealed partial class NormalAttackRuntime
         return new PreviewTargetState(enemyIndex, health, shield, enemy.HasNextLifeBar);
     }
 
-    /// <summary>标记的嘲讽约束（与 UI / AI / 选目标统一）：存在非 0 嘲讽时只能标记最高嘲讽的存活可受伤敌人（并列均可）。</summary>
-    private static List<int> ResolveLegalMarks(CombatSimulation simulation, IReadOnlyList<int> candidates)
+    /// <summary>聚焦（Focus）的嘲讽约束（与 UI / AI / 选目标统一）：存在非 0 嘲讽时只能聚焦最高嘲讽的存活可受伤敌人（并列均可）。</summary>
+    private static List<int> ResolveLegalFocusTargets(CombatSimulation simulation, IReadOnlyList<int> candidates)
     {
         if (candidates.Count == 0)
             return [];
@@ -539,8 +543,8 @@ public sealed partial class NormalAttackRuntime
         return legal;
     }
 
-    internal static List<int> LegalMarks(CombatSimulation simulation) =>
-        ResolveLegalMarks(simulation, ResolveDamageableEnemies(simulation));
+    internal static List<int> LegalFocusTargets(CombatSimulation simulation) =>
+        ResolveLegalFocusTargets(simulation, ResolveDamageableEnemies(simulation));
 
     private static List<int> ResolveDamageableEnemies(CombatSimulation simulation)
     {
@@ -655,7 +659,14 @@ public sealed partial class NormalAttackRuntime
             return 0f;
 
         var attackTerm = count * profile.Attack * profile.Percent * CombatConstants.NormalAttackScale;
-        var defense = ResolveDefense(simulation, target, profile.Kind) * (1f - profile.IgnoreDefenseRatio);
+        var ignoreDefense = profile.IgnoreDefenseRatio;
+        if (profile.IgnoreDefenseVsMarked > 0f &&
+            CombatTargetQueries.IsMarkedEnemy(simulation, target))
+        {
+            ignoreDefense = MathF.Max(ignoreDefense, profile.IgnoreDefenseVsMarked);
+        }
+
+        var defense = ResolveDefense(simulation, target, profile.Kind) * (1f - Math.Clamp(ignoreDefense, 0f, 1f));
         var baseDamage = MathF.Max(0f, attackTerm - defense);
         if (baseDamage <= 0f)
             return 0f;
@@ -682,6 +693,7 @@ public sealed partial class NormalAttackRuntime
         if (float.IsFinite(teamMaxHpScale) && teamMaxHpScale > 0f)
             attack += simulation.PlayerTeam.MaxHp * teamMaxHpScale;
         var ignoreDefRatio = Math.Clamp(asc.GetCurrentValue(AttributeIds.NormalAttackIgnoreDefenseRatio), 0f, 1f);
+        var ignoreDefVsMarked = Math.Clamp(asc.GetCurrentValue(AttributeIds.NormalAttackIgnoreDefenseVsMarked), 0f, 1f);
         var dealtBonus =
             asc.GetCurrentValue(AttributeIds.DamageDealtScale) +
             asc.GetCurrentValue(AttributeIds.NormalAttackDamageDealtScale);
@@ -694,11 +706,16 @@ public sealed partial class NormalAttackRuntime
             attack,
             dealtBonus,
             percent,
-            ignoreDefRatio);
+            ignoreDefRatio,
+            ignoreDefVsMarked);
     }
 
     /// <summary><c>NormalAttackShieldGainScale</c>：按该出手者本次造成的敌方实际生命损失转盾。</summary>
-    private static void ApplyShieldGain(CharacterBattleInstance character, float healthLoss)
+    private static void ApplyShieldGain(
+        CombatSimulation simulation,
+        int characterIndex,
+        CharacterBattleInstance character,
+        float healthLoss)
     {
         if (healthLoss <= 0f || !float.IsFinite(healthLoss))
             return;
@@ -714,6 +731,7 @@ public sealed partial class NormalAttackRuntime
         character.Asc.SetBaseValue(
             AttributeIds.Shield,
             character.Asc.GetBaseValue(AttributeIds.Shield) + gain);
+        simulation.Buffs.FireAnyAllyShieldGained(simulation, characterIndex);
     }
 
     #endregion
@@ -728,7 +746,8 @@ public sealed partial class NormalAttackRuntime
         float Attack,
         float DealtBonus,
         float Percent,
-        float IgnoreDefenseRatio = 0f);
+        float IgnoreDefenseRatio = 0f,
+        float IgnoreDefenseVsMarked = 0f);
 
     private sealed class MarblePlan
     {
@@ -748,7 +767,7 @@ public sealed partial class NormalAttackRuntime
         public Dictionary<int, PreviewTargetState> TargetStates { get; } = new();
     }
 
-    private sealed record PlannedAttack(int EnemyIndex, int Count, bool IsMarked);
+    private sealed record PlannedAttack(int EnemyIndex, int Count, bool IsFocused);
 
     private sealed class PreviewTargetState(int enemyIndex, float health, float shield, bool hadNextLifeBar)
     {
@@ -769,7 +788,7 @@ public sealed partial class NormalAttackRuntime
     {
         public int EnemyIndex { get; init; }
         public int Count { get; init; }
-        public bool IsMarked { get; init; }
+        public bool IsFocused { get; init; }
         public float HealthBefore { get; init; }
         public bool HadNextLifeBar { get; init; }
         public DamageSettlementResult Base { get; init; }
@@ -787,7 +806,7 @@ public sealed partial class NormalAttackRuntime
             allocations.Add(new MarbleAttackAllocation(
                 attack.EnemyIndex,
                 attack.Count,
-                attack.IsMarked,
+                attack.IsFocused,
                 state.BaseDamage,
                 state.BaseShieldAbsorbed,
                 state.BaseHealthLoss,
@@ -813,7 +832,7 @@ public sealed partial class NormalAttackRuntime
             allocations.Add(new MarbleAttackAllocation(
                 attack.EnemyIndex,
                 attack.Count,
-                attack.IsMarked,
+                attack.IsFocused,
                 attack.Base.HealthLoss + attack.Base.Overkill,
                 attack.Base.ShieldAbsorbed,
                 attack.Base.HealthLoss,

@@ -1,4 +1,5 @@
 using KemoCard.Mod.Combat.NormalAttack;
+using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Combat.Marble;
 
@@ -34,6 +35,9 @@ public sealed class MarbleRuntime
     }
 
     public MarblePhysicsConfig Config => _board.Config;
+
+    internal int NextRandomInt(int minInclusive, int maxExclusive) =>
+        _board.NextRandomInt(minInclusive, maxExclusive);
 
     public IReadOnlyList<MarblePeg> Pegs => _board.Pegs;
 
@@ -82,6 +86,7 @@ public sealed class MarbleRuntime
         ArgumentOutOfRangeException.ThrowIfNegative(characterCount);
         TurnNumber = turnNumber;
         OwnerSlotIndex = NormalAttackRuntime.ResolveSlotIndex(turnNumber, characterCount);
+        _board.CCountOwnerSlot = OwnerSlotIndex;
         HasLaunched = false;
         _board.ResetRound();
         _queue.Clear();
@@ -283,8 +288,11 @@ public sealed class MarbleRuntime
     /// <summary>膨胀指定撞钉半径（受最大半径约束，重叠时触发连锁合并与球位推出）。</summary>
     public bool TryExpandPeg(string pegId, float deltaRadius) => _board.TryExpandPeg(pegId, deltaRadius);
 
-    /// <summary>本轮累计 C-Count（由弹珠 CP 触发或效果添加）。</summary>
+    /// <summary>当前轮值角色的累计 C-Count；其他角色用 <see cref="GetCCount"/> 查询。</summary>
     public int CCount => _board.CCount;
+
+    /// <summary>指定角色槽位的累计 C-Count（每名角色独立）。</summary>
+    public int GetCCount(int slotIndex) => _board.GetCCount(slotIndex);
 
     public int CpThresholdOffset
     {
@@ -307,6 +315,22 @@ public sealed class MarbleRuntime
     public bool ChargePegTriggeredThisTurn => _board.ChargePegTriggeredThisTurn;
 
     public void AddCCount(int delta) => _board.AddCCount(delta);
+
+    /// <summary>
+    /// 卡牌 / 效果按来源角色结算 C-Count 时的槽位：玩家来源用其槽位，其余回落到本轮轮值角色。
+    /// </summary>
+    public int ResolveCCountSlot(CombatTargetRef source) =>
+        source.Side == ECombatSide.Player && source.Index >= 0 ? source.Index : OwnerSlotIndex;
+
+    /// <summary>给指定角色槽位增加 C-Count（卡牌/效果按来源角色结算时使用）。</summary>
+    public void AddCCount(int slotIndex, int delta) => _board.AddCCount(slotIndex, delta);
+
+    /// <summary>按来源角色结算 C-Count：玩家来源落到其槽位，其余落到本轮轮值角色。</summary>
+    public void AddCCountForSource(CombatTargetRef source, int delta) =>
+        _board.AddCCount(ResolveCCountSlot(source), delta);
+
+    /// <summary>清空指定角色的 C-Count（C 技结算后调用）。</summary>
+    public void ClearCCount(int slotIndex) => _board.ClearCCount(slotIndex);
 
     public void AddDestructionCount(double amount) => _board.AddDestructionCount(amount);
 
@@ -331,6 +355,15 @@ public sealed class MarbleRuntime
         List<MarbleEvent>? events = null) =>
         _board.FireLaser(direction, width, color, multiplierPoints, events);
 
+    internal bool TryTriggerChain(
+        MarbleChainSpec chain,
+        string? sourcePegId = null,
+        List<MarbleEvent>? events = null) =>
+        _board.TryTriggerChain(chain, sourcePegId, events);
+
+    internal bool TryTriggerChargePeg(string pegId, List<MarbleEvent>? events = null) =>
+        _board.TryTriggerChargePeg(pegId, events);
+
     public bool TrySpawnRandomPeg(
         MarbleColor color,
         int points = 1,
@@ -350,6 +383,10 @@ public sealed class MarbleRuntime
     public int CountPegsByColor(MarbleColor color) => _board.CountPegsByColor(color);
 
     public bool HasChargePeg() => _board.HasChargePeg();
+
+    /// <summary>充能撞钉当前进度（本回合已触发次数 / 上限）。</summary>
+    public (int Current, int Max) GetChargePegProgress(string pegId) =>
+        _board.GetChargePegProgress(pegId);
 
     public void TickTurnEndPegEffects(List<MarbleEvent>? events = null) =>
         _board.TickTurnEndPegEffects(events);

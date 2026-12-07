@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/MarbleBoardCmp.cs" id="3_board"]
 
-[node name="MarblePanelCmp" type="Control" node_paths=PackedStringArray("_board", "_lblTitle", "_lblStats", "_lblQueue", "_queueScroll", "_btnToggle", "_face", "_margin", "_sfx")]
+[node name="MarblePanelCmp" type="Control" node_paths=PackedStringArray("_board", "_lblTitle", "_lblStats", "_lblQueue", "_queueScroll", "_btnToggle", "_btnCollapse", "_face", "_margin", "_sfx")]
 texture_filter = 1
 custom_minimum_size = Vector2(184, 0)
 layout_mode = 3
@@ -19,6 +19,7 @@ _lblStats = NodePath("Margin/VBox/Stats")
 _lblQueue = NodePath("Margin/VBox/QueueScroll/Queue")
 _queueScroll = NodePath("Margin/VBox/QueueScroll")
 _btnToggle = NodePath("Margin/VBox/Header/BtnToggle")
+_btnCollapse = NodePath("Margin/VBox/Header/BtnCollapse")
 _face = NodePath("Face")
 _margin = NodePath("Margin")
 _sfx = NodePath("SfxPlayer")
@@ -68,6 +69,16 @@ layout_mode = 2
 theme_type_variation = &"Ghost"
 theme_override_font_sizes/font_size = 12
 text = "UI_MARBLE_PREVIEW_OPEN"
+script = ExtResource("2_kbtn")
+EnableHoverScale = false
+
+[node name="BtnCollapse" type="Button" parent="Margin/VBox/Header"]
+visible = false
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_type_variation = &"Ghost"
+theme_override_font_sizes/font_size = 12
+text = "UI_MARBLE_COLLAPSE"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
 

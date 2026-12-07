@@ -58,7 +58,7 @@ public readonly record struct MarblePegScoreContext(
 /// <summary>充能撞钉触发上下文（§3.7，每颗弹珠单次在场最多触发 1 次）。</summary>
 public readonly record struct MarbleChargePegTriggerContext(
     MarbleBoard Board,
-    MarbleBall Ball,
+    MarbleBall? Ball,
     MarblePeg Peg,
     MarblePegEffect Effect,
     MarbleVec Position);

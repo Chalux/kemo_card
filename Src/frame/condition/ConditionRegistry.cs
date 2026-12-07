@@ -39,5 +39,9 @@ public sealed class ConditionRegistry<TContext>
         return false;
     }
 
+    /// <summary>条件是否依赖效果目标（用于效果执行前逐目标过滤）；未注册返回 false。</summary>
+    public bool IsTargetScoped(string id) =>
+        TryGet(id, out var handler) && handler is { TargetScoped: true };
+
     public void Clear() => _handlers.Clear();
 }

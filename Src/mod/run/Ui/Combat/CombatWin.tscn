@@ -21,7 +21,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/MarbleSettlementFxCmp.tscn" id="19_settle_fx"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="20_atmo"]
 
-[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_orbs", "_actor", "_deck", "_hand", "_handSpacer", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground")]
+[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_orbs", "_lblCrescendo", "_actor", "_deck", "_hand", "_handSpacer", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground", "_btnCombatDebug")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -39,7 +39,9 @@ _allyScene = ExtResource("6_ally")
 _enemyStage = NodePath("FitScale/Root/Middle/Arena/Stage/EnemyStage")
 _enemyScene = ExtResource("7_enemy")
 _btnPause = NodePath("FitScale/Root/Header/Row/BtnPause")
+_btnCombatDebug = NodePath("FitScale/Root/Header/Row/BtnCombatDebug")
 _orbs = NodePath("FitScale/Root/Middle/RightRail/Orbs")
+_lblCrescendo = NodePath("FitScale/Root/Middle/RightRail/Crescendo")
 _actor = NodePath("FitScale/Root/Middle/PartyRail/Actor")
 _deck = NodePath("FitScale/Root/BottomBar/Deck")
 _hand = NodePath("FitScale/Root/BottomBar/Hand")
@@ -136,6 +138,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
+[node name="BtnCombatDebug" type="Button" parent="FitScale/Root/Header/Row"]
+visible = false
+custom_minimum_size = Vector2(72, 36)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Ghost"
+text = "UI_DEBUG_OPEN"
+script = ExtResource("2_kbtn")
+EnableHoverScale = false
+
 [node name="BtnPause" type="Button" parent="FitScale/Root/Header/Row"]
 custom_minimum_size = Vector2(72, 36)
 layout_mode = 2
@@ -217,6 +229,14 @@ alignment = 2
 custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
+
+[node name="Crescendo" type="Label" parent="FitScale/Root/Middle/RightRail"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
 
 [node name="Orbs" parent="FitScale/Root/Middle/RightRail" instance=ExtResource("8_orbs")]
 layout_mode = 2

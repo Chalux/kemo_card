@@ -2,10 +2,9 @@
   "kind": "Damage",
   "conditions": [
     {
-      "kind": "EnemyDebuffCountAtLeast",
+      "kind": "TargetDebuffCountAtLeast",
       "params": {
-        "count": 1,
-        "subjectOnly": true
+        "count": 1
       }
     }
   ],

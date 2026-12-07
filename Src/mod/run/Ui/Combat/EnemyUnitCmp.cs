@@ -26,7 +26,7 @@ public partial class EnemyUnitCmp : BaseCmp
     [Export] private HpBarCmp? _hp;
     [Export] private BuffListCmp? _buffs;
     [Export] private Panel? _highlight;
-    [Export] private Label? _marbleMark;
+    [Export] private Label? _focusMark;
     [Export] private TextureRect? _crosshair;
 
     /// <summary>点击回调（选目标态），参数为敌人索引。</summary>
@@ -43,17 +43,17 @@ public partial class EnemyUnitCmp : BaseCmp
     private EnemyUnit? _unit;
     private EnemyDto? _definition;
     private bool _targetable;
-    private bool _marbleMarked;
-    private Tween? _marbleMarkTween;
+    private bool _marbleFocused;
+    private Tween? _marbleFocusTween;
 
     protected override void OnReady()
     {
         MouseFilter = MouseFilterEnum.Stop;
-        if (_marbleMark != null)
+        if (_focusMark != null)
         {
-            _marbleMark.Text = "◎";
-            _marbleMark.TooltipText = Localization.Tr("UI_COMBAT_MARBLE_MARK");
-            _marbleMark.SelfModulate = KemoPalette.Accent;
+            _focusMark.Text = "◎";
+            _focusMark.TooltipText = Localization.Tr("UI_COMBAT_MARBLE_FOCUS");
+            _focusMark.SelfModulate = KemoPalette.Accent;
         }
     }
 
@@ -69,8 +69,8 @@ public partial class EnemyUnitCmp : BaseCmp
 
     protected override void OnExitTree()
     {
-        _marbleMarkTween?.Kill();
-        _marbleMarkTween = null;
+        _marbleFocusTween?.Kill();
+        _marbleFocusTween = null;
         KeywordTipService.Current?.HideTips(this);
     }
 
@@ -136,32 +136,32 @@ public partial class EnemyUnitCmp : BaseCmp
         MouseDefaultCursorShape = _targetable ? CursorShape.PointingHand : CursorShape.Arrow;
     }
 
-    /// <summary>弹珠阶段的敌方标记（点击切换分配目标）；切换选中时播放 100bcards 风格弹入与呼吸脉冲。</summary>
-    public void SetMarbleMarked(bool marked)
+    /// <summary>弹珠阶段的敌方聚焦（Focus，点击切换 Count 分配优先级）；切换选中时播放 100bcards 风格弹入与呼吸脉冲。</summary>
+    public void SetMarbleFocused(bool focused)
     {
-        var changed = _marbleMarked != marked;
-        _marbleMarked = marked;
-        if (_marbleMark == null)
+        var changed = _marbleFocused != focused;
+        _marbleFocused = focused;
+        if (_focusMark == null)
             return;
 
-        _marbleMark.Visible = marked;
-        if (!marked)
+        _focusMark.Visible = focused;
+        if (!focused)
         {
-            _marbleMarkTween?.Kill();
-            _marbleMarkTween = null;
-            _marbleMark.Scale = Vector2.One;
+            _marbleFocusTween?.Kill();
+            _marbleFocusTween = null;
+            _focusMark.Scale = Vector2.One;
             return;
         }
 
         if (changed && IsInsideTree())
         {
-            _marbleMarkTween?.Kill();
-            _marbleMarkTween = MarbleUiMotion.PlayMarkPop(_marbleMark, () =>
+            _marbleFocusTween?.Kill();
+            _marbleFocusTween = MarbleUiMotion.PlayFocusPop(_focusMark, () =>
             {
-                if (_marbleMarked && _marbleMark is not null && _marbleMark.Visible)
+                if (_marbleFocused && _focusMark is not null && _focusMark.Visible)
                 {
-                    _marbleMarkTween?.Kill();
-                    _marbleMarkTween = MarbleUiMotion.PlayMarkBreath(_marbleMark);
+                    _marbleFocusTween?.Kill();
+                    _marbleFocusTween = MarbleUiMotion.PlayFocusBreath(_focusMark);
                 }
             });
         }

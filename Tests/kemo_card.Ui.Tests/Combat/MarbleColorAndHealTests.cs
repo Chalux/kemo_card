@@ -333,7 +333,7 @@ public sealed class MarbleColorAndHealTests
         Assert.That(sim.Marble.SettledHealCount, Is.EqualTo(1));
 
         // 预览向下取整口径：Count=4 -> 40 伤害（剩余 60 HP），HealCount=1 -> +4 HP（54 HP）。
-        var atkPreview = sim.NormalAttacks.PreviewMarbles(sim, sim.Marble.Count, sim.MarbleMarkedEnemyIndex);
+        var atkPreview = sim.NormalAttacks.PreviewMarbles(sim, sim.Marble.Count, sim.MarbleFocusedEnemyIndex);
         Assert.That(atkPreview.TotalCount, Is.EqualTo(4));
         Assert.That(atkPreview.TotalHealthLoss, Is.EqualTo(40f).Within(1e-3f));
 
@@ -342,7 +342,7 @@ public sealed class MarbleColorAndHealTests
         Assert.That(healPreview.HpAfter, Is.EqualTo(54));
 
         // 验证「先累计小数、结算再取整」：若只算 1.5 + 1.5 = 3.0，预演必为 3 而非 1+1=2。
-        Assert.That(sim.NormalAttacks.PreviewMarbles(sim, 3.0d, sim.MarbleMarkedEnemyIndex).TotalCount, Is.EqualTo(3));
+        Assert.That(sim.NormalAttacks.PreviewMarbles(sim, 3.0d, sim.MarbleFocusedEnemyIndex).TotalCount, Is.EqualTo(3));
 
         sim.Presentation.Drain();
         sim.TryApply(new EndMarbleCommand());
@@ -352,8 +352,11 @@ public sealed class MarbleColorAndHealTests
         Assert.That(sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(60));
 
         var events = sim.Presentation.Drain();
-        Assert.That(events.OfType<MarbleHealSettlementRevealEvent>().Single().TotalHealCount, Is.EqualTo(1));
-        Assert.That(events.OfType<MarbleSettlementRevealEvent>().Single().TotalCount, Is.EqualTo(4));
+        var calculation = events.OfType<MarbleCalculationRevealEvent>().Single();
+        Assert.That(calculation.TotalCount, Is.EqualTo(4));
+        Assert.That(calculation.TotalHealCount, Is.EqualTo(1));
+        Assert.That(events.OfType<MarbleHealSettlementRevealEvent>(), Is.Empty,
+            "新的计算展示不再拆成普攻/治疗两个揭示事件");
     }
 
     [Test]
@@ -489,15 +492,16 @@ public sealed class MarbleColorAndHealTests
         Assert.That(sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(20));
 
         var events = sim.Presentation.Drain().ToArray();
-        var healRevealIdx = Array.FindIndex(events, e => e is MarbleHealSettlementRevealEvent);
-        var atkRevealIdx = Array.FindIndex(events, e => e is MarbleSettlementRevealEvent);
+        var calcIdx = Array.FindIndex(events, e => e is MarbleCalculationRevealEvent);
         var healedIdx = Array.FindIndex(events, e => e is HealedEvent);
         var strikeIdx = Array.FindIndex(events, e => e is NormalAttackStrikeEvent);
 
-        Assert.That(healRevealIdx, Is.GreaterThanOrEqualTo(0));
-        Assert.That(healedIdx, Is.GreaterThan(healRevealIdx), "治疗揭示后紧接着结算并播放团队回血");
-        Assert.That(atkRevealIdx, Is.GreaterThan(healedIdx), "治疗与 C 技之后再播放普攻揭示与轮值普攻");
-        Assert.That(strikeIdx, Is.GreaterThan(atkRevealIdx));
+        Assert.That(calcIdx, Is.GreaterThanOrEqualTo(0));
+        Assert.That(events[calcIdx], Is.TypeOf<MarbleCalculationRevealEvent>());
+        Assert.That(healedIdx, Is.GreaterThan(calcIdx), "计算展示后再结算治疗并播放团队回血");
+        Assert.That(strikeIdx, Is.GreaterThan(healedIdx), "治疗之后才播放轮值普攻");
+        Assert.That(events.OfType<MarbleHealSettlementRevealEvent>(), Is.Empty);
+        Assert.That(events.OfType<MarbleSettlementRevealEvent>(), Is.Empty);
     }
 
     [Test]
@@ -553,9 +557,10 @@ public sealed class MarbleColorAndHealTests
         fullSim.TryApply(new EndMarbleCommand());
         fullSim.AdvancePhase();
         var fullEvents = fullSim.Presentation.Drain();
-        var reveal = fullEvents.OfType<MarbleHealSettlementRevealEvent>().SingleOrDefault();
-        Assert.That(reveal, Is.Not.Null, "有回复量时无视满血依然播放治疗过场");
-        Assert.That(reveal!.Result, Is.EqualTo(12f).Within(1e-3f));
+        var calculation = fullEvents.OfType<MarbleCalculationRevealEvent>().SingleOrDefault();
+        Assert.That(calculation, Is.Not.Null, "有治疗 Count 时仍展示本轮计算结果");
+        Assert.That(calculation!.TotalHealCount, Is.EqualTo(2));
+        Assert.That(fullEvents.OfType<MarbleHealSettlementRevealEvent>(), Is.Empty);
         Assert.That(fullEvents.OfType<HealedEvent>(), Is.Empty, "溢出满血实际回血量为 0 时不发舞台回血动画");
         Assert.That(fullSim.PlayerTeam.SharedHp, Is.EqualTo(90));
     }

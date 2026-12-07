@@ -54,36 +54,53 @@ public sealed partial class NormalAttackRuntime
 
     /// <summary>
     /// 弹珠阶段结束后的联合结算：
-    /// 1. 弹珠治疗结算（写入共享 HP）
-    /// 2. 轮值角色 C 技能结算（§3.2，若敌方全灭则后续普攻自动跳过）
-    /// 3. 弹珠普攻前钩子（onBeforeMarbleAttackSettle，Count 转化等）
-    /// 4. 轮值普攻与追打
-    /// 5. 弹珠结算后钩子（onMarbleSettled，Count 转护盾等）
+    /// 1. 纯表现：同时展示本轮普攻 Count 与治疗 Count（1 秒后收起盘面，不绑定伤害）
+    /// 2. 各角色 C 技（先 Buff/护盾/治疗/资源，再统一伤害）
+    /// 3. 弹珠治疗结算（写入共享 HP）
+    /// 4. 弹珠普攻前钩子（onBeforeMarbleAttackSettle，Count 转化等）
+    /// 5. 轮值普攻与追打
+    /// 6. 弹珠结算后钩子（onMarbleSettled，Count 转护盾等）
+    /// 7. 最后才冲刷受击/反击钩子，避免敌方反击插入 C 技→治疗→普攻之间
     /// </summary>
     public void SettleMarblePhase(CombatSimulation simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
-        var deferredHeal = SettleMarbleHealCore(
-            simulation,
-            simulation.Marble.SettledHealCount,
-            emitReveal: true,
-            deferHealEvent: true);
+        using (simulation.BeginCounterattackDeferral())
+        {
+            // 计算展示只是表现：Count 与 HealCount 同时交给 UI，不触发任何伤害。
+            simulation.Presentation.Emit(new MarbleCalculationRevealEvent(
+                simulation.Marble.SettledCount,
+                simulation.Marble.SettledHealCount));
 
-        if (deferredHeal is not null)
-            simulation.Presentation.Emit(deferredHeal);
+            SettleCSkill(simulation);
 
-        SettleCSkill(simulation);
-        simulation.FlushOnDamagedHits();
+            var deferredHeal = SettleMarbleHealCore(
+                simulation,
+                simulation.Marble.SettledHealCount,
+                emitReveal: false,
+                deferHealEvent: true);
 
-        var ownerSlot = ResolveSlotIndex(simulation);
-        if (ownerSlot >= 0)
-            simulation.Buffs.FireBeforeMarbleAttackSettle(simulation, ownerSlot);
+            if (deferredHeal is not null)
+                simulation.Presentation.Emit(deferredHeal);
 
-        SettleMarbles(simulation, simulation.Marble.SettledCount, simulation.MarbleMarkedEnemyIndex, deferredHealEvent: null);
+            var ownerSlot = ResolveSlotIndex(simulation);
+            if (ownerSlot >= 0)
+                simulation.Buffs.FireBeforeMarbleAttackSettle(simulation, ownerSlot);
 
-        if (ownerSlot >= 0)
-            simulation.Buffs.FireMarbleSettled(simulation, ownerSlot);
+            SettleMarbles(
+                simulation,
+                simulation.Marble.SettledCount,
+                simulation.MarbleFocusedEnemyIndex,
+                deferredHealEvent: null,
+                emitReveal: false);
+
+            if (ownerSlot >= 0)
+                simulation.Buffs.FireMarbleSettled(simulation, ownerSlot);
+
+            // 反击/受击钩子统一推迟到普攻结算结束之后。
+            simulation.FlushOnDamagedHits();
+        }
     }
 
     /// <summary>

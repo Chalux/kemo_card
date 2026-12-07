@@ -48,6 +48,7 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             BuffRemovedEvent evt => PlayBuffRemovedAsync(evt),
             MarbleHealSettlementRevealEvent evt => _view.PlayMarbleHealSettlementRevealAsync(evt),
             MarbleSettlementRevealEvent evt => _view.PlayMarbleSettlementRevealAsync(evt),
+            MarbleCalculationRevealEvent evt => _view.PlayMarbleCalculationRevealAsync(evt),
             NormalAttackStrikeEvent evt => PlayNormalAttackAsync(evt),
             EnemyActionStartedEvent evt => PlayEnemyActionStartedAsync(evt),
             EnemyActionEndedEvent evt => PlayEnemyActionEndedAsync(evt),
@@ -55,7 +56,8 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             OrbsTriggeredEvent => PlayOrbsTriggeredAsync(),
             EnergyChangedEvent evt => PlayEnergyChanged(evt),
             CSkillTriggeredEvent evt => PlayCSkillTriggeredAsync(evt),
-            CrescendoChangedEvent => Task.CompletedTask,
+            CrescendoChangedEvent evt => PlayCrescendoChanged(evt),
+            MarbleFxEvent evt => PlayMarbleFx(evt),
             _ => Task.CompletedTask,
         };
     }
@@ -397,13 +399,28 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         return Task.CompletedTask;
     }
 
+    private Task PlayCrescendoChanged(CrescendoChangedEvent evt)
+    {
+        _view?.SetCrescendo(evt.Level, evt.LastPlayedCost);
+        return Task.CompletedTask;
+    }
+
+    private Task PlayMarbleFx(MarbleFxEvent evt)
+    {
+        _view?.PlayMarbleFxEvent(evt.Event);
+        return Task.CompletedTask;
+    }
+
     private async Task PlayCSkillTriggeredAsync(CSkillTriggeredEvent evt)
     {
         var caster = _view!.GetAllyUnit(evt.CharacterIndex);
         if (caster is null)
             return;
 
-        await caster.AttackPulseAsync(CombatAnimationTiming.UnitAttack);
+        // C-Count 已在逻辑层结算后清空：用事件载荷把本次消耗量飘出来，避免脚下数值直接归零。
+        SpawnNumber(CenterOf(caster), string.Format(Localization.Tr("UI_COMBAT_C_COUNT_FORMAT"), evt.CCount), KemoPalette.Accent);
+        var highlight = caster.PlayCSkillHighlightAsync(evt.CCount);
+        await Task.WhenAll(caster.AttackPulseAsync(CombatAnimationTiming.UnitAttack), highlight);
         caster.Play("idle");
     }
 

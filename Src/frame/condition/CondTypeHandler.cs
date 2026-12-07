@@ -15,9 +15,10 @@ public static class CondTypeHandler
         string shortTipKey,
         string longTipKey,
         TryParseDelegate<TArgs> tryParse,
-        Func<TArgs, TContext, LeafEvalData> check)
+        Func<TArgs, TContext, LeafEvalData> check,
+        bool targetScoped = false)
     {
-        return new Handler<TContext, TArgs>(id, shortTipKey, longTipKey, tryParse, check);
+        return new Handler<TContext, TArgs>(id, shortTipKey, longTipKey, tryParse, check, targetScoped);
     }
 
     private sealed class Handler<TContext, TArgs> : ICondTypeHandler<TContext>
@@ -30,18 +31,21 @@ public static class CondTypeHandler
             string shortTipKey,
             string longTipKey,
             TryParseDelegate<TArgs> tryParse,
-            Func<TArgs, TContext, LeafEvalData> check)
+            Func<TArgs, TContext, LeafEvalData> check,
+            bool targetScoped)
         {
             Id = id;
             ShortTipKey = shortTipKey;
             LongTipKey = longTipKey;
             _tryParse = tryParse;
             _check = check;
+            TargetScoped = targetScoped;
         }
 
         public string Id { get; }
         public string ShortTipKey { get; }
         public string LongTipKey { get; }
+        public bool TargetScoped { get; }
 
         public bool TryParse(JsonElement args, string sourcePath, out object? parsedArgs, out string? error)
         {

@@ -5,6 +5,6 @@
     "amount": 60,
     "attackScale": 2.5,
     "category": "Skill",
-    "hookTargets": "randomEnemyPreferMarked"
+    "hookTargets": "randomEnemyPreferFocused"
   }
 }

@@ -192,6 +192,20 @@ public enum EEffectKind
     DetonateBuff,
 }
 
+/// <summary>
+/// 技能载荷的结算阶段。C 技通过两段执行保证「所有角色的 Support 载荷先于所有 Damage 载荷」。
+/// <c>Auto</c> 由执行器按动作类型推导；无法安全推导的复合载荷应在内容里显式声明。
+/// </summary>
+public enum EPayloadPhase
+{
+    /// <summary>由执行器按动作 / 效果类型推导。</summary>
+    Auto = 0,
+    /// <summary>非伤害载荷（Buff / 护盾 / 治疗 / 资源 / 盘面操作等）。</summary>
+    Support = 1,
+    /// <summary>伤害载荷。</summary>
+    Damage = 2,
+}
+
 public enum ESkillActionKind
 {
     Draw,

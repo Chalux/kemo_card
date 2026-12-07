@@ -30,7 +30,7 @@ public sealed class MarbleAttackSettlementTests
     {
         using var sim = Build([Character(0)], [Enemy(0, 18f), Enemy(1, 70f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 6, markedEnemyIndex: -1);
+        sim.NormalAttacks.SettleMarbles(sim, 6, focusedEnemyIndex: -1);
 
         var result = sim.NormalAttacks.LastMarbleSettlement;
         Assert.That(result, Is.Not.Null);
@@ -53,13 +53,13 @@ public sealed class MarbleAttackSettlementTests
     {
         using var sim = Build([Character(0)], [Enemy(0, 18f), Enemy(1, 70f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 6, markedEnemyIndex: 1);
+        sim.NormalAttacks.SettleMarbles(sim, 6, focusedEnemyIndex: 1);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         var allocation = result.Allocations.Single();
         Assert.That(allocation.EnemyIndex, Is.EqualTo(1));
         Assert.That(allocation.AssignedCount, Is.EqualTo(6), "不足以击杀标记目标时拿走全部剩余 Count");
-        Assert.That(allocation.IsMarked, Is.True);
+        Assert.That(allocation.IsFocused, Is.True);
         Assert.That(Hp(sim, 0), Is.EqualTo(18f).Within(Epsilon), "未分配的目标不吃伤害");
         Assert.That(Hp(sim, 1), Is.EqualTo(10f).Within(Epsilon));
     }
@@ -69,15 +69,15 @@ public sealed class MarbleAttackSettlementTests
     {
         using var sim = Build([Character(0)], [Enemy(0, 18f), Enemy(1, 70f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 6, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 6, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         Assert.That(
             result.Allocations.Select(allocation => (allocation.EnemyIndex, allocation.AssignedCount)),
             Is.EqualTo(new[] { (0, 2), (1, 4) }),
             "标记 A 已足够击杀时只拿 2 点，余下 4 点继续按最少击杀 / 最大扣血分配");
-        Assert.That(result.Allocations[0].IsMarked, Is.True);
-        Assert.That(result.Allocations[1].IsMarked, Is.False);
+        Assert.That(result.Allocations[0].IsFocused, Is.True);
+        Assert.That(result.Allocations[1].IsFocused, Is.False);
     }
 
     [Test]
@@ -85,7 +85,7 @@ public sealed class MarbleAttackSettlementTests
     {
         using var sim = Build([Character(0)], [Enemy(0, 15f), Enemy(1, 15f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 2, markedEnemyIndex: -1);
+        sim.NormalAttacks.SettleMarbles(sim, 2, focusedEnemyIndex: -1);
 
         var allocation = sim.NormalAttacks.LastMarbleSettlement!.Allocations.Single();
         Assert.That(allocation.EnemyIndex, Is.Zero, "平手按敌方站位升序");
@@ -98,7 +98,7 @@ public sealed class MarbleAttackSettlementTests
     {
         using var sim = Build([Character(0)], [Enemy(0, 100f), Enemy(1, 100f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 3, markedEnemyIndex: -1);
+        sim.NormalAttacks.SettleMarbles(sim, 3, focusedEnemyIndex: -1);
 
         var allocation = sim.NormalAttacks.LastMarbleSettlement!.Allocations.Single();
         Assert.That(allocation.EnemyIndex, Is.Zero);
@@ -110,24 +110,24 @@ public sealed class MarbleAttackSettlementTests
     [Test]
     public void Taunt_limits_the_legal_mark_and_an_illegal_mark_is_ignored()
     {
-        using var illegalMark = Build(
+        using var illegalFocus = Build(
             [Character(0)],
             [Enemy(0, 100f, taunt: 0f), Enemy(1, 100f, taunt: 5f)]);
-        illegalMark.NormalAttacks.SettleMarbles(illegalMark, 3, markedEnemyIndex: 0);
+        illegalFocus.NormalAttacks.SettleMarbles(illegalFocus, 3, focusedEnemyIndex: 0);
 
         Assert.That(
-            illegalMark.NormalAttacks.LastMarbleSettlement!.Allocations.Single().EnemyIndex,
+            illegalFocus.NormalAttacks.LastMarbleSettlement!.Allocations.Single().EnemyIndex,
             Is.Zero,
             "低嘲讽目标的标记非法：忽略标记后按站位平手选择 0 号");
 
-        using var legalMark = Build(
+        using var legalFocus = Build(
             [Character(0)],
             [Enemy(0, 100f, taunt: 0f), Enemy(1, 100f, taunt: 5f)]);
-        legalMark.NormalAttacks.SettleMarbles(legalMark, 3, markedEnemyIndex: 1);
+        legalFocus.NormalAttacks.SettleMarbles(legalFocus, 3, focusedEnemyIndex: 1);
 
-        var allocation = legalMark.NormalAttacks.LastMarbleSettlement!.Allocations.Single();
+        var allocation = legalFocus.NormalAttacks.LastMarbleSettlement!.Allocations.Single();
         Assert.That(allocation.EnemyIndex, Is.EqualTo(1), "最高嘲讽目标才是合法标记");
-        Assert.That(allocation.IsMarked, Is.True);
+        Assert.That(allocation.IsFocused, Is.True);
     }
 
     #endregion
@@ -139,7 +139,7 @@ public sealed class MarbleAttackSettlementTests
     {
         using var sim = Build([Character(0)], [Enemy(0, 100f, defense: 6f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 3, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 3, focusedEnemyIndex: 0);
 
         // 一包：(3 × 10 − 6) = 24；若逐点扣防会只剩 12。
         Assert.That(Hp(sim, 0), Is.EqualTo(76f).Within(Epsilon));
@@ -154,7 +154,7 @@ public sealed class MarbleAttackSettlementTests
             [Character(0, attack: 20f)],
             [Enemy(0, 100f, defense: 3f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 2, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 2, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         Assert.That(result.Kind, Is.EqualTo(EDamageKind.Physical));
@@ -168,7 +168,7 @@ public sealed class MarbleAttackSettlementTests
             [Character(0)],
             [Enemy(0, 18f, shield: 5f), Enemy(1, 100f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 6, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 6, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         var marked = result.Allocations.Single(allocation => allocation.EnemyIndex == 0);
@@ -192,7 +192,7 @@ public sealed class MarbleAttackSettlementTests
         Assert.That(sim.NormalAttacks.CanClearWithMarbles(sim, 3, 0), Is.True,
             "3 点足以打空当前 25 血条并将触发换条保护");
 
-        sim.NormalAttacks.SettleMarbles(sim, 5, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 5, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         var allocation = result.Allocations.Single();
@@ -208,7 +208,7 @@ public sealed class MarbleAttackSettlementTests
         Assert.That(boss.LifeBarIndex, Is.Zero, "只破当前条，不传递溢出到下一血条");
         Assert.That(Hp(sim, 0), Is.Zero);
 
-        sim.NormalAttacks.SettleMarbles(sim, 5, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 5, focusedEnemyIndex: 0);
         var blocked = sim.NormalAttacks.LastMarbleSettlement!;
         Assert.That(blocked.Allocations, Is.Empty, "换条保护中的 Boss 跳过");
         Assert.That(blocked.RemainingCount, Is.EqualTo(5));
@@ -222,7 +222,7 @@ public sealed class MarbleAttackSettlementTests
         using var sim = Build([Character(0)], [Enemy(0, 100f), Enemy(1, 10f)]);
         ApplyImmune(sim, 0);
 
-        sim.NormalAttacks.SettleMarbles(sim, 2, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 2, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         Assert.That(result.Allocations.Single().EnemyIndex, Is.EqualTo(1));
@@ -239,7 +239,7 @@ public sealed class MarbleAttackSettlementTests
         using var sim = Build([Character(0)], [Enemy(0, 10f)]);
         sim.EnemyTeam.Enemies[0].ApplyDamage(10);
 
-        sim.NormalAttacks.SettleMarbles(sim, 5, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 5, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         Assert.That(result.Allocations, Is.Empty);
@@ -253,7 +253,7 @@ public sealed class MarbleAttackSettlementTests
     {
         using var sim = Build([Character(0)], [Enemy(0, 10f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 5, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 5, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         Assert.That(result.Allocations.Single().AssignedCount, Is.EqualTo(1), "只拿击杀所需的 1 点");
@@ -271,7 +271,7 @@ public sealed class MarbleAttackSettlementTests
         using var sim = Build([Character(0)], [Enemy(0, 100f)]);
         sim.Presentation.Clear();
 
-        sim.NormalAttacks.SettleMarbles(sim, 0, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 0, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         Assert.That(result.TotalCount, Is.Zero);
@@ -287,7 +287,7 @@ public sealed class MarbleAttackSettlementTests
         using var sim = Build([Character(0)], [Enemy(0, 100f)]);
         sim.Presentation.Clear();
 
-        sim.NormalAttacks.SettleMarbles(sim, 4, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 4, focusedEnemyIndex: 0);
 
         var damageEvents = sim.Presentation.Drain()
             .OfType<DamageDealtEvent>()
@@ -303,7 +303,7 @@ public sealed class MarbleAttackSettlementTests
         using var sim = Build([Character(0, attack: 15f)], [Enemy(0, 200f)]);
         sim.Presentation.Clear();
 
-        sim.NormalAttacks.SettleMarbles(sim, 6, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 6, focusedEnemyIndex: 0);
 
         var events = sim.Presentation.Drain().ToList();
         var reveal = events.OfType<MarbleSettlementRevealEvent>().Single();
@@ -332,7 +332,7 @@ public sealed class MarbleAttackSettlementTests
         ApplyFollowUp(sim, 1, 50f);
         sim.Presentation.Clear();
 
-        sim.NormalAttacks.SettleMarbles(sim, 4, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 4, focusedEnemyIndex: 0);
 
         var reveal = sim.Presentation.Drain().OfType<MarbleSettlementRevealEvent>().Single();
         // 归属者 10 + 追打者 20 × 50% = 20；4 Count × 20 = 80。
@@ -349,7 +349,7 @@ public sealed class MarbleAttackSettlementTests
             [Enemy(0, 100f, defense: 2f, shield: 10f)]);
         sim.Presentation.Clear();
 
-        var preview = sim.NormalAttacks.PreviewMarbles(sim, 4, markedEnemyIndex: 0);
+        var preview = sim.NormalAttacks.PreviewMarbles(sim, 4, focusedEnemyIndex: 0);
         var canClear = sim.NormalAttacks.CanClearWithMarbles(sim, 4, 0);
 
         Assert.That(preview.Allocations.Single().ShieldAbsorbed, Is.EqualTo(10f).Within(Epsilon));
@@ -363,7 +363,7 @@ public sealed class MarbleAttackSettlementTests
         Assert.That(sim.Presentation.Count, Is.Zero, "预览不得发表现事件");
         Assert.That(sim.NormalAttacks.LastMarbleSettlement, Is.Null, "预览不得写结算记录");
 
-        sim.NormalAttacks.SettleMarbles(sim, 4, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 4, focusedEnemyIndex: 0);
 
         var actual = sim.NormalAttacks.LastMarbleSettlement!;
         Assert.That(actual.Allocations.Single().AssignedCount,
@@ -389,7 +389,7 @@ public sealed class MarbleAttackSettlementTests
         Assert.That(sim.NormalAttacks.CanClearWithMarbles(sim, 2, 0), Is.True);
 
         Assert.That(rule.AppliedHits, Is.Zero);
-        sim.NormalAttacks.SettleMarbles(sim, 2, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 2, focusedEnemyIndex: 0);
         Assert.That(rule.AppliedHits, Is.EqualTo(1));
 
         Assert.That(sim.NormalAttacks.LastMarbleSettlement!.Allocations.Single().AssignedCount,
@@ -421,7 +421,7 @@ public sealed class MarbleAttackSettlementTests
         Assert.That(sim.NormalAttacks.CanClearWithMarbles(sim, 1, 0), Is.True,
             "基础普攻 10 + 追打 10 足以击杀 20 血目标");
 
-        sim.NormalAttacks.SettleMarbles(sim, 1, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 1, focusedEnemyIndex: 0);
 
         Assert.That(Hp(sim, 0), Is.Zero);
         Assert.That(sim.NormalAttacks.LastMarbleSettlement!.TotalFollowUpDamage,
@@ -440,7 +440,7 @@ public sealed class MarbleAttackSettlementTests
             [Enemy(0, 100f)]);
         ApplyFollowUp(sim, 1, 50f);
 
-        sim.NormalAttacks.SettleMarbles(sim, 3, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 3, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         var allocation = result.Allocations.Single();
@@ -462,7 +462,7 @@ public sealed class MarbleAttackSettlementTests
             [Enemy(0, 20f)]);
         ApplyFollowUp(killed, 1, 100f);
 
-        killed.NormalAttacks.SettleMarbles(killed, 2, markedEnemyIndex: 0);
+        killed.NormalAttacks.SettleMarbles(killed, 2, focusedEnemyIndex: 0);
 
         Assert.That(killed.NormalAttacks.LastMarbleSettlement!.TotalFollowUpDamage, Is.Zero,
             "基础普攻已经打死目标，追打跳过");
@@ -474,7 +474,7 @@ public sealed class MarbleAttackSettlementTests
             [boss]);
         ApplyFollowUp(protectedBoss, 1, 100f);
 
-        protectedBoss.NormalAttacks.SettleMarbles(protectedBoss, 1, markedEnemyIndex: 0);
+        protectedBoss.NormalAttacks.SettleMarbles(protectedBoss, 1, focusedEnemyIndex: 0);
 
         Assert.That(protectedBoss.NormalAttacks.LastMarbleSettlement!.TotalFollowUpDamage, Is.Zero,
             "基础普攻触发换条保护后追打跳过，不得打到下一条血");
@@ -489,7 +489,7 @@ public sealed class MarbleAttackSettlementTests
             [Character(0, normalAttackShieldGainScale: 1f)],
             [Enemy(0, 25f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 5, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 5, focusedEnemyIndex: 0);
 
         var result = sim.NormalAttacks.LastMarbleSettlement!;
         Assert.That(result.TotalOverflow, Is.EqualTo(5f).Within(Epsilon), "30 伤害打 25 血");
@@ -506,7 +506,7 @@ public sealed class MarbleAttackSettlementTests
             [Character(0, normalAttackShieldGainScale: 1f)],
             [Enemy(0, 100f, shield: 20f)]);
 
-        sim.NormalAttacks.SettleMarbles(sim, 3, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 3, focusedEnemyIndex: 0);
 
         Assert.That(sim.NormalAttacks.LastMarbleSettlement!.Allocations.Single().ShieldAbsorbed,
             Is.EqualTo(20f).Within(Epsilon));

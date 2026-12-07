@@ -1,3 +1,5 @@
+using KemoCard.Mod.Combat.Marble;
+
 namespace KemoCard.Mod.Combat.Presentation;
 
 /// <summary>
@@ -38,6 +40,14 @@ public sealed class CombatPresentationLog
         var drained = _events.ToArray();
         _events.Clear();
         return Array.AsReadOnly(drained);
+    }
+
+    /// <summary>把技能动作直接产生的弹珠事件转成表现事件入队（不经过物理步进）。</summary>
+    public void EmitMarbleFx(IReadOnlyList<MarbleEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        for (var i = 0; i < events.Count; i++)
+            Emit(new MarbleFxEvent(events[i]));
     }
 
     public void Clear() => _events.Clear();

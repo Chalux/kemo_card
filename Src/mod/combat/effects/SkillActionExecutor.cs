@@ -237,7 +237,7 @@ public sealed class SkillActionExecutor
                 SetDomain(simulation, source, mergedParams);
                 break;
             case ESkillActionKind.Destruction:
-                ExecuteDestruction(simulation, mergedParams);
+                ExecuteDestruction(simulation, source, mergedParams);
                 break;
             case ESkillActionKind.FireLaser:
                 ExecuteFireLaser(simulation, mergedParams);
@@ -266,7 +266,6 @@ public sealed class SkillActionExecutor
         IReadOnlyList<CombatTargetRef> targets,
         IReadOnlyDictionary<string, object> parameters)
     {
-        var count = ContentParameters.ReadInt(parameters, "count", 2);
         var cooldownTurns = ContentParameters.ReadInt(parameters, "cooldownTurns", 0);
         var onlyMarked = parameters.TryGetValue("onlyMarkedEnemies", out var mVal) &&
                          bool.TryParse(mVal?.ToString(), out var markedFlag) && markedFlag;
@@ -286,7 +285,7 @@ public sealed class SkillActionExecutor
                 continue;
             }
 
-            if (onlyMarked && target.Index != simulation.MarbleMarkedEnemyIndex)
+            if (onlyMarked && !CombatTargetQueries.IsMarkedEnemy(simulation, target))
                 continue;
 
             if (!simulation.CanApplyActionDelay(target.Index, cooldownTurns))
@@ -571,7 +570,7 @@ public sealed class SkillActionExecutor
 
         for (var i = 0; i < count; i++)
         {
-            var picked = BuiltinOrbTypes.ElementOrbs[simulation.DiscardRng.NextInt(0, BuiltinOrbTypes.ElementOrbs.Count)].OrbTypeId;
+            var picked = BuiltinOrbTypes.ElementOrbs[simulation.OrbRng.NextInt(0, BuiltinOrbTypes.ElementOrbs.Count)].OrbTypeId;
             simulation.Orbs.Grant(simulation, picked, producer, 1);
         }
     }
@@ -950,7 +949,7 @@ public sealed class SkillActionExecutor
         var resource = ReadResourceName(parameters);
         if (resource == "ccount")
         {
-            simulation.Marble.AddCCount(amount);
+            simulation.Marble.AddCCountForSource(source, amount);
             return;
         }
 
@@ -1057,6 +1056,7 @@ public sealed class SkillActionExecutor
 
     private static void ExecuteDestruction(
         CombatSimulation simulation,
+        CombatTargetRef source,
         IReadOnlyDictionary<string, object> parameters)
     {
         var amount = ContentParameters.ReadFloat(parameters, "amount", 0f);
@@ -1068,7 +1068,7 @@ public sealed class SkillActionExecutor
 
         var addCCount = ContentParameters.ReadInt(parameters, "addCCount", 0);
         if (addCCount > 0)
-            simulation.Marble.AddCCount(addCCount);
+            simulation.Marble.AddCCountForSource(source, addCCount);
 
         if (amount <= 0f)
             return;
@@ -1088,15 +1088,17 @@ public sealed class SkillActionExecutor
         var width = ParseEnumParam(parameters, "width", EMarbleLaserWidth.Normal);
         var color = ParseEnumParam(parameters, "color", MarbleColor.None);
         var multiplierPoints = ContentParameters.ReadInt(parameters, "multiplierPoints", 1);
+        var events = new List<MarbleEvent>();
 
         if (parameters.TryGetValue("directions", out var dirsObj) && dirsObj is JsonElement dirArray && dirArray.ValueKind == JsonValueKind.Array)
         {
             foreach (var elem in dirArray.EnumerateArray())
             {
                 if (TryParseLaserDirection(elem.ToString(), out var d))
-                    simulation.Marble.FireLaser(d, width, color, multiplierPoints);
+                    simulation.Marble.FireLaser(d, width, color, multiplierPoints, events);
             }
 
+            EmitMarbleFx(simulation, events);
             return;
         }
 
@@ -1104,16 +1106,19 @@ public sealed class SkillActionExecutor
         if (parameters.TryGetValue("direction", out var dirObj) && dirObj is not null && TryParseLaserDirection(dirObj.ToString(), out var dir))
         {
             for (var i = 0; i < count; i++)
-                simulation.Marble.FireLaser(dir, width, color, multiplierPoints);
+                simulation.Marble.FireLaser(dir, width, color, multiplierPoints, events);
+            EmitMarbleFx(simulation, events);
             return;
         }
 
         var allDirs = Enum.GetValues<EMarbleLaserDirection>();
         for (var i = 0; i < count; i++)
         {
-            var randomDir = allDirs[simulation.DiscardRng.NextInt(0, allDirs.Length)];
-            simulation.Marble.FireLaser(randomDir, width, color, multiplierPoints);
+            var randomDir = allDirs[simulation.Marble.NextRandomInt(0, allDirs.Length)];
+            simulation.Marble.FireLaser(randomDir, width, color, multiplierPoints, events);
         }
+
+        EmitMarbleFx(simulation, events);
     }
 
     private static void ExecuteEnqueueMarbleBall(
@@ -1158,6 +1163,7 @@ public sealed class SkillActionExecutor
 
         var count = Math.Max(1, ContentParameters.ReadInt(parameters, "count", 1));
         var color = ParseEnumParam(parameters, "color", MarbleColor.None);
+        var events = new List<MarbleEvent>();
         switch (op.Trim().ToLowerInvariant())
         {
             case "spawnpeg":
@@ -1165,7 +1171,7 @@ public sealed class SkillActionExecutor
                 var points = ContentParameters.ReadInt(parameters, "points", 1);
                 var effect = TryReadPegEffect(parameters, source);
                 for (var i = 0; i < count; i++)
-                    simulation.Marble.TrySpawnRandomPeg(color, points, effect);
+                    simulation.Marble.TrySpawnRandomPeg(color, points, effect, events);
                 break;
             }
             case "recolorpegs":
@@ -1204,8 +1210,13 @@ public sealed class SkillActionExecutor
                 var charges = Math.Max(1, ContentParameters.ReadInt(parameters, "chainCharges", 1));
                 var targets = Math.Max(1, ContentParameters.ReadInt(parameters, "chainTargets", 1));
                 var filter = ParseEnumParam(parameters, "chainFilter", EMarbleChainTargetFilter.Random);
+                var requiredColor = parameters.TryGetValue("chainColor", out var chainColorValue) &&
+                                    chainColorValue is not null &&
+                                    Enum.TryParse<MarbleColor>(chainColorValue.ToString(), true, out var chainColorParsed)
+                    ? chainColorParsed
+                    : (MarbleColor?)null;
                 var all = parameters.TryGetValue("all", out var allVal) && bool.TryParse(allVal?.ToString(), out var allFlag) && allFlag;
-                simulation.Marble.AddChainToQueuedBalls(new MarbleChainSpec(charges, targets, filter), all);
+                simulation.Marble.AddChainToQueuedBalls(new MarbleChainSpec(charges, targets, filter, requiredColor), all);
                 break;
             }
             case "triggerbomb":
@@ -1214,8 +1225,8 @@ public sealed class SkillActionExecutor
                 var pegs = simulation.Marble.Pegs;
                 if (pegs.Count > 0)
                 {
-                    var peg = pegs[simulation.DiscardRng.NextInt(0, pegs.Count)];
-                    simulation.Marble.TriggerBomb(peg.Position, size, multiplierPoints: ContentParameters.ReadInt(parameters, "multiplierPoints", 1), sourceColor: color);
+                    var peg = pegs[simulation.Marble.NextRandomInt(0, pegs.Count)];
+                    simulation.Marble.TriggerBomb(peg.Position, size, multiplierPoints: ContentParameters.ReadInt(parameters, "multiplierPoints", 1), sourceColor: color, events: events);
                 }
                 break;
             }
@@ -1224,6 +1235,8 @@ public sealed class SkillActionExecutor
                     !bool.TryParse(enVal?.ToString(), out var enFlag) || enFlag;
                 break;
         }
+
+        EmitMarbleFx(simulation, events);
     }
 
     private static void ExecuteModifyCardCost(
@@ -1364,6 +1377,10 @@ public sealed class SkillActionExecutor
         }
     }
 
+    /// <summary>把技能动作直接产生的弹珠事件写入表现队列（不参与物理步进）。</summary>
+    private static void EmitMarbleFx(CombatSimulation simulation, IReadOnlyList<MarbleEvent> events) =>
+        simulation.Presentation.EmitMarbleFx(events);
+
     private static MarblePegEffect? TryReadPegEffect(
         IReadOnlyDictionary<string, object> parameters,
         CombatTargetRef source)
@@ -1385,6 +1402,24 @@ public sealed class SkillActionExecutor
                                     Enum.TryParse<EMarbleBombSize>(bVal.ToString(), true, out var parsedBomb)
             ? parsedBomb
             : null;
+        var maxTriggersPerTurn = ContentParameters.ReadInt(parameters, "maxTriggersPerTurn", 0);
+        var chainCharges = ContentParameters.ReadInt(parameters, "chainCharges", 0);
+        MarbleChainSpec? chain = null;
+        if (chainCharges > 0)
+        {
+            var filter = ParseEnumParam(parameters, "chainFilter", EMarbleChainTargetFilter.Random);
+            MarbleColor? requiredColor = parameters.TryGetValue("chainColor", out var colorValue) &&
+                                         colorValue is not null &&
+                                         Enum.TryParse<MarbleColor>(colorValue.ToString(), true, out var parsedColor)
+                ? parsedColor
+                : null;
+            chain = new MarbleChainSpec(
+                chainCharges,
+                Math.Max(1, ContentParameters.ReadInt(parameters, "chainTargets", 1)),
+                filter,
+                requiredColor);
+        }
+
         return new MarblePegEffect(
             effectId,
             RemainingTurns: remaining > 0 ? remaining : null,
@@ -1392,7 +1427,9 @@ public sealed class SkillActionExecutor
             Kind: kind,
             OwnerCharacterIndex: owner,
             CombatEffectId: combatEffectId,
-            BombSize: bombSize);
+            MaxTriggersPerTurn: Math.Max(0, maxTriggersPerTurn),
+            BombSize: bombSize,
+            ChainSpec: chain);
     }
 
     private static bool TryParseLaserDirection(string? raw, out EMarbleLaserDirection direction)

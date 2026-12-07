@@ -151,8 +151,8 @@ public sealed class CombatStateMachine
     {
         if (command is LaunchMarbleCommand launch)
             return simulation.LaunchMarble(launch.AngleRadians);
-        if (command is MarkMarbleTargetCommand mark)
-            return simulation.MarkMarbleTarget(mark.EnemyIndex);
+        if (command is FocusMarbleTargetCommand mark)
+            return simulation.FocusMarbleTarget(mark.EnemyIndex);
         if (command is EndMarbleCommand)
             return simulation.EndMarblesEarly();
 
@@ -168,7 +168,7 @@ public sealed class CombatStateMachine
             simulation.CheckEndConditions();
             if (simulation.Phase == ECombatPhase.Marble)
             {
-                simulation.RefreshMarbleMark();
+                simulation.RefreshMarbleFocus();
                 simulation.EnemyIntents.RefreshAll();
             }
         }

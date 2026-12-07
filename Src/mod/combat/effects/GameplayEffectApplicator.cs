@@ -118,8 +118,7 @@ public sealed class GameplayEffectApplicator
                 extraTaken += bonus;
             }
 
-            if (bonusIfMarked > 0f && target.Side == ECombatSide.Enemy &&
-                target.Index == simulation.MarbleMarkedEnemyIndex)
+            if (bonusIfMarked > 0f && CombatTargetQueries.IsMarkedEnemy(simulation, target))
             {
                 extraTaken += bonusIfMarked;
             }

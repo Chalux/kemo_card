@@ -86,6 +86,22 @@ public sealed class WeilongContentTests
         Assert.That(weilong.Asc.GetCurrentValue(AttributeIds.Shield), Is.GreaterThanOrEqualTo(shieldBeforeCSkill));
     }
 
+    [Test]
+    public void Active_skill_stances_are_mutually_exclusive()
+    {
+        var defs = BaseGameContent.Load();
+        Assert.That(defs.Buffs["weilong_charged_stance"].ExclusiveGroup, Is.EqualTo("weilong_active_stance"));
+        Assert.That(defs.Buffs["weilong_shield_stance"].ExclusiveGroup, Is.EqualTo("weilong_active_stance"));
+
+        using var sim = Build();
+        sim.Buffs.Apply(sim, Player(), "weilong_charged_stance");
+        sim.Buffs.Apply(sim, Player(), "weilong_shield_stance");
+
+        var buffs = sim.PlayerTeam.Characters[0].Buffs.All;
+        Assert.That(buffs.Any(buff => buff.Def.Id == "weilong_charged_stance"), Is.False);
+        Assert.That(buffs.Any(buff => buff.Def.Id == "weilong_shield_stance"), Is.True);
+    }
+
     private static CombatSimulation Build(string[]? cards = null)
     {
         var def = BaseGameContent.Load().Characters["weilong"];

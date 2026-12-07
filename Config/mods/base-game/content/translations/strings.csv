@@ -937,6 +937,7 @@ attr.counter_damage_taken_scale.name,受到反击伤害倍率,Counter Damage Tak
 attr.orb_damage_taken_scale.name,受到充能球伤害倍率,Orb Damage Taken Scale
 attr.team_base_balls_bonus.name,基础弹珠数加成,Base Marble Count Bonus
 attr.normal_attack_ignore_defense_ratio.name,普攻无视防御比例,Normal Attack Defense Ignore
+attr.normal_attack_ignore_defense_vs_marked.name,普攻对标记目标无视防御比例,Normal Attack Defense Ignore vs Marked
 attr.normal_attack_team_max_hp_scale.name,普攻折算队伍生命比例,Normal Attack Team Max HP Scale
 attr.normal_attack_shield_gain_cap.name,普攻转盾上限,Normal Attack Shield Gain Cap
 ge.red_damage.name,红元素伤害,Red Damage

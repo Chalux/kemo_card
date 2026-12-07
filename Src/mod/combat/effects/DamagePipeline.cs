@@ -40,6 +40,8 @@ internal static class DamagePipeline
         if (amount == 0f)
         {
             NotifyAfter(simulation, source, target, 0f, effectId, kind, element);
+            if (category == EDamageCategory.Counter && source.Side == ECombatSide.Player)
+                simulation.RecordAllyCounterattack(source.Index);
             return default;
         }
 

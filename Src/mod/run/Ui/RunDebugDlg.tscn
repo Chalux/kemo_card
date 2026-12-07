@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://Src/mod/run/Ui/RunDebugDlg.cs" id="1_rundebug"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 
-[node name="RunDebugDlg" type="Control" node_paths=PackedStringArray("_tabs", "_btnClose", "_slotOption", "_cardFilter", "_cardList", "_btnGrantCard", "_btnCardToDeck", "_btnRevokeCard", "_charFilter", "_charList", "_btnGrantCharacter", "_btnDeployCharacter", "_btnFillParty", "_battleList", "_battleSeedInput", "_battleRandomSeedCheck", "_btnStartBattle", "_btnEndWin", "_btnEndLose", "_eventList", "_btnTriggerEvent", "_goldInput", "_btnAddGold", "_ringInput", "_btnSetRing", "_phaseOption", "_btnSetPhase", "_statusLabel", "_log", "_btnInspectBattle", "_orbOption", "_orbCountInput", "_btnGrantOrb", "_btnTriggerOrbs")]
+[node name="RunDebugDlg" type="Control" node_paths=PackedStringArray("_tabs", "_btnClose", "_slotOption", "_panel", "_dragHandle", "_resizeGrip", "_cardFilter", "_cardList", "_btnGrantCard", "_btnCardToDeck", "_btnRevokeCard", "_charFilter", "_charList", "_btnGrantCharacter", "_btnDeployCharacter", "_btnFillParty", "_battleList", "_battleSeedInput", "_battleRandomSeedCheck", "_btnStartBattle", "_btnEndWin", "_btnEndLose", "_eventList", "_btnTriggerEvent", "_goldInput", "_btnAddGold", "_ringInput", "_btnSetRing", "_phaseOption", "_btnSetPhase", "_statusLabel", "_log", "_btnInspectBattle", "_orbOption", "_orbCountInput", "_btnGrantOrb", "_btnTriggerOrbs", "_bombSizeOption", "_btnTriggerBomb", "_laserDirectionOption", "_laserWidthOption", "_laserColorOption", "_btnTriggerLaser", "_btnTriggerChain", "_btnSpawnChargePeg", "_btnTriggerChargePeg", "_ccountSlotOption", "_ccountAmountInput", "_btnAddCCount", "_btnSettleCSkills", "_crescendoInput", "_btnSetCrescendo")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -15,6 +15,9 @@ script = ExtResource("1_rundebug")
 _tabs = NodePath("Panel/Margin/VBox/Tabs")
 _btnClose = NodePath("Panel/Margin/VBox/Header/BtnClose")
 _slotOption = NodePath("Panel/Margin/VBox/Header/SlotOption")
+_panel = NodePath("Panel")
+_dragHandle = NodePath("Panel/Margin/VBox/Header")
+_resizeGrip = NodePath("Panel/ResizeGrip")
 _cardFilter = NodePath("Panel/Margin/VBox/Tabs/Cards/CardFilter")
 _cardList = NodePath("Panel/Margin/VBox/Tabs/Cards/CardList")
 _btnGrantCard = NodePath("Panel/Margin/VBox/Tabs/Cards/CardActions/BtnGrantCard")
@@ -46,6 +49,21 @@ _orbOption = NodePath("Panel/Margin/VBox/Tabs/Tools/OrbRow/OrbOption")
 _orbCountInput = NodePath("Panel/Margin/VBox/Tabs/Tools/OrbRow/OrbCountInput")
 _btnGrantOrb = NodePath("Panel/Margin/VBox/Tabs/Tools/OrbRow/BtnGrantOrb")
 _btnTriggerOrbs = NodePath("Panel/Margin/VBox/Tabs/Tools/OrbRow/BtnTriggerOrbs")
+_bombSizeOption = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/BombRow/BombSizeOption")
+_btnTriggerBomb = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/BombRow/BtnTriggerBomb")
+_laserDirectionOption = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/LaserRow/LaserDirectionOption")
+_laserWidthOption = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/LaserRow/LaserWidthOption")
+_laserColorOption = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/LaserRow/LaserColorOption")
+_btnTriggerLaser = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/LaserRow/BtnTriggerLaser")
+_btnTriggerChain = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/BtnTriggerChain")
+_btnSpawnChargePeg = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/ChargeRow/BtnSpawnChargePeg")
+_btnTriggerChargePeg = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/ChargeRow/BtnTriggerChargePeg")
+_ccountSlotOption = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow/CCountSlotOption")
+_ccountAmountInput = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow/CCountAmountInput")
+_btnAddCCount = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow/BtnAddCCount")
+_btnSettleCSkills = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow/BtnSettleCSkills")
+_crescendoInput = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CrescendoRow/CrescendoInput")
+_btnSetCrescendo = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CrescendoRow/BtnSetCrescendo")
 
 [node name="Scrim" type="Panel" parent="."]
 layout_mode = 1
@@ -100,17 +118,20 @@ theme_override_constants/separation = 8
 
 [node name="Header" type="HBoxContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
+mouse_filter = 0
 theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Panel/Margin/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 theme_type_variation = &"Title"
 theme_override_font_sizes/font_size = 24
 text = "UI_DEBUG_TITLE"
 
 [node name="SlotLabel" type="Label" parent="Panel/Margin/VBox/Header"]
 layout_mode = 2
+mouse_filter = 2
 text = "UI_DEBUG_SLOT"
 
 [node name="SlotOption" type="OptionButton" parent="Panel/Margin/VBox/Header"]
@@ -368,6 +389,135 @@ layout_mode = 2
 text = "UI_DEBUG_TRIGGER_ORBS"
 script = ExtResource("2_kbtn")
 
+[node name="BattleFx" type="ScrollContainer" parent="Panel/Margin/VBox/Tabs"]
+layout_mode = 2
+metadata/tab_title_key = "UI_DEBUG_TAB_BATTLE_FX"
+horizontal_scroll_mode = 0
+
+[node name="BattleFxContent" type="VBoxContainer" parent="Panel/Margin/VBox/Tabs/BattleFx"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="BombRow" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BombLabel" type="Label" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/BombRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "UI_DEBUG_BOMB_LABEL"
+
+[node name="BombSizeOption" type="OptionButton" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/BombRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="BtnTriggerBomb" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/BombRow"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+text = "UI_DEBUG_TRIGGER_BOMB"
+script = ExtResource("2_kbtn")
+
+[node name="LaserRow" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LaserLabel" type="Label" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/LaserRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "UI_DEBUG_LASER_LABEL"
+
+[node name="LaserDirectionOption" type="OptionButton" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/LaserRow"]
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+
+[node name="LaserWidthOption" type="OptionButton" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/LaserRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+
+[node name="LaserColorOption" type="OptionButton" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/LaserRow"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+
+[node name="BtnTriggerLaser" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/LaserRow"]
+custom_minimum_size = Vector2(160, 40)
+layout_mode = 2
+text = "UI_DEBUG_TRIGGER_LASER"
+script = ExtResource("2_kbtn")
+
+[node name="BtnTriggerChain" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+text = "UI_DEBUG_TRIGGER_CHAIN"
+script = ExtResource("2_kbtn")
+
+[node name="ChargeRow" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnSpawnChargePeg" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/ChargeRow"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+text = "UI_DEBUG_SPAWN_CHARGE_PEG"
+script = ExtResource("2_kbtn")
+
+[node name="BtnTriggerChargePeg" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/ChargeRow"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+text = "UI_DEBUG_TRIGGER_CHARGE_PEG"
+script = ExtResource("2_kbtn")
+
+[node name="CCountRow" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CCountLabel" type="Label" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "UI_DEBUG_CCOUNT_LABEL"
+
+[node name="CCountSlotOption" type="OptionButton" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="CCountAmountInput" type="LineEdit" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow"]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+text = "10"
+
+[node name="BtnAddCCount" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow"]
+custom_minimum_size = Vector2(170, 40)
+layout_mode = 2
+text = "UI_DEBUG_ADD_CCOUNT"
+script = ExtResource("2_kbtn")
+
+[node name="BtnSettleCSkills" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+text = "UI_DEBUG_SETTLE_CSKILL"
+script = ExtResource("2_kbtn")
+
+[node name="CrescendoRow" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CrescendoLabel" type="Label" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CrescendoRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "UI_DEBUG_CRESCENDO_LABEL"
+
+[node name="CrescendoInput" type="LineEdit" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CrescendoRow"]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+text = "3"
+
+[node name="BtnSetCrescendo" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CrescendoRow"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+text = "UI_DEBUG_SET_CRESCENDO"
+script = ExtResource("2_kbtn")
+
 [node name="StatusLabel" type="Label" parent="Panel/Margin/VBox"]
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
@@ -379,3 +529,32 @@ custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 bbcode_enabled = true
 scroll_following = true
+
+[node name="ResizeGrip" type="Control" parent="Panel"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -28.0
+offset_top = -28.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 0
+
+[node name="Grip" type="Label" parent="Panel/ResizeGrip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+self_modulate = Color(1, 1, 1, 0.55)
+theme_override_font_sizes/font_size = 18
+text = "◢"
+horizontal_alignment = 2
+vertical_alignment = 2

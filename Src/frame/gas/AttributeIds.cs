@@ -148,6 +148,9 @@ public static class AttributeIds
     /// <summary>普攻与追打无视目标防御比例（[0, 1]）。</summary>
     public const string NormalAttackIgnoreDefenseRatio = "NormalAttackIgnoreDefenseRatio";
 
+    /// <summary>普攻与追打仅对带 <c>debuff.marked</c> 的目标生效的无视防御比例（[0, 1]）。</summary>
+    public const string NormalAttackIgnoreDefenseVsMarked = "NormalAttackIgnoreDefenseVsMarked";
+
     /// <summary>普攻与追打额外折算队伍最大生命上限的比例（如 0.03）。</summary>
     public const string NormalAttackTeamMaxHpScale = "NormalAttackTeamMaxHpScale";
 

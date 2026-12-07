@@ -1,4 +1,5 @@
 using KemoCard.Frame.Condition;
+using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Combat.Condition;
@@ -19,6 +20,7 @@ internal sealed class CombatCondContext : ICombatCondContext
 {
     private readonly CombatSimulation _simulation;
     private readonly CombatTargetRef _subject;
+    private readonly CombatTargetRef? _target;
 
     public CombatCondContext(
         CombatSimulation simulation,
@@ -34,12 +36,14 @@ internal sealed class CombatCondContext : ICombatCondContext
         CombatTargetRef source,
         int subjectElementFlags = 0,
         int subjectRaceFlags = 0,
-        CombatTargetRef? subject = null)
+        CombatTargetRef? subject = null,
+        CombatTargetRef? target = null)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         _simulation = simulation;
         SourceCharacterIndex = source.Side == ECombatSide.Player ? source.Index : -1;
         _subject = subject ?? source;
+        _target = target;
         SubjectElementFlags = subjectElementFlags;
         SubjectRaceFlags = subjectRaceFlags;
     }
@@ -221,6 +225,42 @@ internal sealed class CombatCondContext : ICombatCondContext
         return enemy.IsAlive && CountEnemyDebuffs(enemy) >= minCount;
     }
 
+    public bool TargetHasBuffTag(string tag, bool expected = true)
+    {
+        if (string.IsNullOrWhiteSpace(tag) || _target is not { } target)
+            return false;
+
+        var has = target.Side switch
+        {
+            ECombatSide.Player when target.Index >= 0 && target.Index < _simulation.PlayerTeam.Characters.Count =>
+                _simulation.PlayerTeam.Characters[target.Index].Buffs.HasTag(tag),
+            ECombatSide.Enemy when target.Index >= 0 && target.Index < _simulation.EnemyTeam.Enemies.Count =>
+                _simulation.EnemyTeam.Enemies[target.Index].IsAlive &&
+                _simulation.EnemyTeam.Enemies[target.Index].Buffs.HasTag(tag),
+            _ => false,
+        };
+        return has == expected;
+    }
+
+    public int TargetDebuffCount
+    {
+        get
+        {
+            if (_target is not { } target)
+                return 0;
+
+            return target.Side switch
+            {
+                ECombatSide.Player when target.Index >= 0 && target.Index < _simulation.PlayerTeam.Characters.Count =>
+                    CountDebuffs(_simulation.PlayerTeam.Characters[target.Index].Buffs.All),
+                ECombatSide.Enemy when target.Index >= 0 && target.Index < _simulation.EnemyTeam.Enemies.Count &&
+                    _simulation.EnemyTeam.Enemies[target.Index].IsAlive =>
+                    CountEnemyDebuffs(_simulation.EnemyTeam.Enemies[target.Index]),
+                _ => 0,
+            };
+        }
+    }
+
     public bool LastSettledCardMatches(int elementFlags, int raceFlags, IReadOnlyCollection<string>? cardTypeNames)
     {
         var card = _simulation.LastSettledCard;
@@ -242,10 +282,12 @@ internal sealed class CombatCondContext : ICombatCondContext
         return elementMatched || raceMatched;
     }
 
-    private static int CountEnemyDebuffs(EnemyUnit enemy)
+    private static int CountEnemyDebuffs(EnemyUnit enemy) => CountDebuffs(enemy.Buffs.All);
+
+    private static int CountDebuffs(IEnumerable<BuffInstance> buffs)
     {
         var count = 0;
-        foreach (var inst in enemy.Buffs.All)
+        foreach (var inst in buffs)
         {
             if (inst.Def.EffectiveTags.Any(KemoCard.Frame.Content.Definitions.BuiltinBuffTags.IsDebuffTag))
                 count++;

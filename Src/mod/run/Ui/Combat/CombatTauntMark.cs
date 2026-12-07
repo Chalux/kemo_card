@@ -6,7 +6,7 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 
 /// <summary>
 /// 嘲讽标识（Run 规格 §14.2）：给"当前嘲讽值最高"的队友或存活敌人打 Crosshair 准星。
-/// 与敌方 AI、玩家选目标、弹珠标记共用 <see cref="CombatTauntPolicy"/> 同一判定口径。
+/// 与敌方 AI、玩家选目标、弹珠聚焦共用 <see cref="CombatTauntPolicy"/> 同一判定口径。
 /// </summary>
 public static class CombatTauntMarks
 {

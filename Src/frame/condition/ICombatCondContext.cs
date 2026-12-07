@@ -113,5 +113,11 @@ public interface ICombatCondContext
 
     bool TargetEnemyHasDebuffCountAtLeast(int minCount) => false;
 
+    /// <summary>效果目标是否持有指定有效 Buff 标签（目标限定条件；无目标时为 false）。</summary>
+    bool TargetHasBuffTag(string tag, bool expected = true) => false;
+
+    /// <summary>效果目标身上的负面 Buff 数量（目标限定条件；无目标时为 0）。</summary>
+    int TargetDebuffCount => 0;
+
     bool LastSettledCardMatches(int elementFlags, int raceFlags, IReadOnlyCollection<string>? cardTypeNames) => false;
 }

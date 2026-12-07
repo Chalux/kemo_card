@@ -149,7 +149,7 @@
    - **消耗品**：全队共享 5 槽，可在玩家阶段使用（见 §4.7 与 Run 规格）。
    - **结束回合**：全队共用一个「结束回合」；本回合允许打零张或多张牌。提交后进入 **弹珠阶段**。
 3. **弹珠阶段**
-   - 锁定本轮轮值角色并开始弹珠操作（瞄准 / 发射 / 标记 / 倍速 / 暂停 / 提前结束，主动技与消耗品入口见 §12）。
+   - 锁定本轮轮值角色并开始弹珠操作（瞄准 / 发射 / 聚焦 / 倍速 / 暂停 / 提前结束，主动技与消耗品入口见 §12）。
    - 待发队列与活跃球均为空，或玩家提前结束时，锁定最终 `Count` 并进入结算阶段。
    - 飞行途中若因技能 / 消耗品 / 撞钉效果导致敌方全灭，立刻中断并按清波 / 判胜逻辑结算。
 4. **结算阶段（`CardExecution`）**
@@ -381,7 +381,7 @@ activeSkillChain: [
 - 抽牌：开局最多抽 10 张，首回合跳过常规补牌。自第二回合起合计各角色的抽牌数，遵守全队 10 张上限与队伍牌堆循环规则；回合内即时抽牌受同一上限约束。
 - 即时出牌：合法性校验通过后立即扣费、离手并结算；非法目标 / 封印 / 费用不足不扣费；没有标记、队列、优先级或逐角色确认。
 - 主动：档位阈值表；释放扣 `T_k`；溢出资保留；效果 `+S` 连发；达 Cap 不再涨；不占行动；玩家/弹珠阶段权限与 `cardPhaseOnly` 过滤。
-- 弹珠：轮值公式、Count 计分去重、盘面物理与固定步长、提前结束、困球回收、标记嘲讽约束、分配算法、追打、Boss 换条、预览与实弹一致（§12）。
+- 弹珠：轮值公式、Count 计分去重、盘面物理与固定步长、提前结束、困球回收、聚焦嘲讽约束、分配算法、追打、Boss 换条、预览与实弹一致（§12）。
 - 共享 HP：BattleStart 技能不碰 Shared；MaxHealth 重算与越界 clamp；跨波保留；AoE 分槽分算；Team 直伤一次；Heal 仅 Team/Shared；无槽位 Health 当前值。
 - 封印：角色级，只禁出牌与主动；资源管线照常；被封印角色仍参与弹珠轮值；`trait.immune_seal` 只抵消封印本身（§14.8.3）。
 - 弃牌：主动选牌与随机通道；非法选择在扣技能进度前拒绝；随机弃牌避开已选定待弃牌；池空软失败。
@@ -558,10 +558,10 @@ activeSkillChain: [
    - **封印**：被封印角色仍正常担任本回合轮值普攻角色（封印只限制出牌与主动技）。
    - 三人共用同一盘面；本轮全部弹珠（含队友卡牌 / 技能添加的）均归属轮值角色。本轮 `Count` 从 0 开始；队列与场上均无弹珠时直接跳过发射进入结算。
 3. **阶段内操作权限（含主动技与消耗品）**：
-   - 可进行：瞄准 / 取消瞄准 / 发射、切换敌方标记、切换飞行倍速、提前结束、暂停，以及 **释放主动技与使用消耗品**。
+   - 可进行：瞄准 / 取消瞄准 / 发射、切换敌方聚焦（Focus）、切换飞行倍速、提前结束、暂停，以及 **释放主动技与使用消耗品**。
    - 部分技能与消耗品带阶段 / 状态条件；不满足时禁止使用并拒绝请求，不消耗资源。
    - **阶段内效果过滤**：弹珠阶段成功释放的技能 / 消耗品中，修改卡牌费用、抽牌 / 加手牌、补能等仅服务出牌阶段的效果 **空过**；只有改变战斗属性（加攻、增伤、护盾、治疗、敌方减益等）、直接伤害、加球或改盘面等对当前及后续战斗有效的效果正常生效。
-   - **实时联动**：操作若改变双方属性、血量、嘲讽或导致敌人死亡 / Boss 破条，须立即刷新血条扣血预览与标记合法性；若敌方全灭，立刻中断当前飞行并按清波 / 判胜逻辑结算。
+   - **实时联动**：操作若改变双方属性、血量、嘲讽或导致敌人死亡 / Boss 破条，须立即刷新血条扣血预览与聚焦合法性；若敌方全灭，立刻中断当前飞行并按清波 / 判胜逻辑结算。
 4. **发射、入队与多球同屏**：
    - **待发队列**：FIFO。场上无活跃球时，玩家调整角度发射并消耗队首 1 颗；取消瞄准保留待发球。入队加球追加到队尾，界面按顺序展示球属性。
    - **场上生成 / 多球同屏**：`ActiveBalls` 支持分裂或命中效果直接生成新球；场上同时活跃弹珠 **上限 20**（超过则抑制或按效果降级）。由撞钉触发分裂时，新球生成瞬间将该钉记入自身 `ContactedPegIds`，避免第 0 帧原地重复计分。
@@ -617,13 +617,13 @@ activeSkillChain: [
 
 ### 12.7 轮值普攻伤害、追打与弹珠治疗结算
 
-- **结算先后顺序（2026-12-03）**：弹珠阶段结束进入 `CardExecution` 后，**先结算本轮弹珠治疗，再结算轮值普攻与追打**。
+- **结算先后顺序（2026-12-07）**：弹珠阶段结束进入 `CardExecution` 后，先展示普攻 Count / 治疗 Count 计算结果（1 秒），再结算所有角色 C 技（Buff→伤害），然后结算本轮弹珠治疗，最后结算轮值普攻与追打；受击/反击钩子统一在最末触发。
 - **结算向下取整**：累计期间 `Count` 与 `HealCount` 保留小数；在进入结算与结算预演（`PreviewMarbles` / `CanClearWithMarbles` / `SettleMarbles`、`PreviewMarbleHeal` / `SettleMarbleHeal` 及清波/判胜静默治疗结算）时，均对累计值**向下取整（`Math.Floor`）**为非负整数后再分配与结算。
 - **弹珠治疗结算（2026-12-03）**：
   - 治疗归属本轮轮值角色（`(TurnNumber - 1) % 队伍人数`，被封印角色仍正常轮值）；「治疗量 / 回复量」统一读取 **`HealPower`**。
   - 单点有效治疗：`max(0, HealPower × MarbleHealScale) × max(0, 1 + HealingDealtScale)`（默认 `MarbleHealScale = 1.0`，吃轮值角色治疗输出倍率，不吃卡牌连携与充能球加成）；总治疗量 `HealCount × 单点有效治疗`。
   - 仅写入玩家队伍共享生命账本，超出 `MaxHp` 的溢出部分直接截断（不转护盾）。
-  - `HealCount <= 0` 或有效回复量 `<= 0` 时跳过治疗结算与揭示过场；`HealCount > 0` 且有效回复量 `> 0` 时，**无论当前队伍是否已满血均发出 `MarbleHealSettlementRevealEvent`**（仅实际写入血量 `> 0` 时发 `HealedEvent`）。
+  - `HealCount <= 0` 或有效回复量 `<= 0` 时跳过治疗结算与揭示过场；`HealCount > 0` 且有效回复量 `> 0` 时，**无论当前队伍是否已满血均可单独调用 `SettleMarbleHeal` 发出 `MarbleHealSettlementRevealEvent`**（仅实际写入血量 `> 0` 时发 `HealedEvent`）；`SettleMarblePhase` 主流程用 `MarbleCalculationRevealEvent` 同时展示 Count / HealCount，不再拆分两段揭示。
 - **类型**：2026-12-02 起物攻/魔攻统一为 `Attack`、物防/魔防统一为 `Defense`；轮值普攻固定 `Kind = Physical`，附带角色全部 `Element`，结算时扣目标 `Defense`。
 - **基础伤害**：对每个分到 `Count` 的目标，`max(0, Count × Attack × NormalAttackScale − Defense)`，再乘加算倍率桶：
   ```
@@ -638,12 +638,13 @@ activeSkillChain: [
 
 ### 12.8 嘲讽约束、Count 分配与预览
 
-- **标记受嘲讽约束**：敌方存在正 `Taunt` 时，玩家只能在高嘲讽的存活可受伤敌人之间切换标记；进入弹珠阶段自动默认标记最高者（并列按站位）。无嘲讽时可自由标记合法可受伤敌人。
+- **聚焦受嘲讽约束**：敌方存在正 `Taunt` 时，玩家只能在高嘲讽的存活可受伤敌人之间切换聚焦（`Focus`）；进入弹珠阶段自动默认聚焦最高者（并列按站位）。无嘲讽时可自由聚焦合法可受伤敌人。
+- **术语**：玩家选定的 Count 分配目标统一称「聚焦（Focus）」，字段为 `MarbleFocusedEnemyIndex`；角色施加的 `debuff.marked` 统一称「标记（Mark）」。两者语义不同，代码与内容参数不得用 `marked` 表示聚焦。
 - **分配算法**（预览与实弹共用同一套无副作用完整伤害管线）：
-  1. 优先处理玩家标记且可受伤的目标。足以击杀时只分配所需的最小整数 `Count`（Boss 以当前血条为止）；完全免疫或换条保护目标跳过。
+  1. 优先处理玩家聚焦（Focus）且可受伤的目标。足以击杀时只分配所需的最小整数 `Count`（Boss 以当前血条为止）；完全免疫或换条保护目标跳过。
   2. 其余目标优先选择可击杀且所需 `Count` 最少者；都无法击杀时选择用剩余 `Count` 预计造成最多实际扣血者；平手按敌方站位。分配量从本轮余额扣除。
-  3. 血条显示用**当前已得 `Count`** 立即结算时的预计扣血；命中、改标记、释放技能 / 使用消耗品或攻防状态变化后实时刷新。最终结算复用同一算法，锁定基础普攻结果后再处理追打、击杀等派生效果。
-- **示例**：每点 `Count` 对应 10 点物理攻击，敌人 A 有 18 血、B 有 70 血（无防无盾）。6 `Count` 自动分配时 A 得 2、B 得 4；标记 B 时 B 得 6、剩 10 血。若 A 另有 5 点护盾，击杀 A 需要 3 `Count`。
+  3. 血条显示用**当前已得 `Count`** 立即结算时的预计扣血；命中、改聚焦、释放技能 / 使用消耗品或攻防状态变化后实时刷新。最终结算复用同一算法，锁定基础普攻结果后再处理追打、击杀等派生效果。
+- **示例**：每点 `Count` 对应 10 点物理攻击，敌人 A 有 18 血、B 有 70 血（无防无盾）。6 `Count` 自动分配时 A 得 2、B 得 4；聚焦 B 时 B 得 6、剩 10 血。若 A 另有 5 点护盾，击杀 A 需要 3 `Count`。
 - **超额与剩余记录**：保留 **总 `Count`、已分配 `Count`、剩余 `Count` 与剩余原因**（普通敌人全灭、Boss 换条保护等），供后续超杀机制使用；剩余 `Count` 不跨波继承，下轮从 0 累计。最后一个整数 `Count` 的溢出伤害单独记录。
 
 ### 12.9 逻辑、表现、UI 与性能边界
@@ -654,7 +655,7 @@ activeSkillChain: [
 | 战斗结算 | 提供轮值角色、追打队友、嘲讽约束与敌人状态，执行无副作用分配预演与最终普攻 / 追打提交。 |
 | 界面与表现 | 用实时步长累加器驱动模拟，每帧读取球位置并消费表现事件；密集飘字 / 音效 / 粒子可限流合并。支持飞行倍速（只提高每帧物理步数，不改 1/60s 步长），暂停停表。**2026-12-02 起**表现层顿帧（hit-stop）只短暂降低实时推进速率，不改变固定步长与任何结算结果。 |
 
-- **战斗界面布局**：出牌阶段提供常驻缩略盘面（撞钉布局 / 大小 / 点数 / 盘面效果 / 队列顺序与属性）并可切换大屏预览；弹珠阶段主盘在全局浮层（`MarbleMainLayer`）展开，不参与 `FitScale/Root` 流式排版、不撑大或挤偏战斗界面其他部件；底部手牌收起并保留占位，敌方单位、血条预计扣血、嘲讽标识、标记点击区与主动技 / 消耗品入口保持可见可交互。
+- **战斗界面布局**：出牌阶段提供常驻缩略盘面（撞钉布局 / 大小 / 点数 / 盘面效果 / 队列顺序与属性）并可切换大屏预览；弹珠阶段主盘在全局浮层（`MarbleMainLayer`）展开，不参与 `FitScale/Root` 流式排版、不撑大或挤偏战斗界面其他部件；底部手牌收起并保留占位，敌方单位、血条预计扣血、嘲讽标识、聚焦点击区与主动技 / 消耗品入口保持可见可交互。
 - **性能与数据结构**：首版集中存储盘面，18 钉规模（预设点位池 35）直接逐钉遍历；预览随状态刷新，同帧只绘制最新结果；事件缓冲与轨迹历史限长并复用对象；`Count` 与伤害乘法明确数值范围，配合速度钳制与活跃球上限 20。ECS 是待评估选项，先测量多球高频反弹与密集命中 / 合并的开销再决定。
 - **可复现性**：同一初始盘面与同一组 1/60s 物理步输入，在无头、正常画面、倍速与关闭特效下须得到相同的命中顺序、最终 `Count`、敌方扣血与超额记录。仅表现层随机（飘字抖动等）不影响逻辑。
 
@@ -662,7 +663,7 @@ activeSkillChain: [
 
 - **随机 18 钉瞄准与重力物理**：覆盖直撞、擦边、两钉夹缝、全角度发射、悬空发射口向顶壁折返、轻微动能损失与底部离盘；关闭动态效果时预览落点与实弹一致；首次碰撞触发膨胀时偏移始于碰撞之后。
 - **多球与合并极限**：入队加球（FIFO）与场上分裂（防第 0 帧连撞、上限 20 截断）、球间互穿、独立困球提示与回收、三钉连锁合并、靠墙合并、合并后仅保留 1 份附加效果、发射口保护、最大半径 / 最高速度，以及球被新钉包住推出时不重复计分。
-- **阶段、权限与 UI 边界**：弹珠阶段主动技 / 消耗品（属性变更刷新预览、改费 / 抽牌类空过、受限内容拒绝）、飞行中清场中断、取消瞄准、提前结束连点与首次发射前提示（本局不再提醒 / 全局设置）、改标记使清场失效、缩略盘面与大屏切换、暂停恢复与倍速。
+- **阶段、权限与 UI 边界**：弹珠阶段主动技 / 消耗品（属性变更刷新预览、改费 / 抽牌类空过、受限内容拒绝）、飞行中清场中断、取消瞄准、提前结束连点与首次发射前提示（本局不再提醒 / 全局设置）、改聚焦使清场失效、缩略盘面与大屏切换、暂停恢复与倍速。
 - **战斗结算与继承**：嘲讽约束、被封印角色仍轮值、护盾与防御扣减、免疫、平手站位、Boss 换条保护、基础普攻先决与追打跳过已死 / 保护目标、跨波盘面继承、Boss 技能重置盘面、清波与剩余 / 溢出记录；预览与实际扣血一致。
 - **待原型参数**：重力加速度、固定发射速率、最高速度阈值、基础碰撞恢复系数、发射口悬空高度、预设点位池与开战随机抽取的 18 钉初始布局、基础点数、初始 / 最大半径、瞄准线长度、困球位移 / 分离容差。首轮试验值：基础 2 球、困球 3 秒（约 1.5 秒提示）、活跃球上限 20、固定步长 1/60s。
 - **后续机制**：碰撞增能效果、奶妈 `Count` 转治疗 / 团队增益、`ResetMarbleBoard` 等盘面重置原语、超杀与溢出消费方。
@@ -1623,13 +1624,18 @@ P2 与 P4 均采用受击口径，防御或护盾完全抵消也触发；自身�
 | `HealedEvent` | `Source, Target, Amount, HpAfter, MaxHp` | `CombatEffectExecutor.ApplyHeal`（账本 / 敌方两支）、`GameplayEffectApplicator` 吸血分支、`SharedHpSettlement.RunOnLedger` / `RunOnTarget`（GE 写入产生回血时补记；Amount ≤ 0 不发） |
 | `BuffAppliedEvent` / `BuffStacksChangedEvent` / `BuffRemovedEvent` | `Holder(BuffHolderRef), BuffId, Stacks` | `BuffRuntime.StackOrAdd`（新建 / 叠层 / 替换）、`Dispel`、`FireTurnEnd` 到期移除 |
 | `NormalAttackStrikeEvent` | `CharacterIndex, Kind, Element, IsOwnerStrike, Targets` | 弹珠结算 `SettleMarbles` 在基础普攻 / 每名追打者伤害循环前发出（界面先播前冲，其后的 `DamageDealtEvent` 逐目标跟随） |
-| `MarbleHealSettlementRevealEvent` | `CharacterIndex, TotalHealCount, HealPower, Result` | `SettleMarblePhase` / `SettleMarbleHeal` 在 `HealCount > 0` 且有效回复量 `> 0` 时发出（2026-12-03，无视当前是否满血）；同回合双揭示时与 `MarbleSettlementRevealEvent` 连续排在舞台 `HealedEvent` 与 `NormalAttackStrikeEvent` 之前，供主盘面连续播放两段过场后再播回血与攻击动作 |
-| `MarbleSettlementRevealEvent` | `CharacterIndex, TotalCount, Attack, Kind, Element, Result` | `SettleMarbles` 在任何 `NormalAttackStrikeEvent` 之前发出（2026-12-02）：界面先等待 `MarbleSettlementPreDelay`，再播「Count × 总攻击力 = 结果」过场；`Attack` 为归属者 + 追打者折算后的总攻击力 |
+| `MarbleCalculationRevealEvent` | `TotalCount, TotalHealCount` | `SettleMarblePhase` 开始时发出：同时展示本轮普攻 Count 与治疗 Count，停留 1 秒后收起弹珠主盘；纯计算展示，不绑定伤害结算 |
+| `MarbleHealSettlementRevealEvent` | `CharacterIndex, TotalHealCount, HealPower, Result` | 旧版独立治疗揭示；`SettleMarblePhase` 主流程已改用 `MarbleCalculationRevealEvent`，仅在单独调用 `SettleMarbleHeal` 等路径保留 |
+| `MarbleSettlementRevealEvent` | `CharacterIndex, TotalCount, Attack, Kind, Element, Result` | 旧版「Count × 总攻击力」揭示；`SettleMarblePhase` 主流程已改用 `MarbleCalculationRevealEvent`，单独调用 `SettleMarbles` 时保留 |
 | `MarblePegBallStruckEvent` / `MarblePegHitEvent` / `MarblePegScoredEvent` / `MarbleWallHitEvent` / `MarblePegMergedEvent` / `MarbleBallLeftEvent` / `MarbleBallStuckEvent` | 撞钉 id、球 id、点数、累计 `Count`、来源类别 / 坐标等值 | `MarbleBoard.StepInto` / `AdvanceStep`：随固定物理步写入调用方缓冲（2026-12-02），仅供界面粒子 / 飘字 / 音效，不参与逻辑 |
 | `EnemyActionStartedEvent` / `EnemyActionEndedEvent` | `EnemyIndex, SkillId` | `ExecuteEnemyPhase` 设 `IntentSkillId` 后 / `ExecuteEnemySkill` 返回后 |
 | `OrbGainedEvent` | `OrbTypeId, ProducerIndex, QueueCount` | `OrbRuntime.Grant` 入队成功后 |
 | `OrbsTriggeredEvent` | `[OrbTypeId...], Automatic` | `OrbRuntime.Trigger` 清空队列后、**结算前**（界面先整排闪光，其后的伤害事件按 FIFO 跟随） |
 | `EnergyChangedEvent` | `CharacterIndex, Current, Available, Max` | `PlayerPhasePipeline.Run` 灌能量后；即时出牌扣费后；能量效果修改后 |
+| `CSkillTriggeredEvent` | `CharacterIndex, SkillId, CCount` | `SettleCSkill` 在每名 `C-Count > 0` 的角色结算其专属 C 技前发出；结算后清空该角色 C-Count |
+| `CrescendoChangedEvent` | `Level, LastPlayedCost` | `RecordCrescendoCardPlayed` / `AdvanceCrescendo` 改变渐强等级后 |
+| `MarbleBombExplodedEvent` / `MarbleLaserFiredEvent` / `MarbleChainTriggeredEvent` / `MarbleCpGainedEvent` / `MarbleChargePegTriggeredEvent` | 爆炸中心 / 半径 / 档位、镭射起止 / 方位 / 宽度 / 颜色、连锁源与目标撞钉 id、CP 增量 / 当前 C-Count、充能撞钉 id 等值 | `MarbleBoard.TriggerBomb` / `FireLaser` / `TriggerChain` / CP 阈值与充能撞钉触发；随固定物理步或技能动作写入调用方缓冲，仅供界面 FX / 音效，不参与逻辑 |
+| `MarbleFxEvent` | `MarbleEvent` | `SkillActionExecutor` 的技能动作（爆弹 / 镭射 / 生钉等）直接操作弹珠板时写入 `CombatPresentationLog`；`CombatAnimator` 转交当前可见的弹珠面板消费 |
 
 `BuffHolderRef(CombatTargetRef Target, int? HandSlotIndex)`：`HandSlotIndex` 非空表示手牌槽位容器（§13.2）。
 
@@ -1685,7 +1691,7 @@ P2 与 P4 均采用受击口径，防御或护盾完全抵消也触发；自身�
 ### 2026-11-30 战斗流程审计与对齐决议
 
 - **首回合统一抽牌**：取消 `BattleStart` 硬抽满手，统一在首个玩家阶段抽牌步骤额外加 `CombatConstants.FirstTurnExtraDraw = 7`（3 人基础 3 + 7 = 10 张满手），受全队 10 张上限约束并正常消费首回合抽牌修正后清账。
-- **负嘲讽四端统一（`CombatTauntPolicy`）**：同阵营存活单位嘲讽全为 `0` 时不做筛选、不显示准星；只要存在任意非 `0` 嘲讽值（含最高为 `0` 而存在负嘲讽、或全员为负的情况），敌方 AI、玩家单体选目标、弹珠目标标记与 UI 准星（我方 `AllyUnitCmp`/`PartyMemberCmp` 与敌方 `EnemyUnitCmp`）统一只保留所有等于最大嘲讽值的存活目标；属性 `Taunt` 显式声明 `allowNegative: true`。
+- **负嘲讽四端统一（`CombatTauntPolicy`）**：同阵营存活单位嘲讽全为 `0` 时不做筛选、不显示准星；只要存在任意非 `0` 嘲讽值（含最高为 `0` 而存在负嘲讽、或全员为负的情况），敌方 AI、玩家单体选目标、弹珠目标聚焦与 UI 准星（我方 `AllyUnitCmp`/`PartyMemberCmp` 与敌方 `EnemyUnitCmp`）统一只保留所有等于最大嘲讽值的存活目标；属性 `Taunt` 显式声明 `allowNegative: true`。
 - **吸血与固定治疗消耗品契约**：吸血（`lifestealScale`）按实际生命损失结算并**绕过**来源的 `HealingDealtScale`；`ETargetScope.Team` 消耗品（如治疗药水，`healPowerScale: 0`）以 `CombatTargetRef.PlayerTeam` 为源，恒定回复标称值，不受当前选中角色的 `HealPower` 与 `HealingDealtScale` 影响。
 - **连携重做预留契约（克鲁克斯 P2 / 爱因斯坦 P4 反向吸纳）**：当前弹珠重构期旧连携关闭，`GameplayEffectApplicator` 强制覆盖 `ChainBonusScale` 阻断内容参数伪造；未来连携重做时，克鲁克斯 P2 语义为「自身蓝属性连携额外计入打出红属性牌的友方（`{Blue} ∪ {Red}` 去重人数），不把克鲁克斯的蓝卡计入队友红连携」，爱因斯坦 P4 同向为「黄属性连携额外计入红/蓝/绿」。
 - **内容准入与弹珠/运行时加固**：`GameDefinitionRegistry.Rebuild` 改为迭代级联剔除；`CombatContentValidator.TryValidateMarbleActiveSkills` 要求含非随机交互弃牌或全动作在弹珠期空过的主动技显式声明 `cardPhaseOnly: true`；弹珠撞钉膨胀与连锁合并（§12.5）、敌方 HP 基值/现值同步与死敌防复活、周期 GE/领域/护盾与充能球上下文隔离均已完成对齐。
@@ -1695,7 +1701,7 @@ P2 与 P4 均采用受击口径，防御或护盾完全抵消也触发；自身�
 ### 2026-12-07 全角色与种族机制重构扩展
 
 - **4 色充能球池与单球产出**：移除独立 `physical` / `magical` 充能球，队列与回合末产出收敛为 `red` / `blue` / `green` / `yellow` 四种元素球；每回合末按出牌元素分布（或等权随机）产出 **1 颗**四元素球。
-- **弹珠阶段 `CP`/`SCP` 与 C 技能结算（`SettleCSkill`）**：每颗弹珠独立统计物理撞击 `CP`（受 `AttributeIds.CpThresholdOffset` 动态偏移默认门槛）与特殊 `SCP`；弹珠结算顺序为 `MarbleHeal` → 轮值角色 `cSkillId` 对应的 `SettleCSkill`（触发 `onCSkillSettled` 与 `CSkillPowerScale` 加成）→ `onBeforeMarbleAttackSettle` → 轮值普攻/追打（`Add` 叠层型 `trait.follow_up` 按 `perStack × stacks` 结算）→ `onMarbleSettled`。
+- **弹珠阶段 `CP`/`SCP` 与 C 技能结算（`SettleCSkill`）**：每颗弹珠独立统计物理撞击 `CP`（受 `AttributeIds.CpThresholdOffset` 动态偏移默认门槛）与特殊 `SCP`；C-Count **按角色槽位独立累计**，CP 由当前轮值角色的弹珠触发、卡牌/效果按来源角色叠加。回合结束时先发出 `MarbleCalculationRevealEvent`（同时展示普攻 Count 与治疗 Count，1 秒后收起盘面），再按槽位顺序对**每名** `C-Count > 0` 的角色结算其 `cSkillId` 专属 C 技：**所有 C 技的非伤害载荷（Buff/护盾/治疗/资源）先结算，再统一结算所有 C 技的伤害载荷**，随后清空各自 C-Count；分相由动作/效果上的 `payloadPhase`（`Auto` / `Support` / `Damage`）声明：链式动作与链式效果按子项展开，复合 GE 必须显式声明，脚本默认按 `Support` 执行。弹珠结算顺序为 `SettleCSkill`（所有角色）→ `MarbleHeal` → `onBeforeMarbleAttackSettle` → 轮值普攻/追打（`Add` 叠层型 `trait.follow_up` 按 `perStack × stacks` 结算）→ `onMarbleSettled`。受击/反击钩子统一推迟到普攻结算完成后。
 - **弹珠与卡牌新增效果原语**：新增爆弹（按球半径缩放、6 档递进并按敌方存活人数计算后重置）、`Destruction`（毁灭）、`FireLaser`（8 方位 × 7 档镭射几何命中）、`TriggerChain`（非递归连锁传递）、`AttachChargePeg`（每球限 1 次充能撞钉锁，支持有限次数或永久 `Persistent`）、`TeamBaseBallsBonus`（本轮基础发球数加成）、`ModifyCrescendo`（渐强层数调整）以及 `ModifyCardCost`（`handrandom`/`handall` 临时增减费与打出时 CP / 团队技伤回调）。
 - **目标筛选与资源通道统一**：`CombatTargetSelector.Resolve` 在 `hookTargets: "allies"` 与 `targetFilter` 并存时继续执行 `targetFilter` 条件筛选，并支持 `highestHpEnemy`；`SkillActionExecutor.ApplyGameplayEffect` 与 `CombatEffectExecutor.ApplyHeal` 对含 `BuffActionParams.HasTargetSelector` 的参数统一重解析目标；`GainResource` 负数 `skillcounter` 走 `PaySkillCounter` 扣减。
 - **21 名角色与 Ring 1–3 敌人对齐**：21 名角色卡组、主动技链、专属 C 技与星级被动按种族联动重构；第 1–3 环敌人（`kyle`、`george`、`black_bear`、`elite_black_bear`、`black_bear_leader`、`undead_ghost`、`evil_thought`）数值按新基准调校；回归由 `21` 组角色内容单测、`OrbAndMagicDamageConditionTests`、`AwakeningBrothersTests`、`ForestBlackBearsTests`、`UndeadDiscoveryTests` 与全量 `kemo_card.Ui.Tests` 守卫。

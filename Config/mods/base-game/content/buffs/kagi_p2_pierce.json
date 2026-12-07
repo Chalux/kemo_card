@@ -5,17 +5,9 @@
     "buff.passive",
     "buff.undispellable"
   ],
-  "conditions": [
-    {
-      "kind": "EnemyHasBuffTag",
-      "params": {
-        "tag": "debuff.marked"
-      }
-    }
-  ],
   "modifiers": [
     {
-      "attributeId": "NormalAttackIgnoreDefenseRatio",
+      "attributeId": "NormalAttackIgnoreDefenseVsMarked",
       "operation": "Add",
       "magnitude": {
         "kind": "Scalar",

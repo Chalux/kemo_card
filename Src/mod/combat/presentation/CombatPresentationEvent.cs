@@ -1,5 +1,6 @@
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
 // EDiscardChannel 在 Effects；ECombatPhase 在 StateMachine；EDamageKind / EElement 在内容定义。
@@ -87,6 +88,14 @@ public sealed record BuffStacksChangedEvent(BuffHolderRef Holder, string BuffId,
 public sealed record BuffRemovedEvent(BuffHolderRef Holder, string BuffId) : CombatPresentationEvent;
 
 /// <summary>
+/// 弹珠阶段结算前的纯计算展示：同时展示本轮普攻 Count 与治疗 Count，持续 1 秒后收起盘面。
+/// 该事件只承载计算结果，不绑定任何伤害结算。
+/// </summary>
+public sealed record MarbleCalculationRevealEvent(
+    int TotalCount,
+    int TotalHealCount) : CombatPresentationEvent;
+
+/// <summary>
 /// 弹珠阶段治疗结算前的 治疗点数 × 回复量 表现事件：
 /// 只要治疗点数与有效回复量均大于 0（无视当前是否满血），即发出用于播放粉色 Balatro 风格乘法过场动画。
 /// </summary>
@@ -139,3 +148,9 @@ public sealed record CSkillTriggeredEvent(int CharacterIndex, string SkillId, in
 
 /// <summary>渐强等级变化（§3.6）。</summary>
 public sealed record CrescendoChangedEvent(int Level, int? LastPlayedCost) : CombatPresentationEvent;
+
+/// <summary>
+/// 技能动作直接操作弹珠板产生的表现事件（爆弹 / 镭射 / 生钉等）：
+/// 这些事件不经过物理步进，需要经表现队列交给当前可见的弹珠面板消费。
+/// </summary>
+public sealed record MarbleFxEvent(MarbleEvent Event) : CombatPresentationEvent;

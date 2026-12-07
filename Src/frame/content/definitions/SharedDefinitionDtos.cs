@@ -18,6 +18,13 @@ public sealed class EffectRefDto
 
     [JsonPropertyName("params")]
     public Dictionary<string, object>? Params { get; init; }
+
+    /// <summary>
+    /// 载荷结算阶段（仅 C 技分相结算使用）。缺省 <see cref="EPayloadPhase.Auto"/>：
+    /// 执行器按效果类型推导，链式效果按子效果展开；复合载荷无法安全推导时应显式声明。
+    /// </summary>
+    [JsonPropertyName("payloadPhase")]
+    public EPayloadPhase PayloadPhase { get; init; } = EPayloadPhase.Auto;
 }
 
 /// <summary>主动技蓄力链的一档（战斗规格 §5.1）。<c>Cap</c> 由各档 <see cref="Cooldown"/> 之和构成。</summary>

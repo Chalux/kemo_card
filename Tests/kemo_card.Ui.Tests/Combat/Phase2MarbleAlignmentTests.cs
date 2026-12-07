@@ -312,12 +312,12 @@ public sealed class Phase2MarbleAlignmentTests
             new Dictionary<string, object>(StringComparer.Ordinal) { ["percent"] = "50.5" });
 
         // Count = 4：敌人 0 吃 2 点死亡（20 >= 15），敌人 1 吃剩余 2 点（基础 20 + 嘉极 50.5% 追打 = 20.2）。
-        var preview = sim.NormalAttacks.PreviewMarbles(sim, 4, markedEnemyIndex: 0);
+        var preview = sim.NormalAttacks.PreviewMarbles(sim, 4, focusedEnemyIndex: 0);
         var expectedFollowUp = preview.Allocations.Single(a => a.EnemyIndex == 1).FollowUpDamage;
         Assert.That(expectedFollowUp, Is.EqualTo(20.2f).Within(Epsilon),
             "InvariantCulture 解析 50.5% 追打且预演应包含对 1 号敌人的追打伤害");
 
-        sim.NormalAttacks.SettleMarbles(sim, 4, markedEnemyIndex: 0);
+        sim.NormalAttacks.SettleMarbles(sim, 4, focusedEnemyIndex: 0);
         var actual = sim.NormalAttacks.LastMarbleSettlement!;
 
         Assert.That(actual.TotalHealthLoss, Is.EqualTo(preview.TotalHealthLoss).Within(Epsilon),
@@ -354,10 +354,10 @@ public sealed class Phase2MarbleAlignmentTests
             runSeed: 1);
 
         // Count = 1 时伤害 = 1 * (-5) - (-20) = 15 >= 10（可击杀）；Count = 5 时伤害 = -25 - (-20) = 0（不可击杀）。
-        var preview = sim.NormalAttacks.PreviewMarbles(sim, 5, markedEnemyIndex: 0);
+        var preview = sim.NormalAttacks.PreviewMarbles(sim, 5, focusedEnemyIndex: 0);
         Assert.That(preview.Allocations.Single().AssignedCount, Is.EqualTo(1),
             "负攻配负防时伤害随 Count 递减，应正确识别 Count = 1 即足够击杀");
-        Assert.That(sim.NormalAttacks.CanClearWithMarbles(sim, 5, markedEnemyIndex: 0), Is.True);
+        Assert.That(sim.NormalAttacks.CanClearWithMarbles(sim, 5, focusedEnemyIndex: 0), Is.True);
     }
 
     #endregion

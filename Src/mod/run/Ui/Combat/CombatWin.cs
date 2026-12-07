@@ -36,7 +36,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private Container? _enemyStage;
     [Export] private PackedScene? _enemyScene;
     [Export] private Button? _btnPause;
+    [Export] private Button? _btnCombatDebug;
     [Export] private OrbQueueCmp? _orbs;
+    [Export] private Label? _lblCrescendo;
     [Export] private ActorInfoCmp? _actor;
     [Export] private CardPileCmp? _deck;
     [Export] private Container? _hand;
@@ -141,7 +143,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             onReset: enemy =>
             {
                 enemy.SetTargetable(false);
-                enemy.SetMarbleMarked(false);
+                enemy.SetMarbleFocused(false);
                 enemy.SetTauntMark(false);
                 enemy.HpBar?.ClearMarbleForecast();
             });
@@ -165,6 +167,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
         ConfigurePools();
         if (_btnPause != null)
             OnClicks(_btnPause, () => _ = RunUiController.TogglePauseMenuAsync());
+        if (_btnCombatDebug != null)
+        {
+            _btnCombatDebug.Visible = OS.IsDebugBuild();
+            if (_btnCombatDebug.Visible)
+                OnClicks(_btnCombatDebug, () => _ = RunUiController.OpenRunDebugAsync());
+        }
         if (_btnPlayConfirm != null)
             OnClicks(_btnPlayConfirm, OnPlayConfirm);
         if (_btnConfirm != null)
@@ -184,6 +192,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             marbleBoard.LaunchRequested = OnMarbleLaunchRequested;
             marbleBoard.AimCancelled = OnMarbleAimCancelled;
         }
+        _marbleMain?.SetCollapseVisible(true);
         _memberPool.ForEach(WireMemberCallbacks);
         if (_actor != null)
             _actor.ReleaseRequested = () => OnReleaseSkillRequested(_ui?.ControlledSlot ?? -1);
@@ -314,6 +323,10 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (RunRuntime.Current is null)
             return;
 
+        // 模态（含战斗调试面板）覆盖时，ESC / 右键交给模态自己处理，避免在顶层调试面板下偷偷打开暂停菜单。
+        if (RunUiController.IsCombatCovered())
+            return;
+
         var simulation = Simulation;
         if (simulation?.Phase == ECombatPhase.Marble &&
             !RunUiController.IsCombatCovered() &&
@@ -395,7 +408,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
 
         if (_marbleStepEvents.Count > 0)
+        {
             _marbleMain?.OnMarbleStepEvents(_marbleStepEvents);
+            // CP 触发会改变各角色独立的 C-Count：弹珠步进期间即时刷新脚下数值。
+            RefreshAllyCCounts(simulation);
+        }
 
         if (steps >= MarbleMaxStepsPerFrame && _marbleAccumulator >= MarbleStepSeconds)
             _marbleAccumulator = 0;
@@ -445,12 +462,13 @@ public partial class CombatWin : BaseWin, ICombatStageView
         ApplyMarbleLayout(marble);
     }
 
-    /// <summary>表现日志里是否还有未播放的弹珠结算揭示事件（决定是否延迟收起主盘面）。</summary>
-    private static bool HasPendingSettlementReveal(CombatSimulation simulation) =>
-        simulation.Presentation.Pending.Any(IsMarbleSettlementReveal);
+    /// <summary>表现日志 / 播放队列里是否还有未播放的弹珠结算揭示事件（决定是否延迟收起主盘面）。</summary>
+    private bool HasPendingSettlementReveal(CombatSimulation simulation) =>
+        simulation.Presentation.Pending.Any(IsMarbleSettlementReveal) ||
+        _director.HasPending(IsMarbleSettlementReveal);
 
     private static bool IsMarbleSettlementReveal(CombatPresentationEvent presentationEvent) =>
-        presentationEvent is MarbleSettlementRevealEvent or MarbleHealSettlementRevealEvent;
+        presentationEvent is MarbleSettlementRevealEvent or MarbleHealSettlementRevealEvent or MarbleCalculationRevealEvent;
 
     /// <summary>统一清理所有待选目标 / 待选弃牌上下文，防止残留过时的选牌计划。</summary>
     private void ClearPendingState()
@@ -475,12 +493,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
         else
         {
-            // 离开弹珠阶段时立刻清掉敌人 ◎ 标记与双方血条 → 预测。
+            // 离开弹珠阶段时立刻清掉敌人 ◎ 聚焦标识与双方血条 → 预测。
             _sharedHp?.ClearMarbleForecast();
             for (var i = 0; i < _enemyPool.ActiveCount; i++)
             {
                 var enemy = _enemyPool.Items[i];
-                enemy.SetMarbleMarked(false);
+                enemy.SetMarbleFocused(false);
                 enemy.HpBar?.ClearMarbleForecast();
             }
             if (_btnConfirm != null)
@@ -494,6 +512,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _marbleEnterTween?.Kill();
             _marbleEnterTween = null;
             MarbleUiMotion.ResetVisual(_marbleMain);
+            if (!marble)
+                _marbleMain.SetCollapsed(false);
             _marbleMain.Visible = marble;
             _marbleMain.SetInputLocked(_ui?.InputLocked ?? false);
             _marbleMain.SetInteractive(marble);
@@ -524,7 +544,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var locked = _ui.InputLocked;
         // 只对本次没有分到 Count 的敌人清除预计伤害：先 Clear 再 Set 会把同一预测值的弹跳动画
         // 反复打断（每帧刷新时血条数字抖动），因此按目标差值更新。
-        var forecast = simulation.NormalAttacks.PreviewMarbles(simulation, simulation.Marble.Count, simulation.MarbleMarkedEnemyIndex);
+        var forecast = simulation.NormalAttacks.PreviewMarbles(simulation, simulation.Marble.Count, simulation.MarbleFocusedEnemyIndex);
         var forecastByEnemy = new Dictionary<int, float>(forecast.Allocations.Count);
         foreach (var allocation in forecast.Allocations)
             forecastByEnemy[allocation.EnemyIndex] = allocation.RemainingHealth;
@@ -837,10 +857,10 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     private void OnEnemyTargetClicked(int enemyIndex)
     {
-        // 弹珠阶段点敌人 = 切换本轮 Count 分配标记；正在选主动技目标时仍走选目标。
+        // 弹珠阶段点敌人 = 切换本轮 Count 分配聚焦；正在选主动技目标时仍走选目标。
         if (Simulation?.Phase == ECombatPhase.Marble && _ui?.PendingMode != ECombatPendingMode.PickActiveTarget)
         {
-            ApplyCommand(new MarkMarbleTargetCommand(enemyIndex));
+            ApplyCommand(new FocusMarbleTargetCommand(enemyIndex));
             return;
         }
 
@@ -1020,8 +1040,54 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var store = simulation.Definitions.Store;
         var characters = simulation.PlayerTeam.Characters;
         _allyPool.Sync(characters, (ally, character, i) =>
-            ally.Bind(i, character, ResolveCharacter(store, character.DefinitionId)));
+            ally.Bind(i, character, ResolveCharacter(store, character.DefinitionId), simulation.Marble.GetCCount(i)));
         SyncAllyFormation(simulation, animate: false);
+    }
+
+    /// <summary>
+    /// 调试面板直接改状态后的主动对账：刷新 C-Count / 渐强，并排空其直接写入的表现队列。
+    /// 生产流程仍完全由战斗事件驱动，不在每帧轮询。
+    /// </summary>
+    public void SyncDebugState()
+    {
+        var simulation = Simulation;
+        if (simulation is null)
+            return;
+
+        RefreshAllyCCounts(simulation);
+        SetCrescendo(simulation.CrescendoLevel, simulation.LastPlayedCardCost);
+        var events = simulation.Presentation.Drain();
+        if (events.Count > 0)
+            _director.Enqueue(events);
+        if (_director.IsPlaying || RunUiController.IsPauseMenuOpen())
+            return;
+
+        _ = PlayPendingAsync();
+    }
+
+    /// <summary>按各角色独立的 C-Count 即时刷新脚下数值（弹珠 CP 触发期间调用）。</summary>
+    private void RefreshAllyCCounts(CombatSimulation simulation)
+    {
+        var characters = simulation.PlayerTeam.Characters;
+        var count = Math.Min(_allyPool.ActiveCount, characters.Count);
+        for (var i = 0; i < count; i++)
+        {
+            // 逻辑层在 C 技结算后立即清零；表现队列里的 C 技尚未播放时保留旧值，
+            // 否则脚下数字会在计算展示/高光开始前先消失。
+            if (simulation.Marble.GetCCount(i) == 0 && HasPendingCSkill(i))
+                continue;
+            _allyPool.GetActive(i)?.SetCCount(simulation.Marble.GetCCount(i), characters[i].Element);
+        }
+    }
+
+    private bool HasPendingCSkill(int slotIndex)
+    {
+        static bool Matches(CombatPresentationEvent presentationEvent, int slot) =>
+            presentationEvent is CSkillTriggeredEvent evt && evt.CharacterIndex == slot;
+
+        if (_director.HasPending(evt => Matches(evt, slotIndex)))
+            return true;
+        return Simulation?.Presentation.Pending.Any(evt => Matches(evt, slotIndex)) == true;
     }
 
     /// <summary>
@@ -1118,6 +1184,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         CardDto? pendingCard = pickingTarget && TryGetPendingCard(simulation, out var pc, out _) ? pc : null;
 
         _sharedHp?.SetValue(simulation.PlayerTeam.SharedHp, simulation.PlayerTeam.MaxHp);
+        SetCrescendo(simulation.CrescendoLevel, simulation.LastPlayedCardCost);
 
         // 嘲讽标识（Run 规格 §14.2）：全队当前嘲讽值里最高的一组打 Crosshair（判定见 CombatTauntMarks）。
         var tauntMarks = CombatTauntMarks.Resolve(simulation);
@@ -1154,7 +1221,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         // 友方舞台：按实际队伍人数动态池化 + 高亮 + 嘲讽标识 + 回合站位轮换。
         _allyPool.Sync(characters, (ally, character, i) =>
         {
-            ally.Bind(i, character, ResolveCharacter(store, character.DefinitionId));
+            ally.Bind(i, character, ResolveCharacter(store, character.DefinitionId), simulation.Marble.GetCCount(i));
             var targetable = pendingCard is not null &&
                 CombatTargeting.IsLegalTarget(simulation, pendingCard, controlled, new CombatTargetRef(ECombatSide.Player, i));
             targetable |= PendingActiveTargetIsLegal(simulation, new CombatTargetRef(ECombatSide.Player, i));
@@ -1181,7 +1248,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             RebuildEnemies();
 
         var enemyTauntMarks = CombatTauntMarks.ResolveEnemies(simulation);
-        IReadOnlyList<int> legalMarks = inMarblePhase ? simulation.LegalMarbleMarks() : [];
+        IReadOnlyList<int> legalFocusTargets = inMarblePhase ? simulation.LegalMarbleFocusTargets() : [];
         var pickingActiveTarget = _ui.PendingMode == ECombatPendingMode.PickActiveTarget;
         for (var i = 0; i < _enemyPool.ActiveCount; i++)
         {
@@ -1190,11 +1257,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
             var targetable = pendingCard is not null &&
                 CombatTargeting.IsLegalTarget(simulation, pendingCard, controlled, new CombatTargetRef(ECombatSide.Enemy, i));
             targetable |= PendingActiveTargetIsLegal(simulation, new CombatTargetRef(ECombatSide.Enemy, i));
-            // 弹珠阶段：未在选主动技目标时，仅符合嘲讽 / 免疫约束的敌人才可点击切换标记；选主动技目标期间不高亮非法敌人。
+            // 弹珠阶段：未在选主动技目标时，仅符合嘲讽 / 免疫约束的敌人才可点击切换聚焦；选主动技目标期间不高亮非法敌人。
             if (inMarblePhase && !pickingActiveTarget)
-                targetable = legalMarks.Contains(i);
+                targetable = legalFocusTargets.Contains(i);
             enemy.SetTargetable(targetable && !_ui.InputLocked);
-            enemy.SetMarbleMarked(inMarblePhase && i == simulation.MarbleMarkedEnemyIndex);
+            enemy.SetMarbleFocused(inMarblePhase && i == simulation.MarbleFocusedEnemyIndex);
             enemy.SetTauntMark(i < enemyTauntMarks.Length && enemyTauntMarks[i]);
         }
 
@@ -1344,429 +1411,5 @@ public partial class CombatWin : BaseWin, ICombatStageView
         store.TryGetCharacter(definitionId, out var definition) ? definition : null;
 
     /// <summary>把已标记卡 id 列表翻译成卡定义（缺定义的 id 跳过——内容被剔除时不留空洞）。</summary>
-    #endregion
-
-    #region ICombatStageView
-
-    int ICombatStageView.ControlledSlot => _ui?.ControlledSlot ?? 0;
-
-    int ICombatStageView.AllyCount => _allyPool.ActiveCount;
-
-    public AllyUnitCmp? GetAllyUnit(int slotIndex) => _allyPool.GetActive(slotIndex);
-
-    public EnemyUnitCmp? GetEnemyUnit(int enemyIndex) => _enemyPool.GetActive(enemyIndex);
-
-    HpBarCmp? ICombatStageView.SharedHpBar => _sharedHp;
-
-    public HandSlotCmp? GetHandSlot(int characterIndex, int slotIndex) =>
-        _handPool.FindActive(hand => hand.HasCard && hand.CharacterIndex == characterIndex && hand.SlotIndex == slotIndex);
-
-    ActorInfoCmp? ICombatStageView.ActorInfo => _actor;
-
-    OrbQueueCmp? ICombatStageView.OrbQueue => _orbs;
-
-    public BuffListCmp? GetBuffList(BuffHolderRef holder)
-    {
-        if (holder.Target.Side == ECombatSide.Enemy)
-            return GetEnemyUnit(holder.Target.Index)?.BuffList;
-
-        if (_ui is null || holder.Target.Index != _ui.ControlledSlot)
-            return null;
-
-        return _actor?.BuffList;
-    }
-
-    Control ICombatStageView.FxLayer => _fxLayer ?? this;
-
-    Vector2 ICombatStageView.GraveyardGlobalCenter =>
-        _grave is null ? GlobalPosition + Size / 2f : _grave.GlobalPosition + _grave.Size / 2f;
-
-    public DamageNumberCmp? SpawnDamageNumber()
-    {
-        if (_damageNumberScene?.Instantiate() is not DamageNumberCmp number)
-            return null;
-
-        (_fxLayer ?? this).AddChild(number);
-        return number;
-    }
-
-    public WaterBubbleCmp? SpawnWaterBubble()
-    {
-        if (_waterBubbleScene?.Instantiate() is not WaterBubbleCmp bubble)
-            return null;
-
-        (_fxLayer ?? this).AddChild(bubble);
-        return bubble;
-    }
-
-    public async Task ShowPhaseBannerAsync(string text, float duration)
-    {
-        if (_phaseBanner is null)
-            return;
-
-        _phaseBanner.Text = text;
-        _phaseBanner.Visible = true;
-        _phaseBanner.Modulate = _phaseBanner.Modulate with { A = 0f };
-        await UnitTweens.FadeAsync(_phaseBanner, 1f, duration * 0.25f);
-        await UnitTweens.WaitAsync(this, duration * 0.5f);
-        await UnitTweens.FadeAsync(_phaseBanner, 0f, duration * 0.25f);
-        if (GodotObject.IsInstanceValid(_phaseBanner))
-            _phaseBanner.Visible = false;
-    }
-
-    public Task PlayMarbleHealSettlementRevealAsync(MarbleHealSettlementRevealEvent evt) =>
-        PlayMarbleSettlementRevealCoreAsync(
-            // 此时 Marble.Count/HealCount 可能已被下一回合的 BeginTurn 清零：显示用本轮结算快照。
-            Simulation?.NormalAttacks.LastMarbleSettlement?.TotalCount ?? 0,
-            evt.TotalHealCount,
-            isHeal: true,
-            (fx, fromGlobal, sfx) => fx.PlayHealAsync(fromGlobal, evt, sfx));
-
-    public Task PlayMarbleSettlementRevealAsync(MarbleSettlementRevealEvent evt) =>
-        PlayMarbleSettlementRevealCoreAsync(
-            evt.TotalCount,
-            Simulation?.NormalAttacks.LastMarbleHealSettlement?.TotalHealCount ?? 0,
-            isHeal: false,
-            (fx, fromGlobal, sfx) => fx.PlayAsync(fromGlobal, evt, sfx));
-
-    private async Task PlayMarbleSettlementRevealCoreAsync(
-        int count,
-        int healCount,
-        bool isHeal,
-        Func<MarbleSettlementFxCmp, Vector2, AudioStreamPlayer?, Task> playFx)
-    {
-        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
-            return;
-
-        // 结算过场期间主盘面会保留作背景：优先在可见的主盘面上暂留本轮最终 Count / HealCount。
-        // 同回合连播治疗 + 普攻两段过场时，只在第一段前等待 MarbleSettlementPreDelay，第二段紧接开播。
-        var sourcePanel = _marbleMain is { Visible: true } && _marbleMain.Modulate.A > 0.5f
-            ? _marbleMain
-            : _marble is { Visible: true } && _marble.Modulate.A > 0.5f
-                ? _marble
-                : null;
-        sourcePanel?.ShowSettlementCount(count, healCount, isHeal);
-        if (!_marbleRevealPreDelayPlayed)
-        {
-            _marbleRevealPreDelayPlayed = true;
-            await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleSettlementPreDelay);
-            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
-                return;
-        }
-
-        var layer = _fxLayer ?? this;
-        var fromGlobal = sourcePanel is { Size.X: > 1f, Size.Y: > 1f }
-            ? sourcePanel.StatsGlobalCenter
-            : layer.GetGlobalTransform() * new Vector2(layer.Size.X * 0.88f, layer.Size.Y * 0.24f);
-
-        // 主盘面保留时它的层（MarbleMainLayer）z_index 高于 FxLayer，过场必须抬到盘面之上。
-        if (_marbleSettlementFxScene?.Instantiate() is not MarbleSettlementFxCmp fx)
-        {
-            // 兜底：过场资源缺失且队列里没有后续揭示事件时收起主盘面。
-            if (_marbleExitPending && !_director.HasPending(IsMarbleSettlementReveal))
-                ApplyMarbleLayout(false);
-
-            return;
-        }
-
-        fx.ZIndex = MarbleSettlementFxZIndex;
-        _marbleSettlementFx = fx;
-        layer.AddChild(fx);
-        await playFx(fx, fromGlobal, sourcePanel?.SfxPlayer ?? _marbleMain?.SfxPlayer ?? _marble?.SfxPlayer);
-        if (ReferenceEquals(_marbleSettlementFx, fx))
-            _marbleSettlementFx = null;
-        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
-            return;
-
-        // 全部结算揭示过场都播完后，才收起主盘面并切回出牌布局。
-        if (_marbleExitPending && !_director.HasPending(IsMarbleSettlementReveal))
-            ApplyMarbleLayout(false);
-    }
-
-    public void RebuildEnemies()
-    {
-        var simulation = Simulation;
-        if (simulation is null)
-            return;
-
-        var store = simulation.Definitions.Store;
-        var units = simulation.EnemyTeam.Enemies;
-        _enemyPool.Sync(units, (cmp, unit, i) =>
-            cmp.Bind(i, unit, store.TryGetEnemy(unit.DefinitionId, out var def) ? def : null));
-    }
-
-    public void RefreshEnemy(int enemyIndex) => GetEnemyUnit(enemyIndex)?.Refresh();
-
-    public void AddSummonedEnemy(int enemyIndex)
-    {
-        var simulation = Simulation;
-        if (simulation is null)
-            return;
-
-        var units = simulation.EnemyTeam.Enemies;
-        var targetCount = Math.Min(enemyIndex + 1, units.Count);
-        if (targetCount <= _enemyPool.ActiveCount)
-            return;
-
-        var startIndex = _enemyPool.ActiveCount;
-        var store = simulation.Definitions.Store;
-        var wasVisible = new bool[startIndex];
-        for (var i = 0; i < startIndex; i++)
-            wasVisible[i] = _enemyPool.Items[i].Visible;
-
-        _enemyPool.SyncCount(targetCount, (cmp, index) =>
-        {
-            if (index >= startIndex)
-            {
-                var unit = units[index];
-                cmp.Bind(index, unit, store.TryGetEnemy(unit.DefinitionId, out var def) ? def : null);
-            }
-            else if (!wasVisible[index])
-            {
-                // SyncCount 会把活跃项统一置为可见；这里只恢复阵亡敌人原有的隐藏态。
-                // 不能调用 Refresh：召唤事件之后可能还有针对既有敌人的展示事件，
-                // 提前把数值刷成终态会吞掉那些事件的动画。
-                cmp.Visible = false;
-            }
-        });
-    }
-
-    public void RefreshOrbs()
-    {
-        var simulation = Simulation;
-        if (simulation is null || _orbs is null)
-            return;
-
-        var store = simulation.Definitions.Store;
-        _orbs.Bind(
-            simulation.Orbs.Queue,
-            id => store.TryGetOrbType(id, out var orb) ? orb : null,
-            characterIndex => ResolveCharacterName(simulation, store, characterIndex));
-    }
-
-    public void ClearOrbs() => _orbs?.Clear();
-
-    /// <summary>按事件载荷单独上色一格（<see cref="OrbGainedEvent"/> 驱动）：不读队列终态。</summary>
-    public void PaintOrb(int index, string orbTypeId, int queueCount, int producerIndex)
-    {
-        var simulation = Simulation;
-        var store = simulation?.Definitions.Store;
-        _orbs?.PaintOrb(
-            index,
-            orbTypeId,
-            producerIndex,
-            queueCount,
-            id => store is not null && store.TryGetOrbType(id, out var orb) ? orb : null,
-            producer => simulation is null || store is null
-                ? ""
-                : ResolveCharacterName(simulation, store, producer));
-    }
-
-    /// <summary>
-    /// 角色显示名（槽位 → 显示名，缺显示名回落定义 id）：球位悬停的产球者与主动技确认弹窗共用。
-    /// 无效槽位（&lt; 0 / 越界）返回空串，由调用方决定回落文案。
-    /// </summary>
-    private static string ResolveCharacterName(CombatSimulation simulation, GameDefinitionStore store, int characterIndex)
-    {
-        var characters = simulation.PlayerTeam.Characters;
-        if (characterIndex < 0 || characterIndex >= characters.Count)
-            return "";
-
-        var character = characters[characterIndex];
-        var definition = ResolveCharacter(store, character.DefinitionId);
-        return definition is null || string.IsNullOrWhiteSpace(definition.DisplayNameId)
-            ? character.DefinitionId
-            : Localization.Tr(definition.DisplayNameId);
-    }
-
-    /// <summary>
-    /// 「释放主动技」按钮（队友卡 / 操控角色面板）：二次确认后发 <see cref="CastActiveSkillCommand"/>。
-    /// 确认文案带上角色名、将释放的档位技能名与技能效果（效果先剥掉关键词标记再进 Label）；
-    /// 无主动链 / 无可释放档直接忽略。
-    /// </summary>
-    private static bool CanReleaseSkill(CombatSimulation simulation, CharacterBattleInstance character)
-    {
-        if (!CombatActiveSkillTips.CanRelease(character))
-            return false;
-        var skillId = character.ActiveSkillChain[character.ResolveCastableTier()].SkillId;
-        return simulation.Definitions.Store.TryGetSkill(skillId, out var skill) &&
-            (simulation.Phase == ECombatPhase.Player || simulation.Phase == ECombatPhase.Marble && !skill.CardPhaseOnly);
-    }
-
-    private void OnReleaseSkillRequested(int characterIndex)
-    {
-        var simulation = Simulation;
-        if (simulation is null)
-            return;
-
-        var characters = simulation.PlayerTeam.Characters;
-        if (characterIndex < 0 || characterIndex >= characters.Count)
-            return;
-
-        var character = characters[characterIndex];
-        if (!CanReleaseSkill(simulation, character))
-            return;
-
-        var store = simulation.Definitions.Store;
-        var tierIndex = character.ResolveCastableTier();
-        var skillId = character.ActiveSkillChain[tierIndex].SkillId;
-        var skillName = skillId;
-        var skillEffect = "";
-        if (store.TryGetSkill(skillId, out var skill))
-        {
-            if (!string.IsNullOrWhiteSpace(skill.DisplayNameId))
-            {
-                skillName = Localization.Tr(skill.DisplayNameId);
-            }
-
-            // 确认框是 Label（非 RichTextLabel）：关键词标记先剥掉，否则会露出 [url=kw:...] 原文。
-            if (!string.IsNullOrWhiteSpace(skill.DescId))
-            {
-                skillEffect = CardSummaryBuilder.StripRichText(Localization.Tr(skill.DescId));
-            }
-        }
-
-        _ = GlobalModController.OpenAlertAsync(new AlertDlgPayload
-        {
-            TitleKey = "UI_COMBAT_ACTIVE_SKILL_CONFIRM_TITLE",
-            DescKey = "UI_COMBAT_ACTIVE_SKILL_CONFIRM_DESC",
-            // {2} = 技能效果（前置空行；效果为空时不留空行）。
-            DescArgs =
-            [
-                ResolveCharacterName(simulation, store, characterIndex),
-                skillName,
-                string.IsNullOrWhiteSpace(skillEffect) ? "" : $"\n\n{skillEffect}",
-            ],
-            OkTextKey = "UI_ALERT_OK",
-            CancelTextKey = "UI_ALERT_CANCEL",
-            Time = 0,
-            OkCallback = () => CastActiveSkill(characterIndex),
-        });
-    }
-
-    /// <summary>
-    /// 确认后按技能目标规格进入选牌/选目标，或直接释放可自动解析的技能。
-    /// </summary>
-    private void CastActiveSkill(int characterIndex)
-    {
-        // 确认框生命周期可能长于本界面（战斗结束 / 窗口销毁 / 相位推进 / 封印）：必须全量复查前置条件。
-        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
-            return;
-
-        var simulation = Simulation;
-        if (simulation is null || _ui is null || _ui.InputLocked ||
-            simulation.Phase is not (ECombatPhase.Player or ECombatPhase.Marble) ||
-            !_ui.CanControl(characterIndex) ||
-            characterIndex < 0 || characterIndex >= simulation.PlayerTeam.Characters.Count)
-        {
-            return;
-        }
-
-        var character = simulation.PlayerTeam.Characters[characterIndex];
-        if (character.IsSealed)
-            return;
-        var tier = character.ResolveCastableTier();
-        if (tier < 0 || !simulation.Definitions.Store.TryGetSkill(character.ActiveSkillChain[tier].SkillId, out var skill))
-            return;
-        if (simulation.Phase == ECombatPhase.Marble && skill.CardPhaseOnly)
-            return;
-        if (skill.TargetOverride is { Scope: ETargetScope.Single, Side: not ETargetSide.Self })
-        {
-            _ui.TrySelectSlot(characterIndex);
-            _ui.BeginActiveTarget();
-            SyncFromState();
-            return;
-        }
-        CommitActiveSkillTargets(simulation, characterIndex, []);
-    }
-
-    private void CommitActiveSkillTargets(CombatSimulation simulation, int characterIndex, IReadOnlyList<CombatTargetRef> targets)
-    {
-        if (_ui is null)
-            return;
-
-        var character = simulation.PlayerTeam.Characters[characterIndex];
-        var tier = character.ResolveCastableTier();
-        if (tier < 0 || !simulation.Definitions.Store.TryGetSkill(character.ActiveSkillChain[tier].SkillId, out var skill))
-            return;
-
-        var resolvedTargets = CombatTargeting.ResolveActiveSkillTargets(simulation, skill, characterIndex, targets, out _);
-        if (resolvedTargets is null)
-        {
-            ToastService.Show("UI_COMBAT_ILLEGAL_TARGET");
-            return;
-        }
-
-        var plan = DiscardSelection.BuildPlan(simulation, skill, characterIndex, resolvedTargets);
-        if (plan is { Limits.Maximum: > 0 })
-        {
-            _ui.TrySelectSlot(characterIndex);
-            _discardPlan = plan;
-            _discardTargets = resolvedTargets;
-            _ui.BeginDiscard(plan.Limits.Minimum, plan.Limits.Maximum);
-            SyncFromState();
-            return;
-        }
-
-        ClearPendingState();
-        ApplyCommand(new CastActiveSkillCommand(characterIndex, resolvedTargets));
-    }
-
-    private bool PendingActiveTargetIsLegal(CombatSimulation simulation, CombatTargetRef target)
-    {
-        if (_ui is null || _ui.PendingMode != ECombatPendingMode.PickActiveTarget)
-            return false;
-        var character = simulation.PlayerTeam.Characters[_ui.ControlledSlot];
-        var tier = character.ResolveCastableTier();
-        return tier >= 0 && simulation.Definitions.Store.TryGetSkill(character.ActiveSkillChain[tier].SkillId, out var skill) &&
-            skill.TargetOverride is { } spec && CombatTargeting.CollectLegalTargetsForScope(simulation,
-                spec.Side, spec.Scope, _ui.ControlledSlot).Contains(target);
-    }
-
-    public void RefreshBuffs(BuffHolderRef holder)
-    {
-        var simulation = Simulation;
-        var list = GetBuffList(holder);
-        if (simulation is null || list is null)
-            return;
-
-        if (holder.Target.Side == ECombatSide.Enemy)
-        {
-            var enemies = simulation.EnemyTeam.Enemies;
-            if (holder.Target.Index >= 0 && holder.Target.Index < enemies.Count)
-                list.Bind(enemies[holder.Target.Index].Buffs.Visible);
-            return;
-        }
-
-        var characters = simulation.PlayerTeam.Characters;
-        if (holder.Target.Index < 0 || holder.Target.Index >= characters.Count)
-            return;
-
-        var character = characters[holder.Target.Index];
-        list.Bind(character.Buffs.Visible);
-    }
-
-    public void ShowDrawnCard(int characterIndex, DrawnCard drawn)
-    {
-        var simulation = Simulation;
-        if (simulation is null)
-            return;
-
-        var characters = simulation.PlayerTeam.Characters;
-        if (characterIndex < 0 || characterIndex >= characters.Count)
-            return;
-
-        var hand = GetHandSlot(characterIndex, drawn.SlotIndex) ?? _handPool.Acquire(candidate => !candidate.HasCard);
-        if (hand is null)
-            return;
-
-        simulation.Definitions.Store.TryGetCard(drawn.CardId, out var card);
-        int? effectiveCost = card is not null && drawn.SlotIndex >= 0 && drawn.SlotIndex < characters[characterIndex].HandSlots.Count
-            ? CardCostCalculator.Compute(simulation, characterIndex, characters[characterIndex].HandSlots[drawn.SlotIndex], card)
-            : null;
-        hand.Bind(characterIndex, drawn.SlotIndex, drawn.RuntimeInstanceId, card, pending: false, interactable: false,
-            ResolveCharacterName(simulation, simulation.Definitions.Store, characterIndex), effectiveCost);
-    }
-
     #endregion
 }

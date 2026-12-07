@@ -2,7 +2,7 @@
   "kind": "ApplyBuff",
   "conditions": [
     {
-      "kind": "EnemyHasBuffTag",
+      "kind": "TargetHasBuffTag",
       "params": {
         "tag": "debuff.marked"
       }

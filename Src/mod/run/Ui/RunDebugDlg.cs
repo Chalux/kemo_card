@@ -24,6 +24,9 @@ public partial class RunDebugDlg : BaseDlg
     [Export] private TabContainer? _tabs;
     [Export] private Button? _btnClose;
     [Export] private OptionButton? _slotOption;
+    [Export] private Control? _panel;
+    [Export] private Control? _dragHandle;
+    [Export] private Control? _resizeGrip;
 
     [Export] private LineEdit? _cardFilter;
     [Export] private ItemList? _cardList;
@@ -61,6 +64,22 @@ public partial class RunDebugDlg : BaseDlg
     [Export] private Button? _btnGrantOrb;
     [Export] private Button? _btnTriggerOrbs;
 
+    [Export] private OptionButton? _bombSizeOption;
+    [Export] private Button? _btnTriggerBomb;
+    [Export] private OptionButton? _laserDirectionOption;
+    [Export] private OptionButton? _laserWidthOption;
+    [Export] private OptionButton? _laserColorOption;
+    [Export] private Button? _btnTriggerLaser;
+    [Export] private Button? _btnTriggerChain;
+    [Export] private Button? _btnSpawnChargePeg;
+    [Export] private Button? _btnTriggerChargePeg;
+    [Export] private OptionButton? _ccountSlotOption;
+    [Export] private LineEdit? _ccountAmountInput;
+    [Export] private Button? _btnAddCCount;
+    [Export] private Button? _btnSettleCSkills;
+    [Export] private LineEdit? _crescendoInput;
+    [Export] private Button? _btnSetCrescendo;
+
     [Export] private Label? _statusLabel;
     [Export] private RichTextLabel? _log;
 
@@ -76,6 +95,13 @@ public partial class RunDebugDlg : BaseDlg
     private int _selectedBattle = -1;
     private int _selectedEvent = -1;
     private bool _rebuilding;
+    private bool _draggingPanel;
+    private bool _resizingPanel;
+    private Vector2 _resizeStartMouse;
+    private Vector2 _resizeStartSize;
+
+    private const float MinPanelWidth = 720f;
+    private const float MinPanelHeight = 480f;
 
     public override string UIId => RunUiIds.RunDebug;
     public override string UIDir => "Src/mod/run/Ui";
@@ -88,6 +114,31 @@ public partial class RunDebugDlg : BaseDlg
         if (_btnClose != null)
         {
             OnClicks(_btnClose, Close);
+        }
+
+        if (_dragHandle != null)
+        {
+            void OnDragHandleInput(InputEvent @event) => HandlePanelDrag(@event);
+            Bind(
+                () => _dragHandle.GuiInput += OnDragHandleInput,
+                () =>
+                {
+                    if (GodotObject.IsInstanceValid(_dragHandle))
+                        _dragHandle.GuiInput -= OnDragHandleInput;
+                });
+        }
+
+        if (_resizeGrip != null)
+        {
+            _resizeGrip.MouseDefaultCursorShape = CursorShape.Fdiagsize;
+            void OnResizeGripInput(InputEvent @event) => HandlePanelResize(@event);
+            Bind(
+                () => _resizeGrip.GuiInput += OnResizeGripInput,
+                () =>
+                {
+                    if (GodotObject.IsInstanceValid(_resizeGrip))
+                        _resizeGrip.GuiInput -= OnResizeGripInput;
+                });
         }
 
         if (_cardList != null)
@@ -199,10 +250,28 @@ public partial class RunDebugDlg : BaseDlg
         {
             OnClicks(_btnTriggerOrbs, OnTriggerOrbs);
         }
+
+        if (_btnTriggerBomb != null)
+            OnClicks(_btnTriggerBomb, OnTriggerBomb);
+        if (_btnTriggerLaser != null)
+            OnClicks(_btnTriggerLaser, OnTriggerLaser);
+        if (_btnTriggerChain != null)
+            OnClicks(_btnTriggerChain, OnTriggerChain);
+        if (_btnSpawnChargePeg != null)
+            OnClicks(_btnSpawnChargePeg, OnSpawnChargePegs);
+        if (_btnTriggerChargePeg != null)
+            OnClicks(_btnTriggerChargePeg, OnTriggerChargePeg);
+        if (_btnAddCCount != null)
+            OnClicks(_btnAddCCount, OnAddCCount);
+        if (_btnSettleCSkills != null)
+            OnClicks(_btnSettleCSkills, OnSettleCSkills);
+        if (_btnSetCrescendo != null)
+            OnClicks(_btnSetCrescendo, OnSetCrescendo);
     }
 
     protected override void OnOpen()
     {
+        // 与 MainRoot 的 EUILayer.Debug 顶层顺序二选一即可；这里不再叠加局部 ZIndex。
         _service = RunRuntime.CreateDebugService();
         if (_service is null)
         {
@@ -215,6 +284,7 @@ public partial class RunDebugDlg : BaseDlg
         FillSlotOptions();
         FillPhaseOptions();
         FillOrbOptions();
+        FillBattleFxOptions();
         if (_phaseOption is not null)
         {
             var phaseIndex = _phaseOption.GetItemIndex((int)_service.State.Phase);
@@ -229,6 +299,16 @@ public partial class RunDebugDlg : BaseDlg
     }
 
     protected override void UpdateView() => RefreshStatus();
+
+    /// <summary>鼠标左键在标题栏/缩放手柄外释放时，清掉拖动/拉伸状态，避免下次经过手柄误启动。</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
+        {
+            _draggingPanel = false;
+            _resizingPanel = false;
+        }
+    }
 
     #region 列表构建
 
@@ -682,6 +762,84 @@ public partial class RunDebugDlg : BaseDlg
 
     private void OnTriggerOrbs() => Run(service => service.TriggerOrbs());
 
+    /// <summary>拖动标题栏移动面板；松手或指针移出后停止。</summary>
+    private void HandlePanelDrag(InputEvent @event)
+    {
+        if (_panel is null)
+            return;
+
+        switch (@event)
+        {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+                _draggingPanel = button.Pressed;
+                if (button.Pressed)
+                    AcceptEvent();
+                break;
+            case InputEventMouseMotion motion when _draggingPanel:
+                if (!Input.IsMouseButtonPressed(MouseButton.Left))
+                {
+                    _draggingPanel = false;
+                    return;
+                }
+
+                var parent = _panel.GetParent<Control>();
+                var position = _panel.Position + motion.Relative;
+                if (parent is not null)
+                {
+                    var maxX = MathF.Max(0f, parent.Size.X - _panel.Size.X);
+                    var maxY = MathF.Max(0f, parent.Size.Y - _panel.Size.Y);
+                    position = new Vector2(
+                        Math.Clamp(position.X, 0f, maxX),
+                        Math.Clamp(position.Y, 0f, maxY));
+                }
+
+                _panel.Position = position;
+                AcceptEvent();
+                break;
+        }
+    }
+
+    /// <summary>拖动右下角手柄自由调整面板宽高；左上角固定，限制在父容器内。</summary>
+    private void HandlePanelResize(InputEvent @event)
+    {
+        if (_panel is null)
+            return;
+
+        switch (@event)
+        {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+                _resizingPanel = button.Pressed;
+                if (button.Pressed)
+                {
+                    _resizeStartMouse = button.GlobalPosition;
+                    _resizeStartSize = _panel.Size;
+                    AcceptEvent();
+                }
+                break;
+            case InputEventMouseMotion motion when _resizingPanel:
+                if (!Input.IsMouseButtonPressed(MouseButton.Left))
+                {
+                    _resizingPanel = false;
+                    return;
+                }
+
+                var parent = _panel.GetParent<Control>();
+                if (parent is null)
+                    return;
+
+                var delta = motion.GlobalPosition - _resizeStartMouse;
+                var maxWidth = MathF.Max(MinPanelWidth, parent.Size.X - _panel.Position.X);
+                var maxHeight = MathF.Max(MinPanelHeight, parent.Size.Y - _panel.Position.Y);
+                var width = Math.Clamp(_resizeStartSize.X + delta.X, MinPanelWidth, maxWidth);
+                var height = Math.Clamp(_resizeStartSize.Y + delta.Y, MinPanelHeight, maxHeight);
+
+                _panel.OffsetRight = _panel.OffsetLeft + width;
+                _panel.OffsetBottom = _panel.OffsetTop + height;
+                AcceptEvent();
+                break;
+        }
+    }
+
     #endregion
 
     /// <summary>统一执行入口：捕获异常、写状态行与日志，并刷新依赖状态的列表着色；返回本次操作结果。</summary>
@@ -705,6 +863,8 @@ public partial class RunDebugDlg : BaseDlg
 
         SetStatus(result.Ok, result.Message);
         WriteLog(result.Ok, result.Message);
+        if (result.Ok)
+            RunUiController.NotifyCombatDebugStateChanged();
 
         // 数据视图可能变化（收藏 / 角色池 / 阶段），重建列表并保留当前页签。
         var activeTab = _tabs?.CurrentTab ?? 0;
@@ -773,6 +933,14 @@ public partial class RunDebugDlg : BaseDlg
         yield return _btnInspectBattle;
         yield return _btnGrantOrb;
         yield return _btnTriggerOrbs;
+        yield return _btnTriggerBomb;
+        yield return _btnTriggerLaser;
+        yield return _btnTriggerChain;
+        yield return _btnSpawnChargePeg;
+        yield return _btnTriggerChargePeg;
+        yield return _btnAddCCount;
+        yield return _btnSettleCSkills;
+        yield return _btnSetCrescendo;
     }
 
     #endregion

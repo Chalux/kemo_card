@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://cj3lseqeqbcvx" path="res://Resource/Asset/Icon/crosshair.svg" id="5_crosshair"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/enemy-token.png" id="6_fallback"]
 
-[node name="EnemyUnitCmp" type="Control" node_paths=PackedStringArray("_presenter", "_lblName", "_lblIntent", "_hp", "_buffs", "_highlight", "_marbleMark", "_crosshair")]
+[node name="EnemyUnitCmp" type="Control" node_paths=PackedStringArray("_presenter", "_lblName", "_lblIntent", "_hp", "_buffs", "_highlight", "_focusMark", "_crosshair")]
 texture_filter = 1
 custom_minimum_size = Vector2(128, 212)
 layout_mode = 3
@@ -21,7 +21,7 @@ _lblIntent = NodePath("Intent")
 _hp = NodePath("Hp")
 _buffs = NodePath("Buffs")
 _highlight = NodePath("Highlight")
-_marbleMark = NodePath("MarbleMark")
+_focusMark = NodePath("FocusMark")
 _crosshair = NodePath("Crosshair")
 
 [node name="Highlight" type="Panel" parent="."]
@@ -124,7 +124,7 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 
-[node name="MarbleMark" type="Label" parent="."]
+[node name="FocusMark" type="Label" parent="."]
 visible = false
 self_modulate = Color(1.35, 1.05, 0.45, 1)
 layout_mode = 1
