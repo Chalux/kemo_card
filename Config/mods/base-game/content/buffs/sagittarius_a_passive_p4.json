@@ -1,0 +1,51 @@
+{
+  "displayNameId": "buff.sagittarius_a_passive_p4.name",
+  "descId": "buff.sagittarius_a_p4.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "applyScope": "AllAllies",
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "elementAny": [
+          "Yellow"
+        ],
+        "raceAny": [
+          "Astronomy",
+          "Fantasy"
+        ]
+      }
+    }
+  ],
+  "modifiers": [
+    {
+      "attributeId": "Attack",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 4
+      }
+    },
+    {
+      "attributeId": "OrbDamageScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.2
+      }
+    },
+    {
+      "attributeId": "DotDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.2
+      }
+    }
+  ],
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ]
+}

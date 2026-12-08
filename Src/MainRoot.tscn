@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://j1ysiytagpcj"]
 
-[ext_resource type="Script" uid="uid://d0i436pvqm3hs" path="res://Src/MainRoot.cs" id="1_55wfv"]
+[ext_resource type="Script" path="res://Src/MainRoot.cs" id="1_55wfv"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Tip/KeywordTipLayer.tscn" id="2_tip"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Toast/ToastLayer.tscn" id="3_toast"]
 [ext_resource type="Environment" path="res://Resource/Asset/Theme/kemo_environment.tres" id="4_env"]

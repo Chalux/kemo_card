@@ -102,6 +102,20 @@ public sealed class RunControllerTests
     }
 
     [Test]
+    public void CreateRun_uses_story_max_ring_and_disables_next_ring_for_single_ring_story()
+    {
+        var controller = new RunController(new RunMod());
+
+        var singleRing = controller.CreateRun("combat-tutorial", new HostRng(7, "ring"), [], maxRing: 1);
+        Assert.That(singleRing.MaxRing, Is.EqualTo(1));
+        Assert.That(controller.HasNextRing(), Is.False, "单环教程故事不应再提供下一环");
+
+        var defaultRings = controller.CreateRun("base-rogue", new HostRng(8, "ring"), []);
+        Assert.That(defaultRings.MaxRing, Is.EqualTo(RunConstants.DefaultMaxRings));
+        Assert.That(controller.HasNextRing(), Is.True);
+    }
+
+    [Test]
     public void AddToCharacterPool_adds_character()
     {
         var controller = new RunController(new RunMod());

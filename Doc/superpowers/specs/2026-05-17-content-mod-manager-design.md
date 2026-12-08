@@ -937,3 +937,14 @@ content/items/*.json
 - **`CharacterDto.cSkillId` & `PassiveRefDto.requiredStars`**：角色新增可选 `cSkillId` 指向其专属 C 技能；`passives[]` 中星级门槛字段统一使用 `"requiredStars"`（`[1, 1, 2, 2]`）。
 - **新增取值类型 `EMagnitudeKind`**：补充 `PegColorCountScaled`（按场上指定颜色撞钉数量缩放）与 `TeamMaxHealthStepScaled`（按队伍最大生命每 `step` 步长缩放 `valuePerStep`）。
 - **新增战斗条件与动作参数**：新增 `SettledCardMatches`、`PartyCountAtLeast`、`PlayedCardCostExact` / `PlayedCardCostAtLeast` 等条件；新增 `highestHpEnemy` 选择器、`limitKey`、`perCardPlayed`、`AttackCountMin`、`teamMaxHealthRatio`、`perExtraCostAbove` / `perExtraCostAboveThreshold`、`setByCallerPerCCount` / `setByCallerFloor` 等效果参数；技能动作（`ESkillActionKind`）与效果（`EEffectKind`）支持 `ModifyCrescendo`、`Destruction`、`FireLaser`、`TriggerChain`、`AttachChargePeg`、`ModifyCardCost`、`SpawnBomb` 等原语。
+
+---
+
+## 18. 永恒充能球、叠层刷新与 DOT 基础项扩展（2026-12-08）
+
+- **`EBuffStackRule.AddAndRefresh`**：叠层（至 `maxStacks` 上限）同时将 `Turns` 类型实例的全部层数剩余回合重置为 `FullDuration`（用于【终结】`sagittarius_finale` 等叠层续期状态）。
+- **`OrbTypeDto` 扩展字段**：
+  - `descId`（`string`，可选）：特殊球自定义说明翻译键，供词典与悬停 Tip 优先使用。
+  - `isEternal`（`bool`，默认 `false`）：该充能球默认是否带有「永恒」词条（触发后保留在队列中，上限 3 颗）。
+- **`GainOrb` 动作/效果可选参数 `eternal`**：布尔覆写本次授予的充能球是否带「永恒」词条（未填则沿用 `OrbTypeDto.isEternal`）。
+- **`DetonateBuff` 可选基础项参数**：新增 `flatDamage`（默认 `0`）与 `baseAttackScale`（默认 `0`），使单次结算基础伤害支持 `flatDamage + Attack × baseAttackScale + Stacks × (damagePerStack + Attack × attackScalePerStack)`。

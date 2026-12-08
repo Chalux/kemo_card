@@ -94,7 +94,7 @@ public sealed class CombatEndConditionTests
         bool success;
         if (useOrbs)
         {
-            Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3), Is.True);
+            Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 4), Is.True);
             success = sim.TryApply(new TriggerOrbsCommand()).Success;
         }
         else
@@ -116,8 +116,11 @@ public sealed class CombatEndConditionTests
         var strike = new BuffDto
         {
             Id = buffId, DurationType = EBuffDurationType.Permanent,
-            Hooks = new() { OnWaveStart = [new() { EffectId = "effect.turn_end_strike",
-                Params = new() { ["hookTargets"] = "allEnemies", ["oncePerTurn"] = true } }] }
+            Hooks = new()
+            {
+                OnWaveStart = [new() { EffectId = "effect.turn_end_strike",
+                Params = new() { ["hookTargets"] = "allEnemies", ["oncePerTurn"] = true } }]
+            }
         };
         using var sim = TwoWaveBattle(1, false, true, ECombatPhase.Player, new Dictionary<string, BuffDto> { [buffId] = strike });
         if (hasSurvivingWave)
@@ -147,7 +150,7 @@ public sealed class CombatEndConditionTests
         bool success;
         if (useOrbs)
         {
-            Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3), Is.True);
+            Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 4), Is.True);
             success = sim.TryApply(new TriggerOrbsCommand()).Success;
         }
         else
@@ -183,7 +186,7 @@ public sealed class CombatEndConditionTests
         bool success;
         if (useOrbs)
         {
-            Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3), Is.True);
+            Assert.That(sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 4), Is.True);
             success = sim.TryApply(new TriggerOrbsCommand()).Success;
         }
         else

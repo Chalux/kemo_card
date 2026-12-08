@@ -1,0 +1,22 @@
+{
+  "displayNameId": "buff.sagittarius_finale.name",
+  "descId": "buff.sagittarius_finale.desc",
+  "durationType": "Turns",
+  "duration": 3,
+  "stackRule": "AddAndRefresh",
+  "maxStacks": 10,
+  "tags": [
+    "debuff",
+    "debuff.dot"
+  ],
+  "hooks": {
+    "onTurnEnd": [
+      {
+        "effectId": "sagittarius_finale_dot",
+        "params": {
+          "hookTargets": "self"
+        }
+      }
+    ]
+  }
+}

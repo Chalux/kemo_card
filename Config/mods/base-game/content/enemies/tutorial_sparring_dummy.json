@@ -1,0 +1,32 @@
+{
+  "displayNameId": "enemy.tutorial_sparring_dummy.name",
+  "descId": "enemy.tutorial_sparring_dummy.desc",
+  "maxHp": 260,
+  "element": "None",
+  "role": "Defense",
+  "baseAttributes": {
+    "MaxHealth": 260,
+    "Attack": 0,
+    "Defense": 0
+  },
+  "lifeBars": [
+    {
+      "maxHp": 260,
+      "actionSequence": [
+        {
+          "skillId": "training_dummy_light_strike",
+          "actionCount": 1
+        }
+      ]
+    }
+  ],
+  "skillRefs": [
+    {
+      "skillId": "training_dummy_light_strike"
+    }
+  ],
+  "tags": [
+    "training",
+    "tutorial"
+  ]
+}

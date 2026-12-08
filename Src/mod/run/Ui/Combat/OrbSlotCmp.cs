@@ -17,6 +17,7 @@ public partial class OrbSlotCmp : ColorRect
     private (string Title, string Body) _tip;
     private Tween? _hoverTween;
     private Tween? _popTween;
+    private bool _isEternal;
 
     public override void _EnterTree()
     {
@@ -36,12 +37,14 @@ public partial class OrbSlotCmp : ColorRect
         base._ExitTree();
     }
 
-    public void Bind(Color color, (string Title, string Body) tip)
+    public void Bind(Color color, (string Title, string Body) tip, bool isEternal = false)
     {
-        var changed = Color != color;
+        var changed = Color != color || _isEternal != isEternal;
         Color = color;
+        _isEternal = isEternal;
         TooltipText = "";
         _tip = tip;
+        QueueRedraw();
         if (changed && IsVisibleInTree())
         {
             _popTween?.Kill();
@@ -52,12 +55,26 @@ public partial class OrbSlotCmp : ColorRect
     public void Clear()
     {
         Color = KemoPalette.SurfaceSunken;
+        _isEternal = false;
         TooltipText = "";
         _tip = default;
         _hoverTween?.Kill();
         _popTween?.Kill();
         UiJuice.ResetVisual(this);
         HideTip();
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        base._Draw();
+        if (!_isEternal)
+            return;
+
+        var rect = new Rect2(
+            new Vector2(1f, 1f),
+            new Vector2(MathF.Max(0f, Size.X - 2f), MathF.Max(0f, Size.Y - 2f)));
+        DrawRect(rect, KemoPalette.Accent, filled: false, width: 2f);
     }
 
     public Task FlashAsync(float duration) => UnitTweens.FlashAsync(this, Colors.White, duration);

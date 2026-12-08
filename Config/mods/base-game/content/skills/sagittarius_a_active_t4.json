@@ -1,0 +1,23 @@
+{
+  "displayNameId": "skill.sagittarius_a_active_t4.name",
+  "descId": "skill.sagittarius_a_active_t4.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "All",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "sagittarius_t4_black_hole"
+    },
+    {
+      "actionId": "sagittarius_t4_dmg"
+    },
+    {
+      "actionId": "sagittarius_t4_finale"
+    },
+    {
+      "actionId": "sagittarius_t4_yellow_orb"
+    }
+  ]
+}

@@ -51,6 +51,12 @@ public sealed class GameplayEffectApplicator
         var sourceAsc = CombatGasBridge.ResolveSourceAsc(simulation, source);
         var setByCaller = ContentParameters.ToSetByCaller(parameters) ?? new Dictionary<string, float>(StringComparer.Ordinal);
         var category = DamageScaling.ResolveDamageCategory(simulation, parameters);
+        // 新增的 DOT / 动态增伤键同样不能由内容参数伪造：
+        // 先剥离，再按宿主口径写回（DOT 类别取来源 DotDamageDealtScale，动态增伤由高费参数重算）。
+        // Skill/Counter 键保留既有行为——ApplyDynamicDamageParams 会把 perDiscardedBonus 等
+        // 宿主计算结果写进 SkillDamageBonus，不能在类别不匹配时一刀切丢弃。
+        setByCaller.Remove(DamageExecution.SetByCallerDotDamageBonus);
+        setByCaller.Remove(DamageExecution.SetByCallerDynamicDealtBonus);
         // 两条卡牌载荷通道共用，宿主覆盖类别增伤与连携加成，内容参数不能伪造。
         setByCaller[DamageExecution.SetByCallerCardDamageBonus] =
             category == EDamageCategory.Card ? DamageScaling.ResolveCardDamageBonus(simulation, source) : 0f;
@@ -64,6 +70,15 @@ public sealed class GameplayEffectApplicator
             setByCaller[DamageExecution.SetByCallerCounterDamageBonus] =
                 sourceAsc?.GetCurrentValue(AttributeIds.CounterDamageDealtScale) ?? 0f;
         }
+        else if (category == EDamageCategory.Dot)
+        {
+            setByCaller[DamageExecution.SetByCallerDotDamageBonus] =
+                sourceAsc?.GetCurrentValue(AttributeIds.DotDamageDealtScale) ?? 0f;
+        }
+        // 高费溢价等动态增伤由宿主按参数重新计算，不接受内容直接写入 DynamicDealtBonus。
+        var dynamicDealtBonus = DamageScaling.ResolveExcessCostDamageBonus(simulation, parameters);
+        if (dynamicDealtBonus != 0f)
+            setByCaller[DamageExecution.SetByCallerDynamicDealtBonus] = dynamicDealtBonus;
         setByCaller[DamageExecution.SetByCallerChainBonusScale] = simulation.CurrentChainBonus;
         var descriptor = ResolveDamageDescriptor(def);
         var perEnemyDebuffBonus = parameters is not null ? ContentParameters.ReadFloat(parameters, "perEnemyDebuffBonus", 0f) : 0f;

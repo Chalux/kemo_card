@@ -1,0 +1,12 @@
+{
+  "kind": "DetonateBuff",
+  "params": {
+    "buffId": "fantasy_arcana_burn",
+    "damagePerStack": 12,
+    "attackScalePerStack": 0,
+    "damageKind": "Elemental",
+    "element": "Blue",
+    "category": "Dot",
+    "consume": false
+  }
+}

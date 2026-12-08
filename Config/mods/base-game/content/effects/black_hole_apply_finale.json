@@ -1,0 +1,8 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "sagittarius_finale",
+    "stacks": 1,
+    "hookTargets": "allEnemies"
+  }
+}

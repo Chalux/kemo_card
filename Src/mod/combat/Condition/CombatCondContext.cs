@@ -120,6 +120,8 @@ internal sealed class CombatCondContext : ICombatCondContext
 
     public int CrescendoLevel => _simulation.CrescendoLevel;
 
+    public int DecrescendoLevel => _simulation.DecrescendoLevel;
+
     public int? LastPlayedCardCost => _simulation.LastPlayedCardCost;
 
     public int? PreviousCardPaidCostThisTurn => _simulation.PreviousCardPaidCostThisTurn;

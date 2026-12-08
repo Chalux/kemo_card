@@ -1,0 +1,9 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "sagittarius_finale",
+    "stacks": 1,
+    "costThreshold": 2,
+    "perExcessCostStacks": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "displayNameId": "skill.sagittarius_a_c_skill.name",
+  "descId": "skill.sagittarius_a_c_skill.desc",
+  "targetOverride": {
+    "side": "Enemy",
+    "scope": "Single",
+    "targetCount": 1
+  },
+  "effectRefs": [
+    {
+      "effectId": "sagittarius_c_dmg"
+    },
+    {
+      "effectId": "sagittarius_c_bonus_orb"
+    },
+    {
+      "effectId": "sagittarius_c_bonus_finale"
+    }
+  ],
+  "tags": [
+    "c_skill"
+  ]
+}

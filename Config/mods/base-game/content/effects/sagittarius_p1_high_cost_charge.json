@@ -1,0 +1,16 @@
+{
+  "kind": "GainResource",
+  "conditions": [
+    {
+      "kind": "PlayedCardCostAtLeast",
+      "params": {
+        "cost": 3
+      }
+    }
+  ],
+  "params": {
+    "resource": "skillcounter",
+    "amount": 1,
+    "hookTargets": "self"
+  }
+}

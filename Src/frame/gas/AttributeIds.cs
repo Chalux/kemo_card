@@ -156,4 +156,10 @@ public static class AttributeIds
 
     /// <summary>普攻转盾单次上限（0 = 无上限，>0 时封顶）。</summary>
     public const string NormalAttackShieldGainCap = "NormalAttackShieldGainCap";
+
+    /// <summary>持续伤害（DOT）增伤，与全伤害增加同桶加算。</summary>
+    public const string DotDamageDealtScale = "DotDamageDealtScale";
+
+    /// <summary>目标受到持续伤害（DOT）倍率增加。</summary>
+    public const string DotDamageTakenScale = "DotDamageTakenScale";
 }

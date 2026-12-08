@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://dnod4h20yq5su" path="res://Src/mod/global/Ui/Comp/BaseDlgComp.tscn" id="2_basedlg"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="3_kbtn"]
 
-[node name="RunPauseDlg" type="Control" node_paths=PackedStringArray("_lblTitle", "_lblHint", "_btnResume", "_btnSettings", "_btnCodex", "_btnGlossary", "_btnExitBattle", "_btnSaveExit", "_lblSaveExitBlocked", "_btnQuitDesktop")]
+[node name="RunPauseDlg" type="Control" node_paths=PackedStringArray("_lblTitle", "_lblHint", "_btnResume", "_btnSettings", "_btnCodex", "_btnGlossary", "_btnRestartTurn", "_btnRestartBattle", "_btnExitBattle", "_btnSaveExit", "_lblSaveExitBlocked", "_btnQuitDesktop")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -19,6 +19,8 @@ _btnResume = NodePath("BaseDlgComp/VBox/BtnResume")
 _btnSettings = NodePath("BaseDlgComp/VBox/BtnSettings")
 _btnCodex = NodePath("BaseDlgComp/VBox/BtnCodex")
 _btnGlossary = NodePath("BaseDlgComp/VBox/BtnGlossary")
+_btnRestartTurn = NodePath("BaseDlgComp/VBox/BtnRestartTurn")
+_btnRestartBattle = NodePath("BaseDlgComp/VBox/BtnRestartBattle")
 _btnExitBattle = NodePath("BaseDlgComp/VBox/BtnExitBattle")
 _btnSaveExit = NodePath("BaseDlgComp/VBox/BtnSaveExit")
 _lblSaveExitBlocked = NodePath("BaseDlgComp/VBox/LblSaveExitBlocked")
@@ -41,9 +43,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -210.0
-offset_top = -250.0
+offset_top = -310.0
 offset_right = 210.0
-offset_bottom = 250.0
+offset_bottom = 310.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -120,6 +122,22 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"RailNav"
 text = "UI_PAUSE_GLOSSARY"
+script = ExtResource("3_kbtn")
+
+[node name="BtnRestartTurn" type="Button" parent="BaseDlgComp/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"RailNav"
+text = "UI_PAUSE_RESTART_TURN"
+script = ExtResource("3_kbtn")
+
+[node name="BtnRestartBattle" type="Button" parent="BaseDlgComp/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"RailNav"
+text = "UI_PAUSE_RESTART_BATTLE"
 script = ExtResource("3_kbtn")
 
 [node name="BtnExitBattle" type="Button" parent="BaseDlgComp/VBox"]

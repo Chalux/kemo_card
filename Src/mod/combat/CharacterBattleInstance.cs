@@ -315,7 +315,7 @@ public sealed class CharacterBattleInstance
         var ascFactory = new CombatAscFactory();
         var asc = ascFactory.CreateCharacterAsc(definitions.Store.Attributes, baseAttributes);
         var drawPile = deck.CardIds
-            .Select(cardId => new CardRuntimeEntry(cardId, Guid.NewGuid().ToString("N")))
+            .Select((cardId, index) => new CardRuntimeEntry(cardId, $"{source.InstanceId}:card:{index}"))
             .ToList();
 
         error = null;

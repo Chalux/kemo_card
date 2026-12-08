@@ -34,6 +34,13 @@
 
 新计划放此目录；完成后 `git mv` 至归档并更新引用。
 
+## 新手导读与教程（`Doc/guides/`）
+
+- [战斗系统新手导读](guides/combat-beginner-guide.md)：核心战斗流程图（Mermaid）、关键概念、界面操作路径与常见决策点
+- [战斗新手教程故事](guides/combat-tutorial-story.md)：对应游戏内 `combat-tutorial` 故事的分步骤强引导、明确文本提示、目标反馈与失败/重试机制
+
+> 同步约束：战斗规则、伤害/DOT/弹珠机制或 `CombatWin` 界面交互变更时，需按导读文档 §1 影响范围同步更新这两份文档。
+
 ## 归档（`Doc/archive/superpowers/`）
 
 已落地功能级设计与实现计划（UI 组件、图鉴、设置、音频、日志、红点、战斗规格对齐交接，以及 2026-09-21 收起的一批规格等）。

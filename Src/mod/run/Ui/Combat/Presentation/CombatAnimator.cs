@@ -53,7 +53,7 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             EnemyActionStartedEvent evt => PlayEnemyActionStartedAsync(evt),
             EnemyActionEndedEvent evt => PlayEnemyActionEndedAsync(evt),
             OrbGainedEvent evt => PlayOrbGainedAsync(evt),
-            OrbsTriggeredEvent => PlayOrbsTriggeredAsync(),
+            OrbsTriggeredEvent evt => PlayOrbsTriggeredAsync(evt),
             EnergyChangedEvent evt => PlayEnergyChanged(evt),
             CSkillTriggeredEvent evt => PlayCSkillTriggeredAsync(evt),
             CrescendoChangedEvent evt => PlayCrescendoChanged(evt),
@@ -377,19 +377,27 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
 
         // 按载荷先画这一格再闪：满员自动触发的球在事件到达界面时队列已经清空，
         // 读状态重绘会让刚入队的球不可见（整排闪光的 OrbsTriggeredEvent 随后才清空）。
-        _view.PaintOrb(evt.QueueCount - 1, evt.OrbTypeId, evt.QueueCount, evt.ProducerIndex);
+        _view.PaintOrb(evt.QueueCount - 1, evt.OrbTypeId, evt.QueueCount, evt.ProducerIndex, evt.IsEternal);
         return orbs.FlashSlotAsync(evt.QueueCount - 1, CombatAnimationTiming.OrbFlash);
     }
 
-    private async Task PlayOrbsTriggeredAsync()
+    private async Task PlayOrbsTriggeredAsync(OrbsTriggeredEvent evt)
     {
         var orbs = _view!.OrbQueue;
         if (orbs is null)
             return;
 
-        // 触发事件在结算前记录（队列已清空）：先整排闪光，再按触发事件语义清空显示，避免读终态提前露出同批后续产球。
+        // 触发事件在结算前记录：先整排闪光，再按触发事件语义清空并重绘保留的永恒球，避免读终态提前露出同批后续产球。
         await orbs.FlashAllAsync(CombatAnimationTiming.OrbFlash);
         _view.ClearOrbs();
+        if (evt.RetainedOrbs is { Count: > 0 } retained)
+        {
+            for (var i = 0; i < retained.Count; i++)
+            {
+                var orb = retained[i];
+                _view.PaintOrb(i, orb.OrbTypeId, retained.Count, orb.ProducerIndex, orb.IsEternal);
+            }
+        }
     }
 
     private Task PlayEnergyChanged(EnergyChangedEvent evt)

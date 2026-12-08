@@ -1,0 +1,29 @@
+{
+  "displayNameId": "card.sagittarius_a_accretion_boost.name",
+  "element": 8,
+  "costType": "Energy",
+  "cost": 1,
+  "baseValue": 0,
+  "skillRefs": [
+    {
+      "skillId": "sagittarius_a_accretion_boost"
+    }
+  ],
+  "stats": {
+    "attributes": {
+      "MaxHealth": 30,
+      "Attack": 1
+    }
+  },
+  "role": "Attack",
+  "cardType": "Support",
+  "targetSide": "Self",
+  "targetScope": "Self",
+  "targetCount": 1,
+  "retargetPolicy": "Default",
+  "tags": [
+    "exclusive"
+  ],
+  "rarity": "Exclusive",
+  "isExclusive": true
+}

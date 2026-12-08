@@ -90,11 +90,16 @@ public static class GlossaryBuilder
     }
 
     /// <summary>
-    /// 纯效果球 → 支援球文案；否则按伤害类型分物理 / 魔法 / 元素。
-    /// 战斗界面的球位悬停（<c>CombatOrbTips</c>）共用同一份正文键，改文案只改 CSV。
+    /// 若充能球配置了 <see cref="OrbTypeDto.DescId"/> 则优先使用；否则纯效果球 → 支援球文案，
+    /// 伤害球按伤害类型分物理 / 元素。战斗界面的球位悬停（<c>CombatOrbTips</c>）共用同一份正文键，改文案只改 CSV。
     /// </summary>
     public static string ResolveOrbBodyKey(OrbTypeDto orb)
     {
+        if (!string.IsNullOrWhiteSpace(orb.DescId))
+        {
+            return orb.DescId;
+        }
+
         if (!orb.DealsDamage)
         {
             return OrbBodySupportKey;
@@ -107,9 +112,9 @@ public static class GlossaryBuilder
         };
     }
 
-    /// <summary>伤害球正文参数：每球固定值 + 攻击加成百分比；纯效果球无参数。球位悬停共用。</summary>
+    /// <summary>自定义说明与纯效果球无形式参数；伤害球正文参数：每球固定值 + 攻击加成百分比。球位悬停共用。</summary>
     public static IReadOnlyList<object>? ResolveOrbBodyArgs(OrbTypeDto orb) =>
-        orb.DealsDamage
+        string.IsNullOrWhiteSpace(orb.DescId) && orb.DealsDamage
             ? [orb.PerOrbAmount, MathF.Round(orb.AttackBonusScale * 100f)]
             : null;
 }

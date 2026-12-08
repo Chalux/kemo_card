@@ -53,8 +53,9 @@ public static class BuiltinBuffTags
     public const string TraitImmuneSlotStorm = "trait.immune_slot_storm";
 
     /// <summary>
-    /// 追打（2026-09-21）：持有者在<b>不是</b>本回合普攻归属角色时，仍以
-    /// <c>params.percent</c>%（缺省 100）的攻击力参与该次普攻。多个追打 buff 同时存在时取最高值。
+    /// 追打（2026-09-21；2026-12-08 修订）：角色参与普通攻击的能力。
+    /// 非轮值角色持有时以 <c>params.percent</c>%（缺省 100）参与普攻；
+    /// 轮值角色自身持有超过 100% 的追打比例时，普攻改用该追打比例代替默认 100%。
     /// </summary>
     public const string TraitFollowUp = "trait.follow_up";
 
@@ -69,6 +70,9 @@ public static class BuiltinBuffTags
 
     /// <summary>特征：免疫带 debuff.virus 标签的病毒效果。</summary>
     public const string TraitImmuneVirus = "trait.immune_virus";
+
+    /// <summary>持续伤害（DOT）标记：用于幻想种族及持续伤害引爆/增伤筛选。</summary>
+    public const string Dot = "debuff.dot";
 }
 
 /// <summary>buff 的投放范围：被动等团队型 buff 声明挂到每个队友。</summary>

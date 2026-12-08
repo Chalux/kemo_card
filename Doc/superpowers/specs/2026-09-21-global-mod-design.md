@@ -78,7 +78,7 @@ Src/mod/global/
 | 界面 id | 类与场景路径 | 归属 Mod（`OwnerModId`） | 打开入口 | 缓存策略 | 备注 |
 |---|---|---|---|---|---|
 | `MenuWin` | `MenuWin : BaseWin`<br>`res://Src/mod/global/Ui/MenuWin.tscn` | `global` | `GlobalModController.OpenMenuAsync()`（`GlobalModController.cs:86`）；启动期由 `MainRoot` 调一次（`Src/MainRoot.cs:33`） | 默认缓存 30000 ms；`EUIType.Win` → `Layer = Win`、`Align = Full`、`HideBelow = true` | 注册为 `UIRegistration.Window`（`GlobalMod.cs:46`）；按钮：新游戏 / 继续 / 设置 / 图鉴 / 退出（`MenuWin.cs:19-45`）。**当前无词典入口** |
-| `CodexDlg` | `CodexDlg : BaseDlg`<br>`res://Src/mod/global/Ui/CodexDlg.tscn` | `global` | `GlobalModController.OpenCodexAsync()`（`GlobalModController.cs:91`）；调用点 `MenuWin.cs:38`、`RunPauseDlg.cs:40` | 默认缓存 30000 ms；`EUIType.Dlg` → `Layer = Dlg`、`Align = Center`、`AnimType = SkipReOpen` | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:48`）。页签页：卡牌页 = 左筛选栏 + 4×2 卡面 + `BasePager`；角色页 = `BaseCharacterItem` 网格（见 §3.4.2） |
+| `CodexDlg` | `CodexDlg : BaseDlg`<br>`res://Src/mod/global/Ui/CodexDlg.tscn` | `global` | `GlobalModController.OpenCodexAsync()`（`GlobalModController.cs:91`）；调用点 `MenuWin.cs:38`、`RunPauseDlg.cs:40` | 默认缓存 30000 ms；`EUIType.Dlg` → `Layer = Dlg`、`Align = Center`、`AnimType = SkipReOpen` | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:48`）。页签页：卡牌页 = 左筛选栏 + 4×2 卡面 + `BasePager`；角色页 = `BaseCharacterItem` 网格；名词页（`UI_TERM`）= 分类/搜索筛选栏 + `BaseTermItem` 网格 + 悬停 Tip（释义/来源/关联内容）（见 §3.4.2） |
 | `CardDetailsDlg` | `CardDetailsDlg : BaseDlg`<br>`res://Src/mod/global/Ui/CardDetailsDlg.tscn` | `global` | `GlobalModController.OpenCardDetailsAsync(string cardId, int? displayValue = null)`（`GlobalModController.cs:120`）；另有组件级自开：`BaseCardItem.cs:202` | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:49`）。载荷 `CardDetailsDlgPayload { CardId, DisplayValue }`；调用点 `RunCharacterDeckDlg.cs:268` |
 | `CharacterDetailsDlg` | `CharacterDetailsDlg : BaseDlg`<br>`res://Src/mod/global/Ui/CharacterDetailsDlg.tscn` | `global` | **无 Controller 入口**：由组件 `BaseCharacterItem` 直接 `UIManager.OpenAsync(UiId<CharacterDetailsDlgPayload>(GlobalUiIds.CharacterDetails), …)`（`Comp/BaseCharacterItem.cs:130-135`） | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:50`）。载荷 `CharacterDetailsDlgPayload { CharacterId }`；专属卡牌区见 §12 |
 | `SettingDlg` | `SettingDlg : BaseDlg`<br>`res://Src/mod/global/Ui/SettingDlg.tscn` | `global` | `GlobalModController.OpenSettingAsync()`（`GlobalModController.cs:96`）；调用点 `MenuWin.cs:33`、`RunPauseDlg.cs:39` | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:51`）。写入走 `GlobalModController.SetSetting(key, value)`；行组件 `SettingToggleRow` / `SettingSliderRow` / `SettingDropdownRow` |
@@ -480,7 +480,7 @@ ToastService.Show("UI_RUN_SAVED_AT", "第 3 环", "事件");    // 格式化占�
 
 - **数据来源两处**：
   1. **机制词条**：`KeywordCatalog`（本轮新增 `Entries` 枚举，按**注册顺序**输出）。词条本身是既有设施（卡面 `[url=kw:*]` 提示复用同一份），词典只是把它们列出来。
-  2. **内容侧玩法元素**：充能球类型（`GameDefinitionStore.OrbTypes`，按 id 字典序），正文按伤害类型/是否纯效果球取不同的文案键。
+  2. **内容侧玩法元素**：充能球类型（`GameDefinitionStore.OrbTypes`，按 id 字典序），正文优先读取非空 `OrbTypeDto.DescId`，缺省时按伤害类型/是否纯效果球取内置文案键。
 - **分层**（沿用"语义层可单测、界面只渲染"的约定）：
 
 | 层 | 职责 | 测试 |
@@ -491,8 +491,8 @@ ToastService.Show("UI_RUN_SAVED_AT", "第 3 环", "事件");    // 格式化占�
 
 - **只带键不带文案**：一是切语言不必重建模型，二是模型可在无引擎环境下单测。键查不到时 `TranslationServer.Translate` 原样返回键，因此 `TitleKey` 允许直接塞内容 id（没有显示名的球）。
 - **正文跳转**：正文里的 `[url=kw:<id>]` 与卡面描述同一格式（解析复用 `CardDescBuilder.TryParseKeywordMeta`），点击后跳词典内对应条目；目标被当前搜索挡住时先清空搜索再定位。
-- **新增词条**（`BuiltinKeywords`）：`normal_attack`（普通攻击）、`orb`（充能球）、`orb_element`（属性球）、`shared_hp`（共享血量）、`character_passive`（角色被动）。这些机制此前没有任何界面入口。（`team_potential` 词条随 2026-11-23 潜能移除而删除。）
-  - **2026-09-23 追加**：`slot_storm`（暴风）、`action_count`（行动计数）、`domain`（领域）——冯·诺依曼套件新增的三条规则机制，词条正文分别写在 `KW_SLOT_STORM_*` / `KW_ACTION_COUNT_*` / `KW_DOMAIN_*`。
+- **词条范围**（`BuiltinKeywords`）：仅保留当前生效的 23 个核心机制词条——`shared_hp`（共享血量）、`character_passive`（角色被动）、`seal`（封印）、`action_count`（行动计数）、`domain`（领域）、`crescendo`（渐强）、`decrescendo`（渐弱）、`normal_attack`（普通攻击）、`follow_up`（追打）、`c_skill`（C 技）、`bomb`（爆弹）、`laser`（镭射）、`chain_link`（连锁）、`destruction`（破坏）、`charge_peg`（充能撞钉）、`orb`（充能球）、`orb_element`（属性球）、`eternal`（永恒）、`dot`（持续伤害）、`burn`（燃烧）、`poison`（中毒）、`virus`（病毒）、`mark`（标记）。
+  - **2026-12-08 清理与补充**：移除了过期/未实装词条（`exhaust`、`retain`、`deal_damage`、`chain`、`slot_storm`、`high_cost`、`team_potential`）以及图鉴“名词”页与词典中的所有种族条目（`ETermCategory.Race` / `race_*`）；各“种族绑定机制”仅表示该种族的代表性玩法特色，并非种族独占，机制词条本身按通用规则面向全部角色与构筑。同时，名词图鉴不再抓取具体内容 Buff（如`秘焰灼蚀`、`猎踪标记`等特例），统一展示基础通用状态概念（`dot`、`burn`、`poison`、`virus`、`mark`），并补充了与渐强相对的 `decrescendo`（渐弱）。
 - **入口**：Run 的 ESC 菜单；`GlobalModController.OpenGlossaryAsync()` 是唯一打开入口（主菜单后续要加入口时直接复用）。
 
 ### 11.2 文案与导入（原 §4）

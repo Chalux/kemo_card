@@ -1,0 +1,15 @@
+{
+  "displayNameId": "card.sagittarius_a_event_horizon.name",
+  "descId": "skill.sagittarius_a_event_horizon.desc",
+  "actionRefs": [
+    {
+      "actionId": "sagittarius_eh_finale"
+    },
+    {
+      "actionId": "sagittarius_eh_well"
+    },
+    {
+      "actionId": "sagittarius_eh_orbs"
+    }
+  ]
+}

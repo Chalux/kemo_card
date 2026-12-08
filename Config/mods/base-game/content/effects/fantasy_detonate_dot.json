@@ -1,0 +1,12 @@
+{
+  "kind": "DetonateBuff",
+  "params": {
+    "buffTag": "debuff.dot",
+    "damagePerStack": 12,
+    "attackScalePerStack": 0,
+    "damageKind": "Elemental",
+    "element": "Blue",
+    "category": "Dot",
+    "consume": false
+  }
+}

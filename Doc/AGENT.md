@@ -26,7 +26,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike，玩家指挥三名出战角�
 | `Src/MainRoot.cs` | 启动：日志 / 音频 / UI / 红点 / Bootstrap → 打开菜单 |
 | `Resource/` | 贴图、音频、场景资源、`Locale/strings.csv`、agents 资源等 |
 | `Config/` | 配置与打包相关；**mod 自包含**：`content/` 定义、`translations/`、`scripts-src/`（TS 源）、`scripts/`（esbuild 产物，提交仓库） |
-| `Doc/` | 文档（本文、`INDEX.md`、权威规格、归档） |
+| `Doc/` | 文档（本文、`INDEX.md`、权威规格、`guides/` 新手导读与教程、归档） |
 | `Tests/` | 单元/集成测试（如 `kemo_card.Ui.Tests`） |
 | `.cursor/rules/` | 仅保留指向本文的薄指针；**约定正文以本文为准** |
 | `.cursor/skills/` | 项目 Agent skills |

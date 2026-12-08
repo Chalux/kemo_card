@@ -55,10 +55,10 @@ public sealed record NormalAttackResult(
 /// （4 人队伍每 4 回合轮完一圈）。回合计数用<b>全场累计</b> <see cref="CombatSimulation.TurnNumber"/>，
 /// 换波不清零。</para>
 /// <para><b>次数</b>：归属角色的 <c>NormalAttackCount</c> 提供<b>额外</b>轮数，总计
-/// <c>1 + max(0, 该属性)</c> 轮；每轮都是"归属者先打 → 追打者按槽位顺序补打"。</para>
+/// <c>1 + max(0, 该属性)</c> 轮；每轮都是"归属者先打 → 追打者按槽位顺序参与"。</para>
 /// <para><b>数值</b>：2026-12-02 起物攻/魔攻合并为统一 <c>Attack</c>；伤害 =
 /// <c>max(0, 攻击力 × 系数 × NormalAttackScale − 目标 Defense)</c>。
-/// 追打的"系数"来自 <see cref="FollowUpAttack"/>（百分比），归属打击为 1。</para>
+/// 非轮值追打者的"系数"来自 <see cref="FollowUpAttack"/>（百分比），轮值角色为 <c>max(1, 自身追打比例)</c>。</para>
 /// <para><b>元素</b>：带出攻击者的<b>全部</b>元素（多元素角色全部生效），只作伤害标签，当前无克制消费方。</para>
 /// <para><b>放大/减免</b>：吃攻击者的全伤害增加、目标的 <c>DamageTakenScale</c> 与
 /// <c>NormalAttackDamageTakenScale</c>（普攻受伤倍率），并走统一的伤害包管线
@@ -108,9 +108,10 @@ public sealed partial class NormalAttackRuntime
         var executions = 1 + (int)MathF.Max(0f, owner.Asc.GetCurrentValue(AttributeIds.NormalAttackCount));
         var strikes = new List<NormalAttackStrike>();
 
+        var ownerPercent = FollowUpAttack.ResolveOwnerMultiplier(owner);
         for (var round = 0; round < executions; round++)
         {
-            Strike(simulation, slotIndex, percent: 1f, isOwner: true, strikes);
+            Strike(simulation, slotIndex, percent: ownerPercent, isOwner: true, strikes);
             foreach (var (index, percent) in FollowUpAttack.ResolveParticipants(characters, slotIndex))
                 Strike(simulation, index, percent / 100f, isOwner: false, strikes);
         }

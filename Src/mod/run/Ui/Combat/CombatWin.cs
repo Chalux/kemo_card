@@ -15,6 +15,7 @@ using KemoCard.Mod.Global;
 using KemoCard.Mod.Global.Ui;
 using KemoCard.Mod.Global.Ui.Themes;
 using KemoCard.Mod.Global.Ui.Toast;
+using KemoCard.Mod.Run.Tutorial;
 using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
@@ -63,6 +64,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private MarblePanelCmp? _marblePreviewPanel;
     [Export] private TextureRect? _stageBackground;
     [Export] private RunBackdropSet? _backdrops;
+    [Export] private CombatTutorialOverlayCmp? _tutorialOverlay;
 
     private readonly CombatPresentationDirector _director = new();
     private readonly UiNodePool<PartyMemberCmp> _memberPool = new();
@@ -71,7 +73,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
     private readonly UiNodePool<EnemyUnitCmp> _enemyPool = new();
 
     private CombatUiState? _ui;
+    private CombatTutorialGuide? _tutorialGuide;
     private bool _endHandled;
+    private int _simulationGeneration;
 
     public override string UIId => RunUiIds.Combat;
     public override string UIDir => "Src/mod/run/Ui/Combat";
@@ -212,6 +216,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
             var listener = run.State.OnRunPhaseChanged((_, _) => OnRunPhaseChanged(), this);
             Binder.Add(listener.Off);
         }
+
+        if (_tutorialOverlay != null)
+        {
+            _tutorialOverlay.RetryRequested = OnTutorialRetryRequested;
+            _tutorialOverlay.ExitRequested = () => EndBattle(false);
+        }
     }
 
     protected override void OnExitTree()
@@ -244,6 +254,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
                 face.DragRequested = null;
         });
         _enemyPool.ForEach(enemy => enemy.Clicked = null);
+        if (_tutorialOverlay != null)
+        {
+            _tutorialOverlay.RetryRequested = null;
+            _tutorialOverlay.ExitRequested = null;
+        }
         KillMarbleUiTweens();
         _director.Clear();
         _lastFormationFrontSlot = -1;
@@ -261,6 +276,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         _endHandled = false;
         _lastFormationFrontSlot = -1;
+        _tutorialGuide = CombatTutorialGuide.CreateForStory(run.State.StoryId);
         if (_stageBackground is not null)
             _stageBackground.Texture = _backdrops?.GetBattle(simulation.Battle?.Id);
         _ui = CombatUiState.CreateLocal(simulation.PlayerTeam.Characters.Count);
@@ -639,6 +655,15 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (simulation is null || _ui is null || _ui.InputLocked)
             return false;
 
+        if (command is EndTurnCommand && _tutorialGuide is { IsActive: true } guide &&
+            !guide.CanEndTurn(CanAnyOtherSlotPlay(simulation, guide.Step1SlotIndex), out var blockKey))
+        {
+            if (!string.IsNullOrWhiteSpace(blockKey))
+                ToastService.Show(blockKey);
+            SyncTutorialOverlay();
+            return false;
+        }
+
         var result = simulation.TryApply(command);
         if (!result.Success)
         {
@@ -646,10 +671,17 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
         else
         {
+            if (command is PlayCardCommand playCmd)
+                _tutorialGuide?.OnCardPlayed(playCmd.CharacterIndex);
+            else if (command is LaunchMarbleCommand)
+                _tutorialGuide?.OnMarbleLaunched();
+
             // 自动推进普攻和敌方行动，再统一播放表现事件。
             simulation.AdvanceAutomaticPhases();
             // 相位可能刚切到 / 切出弹珠阶段：布局立即跟随，不等待动画播完。
             SyncMarbleLayout(simulation);
+            _tutorialGuide?.OnPhaseChanged(simulation.Phase);
+            SyncTutorialOverlay();
         }
 
         _ = PlayPendingAsync();
@@ -675,11 +707,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
 
         // 只锁交互、不对账：血条 / 手牌等要等动画逐条推进到终值，提前对账会让动画没有落差可播。
+        var generation = _simulationGeneration;
         SetInputLocked(true);
         RefreshInteractivity();
         await _director.PlayAsync(_animator);
-        // 播放期间界面可能已被关闭销毁（战斗结束 / 调试面板结束战斗）：对已释放节点对账会抛异常。
-        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+        // 播放期间界面可能已被关闭销毁或被重置替换：对已释放节点或旧世代对账会抛异常 / 错乱状态。
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree() || _simulationGeneration != generation)
             return;
 
         // 兜底：结算揭示事件缺失（异常 / 被丢弃）时不能让主盘面永远留在屏幕上。
@@ -734,6 +767,10 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         _endHandled = true;
         var won = simulation.Phase == ECombatPhase.Victory;
+        _tutorialGuide?.OnPhaseChanged(simulation.Phase);
+        SyncTutorialOverlay();
+        if (!won && _tutorialGuide is { IsActive: true })
+            return;
         _ = GlobalModController.OpenAlertAsync(new AlertDlgPayload
         {
             TitleKey = won ? "UI_COMBAT_RESULT_VICTORY_TITLE" : "UI_COMBAT_RESULT_DEFEAT_TITLE",
@@ -782,6 +819,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _discardTargets = [];
         }
 
+        if (Simulation is { } sim)
+            _tutorialGuide?.OnSlotSwitched(slotIndex, CanSlotPlayAnyCard(sim, slotIndex));
         SyncFromState();
     }
 
@@ -925,6 +964,15 @@ public partial class CombatWin : BaseWin, ICombatStageView
     /// </summary>
     private async Task EndMarbleEarlyAsync(CombatSimulation simulation)
     {
+        if (_tutorialGuide is { IsActive: true } guide &&
+            !guide.CanEndMarbleEarly(simulation.Marble.HasLaunched, out var blockKey))
+        {
+            if (!string.IsNullOrWhiteSpace(blockKey))
+                ToastService.Show(blockKey);
+            SyncTutorialOverlay();
+            return;
+        }
+
         if (simulation.Marble.HasLaunched ||
             RunRuntime.Current?.MarbleEndPromptSuppressed == true ||
             RunRuntime.SuppressMarbleEndPromptBySetting)
@@ -1042,6 +1090,69 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _allyPool.Sync(characters, (ally, character, i) =>
             ally.Bind(i, character, ResolveCharacter(store, character.DefinitionId), simulation.Marble.GetCCount(i)));
         SyncAllyFormation(simulation, animate: false);
+    }
+
+    /// <summary>
+    /// 回合重置 / 战斗重置替换了底层 <see cref="CombatSimulation"/> 后，清理表现与交互状态并重新绑定新实例。
+    /// </summary>
+    public void OnSimulationReplaced(bool isBattleRestart)
+    {
+        _simulationGeneration++;
+        var run = RunRuntime.Current;
+        var simulation = run?.Simulation;
+        if (run is null || simulation is null)
+            return;
+
+        CancelCardDrag();
+        ClearPendingState();
+        if (_marbleMain?.Board is { HasAim: true } board)
+            board.CancelAim();
+        SetMarblePreview(false);
+        _marbleAccumulator = 0;
+        _marbleLayoutActive = false;
+        _marbleExitPending = false;
+        _marbleRevealPreDelayPlayed = false;
+        _director.Clear();
+        KillMarbleUiTweens();
+        ApplyMarbleLayout(false);
+        if (_phaseBanner != null)
+            _phaseBanner.Visible = false;
+
+        _endHandled = false;
+        _lastFormationFrontSlot = -1;
+        // 回合回滚（包括第 2 回合后战败重试）同样会替换模拟器：每次都按回合数重绑引导，
+        // 避免状态机停在 Failed 而覆盖层继续盖在已恢复的战斗上。
+        _tutorialGuide ??= CombatTutorialGuide.CreateForStory(run.State.StoryId);
+        _tutorialGuide.RebindForTurn(simulation.TurnNumber);
+        _ui = CombatUiState.CreateLocal(simulation.PlayerTeam.Characters.Count);
+        _animator?.Bind(this);
+        SyncMarbleLayout(simulation);
+        BindAllies(simulation);
+        RebuildEnemies();
+
+        if (isBattleRestart)
+        {
+            var initialEvents = simulation.Presentation.Drain()
+                .Where(evt => evt is BattleMechanismDamageEvent ||
+                    evt is PhaseChangedEvent { To: ECombatPhase.Victory or ECombatPhase.Defeat })
+                .ToArray();
+            SyncFromState();
+            if (initialEvents.Length > 0 && _animator is not null)
+            {
+                _director.Enqueue(initialEvents);
+                _ = PlayPendingAsync();
+            }
+            else
+            {
+                CheckBattleEnd();
+            }
+        }
+        else
+        {
+            simulation.Presentation.Drain();
+            SyncFromState();
+            CheckBattleEnd();
+        }
     }
 
     /// <summary>
@@ -1185,6 +1296,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         _sharedHp?.SetValue(simulation.PlayerTeam.SharedHp, simulation.PlayerTeam.MaxHp);
         SetCrescendo(simulation.CrescendoLevel, simulation.LastPlayedCardCost);
+        _tutorialGuide?.OnPhaseChanged(simulation.Phase);
+        SyncTutorialOverlay();
 
         // 嘲讽标识（Run 规格 §14.2）：全队当前嘲讽值里最高的一组打 Crosshair（判定见 CombatTauntMarks）。
         var tauntMarks = CombatTauntMarks.Resolve(simulation);
@@ -1409,6 +1522,55 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
     private static CharacterDto? ResolveCharacter(GameDefinitionStore store, string definitionId) =>
         store.TryGetCharacter(definitionId, out var definition) ? definition : null;
+
+    private void SyncTutorialOverlay()
+    {
+        if (_tutorialOverlay == null)
+            return;
+
+        if (_tutorialGuide is not { IsActive: true })
+        {
+            _tutorialOverlay.Visible = false;
+            return;
+        }
+
+        _tutorialOverlay.ApplyState(_tutorialGuide.BuildViewState());
+    }
+
+    private static void OnTutorialRetryRequested() => RunRuntime.RetryTutorialBattle();
+
+    private static bool CanAnyOtherSlotPlay(CombatSimulation simulation, int excludedSlot)
+    {
+        for (var i = 0; i < simulation.PlayerTeam.Characters.Count; i++)
+        {
+            if (i != excludedSlot && CanSlotPlayAnyCard(simulation, i))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool CanSlotPlayAnyCard(CombatSimulation simulation, int slotIndex)
+    {
+        if (slotIndex < 0 || slotIndex >= simulation.PlayerTeam.Characters.Count)
+            return false;
+
+        var character = simulation.PlayerTeam.Characters[slotIndex];
+        if (character.IsSealed)
+            return false;
+
+        var store = simulation.Definitions.Store;
+        foreach (var handSlot in character.HandSlots)
+        {
+            if (handSlot.IsEmpty || handSlot.CardId is null || !store.TryGetCard(handSlot.CardId, out var card))
+                continue;
+
+            if (CardCostCalculator.Compute(simulation, slotIndex, handSlot, card) <= character.AvailableEnergy)
+                return true;
+        }
+
+        return false;
+    }
 
     /// <summary>把已标记卡 id 列表翻译成卡定义（缺定义的 id 跳过——内容被剔除时不留空洞）。</summary>
     #endregion

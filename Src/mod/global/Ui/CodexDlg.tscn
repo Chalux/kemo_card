@@ -6,8 +6,9 @@
 [ext_resource type="PackedScene" uid="uid://c6tqm743fyjtl" path="res://Src/mod/global/Ui/Comp/BasePager.tscn" id="4_egqms"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseCharacterItem.tscn" id="5_charitem"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="6_kbtn"]
+[ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseTermItem.tscn" id="7_termitem"]
 
-[node name="CodexDlg" type="Control" node_paths=PackedStringArray("_tabContainer", "_tabCard", "_obField", "_obOp", "_obVal", "_itemListConditions", "_btnAdd", "_btnSearch", "_iptTxtFilter", "_gridCardList", "_pager", "_tabCharacter", "_obCharField", "_obCharOp", "_obCharVal", "_itemListCharConditions", "_btnCharAdd", "_btnCharSearch", "_iptCharTxtFilter", "_gridCharList", "_charPager", "_tabBattle", "_iptBattleTxtFilter", "_listBattles", "_rtBattleDetail")]
+[node name="CodexDlg" type="Control" node_paths=PackedStringArray("_tabContainer", "_tabCard", "_obField", "_obOp", "_obVal", "_itemListConditions", "_btnAdd", "_btnSearch", "_iptTxtFilter", "_gridCardList", "_pager", "_tabCharacter", "_obCharField", "_obCharOp", "_obCharVal", "_itemListCharConditions", "_btnCharAdd", "_btnCharSearch", "_iptCharTxtFilter", "_gridCharList", "_charPager", "_tabTerm", "_obTermCategory", "_iptTermTxtFilter", "_btnTermSearch", "_lblTermHint", "_gridTermList", "_termPager", "_tabBattle", "_iptBattleTxtFilter", "_listBattles", "_rtBattleDetail")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -39,6 +40,14 @@ _iptCharTxtFilter = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filte
 _gridCharList = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Results/Scroll/Center/GridContainerCharList")
 _charItemScene = ExtResource("5_charitem")
 _charPager = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Results/BasePager")
+_tabTerm = NodePath("Window/Margin/VBox/TabContainer/UI_TERM")
+_obTermCategory = NodePath("Window/Margin/VBox/TabContainer/UI_TERM/Filter/VBox/OBTermCategory")
+_iptTermTxtFilter = NodePath("Window/Margin/VBox/TabContainer/UI_TERM/Filter/VBox/IptTxtFilter")
+_btnTermSearch = NodePath("Window/Margin/VBox/TabContainer/UI_TERM/Filter/VBox/BtnSearch")
+_lblTermHint = NodePath("Window/Margin/VBox/TabContainer/UI_TERM/Filter/VBox/LblHint")
+_gridTermList = NodePath("Window/Margin/VBox/TabContainer/UI_TERM/Results/Scroll/Center/GridContainerTermList")
+_termItemScene = ExtResource("7_termitem")
+_termPager = NodePath("Window/Margin/VBox/TabContainer/UI_TERM/Results/BasePager")
 _tabBattle = NodePath("Window/Margin/VBox/TabContainer/UI_BATTLE")
 _iptBattleTxtFilter = NodePath("Window/Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox/IptTxtFilter")
 _listBattles = NodePath("Window/Margin/VBox/TabContainer/UI_BATTLE/Filter/VBox/ListBattles")
@@ -269,11 +278,75 @@ columns = 4
 [node name="BasePager" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Results" instance=ExtResource("4_egqms")]
 layout_mode = 2
 
-[node name="UI_BATTLE" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer"]
+[node name="UI_TERM" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer"]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 14
 metadata/_tab_index = 2
+
+[node name="Filter" type="PanelContainer" parent="Window/Margin/VBox/TabContainer/UI_TERM"]
+custom_minimum_size = Vector2(248, 0)
+layout_mode = 2
+theme_type_variation = &"SunkenContainer"
+
+[node name="VBox" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_TERM/Filter"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OBTermCategory" type="OptionButton" parent="Window/Margin/VBox/TabContainer/UI_TERM/Filter/VBox"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+
+[node name="IptTxtFilter" type="LineEdit" parent="Window/Margin/VBox/TabContainer/UI_TERM/Filter/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+placeholder_text = "UI_TERM_TXT_FILTER"
+clear_button_enabled = true
+
+[node name="BtnSearch" type="Button" parent="Window/Margin/VBox/TabContainer/UI_TERM/Filter/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "UI_SEARCH"
+script = ExtResource("6_kbtn")
+Primary = true
+
+[node name="LblHint" type="Label" parent="Window/Margin/VBox/TabContainer/UI_TERM/Filter/VBox"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"Caption"
+text = "UI_TERM_HOVER_HINT"
+autowrap_mode = 3
+
+[node name="Results" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_TERM"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Scroll" type="ScrollContainer" parent="Window/Margin/VBox/TabContainer/UI_TERM/Results"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Center" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_TERM/Results/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="GridContainerTermList" type="GridContainer" parent="Window/Margin/VBox/TabContainer/UI_TERM/Results/Scroll/Center"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 3
+
+[node name="BasePager" parent="Window/Margin/VBox/TabContainer/UI_TERM/Results" instance=ExtResource("4_egqms")]
+layout_mode = 2
+
+[node name="UI_BATTLE" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+metadata/_tab_index = 3
 
 [node name="Filter" type="PanelContainer" parent="Window/Margin/VBox/TabContainer/UI_BATTLE"]
 custom_minimum_size = Vector2(248, 0)

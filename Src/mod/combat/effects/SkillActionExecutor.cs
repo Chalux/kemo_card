@@ -165,21 +165,21 @@ public sealed class SkillActionExecutor
                 ApplyDraw(simulation, source, targets, mergedParams);
                 break;
             case ESkillActionKind.Discard:
-            {
-                // 实际弃置张数只有 DiscardAndRecord 需要；同时记录本回合弃牌计数供被动/C技读取。
-                var discarded = ApplyDiscard(simulation, source, targets, ContentParameters.ReadInt(mergedParams, "count", 1), mergedParams, discardReference);
-                if (discarded > 0)
-                    simulation.RecordDiscardedCards(Math.Max(0, source.Index), discarded);
-                break;
-            }
+                {
+                    // 实际弃置张数只有 DiscardAndRecord 需要；同时记录本回合弃牌计数供被动/C技读取。
+                    var discarded = ApplyDiscard(simulation, source, targets, ContentParameters.ReadInt(mergedParams, "count", 1), mergedParams, discardReference);
+                    if (discarded > 0)
+                        simulation.RecordDiscardedCards(Math.Max(0, source.Index), discarded);
+                    break;
+                }
             case ESkillActionKind.DiscardAndRecord:
-            {
-                var discarded = ApplyDiscard(simulation, source, targets, ContentParameters.ReadInt(mergedParams, "count", 1), mergedParams, discardReference);
-                simulation.SetLastDiscardCount(discarded);
-                if (discarded > 0)
-                    simulation.RecordDiscardedCards(Math.Max(0, source.Index), discarded);
-                break;
-            }
+                {
+                    var discarded = ApplyDiscard(simulation, source, targets, ContentParameters.ReadInt(mergedParams, "count", 1), mergedParams, discardReference);
+                    simulation.SetLastDiscardCount(discarded);
+                    if (discarded > 0)
+                        simulation.RecordDiscardedCards(Math.Max(0, source.Index), discarded);
+                    break;
+                }
             case ESkillActionKind.GainResource:
                 ApplyGainResource(simulation, source, targets, mergedParams);
                 break;
@@ -480,7 +480,7 @@ public sealed class SkillActionExecutor
             : targets;
         var instanceParams = BuffActionParams.BuildScaledInstanceParams(simulation, source, parameters,
             "buffId", "stacks", "stackMultiplier", "requiredEnemyTag", "perCCountDivisor", "perMarbleCountStep",
-            "minStacks", "maxStacks", "setByCallerPerCCount");
+            "minStacks", "maxStacks", "setByCallerPerCCount", "costThreshold", "perExcessCostStacks");
         var divisor = ContentParameters.ReadInt(parameters, "perCCountDivisor", 0);
         var marbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
         var minStacks = ContentParameters.ReadInt(parameters, "minStacks", 1);
@@ -520,6 +520,16 @@ public sealed class SkillActionExecutor
                 if (count <= 0)
                     continue;
             }
+            var perExcessCostStacks = ContentParameters.ReadInt(parameters, "perExcessCostStacks", 0);
+            if (perExcessCostStacks > 0)
+            {
+                var costThreshold = ContentParameters.ReadInt(parameters, "costThreshold", 0);
+                if (simulation.CurrentCardPaidCost >= costThreshold)
+                {
+                    var excess = Math.Max(0, simulation.CurrentCardPaidCost - costThreshold);
+                    count = Math.Clamp(count + excess * perExcessCostStacks, 1, 100);
+                }
+            }
             if (parameters.ContainsKey("stackMultiplier"))
             {
                 var current = target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count
@@ -529,7 +539,7 @@ public sealed class SkillActionExecutor
                 count = (int)Math.Min(100, (long)current * (Math.Clamp(ContentParameters.ReadInt(parameters, "stackMultiplier", 1), 1, 100) - 1));
             }
             for (var stack = 0; stack < count; stack++)
-                simulation.Buffs.Apply(simulation, target, buffId, instanceParams);
+                simulation.Buffs.Apply(simulation, target, buffId, instanceParams, source);
         }
     }
 
@@ -561,17 +571,21 @@ public sealed class SkillActionExecutor
 
         var randomElement = parameters.TryGetValue("randomElement", out var randVal) &&
                             bool.TryParse(randVal?.ToString(), out var randFlag) && randFlag;
+        bool? eternalOverride = parameters.TryGetValue("eternal", out var etVal) &&
+                                bool.TryParse(etVal?.ToString(), out var etFlag)
+            ? etFlag
+            : null;
         var producer = BuffActionParams.ResolveProducerIndex(source);
         if (!randomElement)
         {
-            simulation.Orbs.Grant(simulation, orbTypeId, producer, count);
+            simulation.Orbs.Grant(simulation, orbTypeId, producer, count, eternalOverride);
             return;
         }
 
         for (var i = 0; i < count; i++)
         {
             var picked = BuiltinOrbTypes.ElementOrbs[simulation.OrbRng.NextInt(0, BuiltinOrbTypes.ElementOrbs.Count)].OrbTypeId;
-            simulation.Orbs.Grant(simulation, picked, producer, 1);
+            simulation.Orbs.Grant(simulation, picked, producer, 1, eternalOverride);
         }
     }
 
@@ -1167,13 +1181,13 @@ public sealed class SkillActionExecutor
         switch (op.Trim().ToLowerInvariant())
         {
             case "spawnpeg":
-            {
-                var points = ContentParameters.ReadInt(parameters, "points", 1);
-                var effect = TryReadPegEffect(parameters, source);
-                for (var i = 0; i < count; i++)
-                    simulation.Marble.TrySpawnRandomPeg(color, points, effect, events);
-                break;
-            }
+                {
+                    var points = ContentParameters.ReadInt(parameters, "points", 1);
+                    var effect = TryReadPegEffect(parameters, source);
+                    for (var i = 0; i < count; i++)
+                        simulation.Marble.TrySpawnRandomPeg(color, points, effect, events);
+                    break;
+                }
             case "recolorpegs":
                 simulation.Marble.RecolorRandomPegs(count, color, ContentParameters.ReadInt(parameters, "bonusPoints", 0));
                 break;
@@ -1181,55 +1195,55 @@ public sealed class SkillActionExecutor
                 simulation.Marble.BoostRandomPegPoints(count, ContentParameters.ReadInt(parameters, "deltaPoints", 1));
                 break;
             case "convertpegstoeffect":
-            {
-                var effect = TryReadPegEffect(parameters, source);
-                if (effect is not null)
-                    simulation.Marble.ConvertRandomPegsToEffect(count, effect);
-                break;
-            }
+                {
+                    var effect = TryReadPegEffect(parameters, source);
+                    if (effect is not null)
+                        simulation.Marble.ConvertRandomPegsToEffect(count, effect);
+                    break;
+                }
             case "recolorballs":
-            {
-                var onlyColorless = parameters.TryGetValue("onlyColorless", out var ocVal) &&
-                                    bool.TryParse(ocVal?.ToString(), out var ocFlag) && ocFlag;
-                simulation.Marble.RecolorQueuedBalls(color, onlyColorless);
-                break;
-            }
+                {
+                    var onlyColorless = parameters.TryGetValue("onlyColorless", out var ocVal) &&
+                                        bool.TryParse(ocVal?.ToString(), out var ocFlag) && ocFlag;
+                    simulation.Marble.RecolorQueuedBalls(color, onlyColorless);
+                    break;
+                }
             case "modifynextballpoints":
                 simulation.Marble.ModifyNextQueuedBallPoints(ContentParameters.ReadInt(parameters, "deltaPoints", 1));
                 break;
             case "nextturnfirstballpointsbonus":
-            {
-                var step = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
-                var pts = ContentParameters.ReadInt(parameters, "deltaPoints", 1);
-                var delta = step > 0 ? ((int)simulation.Marble.Count / step) * pts : pts;
-                simulation.AddNextTurnFirstBallPointsBonus(delta);
-                break;
-            }
-            case "addchaintoballs":
-            {
-                var charges = Math.Max(1, ContentParameters.ReadInt(parameters, "chainCharges", 1));
-                var targets = Math.Max(1, ContentParameters.ReadInt(parameters, "chainTargets", 1));
-                var filter = ParseEnumParam(parameters, "chainFilter", EMarbleChainTargetFilter.Random);
-                var requiredColor = parameters.TryGetValue("chainColor", out var chainColorValue) &&
-                                    chainColorValue is not null &&
-                                    Enum.TryParse<MarbleColor>(chainColorValue.ToString(), true, out var chainColorParsed)
-                    ? chainColorParsed
-                    : (MarbleColor?)null;
-                var all = parameters.TryGetValue("all", out var allVal) && bool.TryParse(allVal?.ToString(), out var allFlag) && allFlag;
-                simulation.Marble.AddChainToQueuedBalls(new MarbleChainSpec(charges, targets, filter, requiredColor), all);
-                break;
-            }
-            case "triggerbomb":
-            {
-                var size = ParseEnumParam(parameters, "size", EMarbleBombSize.Normal);
-                var pegs = simulation.Marble.Pegs;
-                if (pegs.Count > 0)
                 {
-                    var peg = pegs[simulation.Marble.NextRandomInt(0, pegs.Count)];
-                    simulation.Marble.TriggerBomb(peg.Position, size, multiplierPoints: ContentParameters.ReadInt(parameters, "multiplierPoints", 1), sourceColor: color, events: events);
+                    var step = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
+                    var pts = ContentParameters.ReadInt(parameters, "deltaPoints", 1);
+                    var delta = step > 0 ? ((int)simulation.Marble.Count / step) * pts : pts;
+                    simulation.AddNextTurnFirstBallPointsBonus(delta);
+                    break;
                 }
-                break;
-            }
+            case "addchaintoballs":
+                {
+                    var charges = Math.Max(1, ContentParameters.ReadInt(parameters, "chainCharges", 1));
+                    var targets = Math.Max(1, ContentParameters.ReadInt(parameters, "chainTargets", 1));
+                    var filter = ParseEnumParam(parameters, "chainFilter", EMarbleChainTargetFilter.Random);
+                    var requiredColor = parameters.TryGetValue("chainColor", out var chainColorValue) &&
+                                        chainColorValue is not null &&
+                                        Enum.TryParse<MarbleColor>(chainColorValue.ToString(), true, out var chainColorParsed)
+                        ? chainColorParsed
+                        : (MarbleColor?)null;
+                    var all = parameters.TryGetValue("all", out var allVal) && bool.TryParse(allVal?.ToString(), out var allFlag) && allFlag;
+                    simulation.Marble.AddChainToQueuedBalls(new MarbleChainSpec(charges, targets, filter, requiredColor), all);
+                    break;
+                }
+            case "triggerbomb":
+                {
+                    var size = ParseEnumParam(parameters, "size", EMarbleBombSize.Normal);
+                    var pegs = simulation.Marble.Pegs;
+                    if (pegs.Count > 0)
+                    {
+                        var peg = pegs[simulation.Marble.NextRandomInt(0, pegs.Count)];
+                        simulation.Marble.TriggerBomb(peg.Position, size, multiplierPoints: ContentParameters.ReadInt(parameters, "multiplierPoints", 1), sourceColor: color, events: events);
+                    }
+                    break;
+                }
             case "expandonbluehit":
                 simulation.Marble.ExpandPegOnBlueHit = !parameters.TryGetValue("enabled", out var enVal) ||
                     !bool.TryParse(enVal?.ToString(), out var enFlag) || enFlag;
@@ -1256,53 +1270,53 @@ public sealed class SkillActionExecutor
         switch (scope)
         {
             case "nextcard":
-            {
-                var elementMask = 0;
-                if (parameters.TryGetValue("element", out var elVal) && elVal is not null &&
-                    Enum.TryParse<EElement>(elVal.ToString(), true, out var parsedEl))
                 {
-                    elementMask = (int)parsedEl;
-                }
-
-                var resolved = BuffActionParams.HasTargetSelector(parameters)
-                    ? CombatTargetSelector.Resolve(simulation, source, parameters)
-                    : targets;
-                foreach (var character in ResolvePlayerCharacters(simulation, source, resolved))
-                    character.AddPendingCostModifier(delta, elementMask, uses: ContentParameters.ReadInt(parameters, "uses", 1), expiresTurnEnd: expiresTurnEnd);
-                break;
-            }
-            case "handrandom":
-            {
-                var candidates = simulation.PlayerTeam.Characters
-                    .SelectMany(c => c.HandSlots)
-                    .Where(slot => !slot.IsEmpty && slot.RuntimeInstanceId is not null)
-                    .ToList();
-                if (candidates.Count == 0)
-                    return;
-                var count = Math.Min(candidates.Count, Math.Max(1, ContentParameters.ReadInt(parameters, "count", 1)));
-                for (var i = 0; i < count && candidates.Count > 0; i++)
-                {
-                    var idx = simulation.DiscardRng.NextInt(0, candidates.Count);
-                    simulation.AddTempCardModifier(candidates[idx].RuntimeInstanceId!, modifier);
-                    candidates.RemoveAt(idx);
-                }
-                break;
-            }
-            case "handcharacter":
-            {
-                var resolved = BuffActionParams.HasTargetSelector(parameters)
-                    ? CombatTargetSelector.Resolve(simulation, source, parameters)
-                    : targets;
-                foreach (var character in ResolvePlayerCharacters(simulation, source, resolved))
-                {
-                    foreach (var slot in character.HandSlots)
+                    var elementMask = 0;
+                    if (parameters.TryGetValue("element", out var elVal) && elVal is not null &&
+                        Enum.TryParse<EElement>(elVal.ToString(), true, out var parsedEl))
                     {
-                        if (!slot.IsEmpty && slot.RuntimeInstanceId is not null)
-                            simulation.AddTempCardModifier(slot.RuntimeInstanceId, modifier);
+                        elementMask = (int)parsedEl;
                     }
+
+                    var resolved = BuffActionParams.HasTargetSelector(parameters)
+                        ? CombatTargetSelector.Resolve(simulation, source, parameters)
+                        : targets;
+                    foreach (var character in ResolvePlayerCharacters(simulation, source, resolved))
+                        character.AddPendingCostModifier(delta, elementMask, uses: ContentParameters.ReadInt(parameters, "uses", 1), expiresTurnEnd: expiresTurnEnd);
+                    break;
                 }
-                break;
-            }
+            case "handrandom":
+                {
+                    var candidates = simulation.PlayerTeam.Characters
+                        .SelectMany(c => c.HandSlots)
+                        .Where(slot => !slot.IsEmpty && slot.RuntimeInstanceId is not null)
+                        .ToList();
+                    if (candidates.Count == 0)
+                        return;
+                    var count = Math.Min(candidates.Count, Math.Max(1, ContentParameters.ReadInt(parameters, "count", 1)));
+                    for (var i = 0; i < count && candidates.Count > 0; i++)
+                    {
+                        var idx = simulation.DiscardRng.NextInt(0, candidates.Count);
+                        simulation.AddTempCardModifier(candidates[idx].RuntimeInstanceId!, modifier);
+                        candidates.RemoveAt(idx);
+                    }
+                    break;
+                }
+            case "handcharacter":
+                {
+                    var resolved = BuffActionParams.HasTargetSelector(parameters)
+                        ? CombatTargetSelector.Resolve(simulation, source, parameters)
+                        : targets;
+                    foreach (var character in ResolvePlayerCharacters(simulation, source, resolved))
+                    {
+                        foreach (var slot in character.HandSlots)
+                        {
+                            if (!slot.IsEmpty && slot.RuntimeInstanceId is not null)
+                                simulation.AddTempCardModifier(slot.RuntimeInstanceId, modifier);
+                        }
+                    }
+                    break;
+                }
             default:
                 foreach (var character in simulation.PlayerTeam.Characters)
                 {
@@ -1330,26 +1344,28 @@ public sealed class SkillActionExecutor
         IReadOnlyList<CombatTargetRef> targets,
         IReadOnlyDictionary<string, object> parameters)
     {
-        if (!BuffActionParams.TryGetBuffId(parameters, out var buffId))
+        var hasBuffId = BuffActionParams.TryGetBuffId(parameters, out var buffId);
+        var hasBuffTag = BuffActionParams.TryGetString(parameters, "buffTag", out var buffTag);
+        if (!hasBuffId && !hasBuffTag)
             return;
 
         var resolvedTargets = BuffActionParams.HasTargetSelector(parameters)
             ? CombatTargetSelector.Resolve(simulation, source, parameters)
             : targets;
+        var flatDamage = ContentParameters.ReadFloat(parameters, "flatDamage", 0f);
+        var baseAttackScale = ContentParameters.ReadFloat(parameters, "baseAttackScale", 0f);
         var damagePerStack = ContentParameters.ReadFloat(parameters, "damagePerStack", 0f);
         var attackScalePerStack = ContentParameters.ReadFloat(parameters, "attackScalePerStack", 0f);
         var consume = !parameters.TryGetValue("consume", out var cVal) ||
                       !bool.TryParse(cVal?.ToString(), out var cFlag) || cFlag;
         var kind = ParseEnumParam(parameters, "damageKind", EDamageKind.Elemental);
         var element = ParseEnumParam(parameters, "element", EElement.None);
-        var category = DamageScaling.ResolveDamageCategory(simulation, parameters);
-        var sourceAsc = CombatGasBridge.ResolveTargetAsc(simulation, source);
-        var sourceAttack = sourceAsc?.GetCurrentValue(AttributeIds.Attack) ?? 0f;
-        var sourceDealtScale = sourceAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
-        if (category == EDamageCategory.Skill)
-            sourceDealtScale += (sourceAsc?.GetCurrentValue(AttributeIds.SkillDamageDealtScale) ?? 0f) + simulation.TurnTeamSkillDamageBonus;
-        else if (category == EDamageCategory.Card)
-            sourceDealtScale += DamageScaling.ResolveCardDamageBonus(simulation, source);
+        // 只有按 DOT 标签引爆时才默认归入持续伤害类别；任意 buffTag 都强制 Dot
+        // 会让非 DOT 标签的引爆错误地吃到 DotDamageDealtScale / DotDamageTakenScale。
+        var category = !parameters.ContainsKey("category") && hasBuffTag &&
+                       string.Equals(buffTag, BuiltinBuffTags.Dot, StringComparison.Ordinal)
+            ? EDamageCategory.Dot
+            : DamageScaling.ResolveDamageCategory(simulation, parameters);
         var chainMult = DamageScaling.ChainMultiplier(simulation.CurrentChainBonus);
 
         foreach (var target in resolvedTargets)
@@ -1359,21 +1375,48 @@ public sealed class SkillActionExecutor
                 : target.Side == ECombatSide.Player && target.Index >= 0 && target.Index < simulation.PlayerTeam.Characters.Count
                     ? simulation.PlayerTeam.Characters[target.Index].Buffs
                     : null;
-            var instance = container?.Find(buffId);
-            if (instance is null || instance.Stacks <= 0)
+            if (container is null)
                 continue;
 
-            var stacks = instance.Stacks;
-            var baseDamage = stacks * (damagePerStack + sourceAttack * attackScalePerStack);
-            if (baseDamage > 0f)
+            // 休眠实例不参与引爆：与 BuffContainer.HasTag/FindByTag、钩子派发保持同一口径。
+            var matched = container.All
+                .Where(instance => instance.Stacks > 0 && !instance.IsDormant &&
+                    (!hasBuffId || string.Equals(instance.Def.Id, buffId, StringComparison.Ordinal)) &&
+                    (!hasBuffTag || instance.Def.EffectiveTags.Contains(buffTag, StringComparer.Ordinal)))
+                .ToArray();
+            if (matched.Length == 0)
+                continue;
+
+            HashSet<string>? consumedIds = consume ? new HashSet<string>(StringComparer.Ordinal) : null;
+            foreach (var instance in matched)
             {
-                var takenScale = DamagePipeline.ResolveTakenScale(simulation, target, kind, category);
-                var dealt = baseDamage * DamageScaling.CombineBonuses(sourceDealtScale, takenScale) * chainMult;
-                DamagePipeline.Settle(simulation, source, target, dealt, buffId, kind, element, category: category);
+                var stacks = instance.Stacks;
+                // 回合结束等"持有者自触发"的钩子把持有者当作效果来源；此时 DOT 伤害应归属
+                // 施加者（记录在实例上），否则 DotDamageDealtScale 会从承伤方读取，
+                // 施加者的持续伤害增伤与 onEnemyKilled 击杀归属都会丢失。
+                // 主动引爆时来源是引爆者而非持有者，保持引爆者口径。
+                var effectSource = instance.Applier is { } applier && source == target ? applier : source;
+                var effectAsc = CombatGasBridge.ResolveTargetAsc(simulation, effectSource);
+                var effectAttack = effectAsc?.GetCurrentValue(AttributeIds.Attack) ?? 0f;
+                var effectDealtScale = (effectAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f) +
+                    DamageScaling.ResolveCategoryDealtBonus(simulation, effectSource, category);
+                var baseDamage = flatDamage + (effectAttack * baseAttackScale) +
+                    (stacks * (damagePerStack + (effectAttack * attackScalePerStack)));
+                if (baseDamage > 0f)
+                {
+                    var takenScale = DamagePipeline.ResolveTakenScale(simulation, target, kind, category);
+                    var dealt = baseDamage * DamageScaling.CombineBonuses(effectDealtScale, takenScale) * chainMult;
+                    DamagePipeline.Settle(simulation, effectSource, target, dealt, instance.Def.Id, kind, element, category: category);
+                }
+
+                consumedIds?.Add(instance.Def.Id);
             }
 
-            if (consume)
-                simulation.Buffs.Dispel(simulation, target, buffId, null);
+            if (consumedIds is not null)
+            {
+                foreach (var consumedId in consumedIds)
+                    simulation.Buffs.Dispel(simulation, target, consumedId, null);
+            }
         }
     }
 

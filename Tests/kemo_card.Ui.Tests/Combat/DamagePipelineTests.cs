@@ -105,13 +105,13 @@ public sealed class DamagePipelineTests
         using var sim = Build(rule, orbTypes: BlueOrb());
         var enemy = sim.EnemyTeam.Enemies[0];
 
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 4);
         sim.Orbs.TriggerManual(sim);
 
-        // 单球 = 6 + 100%×物攻 10 = 16；三球逐个结算 → 三次包。
-        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { 16f, 16f, 16f }));
-        Assert.That(rule.AfterAmounts, Is.EqualTo(new[] { 16f, 16f, 16f }));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f - 48f));
+        // 单球 = 6 + 100%×物攻 10 = 16；四球逐个结算 → 四次包。
+        Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { 16f, 16f, 16f, 16f }));
+        Assert.That(rule.AfterAmounts, Is.EqualTo(new[] { 16f, 16f, 16f, 16f }));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f - 64f));
     }
 
     [Test]
@@ -121,10 +121,10 @@ public sealed class DamagePipelineTests
         using var sim = Build(rule, orbTypes: BlueOrb());
         var enemy = sim.EnemyTeam.Enemies[0];
 
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 4);
         sim.Orbs.TriggerManual(sim);
 
-        Assert.That(rule.BeforeAmounts, Has.Count.EqualTo(3), "规则看得到每次球的伤害包");
+        Assert.That(rule.BeforeAmounts, Has.Count.EqualTo(4), "规则看得到每次球的伤害包");
         Assert.That(rule.AfterAmounts, Is.Empty, "完全抵消不产生伤害事件");
         Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(100f), "血量不变");
     }

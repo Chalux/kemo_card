@@ -1,0 +1,29 @@
+{
+  "displayNameId": "card.sagittarius_a_relativistic_jet.name",
+  "element": 8,
+  "costType": "Energy",
+  "cost": 2,
+  "baseValue": 28,
+  "skillRefs": [
+    {
+      "skillId": "sagittarius_a_relativistic_jet"
+    }
+  ],
+  "stats": {
+    "attributes": {
+      "MaxHealth": 20,
+      "Attack": 2
+    }
+  },
+  "role": "Attack",
+  "cardType": "Physics",
+  "targetSide": "Enemy",
+  "targetScope": "Single",
+  "targetCount": 1,
+  "retargetPolicy": "RandomLegal",
+  "tags": [
+    "exclusive"
+  ],
+  "rarity": "Exclusive",
+  "isExclusive": true
+}

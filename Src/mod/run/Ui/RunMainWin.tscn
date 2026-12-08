@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://r7p4ubexmiw1"]
 
-[ext_resource type="Script" uid="uid://crv6nx7yteksb" path="res://Src/mod/run/Ui/RunMainWin.cs" id="1_runmain"]
-[ext_resource type="Script" uid="uid://dy6h20orv3a5a" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
+[ext_resource type="Script" path="res://Src/mod/run/Ui/RunMainWin.cs" id="1_runmain"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Items/RunItemBannerCmp.tscn" id="3_items"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/RunAdventureCmp.tscn" id="4_adventure"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/map-ruins.png" id="5_bg"]

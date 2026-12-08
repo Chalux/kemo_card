@@ -13,10 +13,18 @@ namespace KemoCard.Mod.Run;
 
 public sealed class RunController : BaseController<RunMod>
 {
+    private sealed record BattleStartContext(
+        GameDefinitionRegistry Definitions,
+        string BattleId,
+        int RunSeed,
+        int RngSeed,
+        string RngStreamKey);
+
     private readonly IContentEffectScriptHost _scriptHost;
     private readonly CombatRuleCatalog _ruleCatalog;
     private readonly Func<string, CharacterDto?>? _characterDefinitionResolver;
     private RunDto? _battleSnapshot;
+    private BattleStartContext? _battleStartContext;
     private CombatSimulation? _simulation;
     private RunSaveService? _autoSaveService;
 
@@ -59,7 +67,12 @@ public sealed class RunController : BaseController<RunMod>
 
     #region 生命周期
 
-    public RunDto CreateRun(string storyId, HostRng rng, IReadOnlyList<CharacterDto> candidates)
+    /// <summary>
+    /// 新建一局：重置 Run 状态并把环数上限对齐到故事配置。
+    /// <paramref name="maxRing"/> 缺省回落 <see cref="RunConstants.DefaultMaxRings"/>；
+    /// 单环故事必须传入 1，否则流程会推进到没有战斗池的空环。
+    /// </summary>
+    public RunDto CreateRun(string storyId, HostRng rng, IReadOnlyList<CharacterDto> candidates, int? maxRing = null)
     {
         ArgumentNullException.ThrowIfNull(rng);
         ArgumentNullException.ThrowIfNull(candidates);
@@ -69,6 +82,7 @@ public sealed class RunController : BaseController<RunMod>
         Model.RunId = Guid.NewGuid().ToString("N");
         Model.RunSeed = rng.RunSeed;
         Model.CurrentRing = 1;
+        Model.MaxRing = maxRing is > 0 ? maxRing.Value : RunConstants.DefaultMaxRings;
         Model.SharedGold = 0;
         Model.Items.Restore([], []);
         Model.Map = null;
@@ -96,6 +110,7 @@ public sealed class RunController : BaseController<RunMod>
             _simulation.Dispose();
             _simulation = null;
         }
+        _battleStartContext = null;
 
         Model.Phase = ERunPhase.Finished;
         return Model.ToDto();
@@ -346,6 +361,77 @@ public sealed class RunController : BaseController<RunMod>
 
         _simulation?.Dispose();
         _simulation = simulation;
+        _battleStartContext = new BattleStartContext(definitions, battle.Id, runSeed, rng.RunSeed, rng.StreamKey);
+        Model.Phase = ERunPhase.Battle;
+        SetDecksLocked(true);
+        return simulation;
+    }
+
+    public bool CanRestartBattle =>
+        _simulation is not null && _battleStartContext is not null && _battleSnapshot is not null &&
+        Model.Phase.IsCombatPhase();
+
+    public bool CanRestartTurn => CanRestartBattle;
+
+    /// <summary>将战斗重置到战斗开始时的初始状态。</summary>
+    public CombatSimulation RestartBattle() => RebuildBattle(replayCount: 0);
+
+    /// <summary>将战斗重置到当前回合开始时的状态。</summary>
+    public CombatSimulation RestartTurn() =>
+        RebuildBattle(replayCount: _simulation?.CurrentTurnStartReplayCount ?? 0);
+
+    private CombatSimulation RebuildBattle(int replayCount)
+    {
+        if (!CanRestartBattle)
+            throw new InvalidOperationException("当前不在可重置的战斗中。");
+
+        var ctx = _battleStartContext!;
+        var snapshot = _battleSnapshot!;
+        var entriesToReplay = replayCount > 0 ? _simulation!.ReplayLog.Take(replayCount).ToArray() : [];
+        var previousRelics = Model.Items.Relics.ToArray();
+        var previousConsumables = Model.Items.Consumables.ToArray();
+
+        Model.Items.Restore(snapshot.Relics, snapshot.Consumables);
+
+        CombatSimulation? simulation = null;
+        try
+        {
+            var battle = ResolveBattle(ctx.Definitions, ctx.BattleId, ctx.RunSeed);
+            var modId = ResolveOwnerModId(ctx.Definitions, battle);
+            simulation = CombatSimulationFactory.TryCreate(
+                battle,
+                BuildParty(),
+                ctx.Definitions,
+                new HostRng(ctx.RngSeed, ctx.RngStreamKey),
+                ctx.RunSeed,
+                runRuleIds: null,
+                _scriptHost,
+                modId,
+                _ruleCatalog,
+                out var error,
+                battleStartSkills: BuildSharedModifierSkills(),
+                initialBuffs: BuildPassiveBuffs(),
+                obtainedCardIds: Model.CardCollection);
+            if (simulation is null)
+                throw new InvalidOperationException(error ?? $"战斗 '{battle.Id}' 创建失败。");
+
+            simulation.Items = Model.Items;
+            simulation.RunBattleStart();
+            if (entriesToReplay.Length > 0)
+            {
+                simulation.Replay(entriesToReplay);
+                simulation.Presentation.Drain();
+            }
+        }
+        catch
+        {
+            Model.Items.Restore(previousRelics, previousConsumables);
+            simulation?.Dispose();
+            throw;
+        }
+
+        _simulation?.Dispose();
+        _simulation = simulation;
         Model.Phase = ERunPhase.Battle;
         SetDecksLocked(true);
         return simulation;
@@ -449,6 +535,7 @@ public sealed class RunController : BaseController<RunMod>
             _simulation.Dispose();
             _simulation = null;
         }
+        _battleStartContext = null;
 
         if (won)
         {

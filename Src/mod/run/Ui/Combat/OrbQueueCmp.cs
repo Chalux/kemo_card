@@ -66,7 +66,7 @@ public partial class OrbQueueCmp : BaseCmp
             if (i < queue.Count)
             {
                 var orb = queue.Orbs[i];
-                ApplyOrb(slot, orb.OrbTypeId, orb.ProducerIndex, resolveOrbType, resolveProducerName);
+                ApplyOrb(slot, orb.OrbTypeId, orb.ProducerIndex, orb.IsEternal, resolveOrbType, resolveProducerName);
             }
             else
             {
@@ -99,7 +99,8 @@ public partial class OrbQueueCmp : BaseCmp
         int producerIndex,
         int count,
         Func<string, OrbTypeDto?> resolveOrbType,
-        Func<int, string> resolveProducerName)
+        Func<int, string> resolveProducerName,
+        bool? isEternal = null)
     {
         var neededCapacity = Math.Max(_capacity, Math.Max(index + 1, count));
         if (neededCapacity > _slotPool.ActiveCount)
@@ -119,7 +120,10 @@ public partial class OrbQueueCmp : BaseCmp
         }
 
         if (index >= 0 && index < _slotPool.PoolCount)
-            ApplyOrb(_slotPool.Items[index], orbTypeId, producerIndex, resolveOrbType, resolveProducerName);
+        {
+            var orbType = resolveOrbType(orbTypeId);
+            ApplyOrb(_slotPool.Items[index], orbTypeId, producerIndex, isEternal ?? orbType?.IsEternal ?? false, resolveOrbType, resolveProducerName);
+        }
 
         if (_lblCount != null)
             _lblCount.Text = $"{count} / {_capacity}";
@@ -170,12 +174,13 @@ public partial class OrbQueueCmp : BaseCmp
         OrbSlotCmp slot,
         string orbTypeId,
         int producerIndex,
+        bool isEternal,
         Func<string, OrbTypeDto?> resolveOrbType,
         Func<int, string> resolveProducerName)
     {
         var orbType = resolveOrbType(orbTypeId);
-        var tip = CombatOrbTips.Build(orbType, orbTypeId, producerIndex, resolveProducerName, Localization.Tr);
-        slot.Bind(ResolveColor(orbType), tip);
+        var tip = CombatOrbTips.Build(orbType, orbTypeId, producerIndex, resolveProducerName, Localization.Tr, isEternal);
+        slot.Bind(ResolveColor(orbType), tip, isEternal);
     }
 
     private static Color ResolveColor(OrbTypeDto? orbType)

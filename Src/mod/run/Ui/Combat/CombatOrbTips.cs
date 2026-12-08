@@ -14,6 +14,9 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 /// </remarks>
 public static class CombatOrbTips
 {
+    /// <summary>永恒词条提示行。</summary>
+    public const string EternalAffixKey = "UI_COMBAT_ORB_ETERNAL";
+
     /// <summary>产球者行（<c>{0}</c> = 角色显示名）。</summary>
     public const string ProducerKey = "UI_COMBAT_ORB_PRODUCER";
 
@@ -25,7 +28,8 @@ public static class CombatOrbTips
         string orbTypeId,
         int producerIndex,
         Func<int, string> resolveProducerName,
-        Func<string, string> translate)
+        Func<string, string> translate,
+        bool isEternal = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(orbTypeId);
         ArgumentNullException.ThrowIfNull(resolveProducerName);
@@ -35,7 +39,12 @@ public static class CombatOrbTips
             ? orbTypeId
             : translate(orbType.DisplayNameId);
 
-        var lines = new List<string>(2);
+        var lines = new List<string>(3);
+        if (isEternal)
+        {
+            lines.Add(translate(EternalAffixKey));
+        }
+
         if (orbType is not null)
         {
             var key = GlossaryBuilder.ResolveOrbBodyKey(orbType);

@@ -135,10 +135,17 @@ public sealed record EnemyActionStartedEvent(int EnemyIndex, string SkillId) : C
 public sealed record EnemyActionEndedEvent(int EnemyIndex, string SkillId) : CombatPresentationEvent;
 
 /// <summary>充能球入队。</summary>
-public sealed record OrbGainedEvent(string OrbTypeId, int ProducerIndex, int QueueCount) : CombatPresentationEvent;
+public sealed record OrbGainedEvent(
+    string OrbTypeId,
+    int ProducerIndex,
+    int QueueCount,
+    bool IsEternal = false) : CombatPresentationEvent;
 
-/// <summary>充能球触发并清空队列（按入队顺序列出球类型）。</summary>
-public sealed record OrbsTriggeredEvent(IReadOnlyList<string> OrbTypeIds, bool Automatic) : CombatPresentationEvent;
+/// <summary>充能球触发（按入队顺序列出球类型，并附触发后保留的永恒球快照）。</summary>
+public sealed record OrbsTriggeredEvent(
+    IReadOnlyList<string> OrbTypeIds,
+    bool Automatic,
+    IReadOnlyList<KemoCard.Mod.Combat.Orbs.OrbInstance>? RetainedOrbs = null) : CombatPresentationEvent;
 
 /// <summary>角色能量变化（当前 / 可用 / 上限）。</summary>
 public sealed record EnergyChangedEvent(int CharacterIndex, int Current, int Available, int Max) : CombatPresentationEvent;
@@ -146,8 +153,8 @@ public sealed record EnergyChangedEvent(int CharacterIndex, int Current, int Ava
 /// <summary>弹珠阶段 C 技能触发（§3.2）。</summary>
 public sealed record CSkillTriggeredEvent(int CharacterIndex, string SkillId, int CCount) : CombatPresentationEvent;
 
-/// <summary>渐强等级变化（§3.6）。</summary>
-public sealed record CrescendoChangedEvent(int Level, int? LastPlayedCost) : CombatPresentationEvent;
+/// <summary>渐强 / 渐弱等级变化（§3.6）。</summary>
+public sealed record CrescendoChangedEvent(int Level, int? LastPlayedCost, int DecrescendoLevel = 0) : CombatPresentationEvent;
 
 /// <summary>
 /// 技能动作直接操作弹珠板产生的表现事件（爆弹 / 镭射 / 生钉等）：

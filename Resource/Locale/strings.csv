@@ -52,12 +52,6 @@ UI_ROLE_SUPPORT,支援,Support
 UI_CARD_TIP_COST_SUFFIX,费, Cost
 UI_CARD_TIP_COST_SUFFIX_X,费, Cost
 UI_CARD_TIP_EXCLUSIVE_PREFIX,专属于此角色：,Exclusive to:
-KW_EXHAUST_TITLE,消耗,Exhaust
-KW_EXHAUST_DESC,使用后移出战斗。,Remove from combat when played.
-KW_RETAIN_TITLE,保留,Retain
-KW_RETAIN_DESC,回合结束时留在手牌。,Keep in hand at end of turn.
-KW_DEAL_DAMAGE_TITLE,伤害,Damage
-KW_DEAL_DAMAGE_DESC,造成 {amount} 点伤害。,Deal {amount} damage.
 UI_MENU_MAIN_SETTING,主设置,Main Settings
 UI_ALERT_TITLE,提示,Alert
 UI_ALERT_DESC,请确认操作。,Please confirm.
@@ -215,6 +209,7 @@ UI_ORB_TRIGGER,触发充能球,Trigger Orbs
 UI_ORB_TRIGGER_FAILED,充能球触发失败,Charge orb trigger failed
 UI_COMBAT_ORB_PRODUCER,产球者：{0},Produced by: {0}
 UI_COMBAT_ORB_PRODUCER_UNKNOWN,产球者：触发时按全队最高攻击者,Producer: highest attacker on trigger
+UI_COMBAT_ORB_ETERNAL,词条：【永恒】（触发后保留在队列中）,Affix: [Eternal] (remains in queue after trigger)
 UI_DEBUG_ORB_LABEL,充能球,Charge Orb
 UI_DEBUG_GRANT_ORB,授予充能球,Grant Orbs
 UI_DEBUG_TRIGGER_ORBS,触发充能球,Trigger Orbs
@@ -266,12 +261,6 @@ UI_DEBUG_RING_INPUT,目标环,Target Ring
 UI_DEBUG_SET_RING,设置环,Set Ring
 UI_DEBUG_PHASE,目标阶段,Target Phase
 UI_DEBUG_SET_PHASE,设置阶段,Set Phase
-KW_HAND_SLOT_DAMAGE_TITLE,手牌槽伤害,Hand Slot Damage
-KW_HAND_SLOT_DAMAGE_DESC,当手牌槽被附加伤害效果时，打出这个槽位的手牌将受到对应数值的伤害（在此手牌结算前触发）。,"When a hand slot has a damage effect attached, playing a card from that slot deals the listed damage to the player (resolved before the card)."
-KW_CHARGE_TITLE,充能,Charge
-KW_CHARGE_DESC,该手牌槽每打出一张牌即触发一次充能效果（罗马序号表示触发所需计数），持续指定回合数。,Playing a card from this slot triggers the charge payload (roman numeral = required count). Lasts for the listed turns.
-KW_CHAIN_TITLE,连携,Chain
-KW_CHAIN_DESC,同一回合内按出牌队列统计各属性的不同角色数（出牌队列里的所有卡都计入，含支援/弱化等非输出卡）：2 名 +25%，3 名 +50%，4 名 +100%。加成只作用于物理/魔法/治疗卡，多属性卡取最高档。,"Per turn the queue is tallied per element by distinct characters (every queued card counts, support and debuff cards included): 2 characters +25%, 3 +50%, 4 +100%. The bonus only applies to physical, magic and healing cards, and a multi-element card takes its best element."
 UI_DEBUG_INSPECT_BATTLE,战斗检查,Inspect Battle
 UI_CHARACTER_PASSIVES_TITLE,角色被动,Character Passives
 UI_CHARACTER_PASSIVE_NAME,被动技能{0},Passive Skill {0}
@@ -286,25 +275,25 @@ UI_CARD_DESC,卡牌描述,Card Description
 UI_CARD_DETAILS_DECK_ATTRS,卡组属性加成,Deck Attribute Bonus
 SETTING_NAME,设置项,Setting
 KW_NORMAL_ATTACK_TITLE,普通攻击,Normal Attack
-KW_NORMAL_ATTACK_DESC,每回合卡牌结算完成后自动执行一次：按（回合数-1）％队伍人数决定出手角色；以该角色的攻击减目标防御后对全部敌人造成伤害。普攻次数加成会让归属角色连续执行多次，[url=kw:follow_up]追打[/url]者每次都会参与。不吃[url=kw:chain]连携[/url]也不触发手牌槽效果。,"Runs once per turn after all cards resolve. The acting character rotates by (turn - 1) % party size and strikes every enemy with attack minus defense. Extra normal attack count makes the acting character repeat it, and follow-up holders join each repetition. Ignores chain and slot effects."
+KW_NORMAL_ATTACK_DESC,每回合弹珠阶段结束后，由当前轮值角色发动的攻击（队伍成员按回合依次轮值）。本轮弹珠撞钉累计的点数越高，攻击威力越强，优先打向选定的聚焦目标；溢出点数会自动分配给其他敌人。持有[url=kw:follow_up]追打[/url]的队友也会一同参与本次普通攻击。,"An attack performed by the turn's rotating character after the marble phase. Higher peg-hit points deal more damage, prioritizing your focused target and carrying excess points to other enemies. Allies with [url=kw:follow_up]Follow-Up[/url] also participate in this normal attack."
 KW_ORB_TITLE,充能球,Charge Orb
-KW_ORB_DESC,全队共享的队列资源：满 7 个即刻自动触发；出牌阶段球数 ≥3 时可主动触发（可重复）。触发会清空队列并逐球结算，每个球以「获得它时的角色」为产球者。每回合结束固定产出 1 个[url=kw:orb_element]属性球[/url]（按本回合出牌颜色最多者，平局或未出牌时随机）。,"A team-shared queue. Reaching the cap of 7 triggers it automatically and during your turn you may trigger it manually at 3 or more orbs (repeatable). Triggering clears the queue and resolves each orb in order using the producer captured when it was granted. Each turn end grants 1 element orb (matching the most-played card element this turn, or random on tie or no cards)."
+KW_ORB_DESC,全队共享的队列资源，最多存放 7 颗。攒满 7 颗时会自动爆发；出牌阶段拥有至少 4 颗时也可以随时手动引爆。爆发会按入队顺序逐颗结算效果；普通充能球结算后清空，带有[url=kw:eternal]永恒[/url]词条的充能球则会保留在队列中。每回合结束时会自动获得 1 颗[url=kw:orb_element]属性球[/url]，颜色取决于本回合打出最多的卡牌属性（平局或未出牌时随机）。,"A team-shared queue holding up to 7 orbs. Reaching 7 triggers automatically, and during your turn you can manually trigger at 4 or more orbs. Triggering resolves each orb in order; normal orbs clear while orbs with [url=kw:eternal]Eternal[/url] remain in the queue. Each turn end grants 1 [url=kw:orb_element]Element Orb[/url] matching your most-played card element (or random on a tie)."
 KW_ORB_ELEMENT_TITLE,属性球,Element Orb
-KW_ORB_ELEMENT_DESC,红蓝绿黄四种[url=kw:orb]充能球[/url]中的元素球：单球伤害 =（每球固定值 + 产球者攻击力 × 加成比例）×（1 + 产球者增伤 + 目标受伤增加）；增伤与受伤增加一律同桶加算、不吃连携，也不吃目标的防御。所用攻击力统一取产球者的攻击。,"Four elemental orbs (red / blue / green / yellow). Per-orb damage = (flat value + producer attack × scale) × (1 + producer damage bonuses + target damage-taken scale); all damage bonuses share one additive bucket, and orbs ignore chain and defense. The producer's attack is always used."
+KW_ORB_ELEMENT_DESC,红、蓝、绿、黄四种颜色的[url=kw:orb]充能球[/url]。爆发时对全体存活敌人造成无视防御的元素伤害，伤害随产球角色的攻击力以及相关增伤效果提升。,"Red, Blue, Green, and Yellow [url=kw:orb]Charge Orbs[/url]. When triggered, each deals defense-ignoring elemental damage to all living enemies based on its producer's Attack and damage bonuses."
+KW_ETERNAL_TITLE,永恒,Eternal
+KW_ETERNAL_DESC,带有「永恒」词条的[url=kw:orb]充能球[/url]在触发结算后不会消失，将一直保留在队列中参与后续触发。队列中最多同时存在 3 颗带有「永恒」词条的充能球。,"[url=kw:orb]Charge Orbs[/url] with Eternal do not vanish after triggering and remain in the queue for future triggers. Up to 3 Eternal orbs can coexist in the queue."
 KW_SHARED_HP_TITLE,共享血量,Shared HP
-KW_SHARED_HP_DESC,整支队伍共用一本血量账本：任何角色受到的伤害都从账本扣除；账本归零即整队失败（同归于尽判负）。治疗同样只回账本。,The party shares a single HP ledger. Damage to any character is deducted from it and the run is lost when it hits zero. Healing only refills the ledger.
+KW_SHARED_HP_DESC,整支队伍共用一条生命条。任意队友受到伤害都会从总血量中扣除，所有治疗也都会回复总血量；总血量归零即战斗失败。,"The whole party shares a single HP pool. Any damage taken reduces it, any healing restores it, and the battle is lost if it reaches zero."
 KW_CHARACTER_PASSIVE_TITLE,角色被动,Character Passive
-KW_CHARACTER_PASSIVE_DESC,角色出战时获得当前星级已解锁的被动（前两项 1 星生效，后两项 2 星生效）。每个被动在其描述的时机触发。,"Deployed characters gain passives unlocked at their current star rating (first 2 at 1-star, last 2 at 2-star). Each passive triggers as described."
+KW_CHARACTER_PASSIVE_DESC,角色自带的常驻能力，随星级逐步解锁（1 星解锁前两条，2 星解锁后两条），出战后在对应时机自动生效。,"Innate abilities unlocked as a character gains stars (first two at 1-star, last two at 2-star). They trigger automatically during battle."
 KW_FOLLOW_UP_TITLE,追打,Follow-Up
-KW_FOLLOW_UP_DESC,持有者在不是本回合[url=kw:normal_attack]普通攻击[/url]归属角色时，仍以标明的百分比攻击力参与该次普攻（目标与公式同普攻）。多个追打效果同时存在时只取最高值；归属角色自己持有追打不会重复出手。,"When the holder is not this turn's normal attacker, they still join that normal attack at the listed percentage of their attack power (same targets and formula). Only the highest follow-up value applies, and the acting character never strikes twice."
+KW_FOLLOW_UP_DESC,角色参与[url=kw:normal_attack]普通攻击[/url]的能力。非轮值角色持有追打时，会按标明的攻击力比例参与本回合普通攻击；轮值角色自身持有超过 100% 的追打比例时，其普通攻击会直接采用该追打比例代替默认的 100%。同时拥有多个追打效果时取最高比例，且轮值角色不会重复出手。,"Lets a character participate in a [url=kw:normal_attack]Normal Attack[/url]. Non-acting allies with Follow-Up join the attack at the listed percentage of their Attack; if the acting character has Follow-Up above 100%, their Normal Attack uses that higher percentage instead of the default 100%. Multiple Follow-Up effects take the highest value, and the acting character does not attack twice."
 KW_SEAL_TITLE,封印,Seal
-KW_SEAL_DESC,被封印的角色无法标记卡牌与释放主动技，已有标记会被清空并退还费用，并视作本回合已行动；封印只挡出牌，不影响普通攻击与被动的触发。免疫封印的角色完全不受该效果影响。,A sealed character cannot mark cards or cast the active skill: existing marks are cleared with their cost refunded and the character counts as having acted this turn. Sealing only blocks card play; normal attacks and passives still happen. Characters immune to seal ignore the effect entirely.
-KW_SLOT_STORM_TITLE,暴风,Storm
-KW_SLOT_STORM_DESC,挂在手牌槽上的减益：从该槽打出卡牌时，把相邻的手牌槽里的牌吹散（弃置）。相邻槽按「先左后右、由近及远」选取，数量由暴风等级决定（暴风 I = 1 个）。被吹散的是未入队的牌，已标记确认的牌不受影响；免疫暴风的角色手牌不会被吹散。,"[url=kw:hand_slot_damage]Hand slot[/url] debuff: playing a card from this slot blows away the cards in neighbouring slots (they are discarded). Neighbours are picked left-first then right, nearest first, up to the storm's level (Storm I = 1 slot). Only unqueued cards are blown away, and a character immune to storms keeps their hand."
+KW_SEAL_DESC,被封印的角色无法打出卡牌，也无法释放主动技，但仍可正常参与[url=kw:normal_attack]普通攻击[/url]与触发被动。拥有免疫封印效果的角色不受影响。,"A sealed character cannot play cards or cast active skills, though their [url=kw:normal_attack]Normal Attacks[/url] and passives still work. Characters immune to Seal are unaffected."
 KW_ACTION_COUNT_TITLE,行动计数,Action Count
-KW_ACTION_COUNT_DESC,敌人每次轮到行动时会先检查行动计数：计数大于 1 时本回合只把计数减 1、不行动，计数为 1 时正常行动。因此把敌人的行动计数设为 2 就等于把它的这次行动推迟到下个回合；敌人的技能与普攻都受此约束。,"Each time an enemy's turn comes up its action count is checked first: above 1 it only decreases by one and the enemy does nothing that turn, at 1 the enemy acts normally. Setting an enemy's action count to 2 therefore pushes its action to the next turn. Both enemy skills and normal attacks are gated this way."
+KW_ACTION_COUNT_DESC,敌人头顶的倒计时，表示还要经过几个回合才会出手。倒计时大于 1 时，敌方回合只会将计数减 1 而不行动；降至 1 时才会真正发动攻击或技能。,"The countdown shown above an enemy. While above 1, the enemy simply ticks it down by 1 instead of acting; at 1, the enemy performs its planned action."
 KW_DOMAIN_TITLE,领域,Domain
-KW_DOMAIN_DESC,队伍级的持续场地效果，同一队伍同时只存在 1 个：新领域展开会顶替旧领域。领域可以带持续回合数（如「展开 2 回合」），到期自动收起；也可以不带时长，直到被下一个领域顶替。,"A team-wide persistent field effect. Only one domain can be active per team: opening a new one replaces the old. A domain may declare a duration in turns (for example ""lasts 2 turns"") and folds itself away when it expires, or stay until replaced."
+KW_DOMAIN_DESC,覆盖全队的场地效果，每方同时只能存在一个，展开新领域会直接顶替旧领域。部分领域会持续指定回合，也有领域会一直生效直到被替换。,"A team-wide field effect. Only one domain can be active per side—activating a new one replaces the old. Domains either last for a set number of turns or remain until replaced."
 UI_PAUSE_TITLE,系统菜单,System Menu
 UI_PAUSE_HINT,按 ESC 可随时打开或关闭此菜单。,Press ESC anytime to toggle this menu.
 UI_PAUSE_RESUME,继续游戏,Resume
@@ -322,9 +311,9 @@ UI_GLOSSARY_FILTER,搜索词条,Search entries
 UI_GLOSSARY_EMPTY,没有匹配的词条。,No entries match your search.
 UI_GLOSSARY_SECTION_KEYWORDS,机制词条,Mechanics
 UI_GLOSSARY_SECTION_ORBS,充能球,Charge Orbs
-UI_GLOSSARY_ORB_BODY_ELEMENTAL,元素球：触发时对全部存活敌人造成「每球 {0} 点 + 攻击力的 {1}%」的元素伤害；不吃防御。,Element orb. On trigger it deals (flat {0} + {1}% of attack) elemental damage to every living enemy and ignores defense.
-UI_GLOSSARY_ORB_BODY_PHYSICAL,物理球：按攻击计算（每球 {0} 点 + 攻击的 {1}%）；对全部存活敌人结算且不吃防御。,Physical orb. Scales with attack (flat {0} + {1}% of it) against every living enemy and ignores defense.
-UI_GLOSSARY_ORB_BODY_SUPPORT,支援球：不造成伤害；触发时改为执行自身携带的效果（效果来源为该球的产球者）。,Support orb. It deals no damage and instead runs its own effects with the orb producer as the source.
+UI_GLOSSARY_ORB_BODY_ELEMENTAL,元素球：爆发时对全体存活敌人造成 {0} 点 + 产球者 {1}% 攻击力的元素伤害，无视防御。,Element Orb: Deals {0} + {1}% of the producer's Attack as defense-ignoring elemental damage to all living enemies.
+UI_GLOSSARY_ORB_BODY_PHYSICAL,物理球：爆发时对全体存活敌人造成 {0} 点 + 产球者 {1}% 攻击力的物理伤害，无视防御。,Physical Orb: Deals {0} + {1}% of the producer's Attack as defense-ignoring physical damage to all living enemies.
+UI_GLOSSARY_ORB_BODY_SUPPORT,支援球：不造成伤害，爆发时由产球者触发自身携带的支援效果。,Support Orb: Deals no damage; triggers its support effect from the producer when activated.
 UI_COMBAT_PAUSE,暂停,Pause
 UI_COMBAT_C_COUNT_FORMAT,C{0},C{0}
 UI_COMBAT_CRESCENDO_FORMAT,渐强 {0},Crescendo {0}
@@ -415,6 +404,12 @@ UI_DEBUG_BATTLE_RANDOM_SEED,随机种子,Random Seed
 UI_PAUSE_EXIT_BATTLE,退出战斗,Leave Battle
 UI_PAUSE_EXIT_BATTLE_TITLE,退出战斗,Leave Battle
 UI_PAUSE_EXIT_BATTLE_DESC,将放弃当前战斗并回到战前状态，确定退出吗？,Abandon this battle and return to the pre-battle state?
+UI_PAUSE_RESTART_TURN,回到回合开始,Restart Turn
+UI_PAUSE_RESTART_TURN_TITLE,回到回合开始,Restart Turn
+UI_PAUSE_RESTART_TURN_DESC,将放弃本回合的所有操作并回到回合开始时的状态，确定吗？,Discard all actions taken this turn and return to the start of the turn?
+UI_PAUSE_RESTART_BATTLE,回到战斗开始,Restart Battle
+UI_PAUSE_RESTART_BATTLE_TITLE,回到战斗开始,Restart Battle
+UI_PAUSE_RESTART_BATTLE_DESC,将放弃当前战斗进度并回到战斗开始时的状态，确定吗？,Discard current battle progress and return to the start of the battle?
 char.zeus.name,宙斯,Zeus
 ge.zeus_magic_damage.name,宙斯雷霆,Zeus's Thunder
 buff.zeus_passive_p1.desc,免疫手牌槽伤害效果。,Immune to hand-slot damage effects.
@@ -1008,6 +1003,8 @@ UI_BATTLE_START_INDEX,起手第 {0} 项,Starts At #{0}
 UI_BATTLE_VALUE_NONE,无,None
 COND_CRESCENDO_AT_LEAST_SHORT,渐强不足,Crescendo too low
 COND_CRESCENDO_AT_LEAST_LONG,渐强阶段需要达到 {0},Requires Crescendo stage {0}
+COND_DECRESCENDO_AT_LEAST_SHORT,渐弱不足,Decrescendo too low
+COND_DECRESCENDO_AT_LEAST_LONG,渐弱阶段需要达到 {0},Requires Decrescendo stage {0}
 COND_TURN_IN_CYCLE_SHORT,回合未到,Cycle turn mismatch
 COND_TURN_IN_CYCLE_LONG,需要在第 {1} 回合周期内的指定回合触发,Requires matching turn within {1}-turn cycle
 COND_COST_EXACT_SHORT,费用不符,Cost mismatch
@@ -1037,21 +1034,79 @@ COND_C_COUNT_AT_LEAST_LONG,弹珠阶段 C 计数需要达到 {0},Requires C-Coun
 COND_HAS_FOLLOW_UP_SHORT,缺少追打,No follow-up
 COND_HAS_FOLLOW_UP_LONG,持有者需要拥有追打特征,Requires holder to have Follow-Up trait
 KW_C_SKILL_TITLE,C技,C-Skill
-KW_C_SKILL_DESC,弹珠阶段结算时，当轮值角色的 C 计数大于 0 触发的专属反击技；普通物理弹珠每累计 6 次命中会倍增获得 1/2/4/8/16/32 点 C 计数（单球最高 32 点）。,"A character-exclusive skill settled during the Marble phase when C-Count > 0. Every 6 peg hits on a physical marble grants doubling C-Count (1, 2, 4, 8, 16, 32 per ball cap)."
+KW_C_SKILL_DESC,角色专属的弹珠结算技能。弹珠每累计物理撞钉 6 次，就会为轮值角色增加 C 计数（单球按 1、2、4、8、16、32 递增）。弹珠阶段结束时，所有拥有 C 计数的角色都会发动各自的 C 技，且增益与治疗效果优先于伤害结算。,"A character's signature marble-phase skill. Every 6 physical peg hits by a ball grants doubling C-Count (1, 2, 4, 8, 16, 32 per ball). When the marble phase ends, every character with C-Count casts their C-Skill, resolving buffs and healing before damage."
 KW_CRESCENDO_TITLE,渐强,Crescendo
-KW_CRESCENDO_DESC,出牌费用严格递增 +1 时积累的阶段数（如 0→1→2 达到渐强 3）；打出不满足严格 +1 递增的卡牌时重置为 1。,A stage counter that increments when cards are played with strictly +1 consecutive cost (e.g. 0 -> 1 -> 2 reaches Crescendo 3); playing any card that breaks the +1 sequence resets Crescendo to 1.
+KW_CRESCENDO_DESC,按费用每次正好递增 1 点连续出牌时积累的层数（例如 0 费 → 1 费 → 2 费可叠到渐强 3）。只要打出的牌未满足递增 1 费，渐强就会重置为 1。,A counter that rises each time you play cards with costs increasing by exactly +1 in a row (for example 0 -> 1 -> 2 reaches Crescendo 3). Playing a card that breaks the sequence resets it to 1.
+KW_DECRESCENDO_TITLE,渐弱,Decrescendo
+KW_DECRESCENDO_DESC,按费用每次正好递减 1 点连续出牌时积累的层数（例如 3 费 → 2 费 → 1 费可叠到渐弱 3）。只要打出的牌未满足递减 1 费，渐弱就会重置为 1。,A counter that rises each time you play cards with costs decreasing by exactly -1 in a row (for example 3 -> 2 -> 1 reaches Decrescendo 3). Playing a card that breaks the sequence resets it to 1.
 KW_BOMB_TITLE,爆弹,Bomb
-KW_BOMB_DESC,摧毁或触发一定半径内的撞钉，分为小/普通/大/特大/极大/激烈（全屏）6 档；弹珠每累计 8 次普通物理命中按顺序触发并随弹珠半径缩放。,Detonates pegs within a blast radius across 6 tiers (Small to Intense full-board). Triggered every 8 physical peg hits per ball and scales with marble radius.
+KW_BOMB_DESC,引爆并触发范围内的撞钉，威力从小、普通、大、特大、极大到激烈（全盘）共 6 档。单颗弹珠每累计物理撞钉 8 次就会依次触发一档爆弹，范围会随弹珠大小缩放，触发完激烈后重新循环。,"Triggers pegs in an area across 6 escalating sizes from Small to Intense (full board). Each marble triggers the next bomb tier every 8 physical peg hits, scaling with marble size and cycling back after Intense."
 KW_LASER_TITLE,镭射,Laser
-KW_LASER_DESC,向指定方向穿过盘面中心发射直线光束，触发沿途撞钉并获得额外点数倍率；支持 8 个小键盘方位与 7 档宽度（极大为全屏）。,"Fires a beam through the board center in one of 8 keypad directions across 7 widths (XXLarge hits the full board), scoring pegs along the path with optional multiplier points."
+KW_LASER_DESC,穿过弹珠盘面中心发射一道直线光束，沿途触发所有命中的撞钉。光束支持 8 个方向与 7 档宽度，最宽档可覆盖整个盘面。,"Fires a straight beam through the center of the marble board, triggering every peg in its path. Supports 8 directions and 7 widths, with the widest covering the entire board."
 KW_CHAIN_LINK_TITLE,连锁,Chain Link
-KW_CHAIN_LINK_DESC,撞钉或弹珠命中时直接传导电能额外触发其他撞钉（随机/最近/同色/同行），只结算单步传导不递归连锁。,"Directly conducts to and triggers additional pegs (Random, Nearest, Color, or SameRow) on hit without recursive chaining."
+KW_CHAIN_LINK_DESC,撞钉或弹珠命中时，向其他撞钉传导一次电流并额外触发它们（可按随机、最近、同色或同行选取）。连锁只传导一次，不会无限递归。,"When a marble or peg hits, it arcs to trigger extra pegs (random, nearest, matching color, or same row). Chain Link only jumps once and does not chain recursively."
 KW_DESTRUCTION_TITLE,破坏,Destruction
-KW_DESTRUCTION_DESC,直接向当前弹珠阶段的普通攻击 Count（或 HealCount）注入定值点数，不计入弹珠连击 CP/SCP 计数。,Directly injects flat points into the Marble phase Count (or HealCount) without advancing marble CP/SCP hit counters.
+KW_DESTRUCTION_DESC,直接为本回合的弹珠攻击点数（或治疗点数）增加固定数值，不计入弹珠的物理撞击次数，因此不会推动[url=kw:c_skill]C技[/url]或[url=kw:bomb]爆弹[/url]的进度。,"Directly adds flat points to this turn's marble attack or heal total without counting as physical peg hits, so it does not advance [url=kw:c_skill]C-Skill[/url] or [url=kw:bomb]Bomb[/url] progress."
 KW_CHARGE_PEG_TITLE,充能撞钉,Charge Peg
-KW_CHARGE_PEG_DESC,附加在盘面撞钉上的特殊效果：同一颗弹珠每次在盘期间至多触发一次充能撞钉，触发其绑定的战斗收益。,A special peg effect on the marble board. Each marble ball can trigger a Charge Peg at most once per presence to grant its attached combat effect.
-
+KW_CHARGE_PEG_DESC,附带特殊战斗效果的盘面撞钉。每颗弹珠在一次发射中，最多只能触发同一枚充能撞钉一次。,A peg imbued with a special combat effect. Each marble ball can trigger the same Charge Peg at most once per launch.
 COND_SETTLED_CARD_SHORT,刚结算卡牌符合条件,Settled card matches
 COND_SETTLED_CARD_LONG,刚结算的卡牌符合指定属性/种族/类型条件,The just-settled card matches the specified element/race/type criteria
 COND_PARTY_COUNT_SHORT,队伍符合条件人数达标,Party identity count met
 COND_PARTY_COUNT_LONG,队伍内符合指定属性/种族的角色人数达到阈值,Count of party members matching the element/race criteria reaches the threshold
+KW_DOT_TITLE,持续伤害（DOT）,Damage over Time (DOT)
+KW_DOT_DESC,附着在目标身上的持续负面效果，会在每回合结束时按层数造成伤害，也可以通过特定卡牌或技能提前引爆、额外结算。,"A lingering debuff that deals damage at the end of each turn based on its stacks, and can also be detonated or triggered early by skills and cards."
+KW_BURN_TITLE,燃烧,Burn
+KW_BURN_DESC,常见的[url=kw:dot]持续伤害（DOT）[/url]状态。附着在目标身上后，会在每回合结束时按层数造成火焰或元素持续伤害，也可被部分效果提前引爆。,"A common [url=kw:dot]Damage over Time (DOT)[/url] status. Deals fire or elemental damage at the end of each turn based on its stacks, and can be detonated early by certain effects."
+KW_POISON_TITLE,中毒,Poison
+KW_POISON_DESC,常见的[url=kw:dot]持续伤害（DOT）[/url]负面状态，通常在回合结束时造成持续损伤。拥有免疫中毒效果的角色不受影响。,A common [url=kw:dot]Damage over Time (DOT)[/url] debuff that typically deals periodic damage at turn end. Characters immune to Poison are unaffected.
+KW_VIRUS_TITLE,病毒,Virus
+KW_VIRUS_DESC,一种负面干扰状态，常附带持续伤害或属性削弱等减益效果。拥有免疫病毒效果的角色不受影响。,A disruptive debuff that often inflicts periodic damage or stat penalties. Characters immune to Virus are unaffected.
+KW_MARK_TITLE,标记,Mark
+KW_MARK_DESC,施加在敌人身上的负面印记，通常会提高目标受到的伤害、削弱防御或触发特定角色与卡牌的额外联动效果。注意与弹珠阶段玩家手动选定的「聚焦」目标区分。,"A debuff placed on an enemy that typically increases damage taken, lowers defense, or triggers bonus effects from specific characters and cards. Distinct from the Focus target you pick during the marble phase."
+UI_TERM,名词,Terms
+UI_TERM_TXT_FILTER,按名称、释义或来源搜索名词,Search terms by title or description
+UI_TERM_HOVER_HINT,悬停名词卡片可查看释义、来源与关联内容。,Hover a term card to inspect its definition and links.
+UI_TERM_HOVER_HINT_COUNT,共 {0} 条名词。悬停卡片可查看释义、来源与关联内容。,{0} terms found. Hover any card for details.
+UI_TERM_CATEGORY_ALL,全部,All
+UI_TERM_CATEGORY_COMBAT,战斗基础,Combat Basics
+UI_TERM_CATEGORY_CARD_COST,卡牌与费用,Cards & Cost
+UI_TERM_CATEGORY_MARBLE,弹珠与 C 技,Marble & C-Skill
+UI_TERM_CATEGORY_ORB,充能球,Orbs
+UI_TERM_CATEGORY_STATUS,状态与持续效果,Statuses & DOT
+UI_TERM_SOURCE_CORE,战斗核心规则,Core Combat Rules
+UI_TERM_SOURCE_ORB,充能球定义,Orb Definition
+UI_TERM_TIP_CATEGORY,分类：,Category: 
+UI_TERM_TIP_SOURCE,来源：,Source: 
+UI_TERM_TIP_RELATED,关联：,Related: 
+UI_TERM_TIP_SEP,、,", "
+UI_TUTORIAL_STEP_BADGE,步骤 {0}/{1},Step {0}/{1}
+UI_TUTORIAL_BTN_RETRY,重试教学战,Retry Tutorial
+UI_TUTORIAL_BTN_EXIT,退出教学,Exit Tutorial
+UI_TUTORIAL_STEP1_TITLE,战斗引导：打出第一张手牌,Tutorial: Play Your First Card
+UI_TUTORIAL_STEP1_PROMPT,点击或拖拽下方任意 1 张手牌到舞台打出（费用由该牌所属角色支付，立即结算并进入墓地）。,Click or drag any card from the hand onto the stage to play it (paid by its owner's Energy and resolved immediately).
+UI_TUTORIAL_STEP2_TITLE,战斗引导：切人并再出一张牌,Tutorial: Switch Ally & Play
+UI_TUTORIAL_STEP2_PROMPT,点击左侧另一名队友头像切换视角，并再打出 1 张该队友的手牌，体验三人能量独立分配。,Click another ally on the left rail to switch control and play one of their cards using their own Energy.
+UI_TUTORIAL_STEP3_TITLE,战斗引导：结束出牌进入弹珠阶段,Tutorial: Enter the Marble Phase
+UI_TUTORIAL_STEP3_PROMPT,点击右下角「结束回合」进入弹珠阶段，准备发射弹珠积累普攻 Count 与 C-Count！,Click End Turn at the bottom right to enter the Marble phase and prepare your launch!
+UI_TUTORIAL_STEP4_TITLE,战斗引导：瞄准发射弹珠并完成结算,Tutorial: Launch & Settle Marbles
+UI_TUTORIAL_STEP4_PROMPT,在弹珠盘面按住拖拽瞄准并松手发射弹珠，观察撞钉累计 Count 与结算后的轮值普攻及产球。,Drag on the marble board to aim and release to fire. Watch Count build up into Normal Attack and orb generation.
+UI_TUTORIAL_STEP5_TITLE,战斗引导：实战击败教学木桩,Tutorial: Defeat the Sparring Dummy
+UI_TUTORIAL_STEP5_PROMPT,结合主动技（右下角充能按钮）、护盾/回复与充能球配合击败训练木桩，完成基础教学！,"Combine Active Skills, defense/healing, and Orbs to defeat the Sparring Dummy and complete the tutorial!"
+UI_TUTORIAL_COMPLETED_TITLE,教程通关！,Tutorial Complete!
+UI_TUTORIAL_COMPLETED_PROMPT,你已掌握即时出牌、三人配能与弹珠结算核心流程！随时可在游戏内通过「图鉴 → 名词」查阅词条。,You have mastered instant card play and marble settlement! Check Codex -> Terms anytime for details.
+UI_TUTORIAL_FAILED_TITLE,教学战败北,Tutorial Defeat
+UI_TUTORIAL_FAILED_PROMPT,队伍共享生命已归零。建议留意敌方意图并在受击前适当叠盾或回复，点击下方按钮可立即重试！,Team Shared HP reached zero. Watch enemy intents and prepare shields or healing before retrying below!
+UI_TUTORIAL_FEEDBACK_STEP1,目标达成！卡牌已立即结算并腾出手牌位置。,Goal reached! The card resolved immediately and freed a hand slot.
+UI_TUTORIAL_FEEDBACK_STEP2,目标达成！你已掌握三人共斗的能量分配与切人出牌。,Goal reached! You have mastered party switching and per-character Energy.
+UI_TUTORIAL_FEEDBACK_STEP2_NO_CARD,目标达成！检测到其他队友暂无可出牌，已自动放行进入下一步。,Goal reached! No playable card on switched ally; advancing to the next step.
+UI_TUTORIAL_FEEDBACK_STEP3,目标达成！已进入弹珠阶段，当前轮值角色已就位。,Goal reached! Entered the Marble phase with the active turn character ready.
+UI_TUTORIAL_FEEDBACK_MARBLE_LAUNCHED,已发射弹珠！等待弹珠完成碰撞与自动结算…,Marble launched! Waiting for collisions and automatic settlement...
+UI_TUTORIAL_FEEDBACK_STEP4,目标达成！弹珠已结算为轮值普攻，并在回合末产出一颗充能球。,Goal reached! Marbles settled into Normal Attack and generated an Orb at turn end.
+UI_TUTORIAL_FEEDBACK_VICTORY,恭喜击败训练木桩，基础战斗教学圆满完成！,Victory! You defeated the Training Dummy and completed the combat tutorial!
+UI_TUTORIAL_RETRY_PLAY_CARD,请先从下方打出至少 1 张手牌，再结束本回合。,Play at least 1 card from your hand before ending the turn.
+UI_TUTORIAL_RETRY_SWITCH_AND_PLAY,请先点击左侧其他队友切换视角并再打出 1 张牌。,Switch to another ally on the left rail and play 1 card first.
+UI_TUTORIAL_RETRY_LAUNCH_MARBLE,请先在盘面拖拽发射至少 1 颗弹珠体验碰撞，再提前结束。,Aim and launch at least 1 marble on the board before ending early.
+UI_TUTORIAL_FAILED_RETRY,战败提示：点击「重试教学战」可原地满状态重新挑战。,Defeat tip: Click Retry Tutorial to restart this drill cleanly.
+
+
+

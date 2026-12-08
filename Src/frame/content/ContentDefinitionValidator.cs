@@ -661,9 +661,14 @@ public sealed class ContentDefinitionValidator
                 ValidateEffectRefs(EContentCategory.Effect, effect.Id, effect.EffectRefs, store, errors);
             }
 
-            if (effect.Kind == EEffectKind.ApplyBuff || effect.Kind == EEffectKind.DetonateBuff)
+            if (effect.Kind == EEffectKind.ApplyBuff)
             {
                 ValidateBuffIdInParams(effect, store, errors);
+            }
+
+            if (effect.Kind == EEffectKind.DetonateBuff)
+            {
+                ValidateDetonateBuffParams(EContentCategory.Effect, effect.Id, effect.Params, store, errors);
             }
 
             if (effect.Kind == EEffectKind.RemoveBuff)
@@ -874,7 +879,7 @@ public sealed class ContentDefinitionValidator
 
             // buff 类技能动作（2026-09-19 buff 运行时启用）：buffId 悬空 / 槽位索引非法
             // 在运行期都是静默失败，必须在内容准入阶段拒绝。
-            if (action.Kind is ESkillActionKind.ApplyBuff or ESkillActionKind.AttachSlotBuff or ESkillActionKind.DetonateBuff)
+            if (action.Kind is ESkillActionKind.ApplyBuff or ESkillActionKind.AttachSlotBuff)
             {
                 var buffId = GetStringParam(action.Params, "buffId");
                 if (string.IsNullOrWhiteSpace(buffId))
@@ -891,6 +896,11 @@ public sealed class ContentDefinitionValidator
                         action.Id,
                         $"Unknown buffId '{buffId}'."));
                 }
+            }
+
+            if (action.Kind == ESkillActionKind.DetonateBuff)
+            {
+                ValidateDetonateBuffParams(EContentCategory.SkillAction, action.Id, action.Params, store, errors);
             }
 
             if (action.Kind == ESkillActionKind.RemoveBuff)
@@ -938,6 +948,8 @@ public sealed class ContentDefinitionValidator
     /// <item><c>slotIndex</c>（DiscardSlot / 暴风载荷）非整数 ⇒ 弃不掉任何牌；<c>adjacentSlots</c> 同理。</item>
     /// <item><c>AttackCount</c> / <c>AttackCountMinusDiscard</c> 非整数 ⇒ 次数回落 1（"打 N 次"静默变成打 1 次）；
     /// <c>AttackCountByChain</c> 非布尔 ⇒ 恒为 false（"按连携人数打"静默变成固定 1 次）。</item>
+    /// <item><c>costThreshold</c> / <c>perExcessCostStacks</c> 非整数 ⇒ 高阶溢价静默失效或全卡生效；
+    /// <c>perExcessCostDamageScale</c> 非数字 ⇒ 高费增伤恒为 0。</item>
     /// </list>
     /// 与 <c>damageType</c> / 效果条件的校验同口径：这类"静默失败"必须在内容准入阶段拦下。
     /// </summary>
@@ -961,6 +973,11 @@ public sealed class ContentDefinitionValidator
         ValidateIntParam(category, definitionId, parameters, "adjacentSlots", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "stacks", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "stackMultiplier", errors, allowNegative: false);
+        // 高费溢价（2026-12-08）：阈值与每超出 1 费的叠层数都必须是非负整数；
+        // 拼错阈值会静默回落 0，让所有卡都吃到超额叠层加成。
+        ValidateIntParam(category, definitionId, parameters, "costThreshold", errors, allowNegative: false);
+        ValidateIntParam(category, definitionId, parameters, "perExcessCostStacks", errors, allowNegative: false, maximum: 100);
+        ValidateNumberParam(category, definitionId, parameters, "perExcessCostDamageScale", errors, allowNegative: true);
         foreach (var key in new[] { "stacks", "stackMultiplier" })
             if (parameters.ContainsKey(key) && ContentParameters.ReadInt(parameters, key, 0) is < 1 or > 100)
                 errors.Add(new(category, definitionId, $"{key} must be an integer in 1..100."));
@@ -981,6 +998,11 @@ public sealed class ContentDefinitionValidator
         ValidateIntParam(category, definitionId, parameters, "chainTargets", errors, allowNegative: false);
         ValidateBoolParam(category, definitionId, parameters, "oncePerWave", errors);
         ValidateBoolParam(category, definitionId, parameters, "oncePerCombat", errors);
+        ValidateBoolParam(category, definitionId, parameters, "eternal", errors);
+        ValidateNumberParam(category, definitionId, parameters, "flatDamage", errors, allowNegative: false);
+        ValidateNumberParam(category, definitionId, parameters, "baseAttackScale", errors, allowNegative: false);
+        ValidateNumberParam(category, definitionId, parameters, "damagePerStack", errors, allowNegative: false);
+        ValidateNumberParam(category, definitionId, parameters, "attackScalePerStack", errors, allowNegative: false);
         ValidateOrbTiers(category, definitionId, parameters, errors);
         ValidateAttackScaleFromOrbs(category, definitionId, parameters, errors);
     }
@@ -1552,6 +1574,52 @@ public sealed class ContentDefinitionValidator
                     category,
                     definitionId,
                     $"Unknown buffId '{buffRef.BuffId}'."));
+            }
+        }
+    }
+
+    private static void ValidateDetonateBuffParams(
+        EContentCategory category,
+        string definitionId,
+        Dictionary<string, object>? parameters,
+        GameDefinitionStore store,
+        List<ContentDefinitionValidationError> errors)
+    {
+        var buffId = GetStringParam(parameters, "buffId");
+        var buffTag = GetStringParam(parameters, "buffTag");
+        if (string.IsNullOrWhiteSpace(buffId) && string.IsNullOrWhiteSpace(buffTag))
+        {
+            errors.Add(new ContentDefinitionValidationError(
+                category,
+                definitionId,
+                "DetonateBuff requires params.buffId or params.buffTag."));
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(buffId) && !store.TryGetBuff(buffId, out _))
+        {
+            errors.Add(new ContentDefinitionValidationError(
+                category,
+                definitionId,
+                $"Unknown buffId '{buffId}'."));
+        }
+
+        if (!string.IsNullOrWhiteSpace(buffTag))
+        {
+            // 按标签引爆匹配的是 Buff 的 EffectiveTags；标签不存在时整条效果静默空转。
+            if (!IsValidGameplayTagString(buffTag))
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    category,
+                    definitionId,
+                    $"Invalid buffTag '{buffTag}'."));
+            }
+            else if (!store.Buffs.Values.Any(buff => buff.EffectiveTags.Contains(buffTag, StringComparer.Ordinal)))
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    category,
+                    definitionId,
+                    $"Unknown buffTag '{buffTag}'."));
             }
         }
     }

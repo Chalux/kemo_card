@@ -1,0 +1,15 @@
+{
+  "displayNameId": "card.sagittarius_a_accretion_boost.name",
+  "descId": "skill.sagittarius_a_accretion_boost.desc",
+  "actionRefs": [
+    {
+      "actionId": "sagittarius_ab_orb"
+    },
+    {
+      "actionId": "sagittarius_ab_charge"
+    },
+    {
+      "actionId": "sagittarius_ab_inflate"
+    }
+  ]
+}

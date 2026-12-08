@@ -17,6 +17,7 @@ public sealed class CombatOrbTipsTests
         "UI_GLOSSARY_ORB_BODY_SUPPORT" => "支援球：不造成伤害；执行自身携带的效果。",
         "UI_COMBAT_ORB_PRODUCER" => "产球者：{0}",
         "UI_COMBAT_ORB_PRODUCER_UNKNOWN" => "产球者：触发时按全队最高攻击者",
+        "UI_COMBAT_ORB_ETERNAL" => "词条：【永恒】（触发后保留在队列中）",
         _ => key,
     };
 
@@ -67,5 +68,23 @@ public sealed class CombatOrbTipsTests
     public void Build_throws_on_empty_orb_id()
     {
         Assert.That(() => CombatOrbTips.Build(null, "", 0, _ => "", Tr), Throws.ArgumentException);
+    }
+
+    [Test]
+    public void Build_includes_eternal_affix_and_custom_desc_when_present()
+    {
+        var orb = new OrbTypeDto
+        {
+            Id = "black_hole",
+            DisplayNameId = "orb.black_hole.name",
+            DescId = "orb.black_hole.desc",
+            DealsDamage = false,
+            IsEternal = true,
+        };
+
+        var (title, body) = CombatOrbTips.Build(orb, orb.Id, producerIndex: 0, _ => "人马座A*", Tr, isEternal: true);
+
+        Assert.That(title, Is.EqualTo("orb.black_hole.name"));
+        Assert.That(body, Is.EqualTo("词条：【永恒】（触发后保留在队列中）\norb.black_hole.desc\n产球者：人马座A*"));
     }
 }

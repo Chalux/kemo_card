@@ -1,0 +1,15 @@
+{
+  "kind": "GainOrb",
+  "conditions": [
+    {
+      "kind": "CCountAtLeast",
+      "params": {
+        "count": 12
+      }
+    }
+  ],
+  "params": {
+    "orbTypeId": "yellow",
+    "count": 1
+  }
+}

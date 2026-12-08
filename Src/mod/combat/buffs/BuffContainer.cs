@@ -2,6 +2,7 @@ using KemoCard.Frame.Condition;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat.Condition;
+using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Combat.Buffs;
 
@@ -57,9 +58,10 @@ public sealed class BuffContainer
     public BuffInstance Add(
         BuffDto def,
         IReadOnlyDictionary<string, object>? parameters,
-        ICombatCondContext? context = null)
+        ICombatCondContext? context = null,
+        CombatTargetRef? applier = null)
     {
-        var instance = new BuffInstance(def, parameters, _magnitudeResolver);
+        var instance = new BuffInstance(def, parameters, _magnitudeResolver, applier);
         EvaluateDormancy(instance, context);
         _instances.Add(instance);
         instance.RegisterModifiers(_asc);

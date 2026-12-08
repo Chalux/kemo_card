@@ -75,7 +75,12 @@ public static class RunRuntime
         var hostRng = seed >= 0
             ? new HostRng(seed, "story_select")
             : new HostRng(Random.Shared.Next(1, int.MaxValue), "story_select");
-        controller.CreateRun(storyId, hostRng, candidates);
+        // 环数以故事实际配置的最高环为界：单环教程故事完成后不应再提供「下一环」。
+        var registry = AppRoot.Services.ContentModPipeline.Registry;
+        int? maxRing = registry.Store.TryGetStory(storyId, out var story) && story.RingBattlePools.Count > 0
+            ? story.RingBattlePools.Max(pool => pool.Ring)
+            : null;
+        controller.CreateRun(storyId, hostRng, candidates, maxRing);
         _current = controller;
         return controller;
     }
@@ -105,6 +110,23 @@ public static class RunRuntime
         AppRoot.Services.ContentModPipeline.Registry.Store.TryGetCharacter(definitionId, out var dto)
             ? dto
             : null;
+
+    /// <summary>
+    /// 教程战败后回滚并立即重开教学战斗。
+    /// </summary>
+    public static bool RetryTutorialBattle()
+    {
+        if (_current is null)
+            return false;
+
+        if (_current.State.Phase.IsCombatPhase())
+            _current.EndBattle(false);
+
+        var definitions = AppRoot.Services.ContentModPipeline.Registry;
+        var rng = new HostRng(_current.State.RunSeed, $"battle:{_current.State.CurrentRing}");
+        _current.StartBattle(definitions, rng, _current.State.RunSeed, Tutorial.CombatTutorialGuide.TutorialBattleId);
+        return true;
+    }
 
     /// <summary>
     /// 手动 / 退出前保存当前会话。

@@ -58,8 +58,12 @@ public sealed partial class CombatSimulation
     {
         if (Phase != ECombatPhase.Marble)
             return;
+        var prevTurn = TurnNumber;
+        var prevPhase = Phase;
+        var stepped = false;
         if (Marble.ActiveBalls.Count > 0)
         {
+            stepped = true;
             if (events is not null)
                 Marble.StepInto(events);
             else
@@ -68,6 +72,10 @@ public sealed partial class CombatSimulation
         CheckEndConditions();
         if (Phase == ECombatPhase.Marble)
             FinishIfMarblesEmpty();
+        // 瞄准期（无活动球）的空步不进入重放日志：否则玩家停留多久就会累积多少步，
+        // 回合重置时还要把这一大段无副作用的步进重放一遍。
+        if (stepped || Phase != prevPhase)
+            RecordMarbleStep(prevTurn);
     }
 
     private void FinishIfMarblesEmpty()

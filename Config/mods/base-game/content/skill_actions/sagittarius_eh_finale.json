@@ -1,0 +1,10 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "sagittarius_finale",
+    "stacks": 2,
+    "costThreshold": 3,
+    "perExcessCostStacks": 1,
+    "hookTargets": "allEnemies"
+  }
+}

@@ -40,6 +40,14 @@ public static class RunUiController
         UIManager.Instance?.GetWin<CombatWin>(RunUiIds.Combat)?.SyncDebugState();
     }
 
+    /// <summary>
+    /// 重开回合或重开战斗替换了底层 <c>CombatSimulation</c> 后，通知战斗界面清理悬空状态并重建视图。
+    /// </summary>
+    public static void NotifyCombatSimulationReplaced(bool isBattleRestart)
+    {
+        UIManager.Instance?.GetWin<CombatWin>(RunUiIds.Combat)?.OnSimulationReplaced(isBattleRestart);
+    }
+
     /// <summary>打开队伍编辑（槽位 / 角色池 / 详情预览）。</summary>
     public static async Task<UIVo?> OpenTeamEditAsync()
     {

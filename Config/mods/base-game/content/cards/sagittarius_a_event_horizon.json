@@ -1,0 +1,29 @@
+{
+  "displayNameId": "card.sagittarius_a_event_horizon.name",
+  "element": 8,
+  "costType": "Energy",
+  "cost": 3,
+  "baseValue": 0,
+  "skillRefs": [
+    {
+      "skillId": "sagittarius_a_event_horizon"
+    }
+  ],
+  "stats": {
+    "attributes": {
+      "MaxHealth": 20,
+      "Attack": 2
+    }
+  },
+  "role": "Attack",
+  "cardType": "Weak",
+  "targetSide": "Enemy",
+  "targetScope": "All",
+  "targetCount": 1,
+  "retargetPolicy": "Default",
+  "tags": [
+    "exclusive"
+  ],
+  "rarity": "Exclusive",
+  "isExclusive": true
+}

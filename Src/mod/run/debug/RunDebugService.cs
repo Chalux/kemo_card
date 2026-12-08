@@ -572,8 +572,8 @@ public sealed partial class RunDebugService
             + $"回合 {simulation.TurnNumber}（波内 {simulation.TurnsIntoWave}），阶段 {simulation.Phase}。\n");
 
         var orbText = string.Join("、", simulation.Orbs.Queue.Orbs
-            .GroupBy(orb => orb.OrbTypeId, StringComparer.Ordinal)
-            .Select(group => $"{group.Key}×{group.Count()}"));
+            .GroupBy(orb => (orb.OrbTypeId, orb.IsEternal))
+            .Select(group => $"{group.Key.OrbTypeId}{(group.Key.IsEternal ? "(永恒)" : "")}×{group.Count()}"));
         builder.Append($"充能球 {simulation.Orbs.Queue.Count}/{OrbQueue.Capacity}"
             + $"（{(orbText.Length > 0 ? orbText : "空")}；"
             + $"{(simulation.Orbs.Queue.CanTriggerManually ? "可主动触发" : $"满 {OrbQueue.ManualTriggerThreshold} 可主动触发")}）\n");

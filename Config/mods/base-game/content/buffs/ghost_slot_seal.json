@@ -1,6 +1,7 @@
 {
   "displayNameId": "buff.ghost_slot_seal.name",
   "descId": "buff.ghost_slot_seal.desc",
+  "hidden": true,
   "durationType": "Turns",
   "duration": 2,
   "deferFirstTurnEnd": true,

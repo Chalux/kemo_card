@@ -110,6 +110,76 @@ public sealed class NewCombatMechanicsTests
     }
 
     [Test]
+    public void Decrescendo_increments_on_strict_minus_one_cost_and_resets_otherwise()
+    {
+        CardDto MakeCard(string id, int cost) => new()
+        {
+            Id = id,
+            CostType = ECostType.Energy,
+            Cost = cost,
+            TargetSide = ETargetSide.Enemy,
+            TargetScope = ETargetScope.Single,
+            TargetCount = 1,
+            SkillRefs = [new SkillRefDto { SkillId = "skill.noop" }],
+        };
+
+        var registry = CombatTestHelper.CreateFullRegistry(
+            cards: new Dictionary<string, CardDto>
+            {
+                ["c.3"] = MakeCard("c.3", 3),
+                ["c.2"] = MakeCard("c.2", 2),
+                ["c.1"] = MakeCard("c.1", 1),
+                ["c.4"] = MakeCard("c.4", 4),
+            },
+            skills: new Dictionary<string, SkillDto>
+            {
+                ["skill.noop"] = new() { Id = "skill.noop" },
+            });
+
+        var deck = new[]
+        {
+            new CardRuntimeEntry("c.3", "i3"),
+            new CardRuntimeEntry("c.2", "i2"),
+            new CardRuntimeEntry("c.1", "i1"),
+            new CardRuntimeEntry("c.4", "i4"),
+        };
+
+        var chars = new[]
+        {
+            CharacterBattleInstance.CreateForTests("c0", DefaultAttrs(energy: 12f), drawPile: deck),
+            CharacterBattleInstance.CreateForTests("c1", DefaultAttrs()),
+            CharacterBattleInstance.CreateForTests("c2", DefaultAttrs()),
+            CharacterBattleInstance.CreateForTests("c3", DefaultAttrs()),
+        };
+
+        using var sim = new CombatSimulation(
+            new PlayerTeamState(chars, 400),
+            new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 500)]),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.Player,
+            runSeed: 1);
+
+        sim.BeginNextTurn(incrementTurnsIntoWave: true);
+        chars[0].DrawCards(4);
+        var target = new[] { new CombatTargetRef(ECombatSide.Enemy, 0) };
+        int SlotOf(string cardId) => chars[0].HandSlots.First(s => s.CardId == cardId).SlotIndex;
+
+        Assert.That(sim.TryApply(new PlayCardCommand(0, SlotOf("c.3"), target, "i3")).Success, Is.True);
+        Assert.That(sim.DecrescendoLevel, Is.EqualTo(1));
+
+        Assert.That(sim.TryApply(new PlayCardCommand(0, SlotOf("c.2"), target, "i2")).Success, Is.True);
+        Assert.That(sim.DecrescendoLevel, Is.EqualTo(2));
+
+        Assert.That(sim.TryApply(new PlayCardCommand(0, SlotOf("c.1"), target, "i1")).Success, Is.True);
+        Assert.That(sim.DecrescendoLevel, Is.EqualTo(3));
+
+        // 跳费打出 4 费：打破严格 -1 连续序列，重置为 1
+        Assert.That(sim.TryApply(new PlayCardCommand(0, SlotOf("c.4"), target, "i4")).Success, Is.True);
+        Assert.That(sim.DecrescendoLevel, Is.EqualTo(1));
+    }
+
+    [Test]
     public void Card_cost_modifiers_and_conditional_cost_offsets_work_and_expire_on_turn_end()
     {
         var registry = CombatTestHelper.CreateFullRegistry(

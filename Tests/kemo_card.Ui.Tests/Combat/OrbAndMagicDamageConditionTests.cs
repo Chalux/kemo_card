@@ -409,12 +409,12 @@ public sealed class OrbAndMagicDamageConditionTests
     /// <summary>产球者 0 与 1 各产一些球（保证两条探针的钩子都被求值），再主动触发。</summary>
     private static void TriggerOrbs(CombatSimulation sim, string orbTypeId)
     {
-        Assert.That(sim.Orbs.Grant(sim, orbTypeId, producerIndex: 0, count: 2), Is.True);
+        Assert.That(sim.Orbs.Grant(sim, orbTypeId, producerIndex: 0, count: 3), Is.True);
         Assert.That(sim.Orbs.Grant(sim, orbTypeId, producerIndex: 1), Is.True);
 
         var result = sim.Orbs.TriggerManual(sim);
         Assert.That(result.Triggered, Is.True, result.Error);
-        Assert.That(result.ClearedByType[orbTypeId], Is.EqualTo(3));
+        Assert.That(result.ClearedByType[orbTypeId], Is.EqualTo(4));
     }
 
     private static void Execute(

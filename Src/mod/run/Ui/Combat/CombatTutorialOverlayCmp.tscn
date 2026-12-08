@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/CombatTutorialOverlayCmp.cs" id="1_script"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
+
+[node name="CombatTutorialOverlayCmp" type="Control" node_paths=PackedStringArray("_lblTitle", "_lblStepBadge", "_lblPrompt", "_lblFeedback", "_lblRetryHint", "_actionsRow", "_btnRetry", "_btnExit")]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 62.0
+offset_right = 280.0
+offset_bottom = 220.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+_lblTitle = NodePath("Panel/Margin/VBox/Header/Title")
+_lblStepBadge = NodePath("Panel/Margin/VBox/Header/StepBadge")
+_lblPrompt = NodePath("Panel/Margin/VBox/Prompt")
+_lblFeedback = NodePath("Panel/Margin/VBox/Feedback")
+_lblRetryHint = NodePath("Panel/Margin/VBox/RetryHint")
+_actionsRow = NodePath("Panel/Margin/VBox/Actions")
+_btnRetry = NodePath("Panel/Margin/VBox/Actions/BtnRetry")
+_btnExit = NodePath("Panel/Margin/VBox/Actions/BtnExit")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"TipSurface"
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Panel/Margin/VBox/Header"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.48, 1)
+theme_override_font_sizes/font_size = 15
+text = ""
+autowrap_mode = 3
+
+[node name="StepBadge" type="Label" parent="Panel/Margin/VBox/Header"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="Prompt" type="Label" parent="Panel/Margin/VBox"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.93, 0.86, 1)
+theme_override_font_sizes/font_size = 14
+text = ""
+autowrap_mode = 3
+
+[node name="Feedback" type="Label" parent="Panel/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.55, 0.92, 0.65, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 3
+
+[node name="RetryHint" type="Label" parent="Panel/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.68, 0.48, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Panel/Margin/VBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="BtnRetry" type="Button" parent="Panel/Margin/VBox/Actions"]
+custom_minimum_size = Vector2(130, 34)
+layout_mode = 2
+text = "UI_TUTORIAL_BTN_RETRY"
+script = ExtResource("2_kbtn")
+Primary = true
+
+[node name="BtnExit" type="Button" parent="Panel/Margin/VBox/Actions"]
+custom_minimum_size = Vector2(110, 34)
+layout_mode = 2
+theme_type_variation = &"Ghost"
+text = "UI_TUTORIAL_BTN_EXIT"
+script = ExtResource("2_kbtn")

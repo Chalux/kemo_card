@@ -1,0 +1,11 @@
+{
+  "kind": "ApplyGameplayEffect",
+  "params": {
+    "gameplayEffectId": "yellow_damage",
+    "Amount": 60,
+    "attackScale": 2.2,
+    "costThreshold": 3,
+    "perExcessCostDamageScale": 0.25,
+    "category": "Card"
+  }
+}

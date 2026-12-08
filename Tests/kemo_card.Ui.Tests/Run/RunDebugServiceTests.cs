@@ -594,14 +594,14 @@ public sealed class RunDebugServiceTests
 
         Assert.That(service.TriggerOrbs().Ok, Is.False, "空队列不可触发");
 
-        Assert.That(service.GrantOrb(OrbId, count: 2, producerSlot: 1).Ok, Is.True);
+        Assert.That(service.GrantOrb(OrbId, count: 3, producerSlot: 1).Ok, Is.True);
         Assert.That(service.TriggerOrbs().Ok, Is.False, "不足门槛不可触发");
 
         Assert.That(service.GrantOrb(OrbId, producerSlot: 2).Ok, Is.True);
         var triggered = service.TriggerOrbs();
 
         Assert.That(triggered.Ok, Is.True, triggered.Message);
-        Assert.That(triggered.Message, Does.Contain($"{OrbId}×3"));
+        Assert.That(triggered.Message, Does.Contain($"{OrbId}×4"));
         Assert.That(service.InspectBattle(), Does.Contain("充能球 0/7"), "触发后队列清空");
     }
 

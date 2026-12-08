@@ -88,4 +88,8 @@ public interface ICombatStageView
     /// 靠状态重绘看不到刚入队的球，必须用 <c>OrbGainedEvent</c> 的载荷把这一格画出来。
     /// </summary>
     void PaintOrb(int index, string orbTypeId, int queueCount, int producerIndex);
+
+    /// <summary>按事件载荷单独上色一格球位并指定是否带永恒词条。</summary>
+    void PaintOrb(int index, string orbTypeId, int queueCount, int producerIndex, bool isEternal) =>
+        PaintOrb(index, orbTypeId, queueCount, producerIndex);
 }

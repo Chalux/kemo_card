@@ -38,11 +38,15 @@ public sealed class BuffRuntime
     /// 对目标挂 buff。<c>applyScope: AllAllies</c> 的团队型 buff 会展开到全部玩家角色
     /// （各自的容器独立叠层；条件 buff 靠休眠机制决定生效与否）。
     /// </summary>
+    /// <param name="source">
+    /// 施加者（缺省 = 持有者）。记录在实例上，供回合结束等自触发钩子把 DOT 伤害归属回施加者。
+    /// </param>
     public BuffApplyResult Apply(
         CombatSimulation simulation,
         CombatTargetRef holder,
         string buffId,
-        IReadOnlyDictionary<string, object>? parameters = null)
+        IReadOnlyDictionary<string, object>? parameters = null,
+        CombatTargetRef? source = null)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentException.ThrowIfNullOrWhiteSpace(buffId);
@@ -59,7 +63,7 @@ public sealed class BuffRuntime
             BuffInstance? last = null;
             for (var i = 0; i < simulation.PlayerTeam.Characters.Count; i++)
             {
-                var result = ApplyToHolder(simulation, new CombatTargetRef(ECombatSide.Player, i), def, parameters);
+                var result = ApplyToHolder(simulation, new CombatTargetRef(ECombatSide.Player, i), def, parameters, source);
                 if (result.Instance is not null)
                     last = result.Instance;
             }
@@ -67,14 +71,15 @@ public sealed class BuffRuntime
             return new BuffApplyResult(true, last);
         }
 
-        return ApplyToHolder(simulation, holder, def, parameters);
+        return ApplyToHolder(simulation, holder, def, parameters, source);
     }
 
     private BuffApplyResult ApplyToHolder(
         CombatSimulation simulation,
         CombatTargetRef holder,
         BuffDto def,
-        IReadOnlyDictionary<string, object>? parameters)
+        IReadOnlyDictionary<string, object>? parameters,
+        CombatTargetRef? applier)
     {
         var container = TryResolveContainer(simulation, holder);
         if (container is null)
@@ -85,7 +90,7 @@ public sealed class BuffRuntime
             (def.EffectiveTags.Contains(CombatConstants.SealedTag, StringComparer.Ordinal) && container.HasTag(BuiltinBuffTags.TraitImmuneSeal)))
             return new BuffApplyResult(true);
 
-        var instance = StackOrAdd(simulation, container, holder, def, parameters);
+        var instance = StackOrAdd(simulation, container, holder, def, parameters, applier ?? holder);
         RefreshEnemyPresenceConditions(simulation);
         if (holder.Side == ECombatSide.Enemy && def.EffectiveTags.Any(BuiltinBuffTags.IsDebuffTag))
             FireDebuffAppliedToEnemy(simulation, holder);
@@ -98,7 +103,8 @@ public sealed class BuffRuntime
         BuffContainer container,
         CombatTargetRef holder,
         BuffDto def,
-        IReadOnlyDictionary<string, object>? parameters)
+        IReadOnlyDictionary<string, object>? parameters,
+        CombatTargetRef applier)
     {
         var holderRef = new BuffHolderRef(holder);
 
@@ -134,6 +140,17 @@ public sealed class BuffRuntime
                             FireHook(simulation, holder, existing, def.Hooks.OnStackChanged);
                     }
                     return existing;
+                case EBuffStackRule.AddAndRefresh:
+                    var prevStacks = existing.Stacks;
+                    existing.AddStackAndRefresh(def.MaxStacks);
+                    if (existing.Stacks != prevStacks)
+                    {
+                        existing.RegisterModifiers(GetAsc(simulation, holder));
+                        simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, def.Id, existing.Stacks));
+                        if (!existing.IsDormant)
+                            FireHook(simulation, holder, existing, def.Hooks.OnStackChanged);
+                    }
+                    return existing;
                 case EBuffStackRule.Refresh:
                     existing.RefreshDuration();
                     return existing;
@@ -144,7 +161,7 @@ public sealed class BuffRuntime
             }
         }
 
-        var instance = container.Add(def, FilterInstanceParams(parameters), BuildConditionContext(simulation, holder));
+        var instance = container.Add(def, FilterInstanceParams(parameters), BuildConditionContext(simulation, holder), applier);
         simulation.Presentation.Emit(new BuffAppliedEvent(holderRef, def.Id, instance.Stacks));
         foreach (var removed in removedInstances)
         {

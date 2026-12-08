@@ -1,0 +1,14 @@
+{
+  "displayNameId": "orb.black_hole.name",
+  "descId": "orb.black_hole.desc",
+  "dealsDamage": false,
+  "isEternal": true,
+  "triggerEffects": [
+    {
+      "effectId": "black_hole_apply_finale",
+      "params": {
+        "hookTargets": "allEnemies"
+      }
+    }
+  ]
+}

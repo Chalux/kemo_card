@@ -40,6 +40,43 @@ internal static class DamageScaling
         return CombatGasBridge.ResolveSourceAsc(simulation, source)?.GetCurrentValue(AttributeIds.CardDamageDealtScale) ?? 0f;
     }
 
+    /// <summary>按伤害类别取源侧类别增伤（卡牌 / 技能 / 反击 / 持续伤害），与全伤害增加同桶加算。</summary>
+    public static float ResolveCategoryDealtBonus(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        EDamageCategory category)
+    {
+        if (category == EDamageCategory.Card)
+            return ResolveCardDamageBonus(simulation, source);
+
+        var sourceAsc = CombatGasBridge.ResolveSourceAsc(simulation, source);
+        return category switch
+        {
+            EDamageCategory.Skill => (sourceAsc?.GetCurrentValue(AttributeIds.SkillDamageDealtScale) ?? 0f) +
+                simulation.TurnTeamSkillDamageBonus,
+            EDamageCategory.Counter => sourceAsc?.GetCurrentValue(AttributeIds.CounterDamageDealtScale) ?? 0f,
+            EDamageCategory.Dot => sourceAsc?.GetCurrentValue(AttributeIds.DotDamageDealtScale) ?? 0f,
+            _ => 0f,
+        };
+    }
+
+    /// <summary>计算当前结算卡牌超出 <c>costThreshold</c> 费用时的溢价增伤（每多 1 费增加 <c>perExcessCostDamageScale</c>）。</summary>
+    public static float ResolveExcessCostDamageBonus(
+        CombatSimulation simulation,
+        IReadOnlyDictionary<string, object>? parameters)
+    {
+        if (parameters is null || !parameters.ContainsKey("perExcessCostDamageScale"))
+            return 0f;
+
+        var threshold = ContentParameters.ReadInt(parameters, "costThreshold", 0);
+        if (simulation.CurrentCardPaidCost < threshold)
+            return 0f;
+
+        var perExcess = ContentParameters.ReadFloat(parameters, "perExcessCostDamageScale", 0f);
+        var excess = Math.Max(0, simulation.CurrentCardPaidCost - threshold);
+        return excess * perExcess;
+    }
+
     public static EDamageCategory ResolveDamageCategory(CombatSimulation simulation, IReadOnlyDictionary<string, object>? parameters)
     {
         if (parameters is not null &&
@@ -117,6 +154,15 @@ internal static class DamageScaling
                 ? Convert.ToSingle(cur)
                 : 0f;
             setByCaller[DamageExecution.SetByCallerSkillDamageBonus] = existing + bonus;
+        }
+
+        var excessCostBonus = ResolveExcessCostDamageBonus(simulation, parameters);
+        if (excessCostBonus != 0f)
+        {
+            var existing = setByCaller.TryGetValue(DamageExecution.SetByCallerDynamicDealtBonus, out var cur)
+                ? Convert.ToSingle(cur)
+                : 0f;
+            setByCaller[DamageExecution.SetByCallerDynamicDealtBonus] = existing + excessCostBonus;
         }
     }
 

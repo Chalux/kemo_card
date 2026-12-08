@@ -1,0 +1,40 @@
+{
+  "displayNameId": "buff.fantasy_race_resonance.name",
+  "descId": "buff.fantasy_race_resonance.desc",
+  "durationType": "Permanent",
+  "stackRule": "Replace",
+  "tags": [
+    "buff.passive",
+    "buff.undispellable"
+  ],
+  "conditions": [
+    {
+      "kind": "IdentityMatch",
+      "params": {
+        "raceAny": [
+          "Fantasy"
+        ]
+      }
+    }
+  ],
+  "modifiers": [
+    {
+      "attributeId": "DotDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.25
+      }
+    }
+  ],
+  "hooks": {
+    "onCardSettled": [
+      {
+        "effectId": "fantasy_high_cost_dot",
+        "params": {
+          "hookTargets": "randomEnemy"
+        }
+      }
+    ]
+  }
+}

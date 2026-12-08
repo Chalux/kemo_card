@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.sagittarius_accretion_glow.name",
+  "descId": "buff.sagittarius_accretion_glow.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Refresh",
+  "tags": [
+    "buff.active"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "OrbDamageScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.2
+      }
+    },
+    {
+      "attributeId": "DotDamageDealtScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.2
+      }
+    }
+  ]
+}

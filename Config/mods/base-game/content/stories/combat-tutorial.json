@@ -1,0 +1,17 @@
+{
+  "displayNameId": "story.combat_tutorial.name",
+  "descId": "story.combat_tutorial.desc",
+  "author": "kemo_card",
+  "singlePlayerOnly": true,
+  "ringBattlePools": [
+    {
+      "ring": 1,
+      "battles": [
+        {
+          "battleId": "tutorial_combat_basics",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

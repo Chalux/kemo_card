@@ -8,6 +8,7 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global.Def;
+using KemoCard.Mod.Global.Glossary;
 using KemoCard.Mod.Global.Ui.Comp;
 using KemoCard.Mod.Global.Ui.Tip;
 
@@ -21,6 +22,7 @@ public partial class CodexDlg : BaseDlg
     {
         Card,
         Character,
+        Term,
 
         /// <summary>战斗页签：只在调试构建出现（<see cref="OS.IsDebugBuild"/>）。</summary>
         Battle,
@@ -51,6 +53,15 @@ public partial class CodexDlg : BaseDlg
     [Export] private PackedScene? _charItemScene;
     [Export] private BasePager? _charPager;
 
+    [Export] private Control? _tabTerm;
+    [Export] private OptionButton? _obTermCategory;
+    [Export] private LineEdit? _iptTermTxtFilter;
+    [Export] private Button? _btnTermSearch;
+    [Export] private Label? _lblTermHint;
+    [Export] private GridContainer? _gridTermList;
+    [Export] private PackedScene? _termItemScene;
+    [Export] private BasePager? _termPager;
+
     [Export] private HBoxContainer? _tabBattle;
     [Export] private LineEdit? _iptBattleTxtFilter;
     [Export] private ItemList? _listBattles;
@@ -62,10 +73,14 @@ public partial class CodexDlg : BaseDlg
     private readonly List<CharFilterCondition> _charConditions = [];
     private IReadOnlyList<CardDto> _filteredCards = [];
     private IReadOnlyList<CharacterDto> _filteredCharacters = [];
+    private IReadOnlyList<TermCodexEntry> _allTerms = [];
+    private IReadOnlyDictionary<string, TermCodexEntry> _termLookup = new Dictionary<string, TermCodexEntry>(StringComparer.Ordinal);
+    private IReadOnlyList<TermCodexEntry> _filteredTerms = [];
     private IReadOnlyList<BattleDto> _filteredBattles = [];
     private string? _selectedBattleId;
     private readonly UiNodePool<BaseCardItem> _cardSlotPool = new();
     private readonly UiNodePool<BaseCharacterItem> _charSlotPool = new();
+    private readonly UiNodePool<BaseTermItem> _termSlotPool = new();
 
     private int EffectivePageSize => Math.Max(1, _pageSize);
 
@@ -142,6 +157,27 @@ public partial class CodexDlg : BaseDlg
             Binder.Bind(() => _charPager.OnPageChanged = OnCharPagerPageChanged, () => _charPager.OnPageChanged = null);
         }
 
+        if (_obTermCategory != null)
+        {
+            Binder.OnItemSelected(_obTermCategory, OnTermCategorySelected);
+        }
+
+        if (_iptTermTxtFilter != null)
+        {
+            Binder.OnTextChanged(_iptTermTxtFilter, _ => RefreshTermFilteredList(resetPage: true));
+            Binder.OnTextSubmitted(_iptTermTxtFilter, _ => RefreshTermFilteredList(resetPage: true));
+        }
+
+        if (_btnTermSearch != null)
+        {
+            OnClicks(_btnTermSearch, () => RefreshTermFilteredList(resetPage: true));
+        }
+
+        if (_termPager != null)
+        {
+            Binder.Bind(() => _termPager.OnPageChanged = OnTermPagerPageChanged, () => _termPager.OnPageChanged = null);
+        }
+
         if (_iptBattleTxtFilter != null)
         {
             Binder.OnTextChanged(_iptBattleTxtFilter, _ => RefreshBattleList(resetSelection: true));
@@ -170,6 +206,11 @@ public partial class CodexDlg : BaseDlg
             _iptCharTxtFilter.Text = "";
         }
 
+        if (_iptTermTxtFilter != null)
+        {
+            _iptTermTxtFilter.Text = "";
+        }
+
         // 战斗页签只在调试构建出现：release 收起页签（不留死页签）。
         ApplyBattleTabVisibility();
         ApplyTabTitles();
@@ -194,7 +235,10 @@ public partial class CodexDlg : BaseDlg
         RebuildOpAndValOptions();
         PopulateCharFieldOptions();
         RebuildCharOpAndValOptions();
+        RebuildTermCatalog();
+        PopulateTermCategoryOptions();
         RefreshFilteredList(resetPage: true);
+        RefreshTermFilteredList(resetPage: true);
         RefreshBattleList(resetSelection: true);
     }
 
@@ -220,6 +264,12 @@ public partial class CodexDlg : BaseDlg
                     _iptCharTxtFilter.PlaceholderText = "UI_CODEX_CHAR_TXT_FILTER";
                 }
                 break;
+            case CodexTab.Term:
+                if (_iptTermTxtFilter != null)
+                {
+                    _iptTermTxtFilter.PlaceholderText = Localization.Tr("UI_TERM_TXT_FILTER");
+                }
+                break;
             case CodexTab.Battle:
                 break;
             default:
@@ -242,6 +292,8 @@ public partial class CodexDlg : BaseDlg
             var control = _tabContainer.GetTabControl((int)tabIndex);
             if (control == _tabCharacter)
                 return CodexTab.Character;
+            if (control == _tabTerm)
+                return CodexTab.Term;
             if (control == _tabBattle && IsBattleTabEnabled)
                 return CodexTab.Battle;
             if (control == _tabCard)
@@ -266,6 +318,10 @@ public partial class CodexDlg : BaseDlg
             _gridCharList,
             _charItemScene,
             onCreated: item => item.EnableHoverTip = true,
+            onReset: item => item.SetData(null));
+        _termSlotPool.Configure(
+            _gridTermList,
+            _termItemScene,
             onReset: item => item.SetData(null));
     }
 
@@ -682,6 +738,88 @@ public partial class CodexDlg : BaseDlg
 
     #endregion
 
+    #region 名词图鉴 UI
+
+    private void RebuildTermCatalog()
+    {
+        _allTerms = TermCodexBuilder.Build(ContentStore);
+        _termLookup = _allTerms.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
+    }
+
+    private void PopulateTermCategoryOptions()
+    {
+        if (_obTermCategory == null)
+        {
+            return;
+        }
+
+        _obTermCategory.Clear();
+        foreach (ETermCategory category in Enum.GetValues<ETermCategory>())
+        {
+            _obTermCategory.AddItem(Localization.Tr(TermCodexBuilder.GetCategoryLocaleKey(category)));
+            _obTermCategory.SetItemMetadata(_obTermCategory.ItemCount - 1, (int)category);
+        }
+
+        _obTermCategory.Selected = 0;
+    }
+
+    private ETermCategory GetSelectedTermCategory()
+    {
+        if (_obTermCategory == null || _obTermCategory.Selected < 0)
+        {
+            return ETermCategory.All;
+        }
+
+        return (ETermCategory)(int)_obTermCategory.GetItemMetadata(_obTermCategory.Selected);
+    }
+
+    private void OnTermCategorySelected(long _)
+    {
+        if (_tab != CodexTab.Term)
+        {
+            return;
+        }
+
+        RefreshTermFilteredList(resetPage: true);
+    }
+
+    private void OnTermPagerPageChanged(int _) => FillTermCurrentPage();
+
+    private void RefreshTermFilteredList(bool resetPage)
+    {
+        var category = GetSelectedTermCategory();
+        var text = _iptTermTxtFilter?.Text ?? "";
+        _filteredTerms = TermCodexBuilder.Filter(_allTerms, category, text, Localization.Tr);
+
+        if (_lblTermHint != null)
+        {
+            _lblTermHint.Text = string.Format(
+                Localization.Tr("UI_TERM_HOVER_HINT_COUNT"),
+                _filteredTerms.Count);
+        }
+
+        if (_termPager != null)
+        {
+            var pages = TermCodexBuilder.TotalPages(_filteredTerms.Count, TermCodexBuilder.PageSize);
+            _termPager.TotalPages = pages;
+            if (resetPage)
+            {
+                _termPager.SetPage(0);
+            }
+        }
+
+        FillTermCurrentPage();
+    }
+
+    private void FillTermCurrentPage()
+    {
+        var page = _termPager?.CurrentPage ?? 0;
+        var slice = TermCodexBuilder.SlicePage(_filteredTerms, page, TermCodexBuilder.PageSize);
+        _termSlotPool.Sync(slice, (slot, entry, _) => slot.SetData(entry, _termLookup));
+    }
+
+    #endregion
+
     #region 战斗图鉴（仅调试构建）
 
     /// <summary>战斗页签的可用条件：场景里有该页签且当前是调试构建（<c>OS.IsDebugBuild()</c>）。</summary>
@@ -825,6 +963,10 @@ public partial class CodexDlg : BaseDlg
         if (_tab == CodexTab.Character)
         {
             RefreshCharacterFilteredList(resetPage);
+        }
+        else if (_tab == CodexTab.Term)
+        {
+            RefreshTermFilteredList(resetPage);
         }
         else if (_tab == CodexTab.Battle)
         {

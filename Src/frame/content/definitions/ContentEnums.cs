@@ -98,6 +98,8 @@ public enum EBuffStackRule
     Replace,
     /// <summary>同名效果各自持有实例、时长和移除钩子；maxStacks 限制实例数。</summary>
     Independent,
+    /// <summary>叠层至 maxStacks 上限，并将全部层数剩余时长刷新为完整时长。</summary>
+    AddAndRefresh,
 }
 
 public enum EEffectKind
@@ -285,6 +287,7 @@ public enum EDamageCategory
     Orb = 4,
     Counter = 5,
     CSkill = 6,
+    Dot = 7,
 }
 
 [Flags]

@@ -85,6 +85,8 @@ public interface ICombatCondContext
 
     int CrescendoLevel => 0;
 
+    int DecrescendoLevel => 0;
+
     int? LastPlayedCardCost => null;
 
     int? PreviousCardPaidCostThisTurn => null;

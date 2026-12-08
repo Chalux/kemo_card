@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://d14v6lq503siq"]
 
-[ext_resource type="Script" uid="uid://b6hr46gwht4x7" path="res://Src/mod/global/Ui/MenuWin.cs" id="1_menu"]
-[ext_resource type="Script" uid="uid://dy6h20orv3a5a" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/MenuWin.cs" id="1_menu"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/menu-ruins.png" id="3_background"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/MenuCardDisplay.tscn" id="4_cards"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="5_atmo"]

@@ -25,6 +25,9 @@ public static class CombatConstants
     /// <summary>病毒标记：病毒免疫在 Buff / GE 投放前拦截该标签的效果。</summary>
     public const string VirusTag = "debuff.virus";
 
+    /// <summary>持续伤害（DOT）标记：通用持续伤害机制标签（幻想种族以高费用/DOT 为代表特色之一，非该种族独占）。</summary>
+    public const string DotTag = "debuff.dot";
+
     /// <summary>
     /// 普通攻击的伤害系数：1 = 100% 攻击力，再减目标对应防御（见普通攻击规格）。
     /// 调到 0 可临时关闭普攻的伤害（仍会执行并消耗本回合的普攻机会）。

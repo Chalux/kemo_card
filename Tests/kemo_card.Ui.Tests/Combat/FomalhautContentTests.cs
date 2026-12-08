@@ -143,7 +143,7 @@ public sealed class FomalhautContentTests
         Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(26f));
         Assert.That(FollowUpAttack.ResolvePercent(caster), Is.EqualTo(25));
 
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, 0, 3);
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, 0, 4);
         Assert.That(sim.Orbs.TriggerManual(sim).Triggered, Is.True);
         Assert.That(FollowUpAttack.ResolvePercent(caster), Is.EqualTo(50));
 

@@ -256,12 +256,12 @@ public sealed class Phase3BuffOrbGasAlignmentTests
         sim.EnemyTeam.Enemies[0].Asc.SetBaseValue(AttributeIds.DamageTakenScale, 0.5f);
 
         // 传入 producerIndex = -1 强制走 ResolveHighestAttackCharacter：全员负攻下应选中 -3 的 1 号（带 +50% 增伤）。
-        sim.Orbs.Grant(sim, magicOrb.Id, producerIndex: -1, count: 3);
+        sim.Orbs.Grant(sim, magicOrb.Id, producerIndex: -1, count: 4);
         var result = sim.Orbs.TriggerManual(sim);
 
         Assert.That(result.Triggered, Is.True);
-        // 每球 20 × (1 + 0.5 增伤 + 0.5 受伤倍率) = 40，共 3 球 = 120 伤害。
-        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(80f).Within(Epsilon),
+        // 每球 20 × (1 + 0.5 增伤 + 0.5 受伤倍率) = 40，共 4 球 = 160 伤害。
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(40f).Within(Epsilon),
             "全员负攻下正确选出攻击最高者（槽位 1），并正确叠乘增伤与受伤倍率");
     }
 

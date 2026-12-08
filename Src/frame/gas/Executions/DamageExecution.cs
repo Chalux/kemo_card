@@ -65,6 +65,12 @@ public sealed class DamageExecution : IExecutionCalculation
     /// <summary>额外注入的固定基础伤害（如队伍最大生命比例折算、C 技定值倍率）。</summary>
     public const string SetByCallerFlatDamageBonus = "FlatDamageBonus";
 
+    /// <summary>额外注入的动态增伤（如高费溢价增伤），并入源侧加算桶。</summary>
+    public const string SetByCallerDynamicDealtBonus = "DynamicDealtBonus";
+
+    /// <summary>持续伤害（DOT）增伤（由宿主填入源角色 DotDamageDealtScale）。</summary>
+    public const string SetByCallerDotDamageBonus = "DotDamageBonus";
+
     /// <summary>目标侧类别受伤倍率增加（由宿主按卡牌/技能/反击类别写入）。</summary>
     public const string SetByCallerExtraDamageTakenBonus = "ExtraDamageTakenBonus";
 
@@ -97,6 +103,10 @@ public sealed class DamageExecution : IExecutionCalculation
             sourceDealtScale += skillBonus;
         if (spec.SetByCaller.TryGetValue(SetByCallerCounterDamageBonus, out var counterBonus))
             sourceDealtScale += counterBonus;
+        if (spec.SetByCaller.TryGetValue(SetByCallerDotDamageBonus, out var dotBonus))
+            sourceDealtScale += dotBonus;
+        if (spec.SetByCaller.TryGetValue(SetByCallerDynamicDealtBonus, out var dynamicDealtBonus))
+            sourceDealtScale += dynamicDealtBonus;
         var chainBonus = spec.SetByCaller.TryGetValue(SetByCallerChainBonusScale, out var bonus) ? bonus : 0f;
         var damageTakenScale = targetAsc.GetCurrentValue(AttributeIds.DamageTakenScale);
         if (spec.SetByCaller.TryGetValue(SetByCallerExtraDamageTakenBonus, out var extraTaken))

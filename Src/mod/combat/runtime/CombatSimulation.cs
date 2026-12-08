@@ -34,6 +34,10 @@ public sealed partial class CombatSimulation : IDisposable
     private int _counterattackRecursionDepth;
     private int _counterattackDeferDepth;
     private readonly List<int> _deferredCounterattacks = [];
+    private readonly List<CombatReplayEntry> _replayLog = [];
+
+    public IReadOnlyList<CombatReplayEntry> ReplayLog => _replayLog;
+    public int CurrentTurnStartReplayCount { get; private set; }
 
     public sealed record TempCardModifier(
         int CostDelta = 0,
@@ -140,7 +144,10 @@ public sealed partial class CombatSimulation : IDisposable
     /// <summary>渐强等级（§3.6）：连续 +1 递增出牌时累加，否则重置为 1。</summary>
     public int CrescendoLevel { get; private set; }
 
-    /// <summary>渐强追踪用的上一张打出卡牌费用。</summary>
+    /// <summary>渐弱等级：连续 -1 递减出牌时累加，否则重置为 1。</summary>
+    public int DecrescendoLevel { get; private set; }
+
+    /// <summary>渐强 / 渐弱追踪用的上一张打出卡牌费用。</summary>
     public int? LastPlayedCardCost { get; private set; }
 
     /// <summary>当前是否处于 C 技能结算上下文。</summary>
@@ -270,9 +277,16 @@ public sealed partial class CombatSimulation : IDisposable
     public CombatApplyResult TryApply(ICombatCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        var prevTurn = TurnNumber;
         var result = _stateMachine.TryApply(this, command);
-        if (result.Success && Phase == ECombatPhase.Player)
-            EnemyIntents.RefreshAll();
+        if (result.Success)
+        {
+            if (Phase == ECombatPhase.Player)
+                EnemyIntents.RefreshAll();
+            _replayLog.Add(new CombatReplayCommandEntry(command));
+            if (TurnNumber != prevTurn && Phase == ECombatPhase.Player)
+                CurrentTurnStartReplayCount = _replayLog.Count;
+        }
         return result;
     }
 
@@ -290,7 +304,51 @@ public sealed partial class CombatSimulation : IDisposable
             Presentation.Emit(new PhaseChangedEvent(previous, phase, TurnNumber));
     }
 
-    public void AdvancePhase() => _stateMachine.Advance(this);
+    public void AdvancePhase()
+    {
+        var prevTurn = TurnNumber;
+        var prevPhase = Phase;
+        _stateMachine.Advance(this);
+        if (prevPhase != Phase || prevTurn != TurnNumber)
+        {
+            _replayLog.Add(CombatReplayAdvancePhaseEntry.Instance);
+            if (TurnNumber != prevTurn && Phase == ECombatPhase.Player)
+                CurrentTurnStartReplayCount = _replayLog.Count;
+        }
+    }
+
+    internal void RecordMarbleStep(int prevTurn)
+    {
+        if (_replayLog.Count > CurrentTurnStartReplayCount && _replayLog[^1] is CombatReplayMarbleStepEntry last)
+            _replayLog[^1] = new CombatReplayMarbleStepEntry(last.Steps + 1);
+        else
+            _replayLog.Add(new CombatReplayMarbleStepEntry(1));
+
+        if (TurnNumber != prevTurn && Phase == ECombatPhase.Player)
+            CurrentTurnStartReplayCount = _replayLog.Count;
+    }
+
+    internal void Replay(IReadOnlyList<CombatReplayEntry> entries)
+    {
+        foreach (var entry in entries)
+        {
+            switch (entry)
+            {
+                case CombatReplayCommandEntry cmd:
+                    var result = TryApply(cmd.Command);
+                    if (!result.Success)
+                        throw new InvalidOperationException($"战斗重放指令失败：{result.Error}");
+                    break;
+                case CombatReplayMarbleStepEntry step:
+                    for (var i = 0; i < step.Steps; i++)
+                        StepMarble();
+                    break;
+                case CombatReplayAdvancePhaseEntry:
+                    AdvancePhase();
+                    break;
+            }
+        }
+    }
 
     /// <summary>
     /// 宿主（战斗界面）在一条玩家指令成功后调用：把不需要玩家输入的相位（轮值普攻 → 敌方）一路推进，
@@ -441,18 +499,30 @@ public sealed partial class CombatSimulation : IDisposable
 
     internal void RecordCrescendoCardPlayed(int paidCost)
     {
-        if (LastPlayedCardCost is { } prev && paidCost == prev + 1)
-            CrescendoLevel++;
+        if (LastPlayedCardCost is { } prev)
+        {
+            CrescendoLevel = paidCost == prev + 1 ? CrescendoLevel + 1 : 1;
+            DecrescendoLevel = paidCost == prev - 1 ? DecrescendoLevel + 1 : 1;
+        }
         else
+        {
             CrescendoLevel = 1;
+            DecrescendoLevel = 1;
+        }
         LastPlayedCardCost = paidCost;
-        Presentation.Emit(new CrescendoChangedEvent(CrescendoLevel, LastPlayedCardCost));
+        Presentation.Emit(new CrescendoChangedEvent(CrescendoLevel, LastPlayedCardCost, DecrescendoLevel));
     }
 
     internal void AdvanceCrescendo(int delta)
     {
         CrescendoLevel = Math.Max(0, CrescendoLevel + delta);
-        Presentation.Emit(new CrescendoChangedEvent(CrescendoLevel, LastPlayedCardCost));
+        Presentation.Emit(new CrescendoChangedEvent(CrescendoLevel, LastPlayedCardCost, DecrescendoLevel));
+    }
+
+    internal void AdvanceDecrescendo(int delta)
+    {
+        DecrescendoLevel = Math.Max(0, DecrescendoLevel + delta);
+        Presentation.Emit(new CrescendoChangedEvent(CrescendoLevel, LastPlayedCardCost, DecrescendoLevel));
     }
 
     internal int GetTempCardCostDelta(string runtimeInstanceId) =>

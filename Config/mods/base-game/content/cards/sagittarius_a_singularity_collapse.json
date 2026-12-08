@@ -1,0 +1,29 @@
+{
+  "displayNameId": "card.sagittarius_a_singularity_collapse.name",
+  "element": 8,
+  "costType": "Energy",
+  "cost": 4,
+  "baseValue": 60,
+  "skillRefs": [
+    {
+      "skillId": "sagittarius_a_singularity_collapse"
+    }
+  ],
+  "stats": {
+    "attributes": {
+      "MaxHealth": 10,
+      "Attack": 3
+    }
+  },
+  "role": "Attack",
+  "cardType": "Physics",
+  "targetSide": "Enemy",
+  "targetScope": "All",
+  "targetCount": 1,
+  "retargetPolicy": "RandomLegal",
+  "tags": [
+    "exclusive"
+  ],
+  "rarity": "Exclusive",
+  "isExclusive": true
+}

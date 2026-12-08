@@ -1,0 +1,15 @@
+{
+  "displayNameId": "card.sagittarius_a_singularity_collapse.name",
+  "descId": "skill.sagittarius_a_singularity_collapse.desc",
+  "actionRefs": [
+    {
+      "actionId": "sagittarius_sc_dmg"
+    },
+    {
+      "actionId": "sagittarius_sc_detonate"
+    },
+    {
+      "actionId": "sagittarius_sc_charge"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "displayNameId": "buff.fantasy_arcana_burn.name",
+  "descId": "buff.fantasy_arcana_burn.desc",
+  "durationType": "Turns",
+  "duration": 3,
+  "stackRule": "Add",
+  "maxStacks": 10,
+  "tags": [
+    "debuff",
+    "debuff.dot"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "DotDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.05
+      }
+    }
+  ],
+  "hooks": {
+    "onTurnEnd": [
+      {
+        "effectId": "fantasy_arcana_burn_dot",
+        "params": {
+          "hookTargets": "self"
+        }
+      }
+    ]
+  }
+}

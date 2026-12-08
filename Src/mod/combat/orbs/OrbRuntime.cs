@@ -50,24 +50,33 @@ public sealed class OrbRuntime
 
     /// <summary>
     /// 授予充能球。<paramref name="producerIndex"/> 为产球者槽位（&lt;0 = 无产球者，触发时按全队最高攻击者解析）。
-    /// 未知球类型是软失败（返回 false）；每授予一个球后检查满员即刻触发。
+    /// 未知球类型或永恒球达到上限时软失败/忽略（返回 false）；每授予一个球后检查满员即刻触发。
     /// </summary>
-    public bool Grant(CombatSimulation simulation, string orbTypeId, int producerIndex, int count = 1)
+    public bool Grant(
+        CombatSimulation simulation,
+        string orbTypeId,
+        int producerIndex,
+        int count = 1,
+        bool? eternalOverride = null)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         if (count <= 0 || string.IsNullOrWhiteSpace(orbTypeId))
             return false;
-        if (!_registry.Store.TryGetOrbType(orbTypeId, out _))
+        if (!_registry.Store.TryGetOrbType(orbTypeId, out var orbType))
             return false;
 
+        var isEternal = eternalOverride ?? orbType.IsEternal;
         var granted = false;
         for (var i = 0; i < count; i++)
         {
-            if (!Queue.TryEnqueue(new OrbInstance(orbTypeId, producerIndex)))
+            if (isEternal && !Queue.CanAcceptEternal)
+                break;
+
+            if (!Queue.TryEnqueue(new OrbInstance(orbTypeId, producerIndex, isEternal)))
                 break;
 
             granted = true;
-            simulation.Presentation.Emit(new OrbGainedEvent(orbTypeId, producerIndex, Queue.Count));
+            simulation.Presentation.Emit(new OrbGainedEvent(orbTypeId, producerIndex, Queue.Count, isEternal));
             if (_grantHookDepth == 0)
             {
                 _grantHookDepth++;
@@ -181,14 +190,18 @@ public sealed class OrbRuntime
             return OrbTriggerResult.NotTriggered("Synchronous effect budget exceeded.");
         using var batchScope = simulation.EnterOrbTriggerScope();
 
-        var drained = Queue.DrainAll();
+        var drained = Queue.DrainForTrigger();
         if (drained.Count == 0)
             return OrbTriggerResult.NotTriggered("充能球队列为空。");
 
-        // 表现事件在结算前记录：界面先播"整排闪光/清空"，其后的伤害事件按 FIFO 逐球跟随。
+        // 必须在逐球效果与触发后钩子之前快照保留的永恒球，避免钩子期间新产出的球混入本次保留快照。
+        var retained = Queue.Orbs.ToArray();
+
+        // 表现事件在结算前记录：界面先播"整排闪光/清空"并重绘保留球，其后的伤害事件按 FIFO 逐球跟随。
         simulation.Presentation.Emit(new OrbsTriggeredEvent(
             [.. drained.Select(orb => orb.OrbTypeId)],
-            automatic));
+            automatic,
+            retained));
 
         var automaticBonus = automatic ? simulation.PlayerTeam.Characters.Sum(character => character.Asc.GetCurrentValue(AttributeIds.AutoOrbPowerScale)) : 0f;
         var cleared = new Dictionary<string, int>(StringComparer.Ordinal);

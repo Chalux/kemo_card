@@ -1,0 +1,17 @@
+{
+  "displayNameId": "skill.sagittarius_a_active_t1.name",
+  "descId": "skill.sagittarius_a_active_t1.desc",
+  "targetOverride": {
+    "side": "Self",
+    "scope": "Self",
+    "targetCount": 1
+  },
+  "actionRefs": [
+    {
+      "actionId": "sagittarius_t1_orb"
+    },
+    {
+      "actionId": "sagittarius_t1_finale"
+    }
+  ]
+}

@@ -444,9 +444,10 @@ activeSkillChain: [
 ### 11.2 队列与触发（原 §2）
 
 - **全队共享**队列（FIFO，容量 7 = `OrbQueue.Capacity`），每个球记录**球类型 + 产球者**（产球时的玩家槽位；`<0` = 无产球者）。
-- **主动触发**：出牌阶段球数 ≥ 3（`OrbQueue.ManualTriggerThreshold`）时可触发，**可重复**（只要仍 ≥ 3）；走正式玩家命令 `TriggerOrbsCommand`（不占行动、不消耗能量，因此不推动阶段推进）。
+- **主动触发**：出牌阶段球数 ≥ 4（`OrbQueue.ManualTriggerThreshold`）时可触发，**可重复**（只要仍 ≥ 4）；走正式玩家命令 `TriggerOrbsCommand`（不占行动、不消耗能量，因此不推动阶段推进）。
 - **被动触发**：球数达到容量上限时**获得即触发**，立即结算后继续原流程（回合结束产出导致满员 → 就在回合结束时结算）。
-- **触发结算**：一次清空队列全部球，按入队顺序（FIFO）**逐球**结算 —— 每个球执行一次自身类型的效果，源为**该球的产球者**。
+- **触发结算**：按入队顺序（FIFO）**逐球**结算 —— 每个球执行一次自身类型的效果，源为**该球的产球者**；普通球在触发后从队列清空，带有「永恒」词条（`IsEternal`）的球在结算后**不会消失，继续按原相对顺序保留在队列中**。
+- **永恒上限**：全队队列中同时持有的永恒充能球数量上限为 `3`（`OrbQueue.MaxEternalOrbs = 3`）；达到上限后再次授予永恒充能球将被直接忽略（不入队，不影响同技能的其他效果）。
 - 敌方无存活目标时**照常清空、不产生伤害**（避免满员后卡死队列）。
 
 ### 11.3 单球伤害公式（原 §3）
@@ -492,7 +493,7 @@ activeSkillChain: [
 
 ### 11.6 UI（原 §6）
 
-- **2026-09-24 起**球指示器位于正式战斗界面 `CombatWin` 右上角（暂停按钮下方）的 `OrbQueueCmp`：7 个球位按 FIFO 顺序上色（元素球取元素色，物理 / 魔法球取主题色）+ `n/7` + 提示（满 7 自动 / ≥3 可手动）+ 触发按钮（球数不足时禁用）。`RunMainWin` 右上角的过渡 `OrbPanel` 已移除。
+- **2026-09-24 起**球指示器位于正式战斗界面 `CombatWin` 右上角（暂停按钮下方）的 `OrbQueueCmp`：7 个球位按 FIFO 顺序上色（元素球取元素色，特殊球取主题色；永恒球附金色边框高亮与永恒词条提示）+ `n/7` + 提示（满 7 自动 / ≥4 可手动）+ 触发按钮（球数不足时禁用）。`RunMainWin` 右上角的过渡 `OrbPanel` 已移除。
 - 触发按钮走正式命令管线；失败弹 Toast。球获得 / 触发的动画由 `OrbGainedEvent` / `OrbsTriggeredEvent` 驱动（§16）。
 - 调试面板：`GrantOrb`（指定球类型 / 数量 / 产球者槽位）、`TriggerOrbs`，`InspectBattle` 输出 `充能球 n/7（各类型数量；可否主动触发）`。
 - 球无美术图标（用文字与主题配色），等美术替换。
@@ -1629,8 +1630,8 @@ P2 与 P4 均采用受击口径，防御或护盾完全抵消也触发；自身�
 | `MarbleSettlementRevealEvent` | `CharacterIndex, TotalCount, Attack, Kind, Element, Result` | 旧版「Count × 总攻击力」揭示；`SettleMarblePhase` 主流程已改用 `MarbleCalculationRevealEvent`，单独调用 `SettleMarbles` 时保留 |
 | `MarblePegBallStruckEvent` / `MarblePegHitEvent` / `MarblePegScoredEvent` / `MarbleWallHitEvent` / `MarblePegMergedEvent` / `MarbleBallLeftEvent` / `MarbleBallStuckEvent` | 撞钉 id、球 id、点数、累计 `Count`、来源类别 / 坐标等值 | `MarbleBoard.StepInto` / `AdvanceStep`：随固定物理步写入调用方缓冲（2026-12-02），仅供界面粒子 / 飘字 / 音效，不参与逻辑 |
 | `EnemyActionStartedEvent` / `EnemyActionEndedEvent` | `EnemyIndex, SkillId` | `ExecuteEnemyPhase` 设 `IntentSkillId` 后 / `ExecuteEnemySkill` 返回后 |
-| `OrbGainedEvent` | `OrbTypeId, ProducerIndex, QueueCount` | `OrbRuntime.Grant` 入队成功后 |
-| `OrbsTriggeredEvent` | `[OrbTypeId...], Automatic` | `OrbRuntime.Trigger` 清空队列后、**结算前**（界面先整排闪光，其后的伤害事件按 FIFO 跟随） |
+| `OrbGainedEvent` | `OrbTypeId, ProducerIndex, QueueCount, IsEternal` | `OrbRuntime.Grant` 入队成功后 |
+| `OrbsTriggeredEvent` | `[OrbTypeId...], Automatic, RetainedOrbs` | `OrbRuntime.Trigger` 弹出非永恒球后、**结算前**（界面先整排闪光，再重绘保留的永恒球，其后的伤害/效果事件按 FIFO 跟随） |
 | `EnergyChangedEvent` | `CharacterIndex, Current, Available, Max` | `PlayerPhasePipeline.Run` 灌能量后；即时出牌扣费后；能量效果修改后 |
 | `CSkillTriggeredEvent` | `CharacterIndex, SkillId, CCount` | `SettleCSkill` 在每名 `C-Count > 0` 的角色结算其专属 C 技前发出；结算后清空该角色 C-Count |
 | `CrescendoChangedEvent` | `Level, LastPlayedCost` | `RecordCrescendoCardPlayed` / `AdvanceCrescendo` 改变渐强等级后 |
@@ -1705,3 +1706,31 @@ P2 与 P4 均采用受击口径，防御或护盾完全抵消也触发；自身�
 - **弹珠与卡牌新增效果原语**：新增爆弹（按球半径缩放、6 档递进并按敌方存活人数计算后重置）、`Destruction`（毁灭）、`FireLaser`（8 方位 × 7 档镭射几何命中）、`TriggerChain`（非递归连锁传递）、`AttachChargePeg`（每球限 1 次充能撞钉锁，支持有限次数或永久 `Persistent`）、`TeamBaseBallsBonus`（本轮基础发球数加成）、`ModifyCrescendo`（渐强层数调整）以及 `ModifyCardCost`（`handrandom`/`handall` 临时增减费与打出时 CP / 团队技伤回调）。
 - **目标筛选与资源通道统一**：`CombatTargetSelector.Resolve` 在 `hookTargets: "allies"` 与 `targetFilter` 并存时继续执行 `targetFilter` 条件筛选，并支持 `highestHpEnemy`；`SkillActionExecutor.ApplyGameplayEffect` 与 `CombatEffectExecutor.ApplyHeal` 对含 `BuffActionParams.HasTargetSelector` 的参数统一重解析目标；`GainResource` 负数 `skillcounter` 走 `PaySkillCounter` 扣减。
 - **21 名角色与 Ring 1–3 敌人对齐**：21 名角色卡组、主动技链、专属 C 技与星级被动按种族联动重构；第 1–3 环敌人（`kyle`、`george`、`black_bear`、`elite_black_bear`、`black_bear_leader`、`undead_ghost`、`evil_thought`）数值按新基准调校；回归由 `21` 组角色内容单测、`OrbAndMagicDamageConditionTests`、`AwakeningBrothersTests`、`ForestBlackBearsTests`、`UndeadDiscoveryTests` 与全量 `kemo_card.Ui.Tests` 守卫。
+
+### 2026-12-08 幻想种族：高费用与持续伤害（DOT）机制
+
+- **种族特色定位原则（通用，适用于全部种族）**：各“种族绑定 / 种族特色机制”仅代表该种族的**核心玩法特色与构筑倾向**，**不代表只有该种族才能拥有或使用对应机制**。所有战斗机制（例如高费用、DOT、渐强、充能球、追打、破坏、镭射、连锁、C 技等）均为通用战斗机制，任何种族的角色、卡牌或效果均可跨族搭载或组合使用。
+- **种族定位（`ERace.Fantasy`）**：幻想种族以 **高费用（High Cost）** 与 **持续伤害（DOT，`debuff.dot`）** 为代表性特色机制——擅长通过打出实际支付费用达到阈值（通常 `≥ 3` 费，含 `ModifyCardCost` 临时增费后结果）触发高费联动与溢价叠加 DOT，并在回合结束或经由额外引爆/触发结算放大持续输出；上述高费与 DOT 机制同样可被其他种族角色使用。
+- **DOT 类别与属性缩放**：
+  - 新增伤害类别 `EDamageCategory.Dot`，约定状态标签 `CombatConstants.DotTag = "debuff.dot"`（`BuiltinBuffTags.Dot`，归属 `IsDebuffTag` 可被常规驱散清除）。
+  - 新增 GAS 属性 `AttributeIds.DotDamageDealtScale`（来源持续伤害增伤）与 `AttributeIds.DotDamageTakenScale`（目标受到持续伤害增加），与 `DamageDealtScale`、`DamageTakenScale` 遵循同一全局加算桶与 `-50%` 玩家减伤软上限。
+  - `DetonateBuff` 支持按 `buffId` 或按 `buffTag`（如 `"debuff.dot"`）匹配目标容器内的层数进行结算：当指定 `buffTag` 且未显式覆盖 `category` 时默认按 `EDamageCategory.Dot` 结算；`consume: false` 用于“回合结束或技能立即额外结算一次 DOT 而不消耗层数”，`consume: true` 用于“引爆并清除该 DOT 状态”。
+- **高费用溢价参数**：
+  - `ApplyBuff` 支持 `costThreshold` 与 `perExcessCostStacks`：当 `simulation.CurrentCardPaidCost >= costThreshold` 时，每超出 `1` 费额外叠加 `perExcessCostStacks` 层（总层数夹紧在 `[1, 100]`）。
+  - 伤害通道（`DamageScaling.ResolveExcessCostDamageBonus`）支持 `costThreshold` 与 `perExcessCostDamageScale`，按实际支付费用超额部分注入加算增伤桶。
+- **基础内容原语**：`Config/mods/base-game/content/` 新增 `DotDamageDealtScale` / `DotDamageTakenScale` 属性、`fantasy_arcana_burn`（`debuff.dot` 持续伤害状态）、`fantasy_race_resonance`（`IdentityMatch: Fantasy` 激活的高费 DOT 共鸣）及 `fantasy_arcana_burn_dot` / `fantasy_high_cost_dot` / `fantasy_detonate_dot` 效果；回归由 `FantasyHighCostDotTests` 守卫。
+- **追打（Follow-Up）口径补充**：核心含义为“参与普通攻击”；非轮值角色持有时以 `params.percent`% 参与普攻，轮值角色自身持有超过 `100%` 的追打比例时，其普通攻击直接使用该追打比例代替默认的 `100%`（不重复出手）。
+- **渐弱（Decrescendo）机制**：与渐强（`Crescendo`）相对的通用出牌费用递减计数——连续打出严格 `-1` 递增实际费用的牌（如 `3 → 2 → 1`）时 `DecrescendoLevel` `+1`，否则重置为 `1`；条件 `DecrescendoAtLeast` 可检定该等级。与渐强同为旋律种族的特色机制之一（非种族独占）。
+
+### 2026-12-08 人马座A*、永恒充能球词条与充能球主动触发门槛调整
+
+- **主动触球最低数量调整**：`OrbQueue.ManualTriggerThreshold` 由 `3` 调整为 **`4`**（出牌阶段队列达 `≥ 4` 颗时可手动引爆；队列容量仍为 `7`）。
+- **「永恒」充能球词条（`IsEternal` / `MaxEternalOrbs = 3`）**：
+  - 充能球带有永恒词条时，触发结算后不会从队列中移除，继续按原相对顺序留在队列中参与下一次触发与计数。
+  - 队列同时持有的永恒充能球数量不能超过 **`3`** 颗；当队列中已有 3 颗永恒球时，再次授予永恒充能球将被直接忽略（同次动作/技能的其余效果照常生效）。
+  - 机制词条 `eternal` 注册于 `BuiltinKeywords` 并在名词图鉴与词典展示。
+- **黑洞充能球与「终结」（`sagittarius_finale`）**：
+  - 特殊充能球 `black_hole` 默认携带永恒词条（`isEternal: true`、`dealsDamage: false`），每次触发对全体存活敌方施加 1 层【终结】。
+  - 【终结】（`sagittarius_finale`）为 3 回合、叠层上限 10 层、叠层刷新时长的 `debuff.dot` 状态（`EBuffStackRule.AddAndRefresh`），回合末（或经 `DetonateBuff` 额外结算）造成 `15 + (100% + 50% × 层数) × 施加者攻击力` 黄属性无视防御持续伤害。
+  - `SkillActionExecutor.ExecuteDetonateBuff` 新增通用可选参数 `flatDamage` 与 `baseAttackScale`，支持 `flatDamage + Attack × baseAttackScale + Stacks × (damagePerStack + Attack × attackScalePerStack)`。
+- **新角色「人马座A*」（`sagittarius_a_star`）**：黄属性 · 主攻 · `Astronomy | Fantasy`（天文 | 幻想），4 段充能主动技（`3/3/3/3` 累计门槛 `3/6/9/12`，第 4 段完全充能产生 1 颗永恒黑洞充能球）、专属 C 技《视界坍缩》、4 张高费溢价/DOT 专属卡与 4 条星级被动；回归由 `SagittariusAStarContentTests` 守卫。

@@ -4,7 +4,7 @@ card.strike.name,打击,Strike
 card.strike.artist,示例画师,Sample Artist
 card.strike_plus.name,打击+,Strike+
 skill.strike_hit.name,打击,Strike
-skill.strike_hit.desc,造成 6 点伤害。获得 [url=kw:exhaust]消耗[/url]。,Deal 6 damage. Gain [url=kw:exhaust]Exhaust[/url].
+skill.strike_hit.desc,造成 6 点伤害。获得 消耗。,Deal 6 damage. Gain Exhaust.
 story.base_rogue.name,肉鸽模式,Rogue Mode
 story.base_rogue.desc,标准的肉鸽循环：穿越环层，遭遇战斗与事件，不断收集卡牌强化构筑，直到通关或倒下。,"Standard rogue-lite loop: traverse the rings, face battles and events, grow your deck, until victory or defeat."
 char.chalux.name,克鲁克斯,Chalux
@@ -1305,3 +1305,52 @@ buff.reno_p2_dragon_aura.desc,按队伍生命上限额外提高攻击与回复�
 buff.reno_passive_p4.name,龙王恩泽,Wyrm Sovereign
 buff.reno_p4_dragon_heal.name,翠龙圣佑,Emerald Grace
 buff.reno_p4_dragon_heal.desc,治疗效果 +25%，护盾效果 +25%。,"Healing +25%, Shield +25%."
+attr.dot_damage_dealt_scale.name,持续伤害增加,DOT Damage Dealt
+attr.dot_damage_taken_scale.name,受到持续伤害增加,DOT Damage Taken
+buff.fantasy_arcana_burn.name,秘焰灼蚀,Arcana Burn
+buff.fantasy_arcana_burn.desc,每层在回合结束时造成 12 点蓝元素持续伤害，并使目标受到的持续伤害 +5%。,Deals 12 Blue Elemental DOT damage per stack at turn end and increases DOT damage taken by +5% per stack.
+buff.fantasy_race_resonance.name,幻想高费共鸣,Fantasy Resonance
+buff.fantasy_race_resonance.desc,幻想种族限定：持续伤害 +25%；打出 ≥ 3 费牌结算后对随机敌人施加 2 层【秘焰灼蚀】（每超出 1 费额外 +1 层）。,"Fantasy only: DOT damage +25%; after settling a card with paid cost >= 3, apply 2 stacks of Arcana Burn to a random enemy (+1 stack per excess cost)."
+story.combat_tutorial.name,战斗新手教程,Combat Tutorial
+story.combat_tutorial.desc,分步骤强引导教学：手牌即时出牌、三人切人配能、弹珠发射与结算、充能球与防御实战演练。,"Step-by-step guided combat tutorial covering instant card play, party switching, marble launch/settlement, orbs, and defense."
+battle.tutorial_combat_basics.name,基础战斗演练,Basic Combat Drill
+battle.tutorial_combat_basics.desc,面向新玩家的教学战斗，包含分步提示、目标反馈与战败重试机制。,"Guided training encounter with step prompts, goal feedback, and defeat retry support."
+enemy.tutorial_sparring_dummy.name,教学演练木桩,Tutorial Sparring Dummy
+enemy.tutorial_sparring_dummy.desc,稳定行动的教学木桩：每回合攻击 1 名角色，用于演练出牌、防御与弹珠结算。,"Steady training dummy that attacks one ally each turn to practice cards, defense, and marble settlement."
+orb.black_hole.name,黑洞充能球,Black Hole Orb
+orb.black_hole.desc,带有【永恒】词条的特殊充能球：触发后不会消失，并使全体存活敌人获得 1 层【终结】（上限 10 层）。,"Special orb with Eternal: stays in the queue after triggering and applies 1 stack of Finale (max 10) to all living enemies."
+char.sagittarius_a_star.name,人马座A*,Sagittarius A*
+buff.sagittarius_finale.name,终结,Finale
+buff.sagittarius_finale.desc,持续 3 回合（叠层刷新，上限 10 层）：每回合结束造成 15 + (100% + 50%×层数) 攻击力的黄属性无视防御持续伤害。,"Lasts 3 turns (refreshes on stack, max 10): at turn end, deals 15 + (100% + 50% x stacks) Attack as defense-ignoring Yellow DOT damage."
+buff.sagittarius_accretion_glow.name,吸积耀斑,Accretion Glow
+buff.sagittarius_accretion_glow.desc,充能球伤害 +20%，持续伤害 +20%。,"Orb damage +20%, DOT damage +20%."
+buff.sagittarius_gravity_well.name,引力深井,Gravity Well
+buff.sagittarius_gravity_well.desc,受到的充能球伤害 +20%，受到的持续伤害 +20%。,"Orb damage taken +20%, DOT damage taken +20%."
+buff.sagittarius_a_passive_p1.name,奇点高能共鸣,Singularity Resonance
+buff.sagittarius_a_p1.desc,自身持续伤害 +25%；每次打出实际支付 ≥ 3 费的卡牌结算后，获得 1 颗黄属性球并使自身技能进度 +1。,"DOT damage +25%. After settling a card with paid cost >= 3, gain 1 Yellow orb and +1 skill progress."
+buff.sagittarius_a_passive_p2.name,永恒视界回响,Eternal Horizon Echo
+buff.sagittarius_a_p2.desc,每次触发包含自身产出充能球的批次后，自身技能进度 +1（每回合最多 2 次）；若包含【黑洞充能球】，额外立即结算随机 1 名敌人身上的【终结】伤害 1 次（不消耗层数，每回合限 1 次）。,"After triggering a batch containing your orb, gain +1 skill progress (up to 2 per turn). If it includes a Black Hole Orb, immediately trigger Finale on a random enemy once without consuming stacks (once per turn)."
+buff.sagittarius_a_passive_p3.name,银心引力潮汐,Galactic Core Tide
+buff.sagittarius_a_p3.desc,阶层开始及每 8 回合：自身技能进度 +2，黄属性 / 天文 / 幻想队友各 +1（可叠加）。,"On wave start and every 8 turns: +2 skill progress to self, +1 each to Yellow / Astronomy / Fantasy allies (stackable)."
+buff.sagittarius_a_passive_p4.name,星系中央引力场,Galactic Center Field
+buff.sagittarius_a_p4.desc,黄属性、天文或幻想友方（含自身）攻击 +4、充能球伤害 +20%、持续伤害 +20%。,"Yellow, Astronomy, or Fantasy allies (including self) gain +4 Attack, +20% Orb damage, and +20% DOT damage."
+card.sagittarius_a_accretion_boost.name,吸积流增压,Accretion Boost
+card.sagittarius_a_relativistic_jet.name,相对论喷流,Relativistic Jet
+card.sagittarius_a_event_horizon.name,事件视界,Event Horizon
+card.sagittarius_a_singularity_collapse.name,奇点坍缩,Singularity Collapse
+skill.sagittarius_a_c_skill.name,视界坍缩,Horizon Collapse
+skill.sagittarius_a_c_skill.desc,对敌方单体造成 10% 攻击力 × C-Count 的黄属性 C 伤；若 C-Count ≥ 12，获得 1 颗黄属性球并对敌方全体施加 1 层【终结】。,"Deal 10% Attack x C-Count Yellow C-Skill damage to an enemy. If C-Count >= 12, gain 1 Yellow orb and apply 1 stack of Finale to all enemies."
+skill.sagittarius_a_active_t1.name,引力透镜·Ⅰ,Gravitational Lens I
+skill.sagittarius_a_active_t1.desc,获得 1 颗黄属性球，对随机 1 名敌人施加 1 层【终结】。,"Gain 1 Yellow orb and apply 1 stack of Finale to a random enemy."
+skill.sagittarius_a_active_t2.name,吸积盘耀·Ⅱ,Accretion Flare II
+skill.sagittarius_a_active_t2.desc,获得 2 颗黄属性球，对敌方全体施加 1 层【终结】，自身 2 回合充能球伤害与持续伤害 +20%。,"Gain 2 Yellow orbs, apply 1 stack of Finale to all enemies, and gain +20% Orb & DOT damage for 2 turns."
+skill.sagittarius_a_active_t3.name,潮汐撕裂·Ⅲ,Tidal Disruption III
+skill.sagittarius_a_active_t3.desc,对敌方全体造成 45 + 180% 攻击力的黄属性技能伤害并施加 2 层【终结】，获得 2 颗黄属性球，自身 2 回合充能球伤害与持续伤害 +20%。,"Deal 45 + 180% Attack Yellow skill damage and apply 2 stacks of Finale to all enemies; gain 2 Yellow orbs and +20% Orb & DOT damage for 2 turns."
+skill.sagittarius_a_active_t4.name,事件视界·奇点,Event Horizon: Singularity
+skill.sagittarius_a_active_t4.desc,产生 1 颗带有【永恒】词条的【黑洞充能球】（永恒球上限 3 颗），对敌方全体造成 75 + 280% 攻击力的黄属性技能伤害并施加 2 层【终结】，再获得 1 颗黄属性球。,"Create 1 Eternal Black Hole Orb (max 3 Eternal orbs), deal 75 + 280% Attack Yellow skill damage and apply 2 stacks of Finale to all enemies, and gain 1 Yellow orb."
+skill.sagittarius_a_accretion_boost.desc,获得 1 颗黄属性球，自身技能进度 +2；使自身本回合打出的下一张卡牌费用 +1。,"Gain 1 Yellow orb and +2 skill progress; increase the cost of your next card played this turn by 1."
+skill.sagittarius_a_relativistic_jet.desc,对敌方单体造成 28 + 150% 攻击力的黄属性伤害并施加 1 层【终结】（超出 2 费每多 1 费伤害 +25%、【终结】+1 层）；若实际支付 ≥ 3 费，额外获得 1 颗黄属性球。,"Deal 28 + 150% Attack Yellow damage and apply 1 stack of Finale to an enemy (+25% damage and +1 Finale per cost above 2); if paid cost >= 3, gain 1 extra Yellow orb."
+skill.sagittarius_a_event_horizon.desc,敌方全体施加 2 层【终结】（超出 3 费每多 1 费额外 +1 层）与 2 回合【引力深井：受到充能球伤害与持续伤害 +20%】，获得 2 颗黄属性球。,"Apply 2 stacks of Finale (+1 per cost above 3) and 2 turns of Gravity Well (+20% Orb & DOT damage taken) to all enemies; gain 2 Yellow orbs."
+skill.sagittarius_a_singularity_collapse.desc,对敌方全体造成 60 + 220% 攻击力的黄属性伤害（超出 3 费每多 1 费伤害 +25%）；立即额外结算 1 次敌方全体身上的【终结】伤害（不消耗层数），自身技能进度 +2。,"Deal 60 + 220% Attack Yellow damage to all enemies (+25% per cost above 3); immediately trigger Finale damage on all enemies without consuming stacks, and gain +2 skill progress."
+
+

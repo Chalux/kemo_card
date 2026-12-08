@@ -267,7 +267,10 @@ public partial class CombatWin
     public void ClearOrbs() => _orbs?.Clear();
 
     /// <summary>按事件载荷单独上色一格（<see cref="OrbGainedEvent"/> 驱动）：不读队列终态。</summary>
-    public void PaintOrb(int index, string orbTypeId, int queueCount, int producerIndex)
+    public void PaintOrb(int index, string orbTypeId, int queueCount, int producerIndex) =>
+        PaintOrb(index, orbTypeId, queueCount, producerIndex, isEternal: false);
+
+    public void PaintOrb(int index, string orbTypeId, int queueCount, int producerIndex, bool isEternal)
     {
         var simulation = Simulation;
         var store = simulation?.Definitions.Store;
@@ -279,7 +282,8 @@ public partial class CombatWin
             id => store is not null && store.TryGetOrbType(id, out var orb) ? orb : null,
             producer => simulation is null || store is null
                 ? ""
-                : ResolveCharacterName(simulation, store, producer));
+                : ResolveCharacterName(simulation, store, producer),
+            isEternal);
     }
 
     /// <summary>

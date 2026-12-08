@@ -1,0 +1,28 @@
+{
+  "displayNameId": "buff.sagittarius_gravity_well.name",
+  "descId": "buff.sagittarius_gravity_well.desc",
+  "durationType": "Turns",
+  "duration": 2,
+  "stackRule": "Refresh",
+  "tags": [
+    "debuff"
+  ],
+  "modifiers": [
+    {
+      "attributeId": "OrbDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.2
+      }
+    },
+    {
+      "attributeId": "DotDamageTakenScale",
+      "operation": "Add",
+      "magnitude": {
+        "kind": "Scalar",
+        "scalar": 0.2
+      }
+    }
+  ]
+}

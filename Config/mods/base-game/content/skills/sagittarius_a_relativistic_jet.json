@@ -1,0 +1,15 @@
+{
+  "displayNameId": "card.sagittarius_a_relativistic_jet.name",
+  "descId": "skill.sagittarius_a_relativistic_jet.desc",
+  "effectRefs": [
+    {
+      "effectId": "sagittarius_rj_dmg"
+    },
+    {
+      "effectId": "sagittarius_rj_finale"
+    },
+    {
+      "effectId": "sagittarius_rj_high_orb"
+    }
+  ]
+}

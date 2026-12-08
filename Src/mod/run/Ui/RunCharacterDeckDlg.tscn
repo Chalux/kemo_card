@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://c6w4eing5n03l"]
 
-[ext_resource type="Script" uid="uid://bkydvncn2gsm0" path="res://Src/mod/run/Ui/RunCharacterDeckDlg.cs" id="1_dlg"]
-[ext_resource type="Script" uid="uid://dy6h20orv3a5a" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
-[ext_resource type="Script" uid="uid://dfkgx3jci17w8" path="res://Src/mod/global/Ui/VirtualList.cs" id="3_vlist"]
+[ext_resource type="Script" path="res://Src/mod/run/Ui/RunCharacterDeckDlg.cs" id="1_dlg"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/VirtualList.cs" id="3_vlist"]
 [ext_resource type="PackedScene" uid="uid://c4e8o1dsbyc7e" path="res://Src/mod/global/Ui/Comp/BaseCardItem.tscn" id="4_carditem"]
 
 [node name="RunCharacterDeckDlg" type="Control" unique_id=1670807035 node_paths=PackedStringArray("_lblTitle", "_btnClose", "_lblDeckCaption", "_deckTabs", "_btnNewDeck", "_lblDeckCount", "_deckList", "_lblPoolCaption", "_poolList", "_btnDeploy", "_lblStatus", "_activeSkillBox", "_rtActiveSkill", "_passiveBox", "_rtPassives")]

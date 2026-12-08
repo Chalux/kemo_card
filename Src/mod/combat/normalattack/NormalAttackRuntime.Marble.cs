@@ -198,8 +198,8 @@ public sealed partial class NormalAttackRuntime
         var settled = new List<SettledAttack>(plan.Attacks.Count);
 
         // 弹珠结算前摇：先播 Count × 总攻击力 = 结果（Balatro 风格），再播角色攻击动作与伤害。
-        // 总攻击力把追打角色一并计入：归属者攻击 + Σ(追打者攻击 × 追打%)，与追打实际参与的基础公式同口径。
-        var effectiveAttack = MathF.Max(0f, plan.OwnerProfile.Attack * CombatConstants.NormalAttackScale);
+        // 总攻击力把追打角色一并计入：归属者攻击 × 归属者倍率 + Σ(追打者攻击 × 追打%)，与实际参与的基础公式同口径。
+        var effectiveAttack = MathF.Max(0f, plan.OwnerProfile.Attack * plan.OwnerProfile.Percent * CombatConstants.NormalAttackScale);
         foreach (var follower in plan.FollowerProfiles)
             effectiveAttack += MathF.Max(0f, follower.Attack * follower.Percent * CombatConstants.NormalAttackScale);
         var rawTotal = MathF.Max(0f, plan.TotalCount * effectiveAttack);
@@ -326,7 +326,11 @@ public sealed partial class NormalAttackRuntime
             plan.CharacterDefinitionId = owner.DefinitionId;
             plan.Kind = EDamageKind.Physical;
             plan.Element = owner.Element;
-            plan.OwnerProfile = BuildStrikeProfile(simulation, slotIndex, isOwner: true, percent: 1f);
+            plan.OwnerProfile = BuildStrikeProfile(
+                simulation,
+                slotIndex,
+                isOwner: true,
+                percent: FollowUpAttack.ResolveOwnerMultiplier(owner));
             plan.Followers = FollowUpAttack.ResolveParticipants(simulation.PlayerTeam.Characters, slotIndex).ToArray();
             plan.FollowerProfiles = plan.Followers
                 .Select(entry => BuildStrikeProfile(simulation, entry.Index, isOwner: false, entry.Percent / 100f))

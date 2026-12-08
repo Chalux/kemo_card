@@ -202,6 +202,7 @@ internal static class DamagePipeline
             EDamageCategory.Normal => AttributeIds.NormalAttackDamageTakenScale,
             EDamageCategory.Counter => AttributeIds.CounterDamageTakenScale,
             EDamageCategory.Orb => AttributeIds.OrbDamageTakenScale,
+            EDamageCategory.Dot => AttributeIds.DotDamageTakenScale,
             _ => null,
         };
         if (categoryAttr is not null)

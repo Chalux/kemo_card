@@ -1,0 +1,15 @@
+{
+  "kind": "DetonateBuff",
+  "params": {
+    "buffId": "sagittarius_finale",
+    "flatDamage": 15,
+    "baseAttackScale": 1.0,
+    "damagePerStack": 0,
+    "attackScalePerStack": 0.5,
+    "damageKind": "Elemental",
+    "element": "Yellow",
+    "category": "Dot",
+    "consume": false,
+    "hookTargets": "allEnemies"
+  }
+}

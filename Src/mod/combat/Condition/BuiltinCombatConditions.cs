@@ -72,6 +72,7 @@ public static class BuiltinCombatConditions
     public const string TargetDebuffCountAtLeast = "TargetDebuffCountAtLeast";
 
     public const string CrescendoAtLeast = "CrescendoAtLeast";
+    public const string DecrescendoAtLeast = "DecrescendoAtLeast";
     public const string TurnInCycle = "TurnInCycle";
     public const string PlayedCardCostExact = "PlayedCardCostExact";
     public const string PlayedCardCostAtLeast = "PlayedCardCostAtLeast";
@@ -165,6 +166,16 @@ public static class BuiltinCombatConditions
                 Passed = ctx.CrescendoLevel >= args.Min,
                 Fill = [ctx.CrescendoLevel, args.Min],
                 Progress = new ConditionProgress(Math.Min(ctx.CrescendoLevel, args.Min), args.Min),
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, IntMinArgs>(
+            DecrescendoAtLeast, "COND_DECRESCENDO_AT_LEAST_SHORT", "COND_DECRESCENDO_AT_LEAST_LONG",
+            (JsonElement args, string path, out IntMinArgs? parsed, out string? error) => TryParseIntMin(args, path, "level", 1, out parsed, out error),
+            (args, ctx) => new LeafEvalData
+            {
+                Passed = ctx.DecrescendoLevel >= args.Min,
+                Fill = [ctx.DecrescendoLevel, args.Min],
+                Progress = new ConditionProgress(Math.Min(ctx.DecrescendoLevel, args.Min), args.Min),
             }));
 
         registry.Register(CondTypeHandler.Create<ICombatCondContext, TurnInCycleArgs>(

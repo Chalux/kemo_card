@@ -1,0 +1,8 @@
+{
+  "kind": "GainOrb",
+  "params": {
+    "orbTypeId": "black_hole",
+    "count": 1,
+    "eternal": true
+  }
+}

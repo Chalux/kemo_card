@@ -1,0 +1,16 @@
+{
+  "kind": "ApplyBuff",
+  "conditions": [
+    {
+      "kind": "CCountAtLeast",
+      "params": {
+        "count": 12
+      }
+    }
+  ],
+  "params": {
+    "buffId": "sagittarius_finale",
+    "stacks": 1,
+    "hookTargets": "allEnemies"
+  }
+}

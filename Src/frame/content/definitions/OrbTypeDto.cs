@@ -24,8 +24,16 @@ public sealed class OrbTypeDto
     [JsonPropertyName("displayNameId")]
     public string DisplayNameId { get; init; } = "";
 
+    /// <summary>可选自定义说明翻译键（供词典与球位悬停优先展示）。</summary>
+    [JsonPropertyName("descId")]
+    public string DescId { get; init; } = "";
+
     [JsonPropertyName("iconPath")]
     public string IconPath { get; init; } = "";
+
+    /// <summary>是否默认带有「永恒」词条：触发结算后仍保留在队列中。</summary>
+    [JsonPropertyName("isEternal")]
+    public bool IsEternal { get; init; }
 
     /// <summary>是否在触发时造成伤害；<c>false</c> = 纯效果球（只跑 <see cref="TriggerEffects"/>）。</summary>
     [JsonPropertyName("dealsDamage")]

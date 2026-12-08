@@ -7,12 +7,14 @@ public sealed class HostRng
     private readonly Random _random;
 
     public int RunSeed { get; }
+    public string StreamKey { get; }
 
     public HostRng(int runSeed, string streamKey)
     {
         ArgumentNullException.ThrowIfNull(streamKey);
 
         RunSeed = runSeed;
+        StreamKey = streamKey;
         _random = new Random(DeriveSeed(runSeed, streamKey));
     }
 

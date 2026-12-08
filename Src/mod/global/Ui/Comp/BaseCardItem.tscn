@@ -1,6 +1,6 @@
 [gd_scene format=4 uid="uid://c4e8o1dsbyc7e"]
 
-[ext_resource type="Script" uid="uid://bajxoml2ov0pu" path="res://Src/mod/global/Ui/Comp/BaseCardItem.cs" id="1_o0l0o"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseCardItem.cs" id="1_o0l0o"]
 [ext_resource type="Shader" uid="uid://bfvoqgxj4vsvf" path="res://Src/mod/global/Ui/Comp/BaseCardItem.gdshader" id="2_vsqsq"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/sword.png" id="3_sword"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/shield.png" id="4_shield"]

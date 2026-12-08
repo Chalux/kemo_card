@@ -1,0 +1,15 @@
+{
+  "kind": "GainOrb",
+  "conditions": [
+    {
+      "kind": "PlayedCardCostAtLeast",
+      "params": {
+        "cost": 3
+      }
+    }
+  ],
+  "params": {
+    "orbTypeId": "yellow",
+    "count": 1
+  }
+}

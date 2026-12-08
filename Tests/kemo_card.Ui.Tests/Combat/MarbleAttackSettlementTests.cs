@@ -471,6 +471,30 @@ public sealed class MarbleAttackSettlementTests
     }
 
     [Test]
+    public void Owner_follow_up_above_100_percent_replaces_default_normal_attack_ratio_without_double_strike()
+    {
+        using var boosted = Build([Character(0, attack: 10f)], [Enemy(0, 100f)]);
+        ApplyFollowUp(boosted, 0, 150f);
+
+        boosted.NormalAttacks.SettleMarbles(boosted, 2, focusedEnemyIndex: 0);
+
+        var boostedResult = boosted.NormalAttacks.LastMarbleSettlement!;
+        Assert.That(boostedResult.TotalDamage, Is.EqualTo(30f).Within(Epsilon), "2 × 10 × 150%");
+        Assert.That(boostedResult.TotalFollowUpDamage, Is.Zero, "轮值角色使用追打比例替代默认 100%，不重复出手");
+        Assert.That(Hp(boosted, 0), Is.EqualTo(70f).Within(Epsilon));
+
+        using var belowDefault = Build([Character(0, attack: 10f)], [Enemy(0, 100f)]);
+        ApplyFollowUp(belowDefault, 0, 50f);
+
+        belowDefault.NormalAttacks.SettleMarbles(belowDefault, 2, focusedEnemyIndex: 0);
+
+        var belowResult = belowDefault.NormalAttacks.LastMarbleSettlement!;
+        Assert.That(belowResult.TotalDamage, Is.EqualTo(20f).Within(Epsilon), "追打比例低于 100% 时仍保留默认 100%");
+        Assert.That(belowResult.TotalFollowUpDamage, Is.Zero);
+        Assert.That(Hp(belowDefault, 0), Is.EqualTo(80f).Within(Epsilon));
+    }
+
+    [Test]
     public void Shield_gain_uses_actual_health_loss_not_overflow()
     {
         using var sim = Build(

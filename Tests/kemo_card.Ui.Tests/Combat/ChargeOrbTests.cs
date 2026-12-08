@@ -4,6 +4,7 @@ using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Orbs;
+using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
@@ -45,19 +46,19 @@ public sealed class ChargeOrbTests
     public void Manual_trigger_needs_threshold_and_keeps_queue_when_rejected()
     {
         using var sim = BuildSim(orbTypes: BuiltinOrbs());
-        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 2);
+        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 3);
 
         var rejected = sim.Orbs.TriggerManual(sim);
 
         Assert.That(rejected.Triggered, Is.False);
         Assert.That(rejected.Error, Does.Contain("不足"));
-        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(2), "不足门槛时不动队列");
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(3), "不足门槛时不动队列");
 
         sim.Orbs.Grant(sim, Blue, producerIndex: 0);
         var triggered = sim.Orbs.TriggerManual(sim);
 
         Assert.That(triggered.Triggered, Is.True);
-        Assert.That(triggered.ClearedByType[Blue], Is.EqualTo(3));
+        Assert.That(triggered.ClearedByType[Blue], Is.EqualTo(4));
         Assert.That(sim.Orbs.Queue.Count, Is.Zero);
     }
 
@@ -68,12 +69,12 @@ public sealed class ChargeOrbTests
         var enemy = sim.EnemyTeam.Enemies[0];
         var before = enemy.Asc.GetCurrentValue(AttributeIds.Health);
 
-        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 4);
         Assert.That(sim.Orbs.TriggerManual(sim).Triggered, Is.True);
-        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 4);
         Assert.That(sim.Orbs.TriggerManual(sim).Triggered, Is.True);
 
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(before - 96f).Within(0.001f), "两次各 3 球");
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(before - 128f).Within(0.001f), "两次各 4 球");
     }
 
     [Test]
@@ -104,11 +105,11 @@ public sealed class ChargeOrbTests
         enemy.Asc.SetBaseValue(AttributeIds.DamageTakenScale, 0.5f);
         var before = enemy.Asc.GetCurrentValue(AttributeIds.Health);
 
-        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 4);
         sim.Orbs.TriggerManual(sim);
 
-        // 单球 = (6 + 1.0×10) × (1 + 0.25 增伤 + 0.5 受伤增加) = 28；3 球 = 84。
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(before - 84f).Within(0.001f));
+        // 单球 = (6 + 1.0×10) × (1 + 0.25 增伤 + 0.5 受伤增加) = 28；4 球 = 112。
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(before - 112f).Within(0.001f));
     }
 
     [Test]
@@ -135,9 +136,9 @@ public sealed class ChargeOrbTests
         // 目标防御必须被忽略（元素/特殊物理球都不吃防御）。
         enemy.Asc.SetBaseValue(AttributeIds.Defense, 99f);
 
-        sim.Orbs.Grant(sim, customPhysicalOrb, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, customPhysicalOrb, producerIndex: 0, count: 4);
         sim.Orbs.TriggerManual(sim);
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 78f).Within(0.001f), "3×(6+20)");
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 104f).Within(0.001f), "4×(6+20)");
     }
 
     [Test]
@@ -157,10 +158,10 @@ public sealed class ChargeOrbTests
             });
         var enemy = sim.EnemyTeam.Enemies[0];
 
-        sim.Orbs.Grant(sim, Blue, producerIndex: 1, count: 3);
+        sim.Orbs.Grant(sim, Blue, producerIndex: 1, count: 4);
         sim.Orbs.TriggerManual(sim);
 
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 24f).Within(0.001f), "3×(6+2)");
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(500f - 32f).Within(0.001f), "4×(6+2)");
     }
 
     [Test]
@@ -172,11 +173,11 @@ public sealed class ChargeOrbTests
         dead.ApplyDamage(dead.MaxHp);
         var aliveBefore = alive.Asc.GetCurrentValue(AttributeIds.Health);
 
-        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 4);
         var result = sim.Orbs.TriggerManual(sim);
 
         Assert.That(result.Triggered, Is.True);
-        Assert.That(alive.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(aliveBefore - 48f).Within(0.001f));
+        Assert.That(alive.Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(aliveBefore - 64f).Within(0.001f));
         Assert.That(dead.Asc.GetCurrentValue(AttributeIds.Health), Is.Zero, "已阵亡敌人不结算");
     }
 
@@ -187,7 +188,7 @@ public sealed class ChargeOrbTests
         var enemy = sim.EnemyTeam.Enemies[0];
         enemy.ApplyDamage(enemy.MaxHp);
 
-        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, Blue, producerIndex: 0, count: 4);
         var result = sim.Orbs.TriggerManual(sim);
 
         Assert.That(result.Triggered, Is.True, "无目标也照常触发（避免满员卡死队列）");
@@ -226,14 +227,80 @@ public sealed class ChargeOrbTests
                 },
             });
 
-        sim.Orbs.Grant(sim, Special, producerIndex: 1, count: 3);
+        sim.Orbs.Grant(sim, Special, producerIndex: 1, count: 4);
         var result = sim.Orbs.TriggerManual(sim);
 
         Assert.That(result.Triggered, Is.True);
         var holder = sim.PlayerTeam.Characters[1].Buffs.Find(SparkBuffId);
         Assert.That(holder, Is.Not.Null, "特殊球效果以产球者为源");
-        Assert.That(holder!.Stacks, Is.EqualTo(3), "每球执行一次效果");
+        Assert.That(holder!.Stacks, Is.EqualTo(4), "每球执行一次效果");
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(SparkBuffId), Is.Null, "不落到其他角色");
+    }
+
+    [Test]
+    public void Eternal_orbs_stay_in_queue_after_trigger_and_cap_at_three()
+    {
+        var orbTypes = BuiltinOrbs();
+        orbTypes["eternal_special"] = new OrbTypeDto
+        {
+            Id = "eternal_special",
+            DisplayNameId = "orb.eternal_special.name",
+            DealsDamage = false,
+            IsEternal = true,
+            TriggerEffects = [new EffectRefDto { EffectId = "effect.spark" }],
+        };
+        var spark = new BuffDto
+        {
+            Id = SparkBuffId,
+            MaxStacks = 20,
+            StackRule = EBuffStackRule.Add,
+            DurationType = EBuffDurationType.Permanent,
+        };
+        using var sim = BuildSim(
+            orbTypes: orbTypes,
+            enemyHp: 500,
+            buffs: new Dictionary<string, BuffDto> { [SparkBuffId] = spark },
+            effects: new Dictionary<string, EffectDto>
+            {
+                ["effect.spark"] = new()
+                {
+                    Id = "effect.spark",
+                    Kind = EEffectKind.ApplyBuff,
+                    Params = new Dictionary<string, object> { ["buffId"] = SparkBuffId },
+                },
+            });
+
+        // 1. 最多容纳 3 颗永恒充能球，第 4 次授予被直接忽略。
+        Assert.That(sim.Orbs.Grant(sim, "eternal_special", producerIndex: 0, count: 4), Is.True);
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(3));
+        Assert.That(sim.Orbs.Queue.EternalCount, Is.EqualTo(3));
+        Assert.That(sim.Orbs.Grant(sim, "eternal_special", producerIndex: 0, count: 1), Is.False);
+
+        // 2. 只有 3 颗永恒球时不能满足 4 颗主动触发门槛，避免无限空刷。
+        Assert.That(sim.Orbs.TriggerManual(sim).Triggered, Is.False);
+
+        // 3. 补 1 颗普通蓝球达 4 颗后可主动触发：结算后仅清空蓝球，3 颗永恒球保持原相对顺序。
+        sim.Presentation.Clear();
+        Assert.That(sim.Orbs.Grant(sim, Blue, producerIndex: 1, count: 1), Is.True);
+        var gained = sim.Presentation.Drain().OfType<OrbGainedEvent>().Single();
+        Assert.That(gained.IsEternal, Is.False);
+
+        var manual = sim.Orbs.TriggerManual(sim);
+        Assert.That(manual.Triggered, Is.True);
+        Assert.That(manual.ClearedByType["eternal_special"], Is.EqualTo(3));
+        Assert.That(manual.ClearedByType[Blue], Is.EqualTo(1));
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(3));
+        Assert.That(sim.Orbs.Queue.Orbs.All(o => o.OrbTypeId == "eternal_special" && o.IsEternal), Is.True);
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(SparkBuffId)?.Stacks, Is.EqualTo(3));
+
+        var triggeredEvt = sim.Presentation.Drain().OfType<OrbsTriggeredEvent>().Single();
+        Assert.That(triggeredEvt.RetainedOrbs, Is.Not.Null);
+        Assert.That(triggeredEvt.RetainedOrbs!.Count, Is.EqualTo(3));
+
+        // 4. 补 4 颗普通球达 7 颗满员自动触发：永恒球照常结算并继续保留。
+        Assert.That(sim.Orbs.Grant(sim, Blue, producerIndex: 1, count: 4), Is.True);
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(3));
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(SparkBuffId)?.Stacks, Is.EqualTo(6));
     }
 
     #endregion

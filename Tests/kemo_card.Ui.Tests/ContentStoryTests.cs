@@ -17,15 +17,14 @@ public sealed class ContentStoryTests
     }
 
     /// <summary>
-    /// 出货故事只有肉鸽模式（2026-09-27 移除两个示例故事 `story_kemo_first` / `story_kemo_second`）：
-    /// 防止它们被无意加回来。
+    /// 出货故事包含肉鸽模式与战斗新手教程（2026-12-08 新增 `combat-tutorial`）。
     /// </summary>
     [Test]
     public void Base_game_ships_only_the_rogue_story()
     {
         var definitions = Combat.BaseGameContent.Load();
 
-        Assert.That(definitions.Stories.Keys, Is.EquivalentTo(new[] { "base-rogue" }));
+        Assert.That(definitions.Stories.Keys, Is.EquivalentTo(new[] { "base-rogue", "combat-tutorial" }));
     }
 
     [Test]

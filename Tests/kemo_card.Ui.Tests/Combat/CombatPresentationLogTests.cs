@@ -149,15 +149,15 @@ public sealed class CombatPresentationLogTests
             initialPhase: ECombatPhase.Player);
         sim.Presentation.Clear();
 
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 3);
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, producerIndex: 0, count: 4);
         var gained = sim.Presentation.Drain().OfType<OrbGainedEvent>().ToList();
-        Assert.That(gained, Has.Count.EqualTo(3));
-        Assert.That(gained.Select(evt => evt.QueueCount), Is.EqualTo(new[] { 1, 2, 3 }));
+        Assert.That(gained, Has.Count.EqualTo(4));
+        Assert.That(gained.Select(evt => evt.QueueCount), Is.EqualTo(new[] { 1, 2, 3, 4 }));
 
         Assert.That(sim.TryApply(new TriggerOrbsCommand()).Success, Is.True);
         var triggered = sim.Presentation.Drain().OfType<OrbsTriggeredEvent>().Single();
         Assert.That(triggered.Automatic, Is.False);
-        Assert.That(triggered.OrbTypeIds, Is.EqualTo(new[] { BuiltinOrbTypes.Blue, BuiltinOrbTypes.Blue, BuiltinOrbTypes.Blue }));
+        Assert.That(triggered.OrbTypeIds, Is.EqualTo(new[] { BuiltinOrbTypes.Blue, BuiltinOrbTypes.Blue, BuiltinOrbTypes.Blue, BuiltinOrbTypes.Blue }));
     }
 
     [Test]

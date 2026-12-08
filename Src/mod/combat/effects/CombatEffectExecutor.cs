@@ -510,13 +510,9 @@ public sealed class CombatEffectExecutor
         // 直伤路径与 GAS 通道同口径（见 DamageScaling）：增伤 + 目标受伤增加同桶加算，连携单独乘算。
         var category = DamageScaling.ResolveDamageCategory(sim, parameters);
         var sourceAsc = CombatGasBridge.ResolveTargetAsc(sim, source);
-        var sourceDealtScale = sourceAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
-        if (category == EDamageCategory.Card)
-            sourceDealtScale += DamageScaling.ResolveCardDamageBonus(sim, source);
-        else if (category == EDamageCategory.Skill)
-            sourceDealtScale += (sourceAsc?.GetCurrentValue(AttributeIds.SkillDamageDealtScale) ?? 0f) + sim.TurnTeamSkillDamageBonus;
-        else if (category == EDamageCategory.Counter)
-            sourceDealtScale += sourceAsc?.GetCurrentValue(AttributeIds.CounterDamageDealtScale) ?? 0f;
+        var sourceDealtScale = (sourceAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f) +
+            DamageScaling.ResolveCategoryDealtBonus(sim, source, category) +
+            DamageScaling.ResolveExcessCostDamageBonus(sim, parameters);
         var chainMultiplier = DamageScaling.ChainMultiplier(sim.CurrentChainBonus);
         var cSkillScale = sim.IsInCSkillContext ? MathF.Max(0f, sim.CurrentCSkillPowerScale) : 1f;
         // 伤害维度：直伤通道自身不带维度声明，按所引用 GE 的声明取（元素 / 物理）。

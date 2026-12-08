@@ -1,0 +1,18 @@
+{
+  "kind": "ApplyBuff",
+  "params": {
+    "buffId": "fantasy_arcana_burn",
+    "stacks": 2,
+    "costThreshold": 3,
+    "perExcessCostStacks": 1,
+    "hookTargets": "randomEnemy"
+  },
+  "conditions": [
+    {
+      "kind": "PlayedCardCostAtLeast",
+      "params": {
+        "cost": 3
+      }
+    }
+  ]
+}

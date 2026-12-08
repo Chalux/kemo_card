@@ -1,0 +1,58 @@
+{
+  "displayNameId": "char.sagittarius_a_star.name",
+  "element": "Yellow",
+  "role": "Attack",
+  "race": [
+    "Astronomy",
+    "Fantasy"
+  ],
+  "skillRefs": [],
+  "activeSkillChain": [
+    {
+      "skillId": "sagittarius_a_active_t1",
+      "cooldown": 3
+    },
+    {
+      "skillId": "sagittarius_a_active_t2",
+      "cooldown": 3
+    },
+    {
+      "skillId": "sagittarius_a_active_t3",
+      "cooldown": 3
+    },
+    {
+      "skillId": "sagittarius_a_active_t4",
+      "cooldown": 3
+    }
+  ],
+  "cards": [
+    "sagittarius_a_accretion_boost",
+    "sagittarius_a_relativistic_jet",
+    "sagittarius_a_event_horizon",
+    "sagittarius_a_singularity_collapse"
+  ],
+  "maxEnergy": 8,
+  "initialEnergy": 3,
+  "passives": [
+    {
+      "requiredStars": 1,
+      "buffId": "sagittarius_a_passive_p1"
+    },
+    {
+      "requiredStars": 1,
+      "buffId": "sagittarius_a_passive_p3"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "sagittarius_a_passive_p2"
+    },
+    {
+      "requiredStars": 2,
+      "buffId": "sagittarius_a_passive_p4"
+    }
+  ],
+  "tags": [
+    "starter"
+  ],
+  "cSkillId": "sagittarius_a_c_skill"
+}

@@ -1,5 +1,6 @@
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Combat.Buffs;
 
@@ -13,6 +14,13 @@ public sealed class BuffInstance
     public Guid Handle { get; } = Guid.NewGuid();
     public BuffDto Def { get; }
     public IReadOnlyDictionary<string, object>? Params { get; }
+
+    /// <summary>
+    /// 施加者（投放时的来源）；缺省为持有者自身（开战被动 / 敌人固有 Buff）。
+    /// 回合结束等"持有者自触发"的钩子用它把 DOT 伤害归属回真正的施加者，
+    /// 而不是从承伤方读取 <c>DotDamageDealtScale</c>。
+    /// </summary>
+    public CombatTargetRef? Applier { get; }
 
     public int Stacks { get; private set; } = 1;
     private bool _deferFirstTurnEnd;
@@ -68,10 +76,12 @@ public sealed class BuffInstance
     public BuffInstance(
         BuffDto def,
         IReadOnlyDictionary<string, object>? parameters,
-        Func<MagnitudeDefDto, float>? magnitudeResolver = null)
+        Func<MagnitudeDefDto, float>? magnitudeResolver = null,
+        CombatTargetRef? applier = null)
     {
         ArgumentNullException.ThrowIfNull(def);
         Def = def;
+        Applier = applier;
         _deferFirstTurnEnd = def.DeferFirstTurnEnd;
         _magnitudeResolver = magnitudeResolver;
         Params = parameters is { Count: > 0 }
@@ -116,6 +126,22 @@ public sealed class BuffInstance
             _stackTurns[i] = full;
         Stacks = Math.Max(1, _stackTurns.Count);
         RemainingTurns = full;
+    }
+
+    /// <summary>
+    /// <see cref="EBuffStackRule.AddAndRefresh"/>：叠一层（不超过 <paramref name="maxStacks"/>），
+    /// 并将全部层数的剩余回合刷新为完整时长。
+    /// </summary>
+    public void AddStackAndRefresh(int maxStacks)
+    {
+        if (Stacks < Math.Max(1, maxStacks))
+        {
+            Stacks++;
+            if (Def.DurationType == EBuffDurationType.Turns)
+                _stackTurns.Add(FullDuration);
+        }
+
+        RefreshDuration();
     }
 
     /// <summary>
