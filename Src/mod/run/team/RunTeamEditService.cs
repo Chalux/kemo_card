@@ -87,8 +87,7 @@ public sealed class RunTeamEditService
     public bool IsDirty { get; private set; }
 
     /// <summary>是否允许编辑队伍/卡组（战斗中与结束后禁止）。</summary>
-    public bool CanEdit =>
-        _run.State.Phase is not (ERunPhase.Battle or ERunPhase.BattleEnd or ERunPhase.Finished);
+    public bool CanEdit => _run.CanEditTeam;
 
     /// <summary>禁止编辑时的本地化键（允许编辑时为 null）。</summary>
     public string? EditBlockReasonKey =>
@@ -293,9 +292,6 @@ public sealed class RunTeamEditService
         var currentSlot = FindAssignedSlot(instanceId);
         if (currentSlot == slotIndex)
             return TeamEditResult.Success("UI_TEAM_ALREADY_DEPLOYED");
-
-        if (currentSlot is { } source)
-            _run.UnsetActiveCharacter(source);
 
         var poolIndex = _run.State.CharacterPool.ToList().FindIndex(candidate =>
             string.Equals(candidate.InstanceId, instanceId, StringComparison.Ordinal));

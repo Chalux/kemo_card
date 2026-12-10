@@ -41,6 +41,14 @@ public partial class MarbleBoardCmp : BaseCmp
     private MarbleRuntime? _runtime;
     private Vector2? _aimPointer;
 
+    /// <summary>下一次撞钉碰撞的预测（按球 id 索引）；按物理步号失效，同一步内只推演一次。</summary>
+    private readonly Dictionary<int, MarbleStrikeForecast> _strikeForecasts = new();
+    private MarbleRuntime? _forecastRuntime;
+    private int _forecastStepIndex = -1;
+
+    /// <summary>预测前瞻步数（约 1 秒）：够提前量，又不会为远处的碰撞长期空转。</summary>
+    private const int StrikeForecastSteps = 60;
+
     public MarbleRuntime? Runtime => _runtime;
 
     /// <summary>纯视觉状态机（供单测检查）。</summary>
@@ -206,6 +214,7 @@ public partial class MarbleBoardCmp : BaseCmp
         var font = GetThemeDefaultFont();
         if (runtime is not null)
         {
+            RefreshStrikeForecasts(runtime);
             DrawPegs(runtime, aimedPegId, Map, scale, font);
             DrawShockwaves(Map, scale);
             DrawLaserEffects(Map, scale);
@@ -685,6 +694,87 @@ public partial class MarbleBoardCmp : BaseCmp
                 var spin = _fx.Clock * 4.8f;
                 DrawArc(center, warnRadius, spin, spin + MathF.PI * 1.3f, 24, WithAlpha(KemoPalette.Danger, 0.5f + pulse * 0.5f), 2.2f, true);
             }
+
+            // 下一次撞钉碰撞将触发 C-Count / 爆弹时的球上预警。
+            if (!Compact && _strikeForecasts.TryGetValue(ball.Id, out var forecast))
+                DrawStrikeForecast(center, radius, forecast);
+        }
+    }
+
+    /// <summary>按物理步号刷新各活跃球的下一次碰撞预测；缩略盘面不画预警，直接跳过推演。</summary>
+    private void RefreshStrikeForecasts(MarbleRuntime runtime)
+    {
+        if (ReferenceEquals(_forecastRuntime, runtime) && _forecastStepIndex == runtime.StepIndex)
+            return;
+
+        _forecastRuntime = runtime;
+        _forecastStepIndex = runtime.StepIndex;
+        _strikeForecasts.Clear();
+        if (Compact)
+            return;
+
+        foreach (var ball in runtime.ActiveBalls)
+        {
+            if (runtime.TryForecastNextStrike(ball, StrikeForecastSteps, out var forecast))
+                _strikeForecasts[ball.Id] = forecast;
+        }
+    }
+
+    /// <summary>预警环：爆弹用粉色、C-Count 用金色，两者同时成立时内外各一圈。</summary>
+    private void DrawStrikeForecast(Vector2 center, float radius, MarbleStrikeForecast forecast)
+    {
+        if (!forecast.HasWarning)
+            return;
+
+        var pulse = 0.5f + 0.5f * MathF.Sin(_fx.Clock * 14f);
+        var ringRadius = radius + 3f + pulse * 2.2f;
+        if (forecast.TriggersBomb)
+        {
+            DrawArc(center, ringRadius, 0f, Mathf.Tau, 28, WithAlpha(TierRose, 0.55f + pulse * 0.45f), 2.4f, true);
+            ringRadius += 3.2f;
+        }
+
+        if (forecast.TriggersCCount)
+            DrawArc(center, ringRadius, 0f, Mathf.Tau, 28, WithAlpha(TierGold, 0.55f + pulse * 0.45f), 2f, true);
+
+        DrawStrikeBadges(center, radius, forecast, pulse);
+    }
+
+    /// <summary>头顶角标：金色「C」表示下一次碰撞加 C-Count，粉色炸弹表示下一次碰撞爆炸。</summary>
+    private void DrawStrikeBadges(Vector2 center, float radius, MarbleStrikeForecast forecast, float pulse)
+    {
+        var badgeRadius = Math.Clamp(radius * 0.6f, 5f, 8.5f);
+        var count = (forecast.TriggersCCount ? 1 : 0) + (forecast.TriggersBomb ? 1 : 0);
+        var cursor = center.X - (count - 1) * (badgeRadius + 1f) * 0.5f;
+        var y = center.Y - radius - badgeRadius - 4f;
+
+        if (forecast.TriggersCCount)
+        {
+            var pos = new Vector2(cursor, y);
+            DrawCircle(pos, badgeRadius, WithAlpha(OutlineColor, 0.92f), true);
+            DrawCircle(pos, badgeRadius * 0.8f, WithAlpha(TierGold, 0.9f + pulse * 0.1f), true);
+            var font = GetThemeDefaultFont();
+            if (font is not null)
+            {
+                var fontSize = Mathf.Clamp((int)(badgeRadius * 1.5f), 8, 14);
+                var textSize = font.GetStringSize("C", HorizontalAlignment.Left, -1f, fontSize);
+                var baseline = new Vector2(pos.X - textSize.X * 0.5f, pos.Y + font.GetAscent(fontSize) - textSize.Y * 0.5f);
+                DrawString(font, baseline, "C", HorizontalAlignment.Left, -1f, fontSize, DeepBoardBg);
+            }
+
+            cursor += badgeRadius + 1f;
+        }
+
+        if (forecast.TriggersBomb)
+        {
+            var pos = new Vector2(cursor, y);
+            DrawCircle(pos, badgeRadius, WithAlpha(OutlineColor, 0.92f), true);
+            DrawCircle(pos, badgeRadius * 0.8f, WithAlpha(TierRose, 0.85f + pulse * 0.15f), true);
+            // 引信与火花：让粉色圆点读成炸弹而不是普通撞钉。
+            var fuse = pos + new Vector2(badgeRadius * 0.2f, -badgeRadius * 0.4f);
+            var spark = pos + new Vector2(badgeRadius * 0.6f, -badgeRadius * 0.85f);
+            DrawLine(fuse, spark, WithAlpha(Colors.White, 0.9f), 1.4f, true);
+            DrawCircle(spark, 1.5f + pulse * 0.8f, WithAlpha(Colors.White, 0.75f + pulse * 0.25f), true);
         }
     }
 

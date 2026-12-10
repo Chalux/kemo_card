@@ -4,7 +4,7 @@
 
 - `idle.png`：32 帧、8×4 图集，464×560 透明画布，10 FPS，一轮 3.2 秒，循环；移除其余动画时像素和文件内容均未改变。
 - `animations.tres`：仅声明 `idle`，保留原画布与居中偏移。
-- `portrait.png`：高清 Neutral 立绘，供立绘入口与动画加载失败时使用。
+- `portrait.png`：高清 Neutral 立绘，已从 `chalux.json` 解绑（当前不参与任何显示，仅留档备用）；动画加载失败时不再回落立绘，改走各场景的 `FallbackPortrait`。
 
 角色配置位于 `Config/mods/base-game/content/characters/chalux.json`，动画列表仅包含 `idle`。图鉴、详情、队伍编辑和战斗均保留待机；缺少动作的请求立即结束，不重启动画，也不触发立绘角色的靠近目标或攻击缩放回退。
 

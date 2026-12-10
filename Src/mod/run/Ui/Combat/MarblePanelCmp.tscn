@@ -3,8 +3,9 @@
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/MarblePanelCmp.cs" id="1_script"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/MarbleBoardCmp.cs" id="3_board"]
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/MarbleCCountListCmp.cs" id="4_ccount"]
 
-[node name="MarblePanelCmp" type="Control" node_paths=PackedStringArray("_board", "_lblTitle", "_lblStats", "_lblQueue", "_queueScroll", "_btnToggle", "_btnCollapse", "_face", "_margin", "_sfx")]
+[node name="MarblePanelCmp" type="Control" node_paths=PackedStringArray("_board", "_lblTitle", "_lblStats", "_lblQueue", "_queueScroll", "_btnToggle", "_btnCollapse", "_face", "_margin", "_sfx", "_ccountList")]
 texture_filter = 1
 custom_minimum_size = Vector2(184, 0)
 layout_mode = 3
@@ -23,6 +24,7 @@ _btnCollapse = NodePath("Margin/VBox/Header/BtnCollapse")
 _face = NodePath("Face")
 _margin = NodePath("Margin")
 _sfx = NodePath("SfxPlayer")
+_ccountList = NodePath("CCountList")
 
 [node name="Face" type="Panel" parent="."]
 layout_mode = 1
@@ -114,3 +116,15 @@ autowrap_mode = 3
 [node name="SfxPlayer" type="AudioStreamPlayer" parent="."]
 max_polyphony = 8
 bus = &"SFX"
+
+[node name="CCountList" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = 10.0
+offset_right = 10.0
+grow_horizontal = 1
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("4_ccount")

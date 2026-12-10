@@ -130,7 +130,7 @@ public sealed class RunDebugServiceTests
     #region 角色
 
     [Test]
-    public void GrantCharacter_adds_to_pool_without_deploying()
+    public void GrantCharacter_adds_to_pool_and_auto_deploys()
     {
         var (service, controller, _) = Build();
 
@@ -138,7 +138,10 @@ public sealed class RunDebugServiceTests
 
         Assert.That(result.Ok, Is.True);
         Assert.That(controller.State.CharacterPool, Has.Count.EqualTo(1));
-        Assert.That(controller.State.ActiveParty[0], Is.Null, "未指定槽位时不应自动上阵");
+        Assert.That(
+            controller.State.ActiveParty[0]?.DefinitionId,
+            Is.EqualTo(HeroIds[0]),
+            "队伍有空位时获得角色自动上阵");
     }
 
     [Test]
@@ -151,6 +154,7 @@ public sealed class RunDebugServiceTests
         Assert.That(result.Ok, Is.True, result.Message);
         Assert.That(controller.State.ActiveParty[2], Is.Not.Null);
         Assert.That(controller.State.ActiveParty[2]!.DefinitionId, Is.EqualTo(HeroIds[1]));
+        Assert.That(controller.State.ActiveParty[0], Is.Null, "自动上阵的槽位要让给指定槽位");
     }
 
     [Test]

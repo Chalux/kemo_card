@@ -12,11 +12,29 @@ public partial class CardPileCmp : BaseCmp
     [Export] private Label? _lblCount;
     [Export] public string TitleKey { get; set; } = "";
 
+    /// <summary>紧凑药丸：标题与张数挤成一小块，供底栏并排堆叠使用。</summary>
+    [Export] public bool Compact { get; set; }
+
     private int _lastCount = -1;
     private Tween? _popTween;
 
     protected override void OnReady()
     {
+        if (Compact)
+        {
+            CustomMinimumSize = new Vector2(96f, 50f);
+            if (_lblTitle != null)
+            {
+                _lblTitle.AddThemeFontSizeOverride("font_size", 12);
+                _lblTitle.CustomMinimumSize = new Vector2(0f, 0f);
+            }
+
+            if (_lblCount != null)
+                _lblCount.AddThemeFontSizeOverride("font_size", 20);
+            if (GetNodeOrNull<VBoxContainer>("VBox") is { } box)
+                box.AddThemeConstantOverride("separation", 0);
+        }
+
         if (_lblTitle != null && !string.IsNullOrWhiteSpace(TitleKey))
             _lblTitle.Text = Localization.Tr(TitleKey);
     }

@@ -48,7 +48,6 @@ theme_type_variation = &"ActorHighlight"
 
 [node name="Card" parent="." instance=ExtResource("2_card")]
 visible = false
-custom_minimum_size = Vector2(128, 166)
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -56,3 +55,5 @@ offset_top = 16.0
 offset_right = 0.0
 offset_bottom = 182.0
 grow_horizontal = 2
+MinScale = 0.5
+EnableTilt = false

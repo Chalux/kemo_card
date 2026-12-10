@@ -333,7 +333,34 @@ public partial class CombatWin : BaseWin, ICombatStageView
         SyncFromState();
     }
 
-    /// <summary>ESC：弹珠阶段先取消瞄准；有待出牌先取消；否则开 / 关系统菜单。两者都吃掉事件，不穿透到下层 RunMainWin。</summary>
+    /// <summary>
+    /// 右键取消：弹珠阶段取消瞄准，否则取消「待选目标 / 待弃牌」。
+    /// 由 <c>CombatWin.Hand</c> 的 <c>_Input</c> 调用（鼠标事件到不了 <c>_UnhandledInput</c>）。
+    /// </summary>
+    private void CancelPendingByRightClick()
+    {
+        if (RunRuntime.Current is null || RunUiController.IsCombatCovered())
+            return;
+
+        if (Simulation?.Phase == ECombatPhase.Marble &&
+            _marbleMain?.Board is { Interactive: true } marbleBoard && marbleBoard.HasAim)
+        {
+            GetViewport().SetInputAsHandled();
+            marbleBoard.CancelAim();
+            return;
+        }
+
+        if (_ui is not { HasPending: true })
+            return;
+
+        GetViewport().SetInputAsHandled();
+        ClearPendingState();
+        SyncFromState();
+    }
+
+    /// <summary>
+    /// ESC：弹珠阶段先取消瞄准；有待出牌先取消；否则开 / 关系统菜单。两者都吃掉事件，不穿透到下层 RunMainWin。
+    /// </summary>
     public override void _UnhandledInput(InputEvent @event)
     {
         if (RunRuntime.Current is null)
@@ -345,23 +372,20 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         var simulation = Simulation;
         if (simulation?.Phase == ECombatPhase.Marble &&
-            !RunUiController.IsCombatCovered() &&
-            _marbleMain?.Board is { Interactive: true } marbleBoard)
+            _marbleMain?.Board is { Interactive: true } marbleBoard &&
+            @event.IsActionPressed("ui_cancel") && marbleBoard.HasAim)
         {
-            // 右键在盘面外也要能取消瞄准；盘面内的右键由 MarbleBoardCmp 自己吃掉。
-            if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } && marbleBoard.HasAim)
-            {
-                GetViewport().SetInputAsHandled();
-                marbleBoard.CancelAim();
-                return;
-            }
+            GetViewport().SetInputAsHandled();
+            marbleBoard.CancelAim();
+            return;
+        }
 
-            if (@event.IsActionPressed("ui_cancel") && marbleBoard.HasAim)
-            {
-                GetViewport().SetInputAsHandled();
-                marbleBoard.CancelAim();
-                return;
-            }
+        if (@event is InputEventKey { Pressed: true, Echo: false } key &&
+            !key.CtrlPressed && !key.AltPressed && !key.MetaPressed &&
+            TryHandleShortcut(key.Keycode))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
         }
 
         if (!@event.IsActionPressed("ui_cancel"))
@@ -381,6 +405,67 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
 
         _ = RunUiController.TogglePauseMenuAsync();
+    }
+
+    /// <summary>
+    /// 键盘快捷键：<c>Tab</c> 轮换可控角色，<c>1</c>–<c>9</c>/<c>0</c> 打出对应手牌，
+    /// <c>Q</c> 触发充能球，<c>E</c> 结束出牌 / 提前结束弹珠。返回是否吃掉了本次按键。
+    /// </summary>
+    private bool TryHandleShortcut(Key keycode)
+    {
+        var simulation = Simulation;
+        if (simulation is null || _ui is null || _ui.InputLocked || _marblePreview?.Visible == true)
+            return false;
+
+        switch (keycode)
+        {
+            case Key.Tab:
+                return CycleControlledSlot(simulation);
+            case Key.E:
+                OnEndTurn();
+                return true;
+            case Key.Q:
+                if (simulation.Phase != ECombatPhase.Player)
+                    return false;
+                OnTriggerOrbs();
+                return true;
+        }
+
+        if (simulation.Phase != ECombatPhase.Player)
+            return false;
+
+        var index = keycode switch
+        {
+            >= Key.Key1 and <= Key.Key9 => (int)(keycode - Key.Key1),
+            Key.Key0 => 9,
+            _ => -1,
+        };
+        if (index < 0 || index >= _handPool.ActiveCount)
+            return false;
+
+        var hand = _handPool.Items[index];
+        OnHandClicked(hand.CharacterIndex, hand.SlotIndex);
+        return true;
+    }
+
+    /// <summary>轮换到下一个可控角色；全都不可控时返回 false。</summary>
+    private bool CycleControlledSlot(CombatSimulation simulation)
+    {
+        if (_ui is null)
+            return false;
+
+        var count = simulation.PlayerTeam.Characters.Count;
+        for (var step = 1; step < count; step++)
+        {
+            var candidate = (_ui.ControlledSlot + step) % count;
+            if (_ui.CanControl(candidate))
+            {
+                OnMemberClicked(candidate);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     #endregion
@@ -1189,6 +1274,34 @@ public partial class CombatWin : BaseWin, ICombatStageView
                 continue;
             _allyPool.GetActive(i)?.SetCCount(simulation.Marble.GetCCount(i), characters[i].Element);
         }
+
+        SyncMarbleCCountList(simulation);
+    }
+
+    /// <summary>盘面右上角的 C-Count 列表：与脚下数值同一口径（含 C 技待播放时的保留）。</summary>
+    private void SyncMarbleCCountList(CombatSimulation simulation)
+    {
+        if (_marbleMain is null || !_marbleMain.ShowCCountList)
+            return;
+
+        var store = simulation.Definitions.Store;
+        var characters = simulation.PlayerTeam.Characters;
+        var entries = new List<MarbleCCountEntry>(characters.Count);
+        for (var i = 0; i < characters.Count; i++)
+        {
+            var cCount = simulation.Marble.GetCCount(i);
+            if (cCount <= 0 && HasPendingCSkill(i))
+                continue;
+
+            var character = characters[i];
+            entries.Add(new MarbleCCountEntry(
+                ResolveCharacter(store, character.DefinitionId),
+                character.DefinitionId,
+                character.Element,
+                cCount));
+        }
+
+        _marbleMain.SetCCountEntries(entries);
     }
 
     private bool HasPendingCSkill(int slotIndex)
@@ -1392,6 +1505,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _marblePreviewPanel?.Bind(simulation.Marble);
         if (_marbleMain?.Visible == true)
             _marbleMain.Bind(simulation.Marble);
+        SyncMarbleCCountList(simulation);
 
         // 队伍手牌：按实际非空手牌总数动态池化，兼容任意手牌上限扩展。
         var handEntries = new List<(int OwnerIndex, int SlotIndex, string? RuntimeId, CardDto? Card, bool Pending, bool Interactable, string OwnerName, int? EffectiveCost)>();

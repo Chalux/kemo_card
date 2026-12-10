@@ -343,7 +343,7 @@ UI_COMBAT_ACTIVE_SKILL_CONFIRM_DESC,确定释放 {0} 的「{1}」吗？{2},Relea
 UI_COMBAT_TIP_HP,剩余生命 {0} / {1},HP {0} / {1}
 UI_COMBAT_TIP_ATTACK,攻击 {0},Attack {0}
 UI_COMBAT_TIP_DEFENSE,防御 {0},Defense {0}
-UI_COMBAT_HINT_PICK_TARGET,请选择目标（ESC 取消）,Pick a target (ESC to cancel)
+UI_COMBAT_HINT_PICK_TARGET,请选择目标（右键 / ESC 取消）,Pick a target (right-click / ESC to cancel)
 UI_COMBAT_HINT_CONFIRM_PLAY,确认要打出这张牌吗？,Play this card?
 UI_COMBAT_HINT_PLAYING,结算中……,Resolving...
 UI_COMBAT_ALREADY_CONFIRMED,该角色已确认，请先取消确认。,This character has confirmed. Unconfirm first.
@@ -615,7 +615,7 @@ skill.eta_carinae_nebula_afterglow.name,星云余辉,Nebula Afterglow
 skill.eta_carinae_nebula_afterglow.desc,队伍恢复15+100%自身恢复量，获得1个由自身产生的绿元素球。,Heal the team for 15 + 100% own Heal Power; gain 1 Green orb produced by self.
 card.eta_carinae_nebula_afterglow.name,星云余辉,Nebula Afterglow
 UI_COMBAT_DISCARD_CONFIRM,确认弃牌并释放,Discard and Cast
-UI_COMBAT_HINT_PICK_DISCARD,请选择{0}～{1}张手牌丢弃（已选{2}张，ESC取消）,Choose {0}–{1} cards to discard ({2} selected; ESC cancels)
+UI_COMBAT_HINT_PICK_DISCARD,请选择{0}～{1}张手牌丢弃（已选{2}张，右键 / ESC 取消）,Choose {0}–{1} cards to discard ({2} selected; right-click / ESC cancels)
 char.Kagi.name,嘉极,Kagi
 buff.kagi_passive_p1.name,定时免疫,Timer Immunity
 buff.kagi_passive_p1.desc,免疫手牌槽定时效果。,Immune to hand-slot timers.
@@ -653,7 +653,7 @@ buff.slot_timer.desc,己方回合结束倒计时减1；归零时受到定值伤�
 skill.slot_timer_attack.name,定时引爆,Timed Detonation
 skill.slot_timer_attack.desc,为目标角色随机一个手牌槽施加3回合、30伤害的定时效果；到期后向左右相邻槽继续扩散。,"Apply a 3-turn, 30-damage timer to one random slot of the target character; keep spreading to adjacent slots on expiration."
 UI_COMBAT_SLOT_TIMER_DETAIL,倒计时：{0}回合；引爆伤害：{1},Countdown: {0} turns; detonation damage: {1}
-UI_COMBAT_HINT_PICK_ACTIVE_TARGET,请选择主动技能的目标（ESC取消）,Choose an active skill target (ESC cancels)
+UI_COMBAT_HINT_PICK_ACTIVE_TARGET,请选择主动技能的目标（右键 / ESC 取消）,Choose an active skill target (right-click / ESC cancels)
 COND_ENEMY_BUFF_TAG_SHORT,存活敌人标签{0}存在：{1},Living enemy tag {0} present: {1}
 COND_TARGET_BUFF_TAG_SHORT,目标标签{0}存在：{1},Target tag {0} present: {1}
 COND_TARGET_BUFF_TAG_LONG,效果目标需要满足标签 {0} 存在={1},Requires target tag {0} present={1}

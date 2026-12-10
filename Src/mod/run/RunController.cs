@@ -133,8 +133,32 @@ public sealed class RunController : BaseController<RunMod>
         }
 
         Model.AddToCharacterPool(character);
+        DeployToFirstEmptySlot(Model.CharacterPool.Count - 1);
         return true;
     }
+
+    /// <summary>
+    /// 队伍有空位时把刚入池的角色直接放进第一个空槽——新获得角色不用再手动拖进队伍。
+    /// 满编或当前不允许改队伍（战斗中 / 结算中 / 已结束）时什么都不做。
+    /// </summary>
+    private void DeployToFirstEmptySlot(int poolIndex)
+    {
+        if (!CanEditTeam)
+            return;
+
+        for (var slot = 0; slot < RunConstants.SlotCount; slot++)
+        {
+            if (Model.PlayerStates[slot].ActiveCharacter is not null)
+                continue;
+
+            SetActiveCharacter(slot, poolIndex);
+            return;
+        }
+    }
+
+    /// <summary>是否允许改队伍（战斗中 / 战斗结算 / 已结束都禁止）。</summary>
+    public bool CanEditTeam =>
+        Model.Phase is not (ERunPhase.Battle or ERunPhase.BattleEnd or ERunPhase.Finished);
 
     public bool RemoveFromCharacterPool(string instanceId)
     {
@@ -158,8 +182,18 @@ public sealed class RunController : BaseController<RunMod>
         if (poolIndex < 0 || poolIndex >= Model.CharacterPool.Count)
             return false;
 
-        var previous = Model.PlayerStates[slotIndex].ActiveCharacter?.InstanceId;
         var character = Model.CharacterPool[poolIndex];
+
+        // 同一实例不占多槽：先把其它槽里对它的引用清掉（先清后设，广播顺序与"迁槽"语义一致）。
+        for (var slot = 0; slot < RunConstants.SlotCount; slot++)
+        {
+            if (slot == slotIndex)
+                continue;
+            if (ReferenceEquals(Model.PlayerStates[slot].ActiveCharacter, character))
+                UnsetActiveCharacter(slot);
+        }
+
+        var previous = Model.PlayerStates[slotIndex].ActiveCharacter?.InstanceId;
         Model.PlayerStates[slotIndex].SetActiveCharacter(character);
         NotifyCharacterAssigned(slotIndex, previous, character.InstanceId);
         return true;

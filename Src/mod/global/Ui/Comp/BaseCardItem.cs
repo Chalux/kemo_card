@@ -14,6 +14,44 @@ namespace KemoCard.Mod.Global.Ui.Comp;
 
 public partial class BaseCardItem : Control
 {
+    /// <summary>卡面设计尺寸：所有子节点都按这个尺寸排版，宿主只能等比缩放，不能改尺寸。</summary>
+    [Export] public Vector2 DesignSize { get; set; } = new(160f, 208f);
+
+    /// <summary>容器分配空间时使用的最小缩放（决定本控件对外声明的最小尺寸）。</summary>
+    [Export] public float MinScale { get; set; } = 1f;
+
+    /// <summary>为 false 时整张卡不拦截鼠标（纯展示用，如主菜单装饰牌）。</summary>
+    [Export] public bool Interactive { get; set; } = true;
+
+    /// <summary>
+    /// 是否启用伪 3D 倾斜与光影（由着色器驱动，随指针移动）。
+    /// 关闭时整张卡摘掉光影材质按纯平渲染——战斗中手牌等需要保持静态可读性的宿主用这个开关，
+    /// 只有展示类宿主（图鉴 / 详情 / 牌组 / 主菜单）才开启。
+    /// </summary>
+    [Export]
+    public bool EnableTilt
+    {
+        get => _enableTilt;
+        set
+        {
+            if (_enableTilt == value)
+                return;
+
+            _enableTilt = value;
+            ApplyTiltState();
+        }
+    }
+
+    /// <summary>倾斜强度：1 表示指针移到卡面边缘时达到最大倾角。</summary>
+    [Export] public float TiltStrength { get; set; } = 1f;
+
+    /// <summary>最大倾角（弧度）。</summary>
+    [Export] public float TiltAngle { get; set; } = 0.40f;
+
+    /// <summary>透视相机距离（以卡面高度为单位）；越大越接近正交。</summary>
+    [Export] public float TiltDistance { get; set; } = 2.4f;
+
+    [Export] private Control? _body;
     [Export] private TextureRect? _trArt;
     [Export] private TextureRect? _trCardFrame;
     [Export] private Label? _txtCardCost;
@@ -55,10 +93,16 @@ public partial class BaseCardItem : Control
 
     private Tween? _longPressTween;
     private Tween? _juiceTween;
-    private Tween? _tiltTween;
     private bool _hoveredVisual;
     private bool _pressed;
     private bool _longPressFired;
+
+    private ShaderMaterial? _faceMaterial;
+    private ShaderMaterial? _badgeMaterial;
+    private bool _enableTilt = true;
+    private Vector2 _tilt;
+    private Vector2 _tiltTarget;
+    private bool _tiltActive;
 
     private CardDto? _card;
     private int _baseValue;
@@ -75,8 +119,13 @@ public partial class BaseCardItem : Control
     public override void _Ready()
     {
         base._Ready();
-        MouseFilter = MouseFilterEnum.Stop;
+        MouseFilter = Interactive ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
         IgnoreMouseOnDescendants(this);
+        _faceMaterial = _body?.Material as ShaderMaterial;
+        _badgeMaterial = _crAttr?.Material as ShaderMaterial;
+        ApplyBodyFit();
+        ApplyTiltState();
+        PushShaderState();
     }
 
     /// <summary>
@@ -88,6 +137,36 @@ public partial class BaseCardItem : Control
     {
         base._EnterTree();
         _binder.OnMouseEnterExit(this, OnHoverTipEntered, OnHoverTipExited);
+    }
+
+    public override void _Notification(int what)
+    {
+        base._Notification(what);
+        if (what == NotificationResized)
+            ApplyBodyFit();
+    }
+
+    /// <summary>对外只声明「设计尺寸 × 最小缩放」：宿主给多大矩形，卡面就等比缩放到多大。</summary>
+    public override Vector2 _GetMinimumSize() => DesignSize * MinScale;
+
+    public override void _Process(double delta)
+    {
+        if (!EnableTilt)
+            return;
+
+        if (_tiltActive)
+        {
+            // 指数平滑：指针抖动不会直接传给卡面，离开时也自然回正。
+            var t = 1f - MathF.Exp(-Mathf.Clamp((float)delta, 0f, 0.1f) * 16f);
+            _tilt = _tilt.Lerp(_tiltTarget, t);
+            if (_tiltTarget == Vector2.Zero && _tilt.LengthSquared() < 0.000004f)
+            {
+                _tilt = Vector2.Zero;
+                _tiltActive = false;
+            }
+        }
+
+        PushShaderState();
     }
 
     /// <summary>框架唯一离场入口。sealed：子类不得 override —— 请改 override OnExitTree。</summary>
@@ -107,6 +186,7 @@ public partial class BaseCardItem : Control
         CancelHoverTipDelay();
         CancelLongPressDelay();
         ResetHoverJuice();
+        ResetTilt();
         _pressed = false;
         _longPressFired = false;
         KeywordTipService.Current?.HideTips(this);
@@ -132,9 +212,10 @@ public partial class BaseCardItem : Control
             return;
         }
 
-        if (@event is InputEventMouseMotion motion && EnableHoverJuice && _hoveredVisual && !_pressed && Size.X > 1f)
+        if (@event is InputEventMouseMotion motion)
         {
-            UpdatePointerTilt(motion.Position.X);
+            if (EnableTilt && _hoveredVisual && !_pressed)
+                UpdateTiltTarget(motion.Position);
             return;
         }
 
@@ -194,6 +275,7 @@ public partial class BaseCardItem : Control
         CancelLongPressDelay();
         CancelHoverTipDelay();
         HideTips();
+        ResetTilt();
         return data;
     }
 
@@ -347,6 +429,8 @@ public partial class BaseCardItem : Control
     private void OnHoverTipEntered()
     {
         _hoveredVisual = true;
+        if (EnableTilt)
+            _tiltActive = true;
         RefreshHoverJuice();
         Hovered?.Invoke(this, _card);
 
@@ -363,7 +447,7 @@ public partial class BaseCardItem : Control
     {
         _hoveredVisual = false;
         RefreshHoverJuice();
-        ResetPointerTilt(animate: true);
+        _tiltTarget = Vector2.Zero;
         Hovered?.Invoke(this, null);
 
         _hoverTipActive = false;
@@ -387,42 +471,141 @@ public partial class BaseCardItem : Control
             hoverBright: 1.07f);
     }
 
-    private void UpdatePointerTilt(float localX)
+    #region 卡面缩放与伪 3D 光影
+
+    /// <summary>把设计尺寸的卡面等比缩放并居中到宿主给出的矩形里：宿主改尺寸只会改缩放，不会改比例。</summary>
+    private void ApplyBodyFit()
     {
-        if (!UiJuice.CanAnimate(this))
+        if (_body is null)
             return;
 
-        UiJuice.EnsureVisualOffset(this);
-        UiJuice.CenterPivot(this);
-        var norm = Math.Clamp((localX / Size.X) * 2f - 1f, -1f, 1f);
-        var targetRad = norm * 0.036f; // 约 ±2.1° 细腻倾斜
-        _tiltTween?.Kill();
-        _tiltTween = CreateTween();
-        _tiltTween.TweenProperty(this, PropertyName.OffsetTransformRotation.ToString(), targetRad, 0.08f)
-            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        _body.Size = DesignSize;
+        _body.PivotOffset = Vector2.Zero;
+        var available = Size;
+        if (available.X < 1f || available.Y < 1f)
+            return;
+
+        var scale = MathF.Min(available.X / DesignSize.X, available.Y / DesignSize.Y);
+        _body.Scale = new Vector2(scale, scale);
+        _body.Position = (available - DesignSize * scale) * 0.5f;
     }
 
-    private void ResetPointerTilt(bool animate)
+    private void UpdateTiltTarget(Vector2 localPosition)
     {
-        _tiltTween?.Kill();
-        _tiltTween = null;
-        if (!animate || !UiJuice.CanAnimate(this))
+        if (_body is null)
+            return;
+
+        var inBody = _body.GetTransform().AffineInverse() * localPosition;
+        var normalized = inBody / DesignSize;
+        _tiltTarget = new Vector2(
+            Mathf.Clamp(normalized.X * 2f - 1f, -1f, 1f),
+            Mathf.Clamp(normalized.Y * 2f - 1f, -1f, 1f)) * TiltStrength;
+        _tiltActive = true;
+    }
+
+    private void ResetTilt()
+    {
+        _tiltTarget = Vector2.Zero;
+        _tilt = Vector2.Zero;
+        _tiltActive = false;
+        PushShaderState();
+    }
+
+    /// <summary>
+    /// 按 <see cref="EnableTilt"/> 挂 / 摘卡面光影材质。关闭时整张卡按纯平渲染，
+    /// 只保留元素徽标自己的着色器（其顶点变换在 tilt 为 0 时恒等）。
+    /// </summary>
+    private void ApplyTiltState()
+    {
+        if (_body is null)
+            return;
+
+        if (_enableTilt)
         {
-            OffsetTransformRotation = 0f;
+            if (_body.Material is null && _faceMaterial is not null)
+                _body.Material = _faceMaterial;
             return;
         }
 
-        _tiltTween = CreateTween();
-        _tiltTween.TweenProperty(this, PropertyName.OffsetTransformRotation.ToString(), 0f, 0.28f)
-            .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+        if (_body.Material is not null)
+        {
+            _faceMaterial ??= _body.Material as ShaderMaterial;
+            _body.Material = null;
+        }
+
+        _tilt = Vector2.Zero;
+        _tiltTarget = Vector2.Zero;
+        _tiltActive = false;
+        PushIdentityTilt();
     }
+
+    /// <summary>把徽标材质复位到恒等顶点变换，避免关闭倾斜后徽标还停在最后一次的倾角上。</summary>
+    private void PushIdentityTilt()
+    {
+        SetTiltParameter("tilt", Vector2.Zero);
+        SetTiltParameter("card_ax", Vector2.Right);
+        SetTiltParameter("card_ay", Vector2.Down);
+        SetTiltParameter("card_origin", Vector2.Zero);
+    }
+
+    /// <summary>把倾斜量与 CardBody 的视觉全局变换写进着色器；倾斜为 0 时顶点变换严格恒等。</summary>
+    private void PushShaderState()
+    {
+        if (!EnableTilt || _body is null || !_body.IsInsideTree())
+            return;
+
+        var transform = GetVisualGlobalTransform(_body);
+        SetTiltParameter("tilt", _tilt);
+        SetTiltParameter("card_ax", transform.X);
+        SetTiltParameter("card_ay", transform.Y);
+        SetTiltParameter("card_origin", transform.Origin);
+        SetTiltParameter("card_size", DesignSize);
+        SetTiltParameter("tilt_angle", TiltAngle);
+        SetTiltParameter("tilt_distance", TiltDistance);
+    }
+
+    /// <summary>
+    /// 含 offset transform 的全局变换：<c>GetGlobalTransform()</c> 不含纯视觉的 offset transform，
+    /// 而着色器里的 MODEL_MATRIX 含，宿主（手牌扇形抬升等）用了 offset transform 时必须补上，
+    /// 否则卡面会按旧位置倾斜而错位。
+    /// </summary>
+    private static Transform2D GetVisualGlobalTransform(Control item)
+    {
+        var offsets = new List<Transform2D>();
+        for (Node? node = item; node is Control control; node = node.GetParent())
+            offsets.Add(OffsetTransformOf(control));
+
+        var result = item.GetGlobalTransform();
+        for (var i = offsets.Count - 1; i >= 0; i--)
+            result *= offsets[i];
+        return result;
+    }
+
+    private static Transform2D OffsetTransformOf(Control control)
+    {
+        if (!control.OffsetTransformEnabled)
+            return Transform2D.Identity;
+
+        var pivot = control.OffsetTransformPivot + control.OffsetTransformPivotRatio * control.Size;
+        var offset = new Transform2D(control.OffsetTransformRotation, control.OffsetTransformScale, 0f, control.OffsetTransformPosition);
+        return new Transform2D(0f, pivot) * offset * new Transform2D(0f, -pivot);
+    }
+
+    private void SetTiltParameter(StringName name, Variant value)
+    {
+        _faceMaterial?.SetShaderParameter(name, value);
+        _badgeMaterial?.SetShaderParameter(name, value);
+    }
+
+    /// <summary>镭射强度（0 关闭）：由稀有度决定，让高稀有卡面在倾斜时泛彩虹。</summary>
+    public void SetFoil(float strength) => _faceMaterial?.SetShaderParameter("foil_strength", strength);
+
+    #endregion
 
     private void ResetHoverJuice()
     {
         _juiceTween?.Kill();
         _juiceTween = null;
-        _tiltTween?.Kill();
-        _tiltTween = null;
         _hoveredVisual = false;
         if (EnableHoverJuice)
         {
@@ -571,7 +754,7 @@ public partial class BaseCardItem : Control
         _crAttr.Visible = true;
     }
 
-    public void SetArt(Texture2D? texture) => ApplyArt(texture, TextureFilterEnum.Linear);
+    public void SetArt(Texture2D? texture, TextureFilterEnum filter = TextureFilterEnum.Linear) => ApplyArt(texture, filter);
 
     private void ApplyArt(Texture2D? texture, TextureFilterEnum filter)
     {
@@ -610,6 +793,14 @@ public partial class BaseCardItem : Control
 
     public void SetCardFrameFromRarity(ERarity rarity)
     {
+        SetFoil(rarity switch
+        {
+            ERarity.Rare => 0.45f,
+            ERarity.Exclusive => 0.7f,
+            ERarity.Legendary => 1f,
+            _ => 0f,
+        });
+
         if (!CardUiDefinitions.TryGetCardFramePath(rarity, out var path))
         {
             SetCardFrame(null);
@@ -652,6 +843,9 @@ public partial class BaseCardItem : Control
         }
 
         ApplyElementShader([ColorDefinitions.NoneElement]);
+        if (_crAttr != null)
+            _crAttr.Visible = false;
+        SetFoil(0f);
         SetArt(null);
         SetCardFrame(null);
         SetOverlay(null);

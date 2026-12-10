@@ -408,4 +408,10 @@ public sealed class MarbleRuntime
 
     /// <summary>接近困球阈值的提示状态（界面画微弱闪烁 / 进度环用）。</summary>
     public bool IsStuckWarning(MarbleBall ball) => ball.IsStuckWarning;
+
+    /// <summary>
+    /// 预测某颗活跃弹珠的下一次撞钉碰撞是否会触发 C-Count / 爆弹（界面预警用，不改变任何战斗状态）。
+    /// </summary>
+    public bool TryForecastNextStrike(MarbleBall ball, int maxSteps, out MarbleStrikeForecast forecast) =>
+        _board.TryForecastNextStrike(ball, maxSteps, out forecast);
 }

@@ -1,43 +1,62 @@
 [gd_scene format=4 uid="uid://c4e8o1dsbyc7e"]
 
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseCardItem.cs" id="1_o0l0o"]
-[ext_resource type="Shader" uid="uid://bfvoqgxj4vsvf" path="res://Src/mod/global/Ui/Comp/BaseCardItem.gdshader" id="2_vsqsq"]
-[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/sword.png" id="3_sword"]
-[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/shield.png" id="4_shield"]
-[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/rune.png" id="5_rune"]
-[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/aid.png" id="6_aid"]
+[ext_resource type="Shader" path="res://Src/mod/global/Ui/Comp/CardFace.gdshader" id="2_face"]
+[ext_resource type="Shader" uid="uid://bfvoqgxj4vsvf" path="res://Src/mod/global/Ui/Comp/BaseCardItem.gdshader" id="3_badge"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/sword.png" id="4_sword"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/shield.png" id="5_shield"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/rune.png" id="6_rune"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/aid.png" id="7_aid"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_face"]
+resource_local_to_scene = true
+shader = ExtResource("2_face")
+shader_parameter/shade_strength = 1.0
+shader_parameter/glare_strength = 1.0
+shader_parameter/rim_strength = 1.0
+shader_parameter/foil_strength = 0.0
+shader_parameter/bevel_strength = 1.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ytd70"]
 resource_local_to_scene = true
-shader = ExtResource("2_vsqsq")
+shader = ExtResource("3_badge")
 shader_parameter/colors = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 shader_parameter/color_count = 1
 shader_parameter/rotation = 0.0
 shader_parameter/radius = 0.5
 
-[node name="BaseCardItem" type="Control" unique_id=1277819813 node_paths=PackedStringArray("_trArt", "_trCardFrame", "_txtCardCost", "_txtCardName", "_txtCardType", "_txtCardVal", "_crAttr", "_overlayMask", "_overlayLabel")]
+[node name="BaseCardItem" type="Control" unique_id=1277819813 node_paths=PackedStringArray("_body", "_trArt", "_trCardFrame", "_txtCardCost", "_txtCardName", "_txtCardType", "_txtCardVal", "_crAttr", "_overlayMask", "_overlayLabel")]
 texture_filter = 1
-custom_minimum_size = Vector2(160, 208)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 160.0
 offset_bottom = 208.0
 script = ExtResource("1_o0l0o")
-_trArt = NodePath("CArtRoot/TRArt")
-_trCardFrame = NodePath("TRCardFrame")
-_txtCardCost = NodePath("TCost")
-_txtCardName = NodePath("TName")
-_txtCardType = NodePath("TType")
-_txtCardVal = NodePath("TCardVal")
-_crAttr = NodePath("CRAttr")
-_overlayMask = NodePath("OverlayMask")
-_overlayLabel = NodePath("OverlayMask/OverlayLabel")
-_attackEmblem = ExtResource("3_sword")
-_defenseEmblem = ExtResource("4_shield")
-_skillEmblem = ExtResource("5_rune")
-_supportEmblem = ExtResource("6_aid")
+_body = NodePath("CardBody")
+_trArt = NodePath("CardBody/CArtRoot/TRArt")
+_trCardFrame = NodePath("CardBody/TRCardFrame")
+_txtCardCost = NodePath("CardBody/TCost")
+_txtCardName = NodePath("CardBody/TName")
+_txtCardType = NodePath("CardBody/TType")
+_txtCardVal = NodePath("CardBody/TCardVal")
+_crAttr = NodePath("CardBody/CRAttr")
+_overlayMask = NodePath("CardBody/OverlayMask")
+_overlayLabel = NodePath("CardBody/OverlayMask/OverlayLabel")
+_attackEmblem = ExtResource("4_sword")
+_defenseEmblem = ExtResource("5_shield")
+_skillEmblem = ExtResource("6_rune")
+_supportEmblem = ExtResource("7_aid")
 
-[node name="CardFace" type="Panel" parent="." unique_id=1423389437]
+[node name="CardBody" type="Control" parent="." unique_id=1423389438]
+material = SubResource("ShaderMaterial_face")
+layout_mode = 1
+anchors_preset = 0
+offset_right = 160.0
+offset_bottom = 208.0
+mouse_filter = 2
+
+[node name="CardFace" type="Panel" parent="CardBody" unique_id=1423389437]
+use_parent_material = true
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
@@ -48,8 +67,8 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"CardShell"
 
-[node name="CArtRoot" type="Control" parent="." unique_id=943228737]
-clip_contents = true
+[node name="CArtRoot" type="Control" parent="CardBody" unique_id=943228737]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -62,7 +81,8 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ArtSunken" type="Panel" parent="CArtRoot" unique_id=740037760]
+[node name="ArtSunken" type="Panel" parent="CardBody/CArtRoot" unique_id=740037760]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -72,7 +92,8 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"Sunken"
 
-[node name="TRArt" type="TextureRect" parent="CArtRoot" unique_id=1136501796]
+[node name="TRArt" type="TextureRect" parent="CardBody/CArtRoot" unique_id=1136501796]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -83,7 +104,8 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TRCardFrame" type="TextureRect" parent="." unique_id=125929799]
+[node name="TRCardFrame" type="TextureRect" parent="CardBody" unique_id=125929799]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -92,7 +114,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="CRAttr" type="ColorRect" parent="." unique_id=448672828]
+[node name="CRAttr" type="ColorRect" parent="CardBody" unique_id=448672828]
 material = SubResource("ShaderMaterial_ytd70")
 layout_mode = 1
 offset_left = 10.0
@@ -101,7 +123,8 @@ offset_right = 32.0
 offset_bottom = 30.0
 mouse_filter = 2
 
-[node name="TCost" type="Label" parent="." unique_id=1783167384]
+[node name="TCost" type="Label" parent="CardBody" unique_id=1783167384]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 0
 offset_left = 10.0
@@ -115,7 +138,8 @@ theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TType" type="Label" parent="." unique_id=35501074]
+[node name="TType" type="Label" parent="CardBody" unique_id=35501074]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -125,11 +149,13 @@ offset_top = -30.0
 offset_right = 90.0
 offset_bottom = -6.0
 grow_vertical = 0
+mouse_filter = 2
 theme_type_variation = &"Caption"
 vertical_alignment = 1
 clip_text = true
 
-[node name="TName" type="Label" parent="."]
+[node name="TName" type="Label" parent="CardBody" unique_id=132909080]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -144,7 +170,8 @@ text_overrun_behavior = 3
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="TCardVal" type="Label" parent="." unique_id=472902344]
+[node name="TCardVal" type="Label" parent="CardBody" unique_id=472902344]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -157,12 +184,14 @@ offset_right = -10.0
 offset_bottom = -6.0
 grow_horizontal = 0
 grow_vertical = 0
+mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.65, 1)
 theme_override_font_sizes/font_size = 18
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="OverlayMask" type="ColorRect" parent="."]
+[node name="OverlayMask" type="ColorRect" parent="CardBody" unique_id=165929791]
+use_parent_material = true
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -173,7 +202,8 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.0824, 0.0667, 0.149, 0.88)
 
-[node name="OverlayLabel" type="Label" parent="OverlayMask"]
+[node name="OverlayLabel" type="Label" parent="CardBody/OverlayMask" unique_id=165929792]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -188,4 +218,3 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
-

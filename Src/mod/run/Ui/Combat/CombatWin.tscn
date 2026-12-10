@@ -44,13 +44,13 @@ _btnCombatDebug = NodePath("FitScale/Root/Header/Row/BtnCombatDebug")
 _orbs = NodePath("FitScale/Root/Middle/RightRail/Orbs")
 _lblCrescendo = NodePath("FitScale/Root/Middle/RightRail/Crescendo")
 _actor = NodePath("FitScale/Root/Middle/PartyRail/Actor")
-_deck = NodePath("FitScale/Root/BottomBar/Deck")
+_deck = NodePath("FitScale/Root/BottomBar/Piles/Deck")
 _hand = NodePath("FitScale/Root/BottomBar/Hand")
 _handSpacer = NodePath("FitScale/Root/BottomBar/HandSpacer")
 _handSlotScene = ExtResource("11_hand")
 _battlefield = NodePath("FitScale/Root/Middle/Arena/Stage")
 _dropSurface = NodePath("DropSurface")
-_grave = NodePath("FitScale/Root/BottomBar/Grave")
+_grave = NodePath("FitScale/Root/BottomBar/Piles/Grave")
 _btnPlayConfirm = NodePath("FitScale/Root/BottomBar/Actions/BtnPlayConfirm")
 _btnConfirm = NodePath("FitScale/Root/BottomBar/Actions/BtnConfirm")
 _lblHint = NodePath("FitScale/Root/BottomBar/Actions/Hint")
@@ -228,7 +228,7 @@ theme_override_constants/separation = 16
 alignment = 2
 
 [node name="RightRail" type="VBoxContainer" parent="FitScale/Root/Middle"]
-custom_minimum_size = Vector2(190, 0)
+custom_minimum_size = Vector2(212, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -247,14 +247,25 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="BottomBar" type="HBoxContainer" parent="FitScale/Root"]
-custom_minimum_size = Vector2(0, 196)
+custom_minimum_size = Vector2(0, 200)
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Deck" parent="FitScale/Root/BottomBar" instance=ExtResource("10_pile")]
+[node name="Piles" type="VBoxContainer" parent="FitScale/Root/BottomBar"]
+custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
-size_flags_vertical = 4
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Deck" parent="FitScale/Root/BottomBar/Piles" instance=ExtResource("10_pile")]
+layout_mode = 2
 TitleKey = "UI_COMBAT_DECK"
+Compact = true
+
+[node name="Grave" parent="FitScale/Root/BottomBar/Piles" instance=ExtResource("10_pile")]
+layout_mode = 2
+TitleKey = "UI_COMBAT_GRAVEYARD"
+Compact = true
 
 [node name="Hand" type="Container" parent="FitScale/Root/BottomBar"]
 custom_minimum_size = Vector2(600, 200)
@@ -272,19 +283,14 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 3.0
 mouse_filter = 2
 
-[node name="Grave" parent="FitScale/Root/BottomBar" instance=ExtResource("10_pile")]
-layout_mode = 2
-size_flags_vertical = 4
-TitleKey = "UI_COMBAT_GRAVEYARD"
-
 [node name="Actions" type="VBoxContainer" parent="FitScale/Root/BottomBar"]
-custom_minimum_size = Vector2(140, 0)
+custom_minimum_size = Vector2(168, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 2
 
 [node name="Hint" type="Label" parent="FitScale/Root/BottomBar/Actions"]
-custom_minimum_size = Vector2(140, 0)
+custom_minimum_size = Vector2(168, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 13
@@ -348,9 +354,9 @@ mouse_filter = 2
 visible = false
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.175
+anchor_left = 0.17
 anchor_top = 0.095
-anchor_right = 0.535
+anchor_right = 0.515
 anchor_bottom = 0.97
 offset_left = 0.0
 offset_top = 0.0
@@ -360,6 +366,7 @@ grow_horizontal = 2
 grow_vertical = 2
 Compact = false
 TitleKey = "UI_MARBLE_PHASE_TITLE"
+ShowCCountList = true
 
 [node name="DropSurface" type="Control" parent="."]
 visible = false

@@ -73,6 +73,18 @@ public sealed class MarbleBall
 
     internal bool TryRegisterContact(string pegId) => _contactedPegIds.Add(pegId);
 
+    /// <summary>
+    /// 预测用的无副作用副本：位置 / 速度 / 已接触集合与本体一致。
+    /// 计数器与困球窗口不复制——预测只关心「下一枚新接触的撞钉」，判定阈值时读本体计数。
+    /// </summary>
+    internal MarbleBall CloneForPrediction(MarblePhysicsConfig config)
+    {
+        var clone = new MarbleBall(Id, Spec, Position, Velocity, config);
+        foreach (var pegId in _contactedPegIds)
+            clone._contactedPegIds.Add(pegId);
+        return clone;
+    }
+
     internal bool IsContacting(string pegId) => _contactedPegIds.Contains(pegId);
 
     internal void RemoveContact(string pegId) => _contactedPegIds.Remove(pegId);

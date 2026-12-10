@@ -10,6 +10,12 @@ namespace KemoCard.Frame.UI;
 /// </summary>
 public sealed class UILayerManager
 {
+    /// <summary>
+    /// 层级基准 z 间隔：界面内部会用 z_index 做局部叠放（战斗窗口的弹珠主盘 / 预览 / 结算过场最高到 10），
+    /// 层级必须整体压过这些局部值，否则后开的弹窗、Toast 会被下层窗口的局部 z_index 盖住。
+    /// </summary>
+    private const int LayerZStep = 20;
+
     private readonly Dictionary<EUILayer, UILayer> _layerMap = [];
     private EUILayer[] _layers = [];
     private EUILayer[] _topLayers = [];
@@ -27,6 +33,12 @@ public sealed class UILayerManager
 
         BuildLayers(uiRoot, _layers, layerOpenOpts, false);
         BuildLayers(uiTopRoot, _topLayers, layerOpenOpts, true);
+
+        for (int i = 0; i < _allLayers.Length; i++)
+        {
+            if (_layerMap.TryGetValue(_allLayers[i], out var layer))
+                layer.ZIndex = i * LayerZStep;
+        }
     }
 
     public UILayer? GetLayer(EUILayer id)

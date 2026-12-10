@@ -142,11 +142,22 @@ public partial class CombatWin
 
     public override void _Input(InputEvent @event)
     {
-        if (_drag is null || !(@event.IsActionPressed("ui_cancel") ||
-            @event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }))
+        var isCancel = @event.IsActionPressed("ui_cancel") ||
+            @event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true };
+        if (!isCancel)
             return;
-        GetViewport().SetInputAsHandled();
-        CancelCardDrag();
+
+        if (_drag is not null)
+        {
+            GetViewport().SetInputAsHandled();
+            CancelCardDrag();
+            return;
+        }
+
+        // 右键取消「待选目标 / 待弃牌」必须挂在 _Input：整屏都被容器铺满，
+        // 鼠标事件在 GUI 阶段就被 mouse_filter 吃掉，永远到不了 _UnhandledInput。
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+            CancelPendingByRightClick();
     }
 
     private void DrawCardAim()

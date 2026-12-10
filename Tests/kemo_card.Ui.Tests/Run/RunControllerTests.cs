@@ -130,6 +130,44 @@ public sealed class RunControllerTests
     }
 
     [Test]
+    public void AddToCharacterPool_auto_deploys_into_the_first_empty_slot()
+    {
+        var controller = new RunController(new RunMod());
+
+        for (var i = 0; i < RunConstants.SlotCount; i++)
+        {
+            controller.AddToCharacterPool(new CharacterInstance(
+                new CharacterDto { Id = $"test-{i}", Cards = [] }, $"inst-{i}"));
+
+            Assert.That(
+                controller.State.PlayerStates[i].ActiveCharacter?.InstanceId,
+                Is.EqualTo($"inst-{i}"),
+                "获得角色时应自动补进第一个空槽");
+        }
+
+        controller.AddToCharacterPool(new CharacterInstance(
+            new CharacterDto { Id = "test-overflow", Cards = [] }, "inst-overflow"));
+
+        Assert.That(
+            controller.State.ActiveParty.Select(slot => slot?.InstanceId),
+            Is.EqualTo(new[] { "inst-0", "inst-1", "inst-2" }),
+            "满编时新角色只入池，不挤掉已上阵的角色");
+    }
+
+    [Test]
+    public void AddToCharacterPool_does_not_deploy_while_team_editing_is_blocked()
+    {
+        var controller = new RunController(new RunMod());
+        controller.State.Phase = ERunPhase.Battle;
+
+        controller.AddToCharacterPool(new CharacterInstance(
+            new CharacterDto { Id = "test", Cards = [] }, "inst-1"));
+
+        Assert.That(controller.State.CharacterPool, Has.Count.EqualTo(1));
+        Assert.That(controller.State.ActiveParty.All(slot => slot is null), Is.True);
+    }
+
+    [Test]
     public void AddToCharacterPool_duplicate_keeps_original_character_and_adds_one_star_up_to_two()
     {
         var controller = new RunController(new RunMod());

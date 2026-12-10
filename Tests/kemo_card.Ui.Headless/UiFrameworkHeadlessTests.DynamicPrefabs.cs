@@ -207,11 +207,11 @@ public partial class UiFrameworkHeadlessTests
             alert.Free();
 
             // MenuCardDisplay 按配置动态生成 3 张展示牌，且可动态改成 5 张。
-            var initialProps = display.GetChildren().OfType<MenuCardProp>().Count(p => p.Visible);
+            var initialProps = display.GetChildren().OfType<BaseCardItem>().Count(p => p.Visible);
             Require(initialProps == 3, $"MenuCardDisplay default emblems should spawn 3 props, got {initialProps}");
             var tex = ResourceLoader.Load<Texture2D>("res://Resource/Asset/Ui/Arcade/CardEmblems/sword.png");
             display.SetEmblems([tex, tex, tex, tex, tex]);
-            var expandedProps = display.GetChildren().OfType<MenuCardProp>().Count(p => p.Visible);
+            var expandedProps = display.GetChildren().OfType<BaseCardItem>().Count(p => p.Visible);
             Require(expandedProps == 5, $"MenuCardDisplay should scale dynamically to 5 props, got {expandedProps}");
 
             // ToastLayer 通过存盘预制体池化显示，且节点留在容器树内不离树泄漏。

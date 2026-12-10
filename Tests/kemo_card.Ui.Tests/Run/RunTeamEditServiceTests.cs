@@ -67,17 +67,20 @@ public sealed class RunTeamEditServiceTests
 
         var slots = service.GetSlots();
         Assert.That(slots, Has.Count.EqualTo(RunConstants.SlotCount));
-        Assert.That(slots[0].InstanceId, Is.Null, "初始全部空槽");
+        Assert.That(slots[0].InstanceId, Is.EqualTo("inst-0"), "获得角色时自动补进第一个空槽");
+        Assert.That(slots[1].InstanceId, Is.EqualTo("inst-1"));
+        Assert.That(slots[2].InstanceId, Is.Null, "队伍没满才留空槽");
 
         var pool = service.GetPoolEntries();
         Assert.That(pool, Has.Count.EqualTo(2));
         Assert.That(pool[0].InstanceId, Is.EqualTo("inst-0"));
-        Assert.That(pool[0].AssignedSlotIndex, Is.Null);
+        Assert.That(pool[0].AssignedSlotIndex, Is.EqualTo(0));
         Assert.That(pool[0].DeckSize, Is.EqualTo(1), "入池即带初始卡组");
 
         Assert.That(service.AssignToSlot(2, "inst-1").Ok, Is.True);
 
         Assert.That(service.GetSlots()[2].InstanceId, Is.EqualTo("inst-1"));
+        Assert.That(service.GetSlots()[1].InstanceId, Is.Null, "同一实例不占多槽");
         Assert.That(service.GetPoolEntries()[1].AssignedSlotIndex, Is.EqualTo(2));
         Assert.That(service.IsDirty, Is.True, "写操作要标记待保存");
     }
@@ -389,24 +392,27 @@ public sealed class RunTeamEditServiceTests
         var captured = new List<RunCharacterAssignedPayload>();
         var listener = controller.State.OnRunCharacterAssigned((payload, _) => captured.Add(payload));
 
-        Assert.That(service.AssignToSlot(2, "inst-1").Ok, Is.True);
-        Assert.That(captured, Has.Count.EqualTo(1));
-        Assert.That(captured[0].SlotIndex, Is.EqualTo(2));
-        Assert.That(captured[0].CurrentInstanceId, Is.EqualTo("inst-1"));
-        Assert.That(captured[0].PreviousInstanceId, Is.Null);
-
         // 自动迁移：源槽清空 + 新槽上阵，各广播一次。
-        Assert.That(service.AssignToSlot(0, "inst-1").Ok, Is.True);
-        Assert.That(captured, Has.Count.EqualTo(3));
+        Assert.That(service.AssignToSlot(2, "inst-1").Ok, Is.True);
+        Assert.That(captured, Has.Count.EqualTo(2));
+        Assert.That(captured[0].SlotIndex, Is.EqualTo(1));
+        Assert.That(captured[0].CurrentInstanceId, Is.Null, "原槽清空");
+        Assert.That(captured[0].PreviousInstanceId, Is.EqualTo("inst-1"));
         Assert.That(captured[1].SlotIndex, Is.EqualTo(2));
-        Assert.That(captured[1].CurrentInstanceId, Is.Null, "原槽清空");
-        Assert.That(captured[1].PreviousInstanceId, Is.EqualTo("inst-1"));
-        Assert.That(captured[2].SlotIndex, Is.EqualTo(0));
-        Assert.That(captured[2].CurrentInstanceId, Is.EqualTo("inst-1"));
+        Assert.That(captured[1].CurrentInstanceId, Is.EqualTo("inst-1"));
+        Assert.That(captured[1].PreviousInstanceId, Is.Null);
+
+        Assert.That(service.AssignToSlot(0, "inst-1").Ok, Is.True);
+        Assert.That(captured, Has.Count.EqualTo(4));
+        Assert.That(captured[2].SlotIndex, Is.EqualTo(2));
+        Assert.That(captured[2].CurrentInstanceId, Is.Null, "原槽清空");
+        Assert.That(captured[2].PreviousInstanceId, Is.EqualTo("inst-1"));
+        Assert.That(captured[3].SlotIndex, Is.EqualTo(0));
+        Assert.That(captured[3].CurrentInstanceId, Is.EqualTo("inst-1"));
 
         Assert.That(service.UnassignSlot(0).Ok, Is.True);
-        Assert.That(captured, Has.Count.EqualTo(4));
-        Assert.That(captured[3].CurrentInstanceId, Is.Null);
+        Assert.That(captured, Has.Count.EqualTo(5));
+        Assert.That(captured[4].CurrentInstanceId, Is.Null);
 
         listener.Off();
     }

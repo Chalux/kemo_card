@@ -24,9 +24,13 @@ public partial class MarblePanelCmp : BaseCmp
     [Export] private Panel? _face;
     [Export] private MarginContainer? _margin;
     [Export] private AudioStreamPlayer? _sfx;
+    [Export] private MarbleCCountListCmp? _ccountList;
 
     /// <summary>缩略模式：盘面较矮、队列最多两行；大盘预览取 false。</summary>
     [Export] public bool Compact { get; set; } = true;
+
+    /// <summary>是否显示盘面右上角外侧的 C-Count 列表（只有弹珠阶段主盘面需要）。</summary>
+    [Export] public bool ShowCCountList { get; set; }
 
     /// <summary>标题翻译键；大盘预览实例在场景里覆盖。</summary>
     [Export] public string TitleKey { get; set; } = "UI_MARBLE_PANEL_TITLE";
@@ -150,6 +154,23 @@ public partial class MarblePanelCmp : BaseCmp
 
         if (_btnCollapse != null)
             _btnCollapse.Text = Localization.Tr(IsCollapsed ? "UI_MARBLE_EXPAND" : "UI_MARBLE_COLLAPSE");
+
+        ApplyCCountListVisibility();
+    }
+
+    /// <summary>刷新右上角 C-Count 列表；未开启该列表的面板直接忽略。</summary>
+    public void SetCCountEntries(IReadOnlyList<MarbleCCountEntry> entries)
+    {
+        if (!ShowCCountList || _ccountList is null)
+            return;
+
+        _ccountList.SetEntries(entries);
+    }
+
+    private void ApplyCCountListVisibility()
+    {
+        if (_ccountList != null)
+            _ccountList.Visible = ShowCCountList && !IsCollapsed;
     }
 
     private void ApplyInputState()
@@ -183,6 +204,7 @@ public partial class MarblePanelCmp : BaseCmp
     protected override void OnReady()
     {
         ApplyCompact();
+        ApplyCCountListVisibility();
         if (_lblTitle != null && !string.IsNullOrWhiteSpace(TitleKey))
             _lblTitle.Text = Localization.Tr(TitleKey);
     }
@@ -378,7 +400,7 @@ public partial class MarblePanelCmp : BaseCmp
         if (_board != null)
         {
             _board.Compact = Compact;
-            _board.CustomMinimumSize = new Vector2(0f, Compact ? 124f : 320f);
+            _board.CustomMinimumSize = new Vector2(0f, Compact ? 176f : 320f);
             _board.MouseFilter = Compact ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
         }
         if (_lblQueue != null)

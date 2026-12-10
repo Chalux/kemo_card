@@ -1,22 +1,24 @@
 using Godot;
 using KemoCard.Frame.UI;
+using KemoCard.Mod.Global.Def;
 
 namespace KemoCard.Mod.Global.Ui.Comp;
 
 /// <summary>
-/// 主菜单扇形展示牌：按 <see cref="_emblems"/> 配置列表通过 <see cref="UiNodePool{T}"/> 动态实例化
-/// <see cref="MenuCardProp"/> 并排布扇形弧度，支持任意张数配置。
+/// 主菜单扇形展示牌：复用全项目唯一的卡牌预制体 <see cref="BaseCardItem"/>，
+/// 只通过缩放与排布来适配主菜单，牌面内部比例由预制体自己保证。
 /// </summary>
 public partial class MenuCardDisplay : Control
 {
-    [Export] private PackedScene? _propScene;
+    [Export] private PackedScene? _cardScene;
     [Export] private Texture2D[] _emblems = [];
+    [Export] private Vector2 _cardSize = new(148f, 202f);
     [Export] private float _spreadX = 108f;
     [Export] private float _maxAngleRad = 0.26f;
     [Export] private float _arcDropY = 28f;
     [Export] private float _topOffset = 12f;
 
-    private readonly UiNodePool<MenuCardProp> _pool = new();
+    private readonly UiNodePool<BaseCardItem> _pool = new();
     private float _floatClock;
 
     public override void _Ready()
@@ -35,10 +37,10 @@ public partial class MenuCardDisplay : Control
         _floatClock += (float)Math.Clamp(delta, 0d, 0.05d);
         for (var i = 0; i < count; i++)
         {
-            var prop = _pool.Items[i];
-            UiJuice.EnsureVisualOffset(prop);
+            var card = _pool.Items[i];
+            UiJuice.EnsureVisualOffset(card);
             var wave = MathF.Sin(_floatClock * 1.45f + i * 0.72f);
-            prop.OffsetTransformPosition = new Vector2(0f, wave * 5.5f);
+            card.OffsetTransformPosition = new Vector2(0f, wave * 5.5f);
         }
     }
 
@@ -57,8 +59,18 @@ public partial class MenuCardDisplay : Control
 
     private void RebuildProps()
     {
-        _pool.Configure(this, _propScene);
-        _pool.Sync(_emblems, (prop, texture, _) => prop.SetEmblem(texture));
+        _pool.Configure(this, _cardScene);
+        _pool.Sync(_emblems, (card, texture, _) =>
+        {
+            // 装饰牌：不弹词条、不开详情，但保留悬停倾斜与轻浮，让主菜单也能看到卡面光影。
+            card.ClickAction = ECardClickAction.Emit;
+            card.EnableHoverTip = false;
+            card.EnableLongPress = false;
+            card.SetData(null);
+            card.SetArt(texture, TextureFilterEnum.Nearest);
+            card.Size = _cardSize;
+            card.PivotOffset = _cardSize * 0.5f;
+        });
         LayoutProps();
     }
 
@@ -73,15 +85,14 @@ public partial class MenuCardDisplay : Control
         var drawOrder = new List<(int Index, float Distance)>(count);
         for (var i = 0; i < count; i++)
         {
-            var prop = _pool.Items[i];
+            var card = _pool.Items[i];
             var normalized = half > 0f ? (i - half) / half : 0f;
-            var cardWidth = prop.Size.X > 0f ? prop.Size.X : 148f;
-            var x = (width - cardWidth) * 0.5f + normalized * _spreadX;
+            var x = (width - _cardSize.X) * 0.5f + normalized * _spreadX;
             var y = _topOffset + normalized * normalized * _arcDropY;
-            prop.Position = new Vector2(x, y);
-            prop.Rotation = normalized * _maxAngleRad;
+            card.Position = new Vector2(x, y);
+            card.Rotation = normalized * _maxAngleRad;
             // 保持 ZIndex = 0，避免主菜单饰牌穿透覆盖后续打开的弹窗或全屏页面。
-            prop.ZIndex = 0;
+            card.ZIndex = 0;
             drawOrder.Add((i, MathF.Abs(i - half)));
         }
 
@@ -89,9 +100,9 @@ public partial class MenuCardDisplay : Control
         drawOrder.Sort(static (a, b) => b.Distance.CompareTo(a.Distance));
         for (var slot = 0; slot < drawOrder.Count; slot++)
         {
-            var prop = _pool.Items[drawOrder[slot].Index];
-            if (prop.GetIndex() != slot)
-                MoveChild(prop, slot);
+            var card = _pool.Items[drawOrder[slot].Index];
+            if (card.GetIndex() != slot)
+                MoveChild(card, slot);
         }
     }
 }
