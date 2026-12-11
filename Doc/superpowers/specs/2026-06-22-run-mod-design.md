@@ -1,11 +1,11 @@
 # 局内数据模块 (Run Mod) 设计规范
 
 > 2026-11-19 更新。Run 已移除潜能池和槽位分配。旧 v5 物品保持原位，库存扩为五槽，遗物停止投放。战斗内即时出牌 / 弹珠阶段见[战斗规格](2026-07-21-combat-system-design.md)；单机三人队规则已并入[总规格](2026-05-11-kemo-card-design.md)，原[重构决策](../../archive/superpowers/specs/2026-11-18-single-player-refactor-decisions.md)已归档。
-
-> **2026-11-24 阅读提示**：本文中「团体潜能（§13）/ 联机控制权 / 联机奖励分叉 / 旧药水与遗物」相关段落已停用或移除；五槽共享消耗品、存档 v5、队伍编辑以[总规格 §4.5–§4.7](2026-05-11-kemo-card-design.md)与本文现行章节为准。存档 schema 以 v5 为准（`RunDto`）。
+>
+> **2026-12-11 阅读提示（全文唯一，其余章节不再重复）**：本文中「联机 / 多人 / 槽位控制权 / 联机奖励分叉」相关正文已随单机重构整体移除 —— 代码里 `IsMultiplayer` / `SlotOwnership` / `PlayerControllers` / `TransferGold` / `IPotentialProposalApprover` / `RunSlotOwnershipChanged` 均已不存在，对应章节只保留标题与一行说明；「团体潜能（§13）」已由**局内星级**取代（见[总规格 §4.5.2](2026-05-11-kemo-card-design.md)）；「旧药水与遗物」相关旧表述已停用。历史实现见 `Doc/archive/superpowers/specs/`。现行权威：五槽共享消耗品、存档 v5（`RunDto`）、队伍编辑以[总规格 §4.5–§4.7](2026-05-11-kemo-card-design.md)与本文现行章节为准。
 
 **日期**：2026-06-22
-**最后修订**：2026-11-25（阶段迁移收口：Phase 对外只读，转移统一经 RunController 命令）
+**最后修订**：2026-12-11（精简：删除联机 / 潜能等已移除实现的历史正文，压缩过程性记录与重复叙述；规则语义未变）
 **状态**：已实装（`Src/mod/run/`，`RunMod.FeatureId = "run"`）
 **关系**：服从 [2026-05-11 总规格](2026-05-11-kemo-card-design.md)（玩法边界权威）；战斗相关服从 [2026-07-21 战斗规格](2026-07-21-combat-system-design.md)；内容定义见 [2026-05-17 内容 Mod 管理器规格](2026-05-17-content-mod-manager-design.md)；界面层遵循 [2026-05-15 UI 管理器规格](2026-05-15-ui-manager-design.md)、[2026-09-15 ui-mod-binding 规格](2026-05-15-ui-manager-design.md)、[2026-09-19 UI 主题规格](2026-09-21-global-mod-design.md) 与 [2026-09-21 羊皮纸重设计](2026-09-21-global-mod-design.md)。
 **范围**：Run 域功能 Mod（`Src/mod/run/`，`RunMod.FeatureId = "run"`）的**唯一权威规格** —— 模块结构与架构、生命周期与阶段流转、数据模型与存档 schema v5、奖励分发、队伍编辑、Run 界面流程、存档闭环、ESC 系统菜单、五槽共享消耗品与商店 / 事件结算。
@@ -13,16 +13,11 @@
 
 ## 本文承载的下级规格（2026-09-21 合并并归档）
 
-下列**已实装**的 Run 域下级规格已整篇（或按注明范围）并入本文，不再单独维护；原件归档至 `Doc/archive/superpowers/specs/<同名文件>`。被并入章节的标题均保留其**原段号**标注（形如「（原 §3）」），使 `Src/` 与 `Doc/` 中按段号引用规格的注释继续可定位。
+下列**已实装**的 Run 域下级规格已并入本文，不再单独维护；原件归档至 `Doc/archive/superpowers/specs/<同名文件>`：
+`2026-08-04-run-save-continue-design.md`（整篇）→ §10；`2026-09-21-pause-menu-and-glossary-design.md`（仅 ESC 系统菜单部分，词典部分归 Global 功能规格）→ §11；`2026-09-21-run-team-editor-design.md`（整篇）→ §12；`2026-09-19-buff-potential-chain-system-design.md`（仅 §4 团体潜能）→ §13。
+被并入章节的标题均保留其**原段号**标注（形如「（原 §3）」），使 `Src/` 与 `Doc/` 中按段号引用规格的注释继续可定位。
 
-| 下级规格（原件） | 归档路径 | 并入本文 |
-|---|---|---|
-| `2026-08-04-run-save-continue-design.md`（整篇） | `Doc/archive/superpowers/specs/2026-08-04-run-save-continue-design.md` | §10（原 §1–§9） |
-| `2026-09-21-pause-menu-and-glossary-design.md`（**仅 ESC 系统菜单部分**；词典部分另归 Global 功能规格） | `Doc/archive/superpowers/specs/2026-09-21-pause-menu-and-glossary-design.md` | §11（原 §1 目标 1–2、§2、§4 的 ESC 部分、§5 的 ESC / 退出边界） |
-| `2026-09-21-run-team-editor-design.md`（整篇） | `Doc/archive/superpowers/specs/2026-09-21-run-team-editor-design.md` | §12（原 §1–§8） |
-| `2026-09-19-buff-potential-chain-system-design.md`（**仅 §4 团体潜能**；§1/§2/§3/§5/§6/§7 归战斗规格） | `Doc/archive/superpowers/specs/2026-09-19-buff-potential-chain-system-design.md` | §13（原 §4 与 §4.1–§4.3） |
-
-> **段号约定**：本文既有 §1–§9 的段号**保持不变**（`Src/` 与 `Doc/` 存在按段号引用本文的注释，例如 `run-mod-design §5`），因此本次并入的四个下级规格以**追加**方式编号为 §10–§13；各小节括号内标注原规格段号。
+> **段号约定**：本文既有 §1–§9 的段号**保持不变**（`Src/` 与 `Doc/` 存在按段号引用本文的注释，例如 `run-mod-design §5`），因此并入的四个下级规格以**追加**方式编号为 §10–§13；各小节括号内标注原规格段号。
 
 ---
 
@@ -69,32 +64,27 @@ Src/mod/run/
 
 ```
 RunMod (BaseMod)
-├── [共享] RunId, StoryId, CurrentRing, MaxRing, Phase, RunSeed, IsMultiplayer
-├── [共享] ExperiencedBattles / ExperiencedEvents ── 账本（去重用，见总规格 4.3）
+├── [共享] RunId, StoryId, CurrentRing, MaxRing, Phase, RunSeed
+├── [共享] ExperiencedBattles ── 账本（去重用，见总规格 4.3）
 ├── [共享] BattleHistory ── 战斗统计与每环胜利记录（与奖励账本分离）
-├── [共享] CharacterPool ── List<CharacterInstance> ── 全队共享角色池（定义唯一；含潜能解放）
+├── [共享] CharacterPool ── List<CharacterInstance> ── 全队共享角色池（定义唯一；重复获得 → 星级 +1）
 ├── [共享] CardCollection ── HashSet<string> ── 全队共享卡牌收集
-├── [单人] SharedGold ── int ── 仅单人模式使用，多人模式下忽略
-├── [单人] SharedModifiers ── List<RunModifier> ── 单人共享 Run 修饰（联机用槽位 Modifiers）
-├── PlayerControllers ── List<PlayerController> ── 房间内的人类玩家列表（单人含 1 个 local）
-│        ├── PlayerId  ── 唯一标识
-│        ├── DisplayName ── 显示名
-│        └── IsOwner   ── 是否为房主
-├── SlotOwnership ── Dictionary<int, string> ── slotIndex(0-3) → playerId
-│        └── 必须保持 4 个槽位全部分配才能进入战斗
-└── PlayerRunState[4] ── 按槽位索引（0-3），每槽位独立数据
+├── [共享] SharedGold ── int ── 全队共享金币
+├── [共享] SharedModifiers ── List<RunSharedModifierDto> ── 全队共享 Run 修饰
+├── [共享] Items（CombatItemInventory）── 遗物列表 + 五槽消耗品
+├── [共享] Map / ReservedEventIds ── 双路线地图与事件预留
+└── PlayerStates[3] ── 按槽位索引（0-2），每槽位独立数据
          ├── ActiveCharacter ── 当前上阵角色（从共享池选取，null=未上阵）
-         ├── Gold            ── 仅多人模式的该槽位金币（单人模式金币在 SharedGold）
-         ├── Modifiers       ── 仅多人：该槽位的 Run 修饰器列表
+         ├── Modifiers       ── 该槽位的 Run 修饰器列表
          └── EventFlags      ── 该槽位的事件标记
 
 ActiveParty 是计算属性：
-  PlayerRunState[0..3].ActiveCharacter   ── 全部4个必须非null才能进入战斗
+  PlayerStates[0..3].ActiveCharacter   ── 全部4个必须非null才能进入战斗
 ```
 
-**金币存储规则**：单人模式（`IsMultiplayer == false`）→ `RunMod.SharedGold`，全队共享。多人模式（`IsMultiplayer == true`）→ 每槽位 `PlayerRunState.Gold`，即使只有 1 名真实玩家也按多人规则。
+**金币存储规则**：全队共享，存 `RunMod.SharedGold`（联机按槽位分账的方案已移除，历史见归档）。
 
-**控制权与槽位数据的分离**：`SlotOwnership` 管理"谁在操作这个槽位"，`PlayerRunState` 管理"槽位的游戏数据"。一个人类玩家可以控制多个槽位。奖励分发：联机绑槽；单人走细粒度共享层（见 §5，不以「每槽一份」为单人权威）。
+> **联机已移除，历史见归档**：`IsMultiplayer` / `PlayerControllers` / `SlotOwnership` / 槽位金币 / 槽位控制权分配与转移在 `Src/mod/run/` 中已不存在；上表只保留现行单机形态。
 
 ### 架构关系
 
@@ -162,17 +152,17 @@ flowchart LR
 
 ### RunController 公开 API
 
-> 以下为历史 API 概览；联机 / 潜能相关条目已停用。阶段与战斗签名以 2026-11-25 的标注为准。
+> 权威签名以 `Src/mod/run/RunController.cs` 为准；下表只列现行成员。联机 / 潜能相关条目（`CreateRun(..., isMultiplayer)` / `GetGold(slotIndex)` / `TransferGold` / `AssignSlot` / `OnPlayerDisconnected` / `SwapSlotOwnership` / `AllSlotsAssigned` / `GetSlotsForPlayer` / `BeginEventPhase` / `SelectEventOption` / `ApplyEventRewards`）已随单机重构移除，历史见归档。阶段迁移命令的约束见上节「2026-11-25 实现收口」。
 
 ```csharp
 // 生命周期（storyId 必选：Run 开始前必须选定故事脚本，总规格 4.1）
-RunDto CreateRun(string storyId, HostRng rng, IReadOnlyList<CharacterDto> candidates, bool isMultiplayer);
+RunDto CreateRun(string storyId, HostRng rng, IReadOnlyList<CharacterDto> candidates, int? maxRing = null);
 RunDto LoadRun(RunDto dto);
 RunDto AbandonRun();
 
 // 队伍管理
 // 角色池管理（全队共享）
-bool AddToCharacterPool(CharacterInstance character);
+bool AddToCharacterPool(CharacterInstance character);   // 重复定义 → 原实例星级 +1 并返回 false
 bool RemoveFromCharacterPool(string instanceId);
 // 编队（按槽位，从共享角色池中选择）
 bool SetActiveCharacter(int slotIndex, int poolIndex);
@@ -180,21 +170,17 @@ bool UnsetActiveCharacter(int slotIndex);
 // 卡牌收集（全队共享）
 bool AddCard(string cardId);
 bool RemoveCard(string cardId);
-// 金币
-int GetGold(int? slotIndex = null);                          // 单人传 null，多人传 slotIndex
-bool SpendGold(int slotIndex, int amount);                   // 花费金币
-bool AddGold(int slotIndex, int amount);                     // 获得金币（单人 slotIndex 忽略）
-bool TransferGold(int fromSlot, int toSlot, int amount);     // 仅多人，需双方同意
+// 金币（全队共享 SharedGold）
+int GetGold();
+bool SpendGold(int amount);
+bool AddGold(int amount);
 // 校验
 bool ValidateParty();                                         // 4个槽位全部非null
 
-// 事件
-void BeginEventPhase(int ringIndex, int eventIndex);
-void SelectEventOption(int slotIndex, int optionIndex);
-void ApplyEventRewards();
-
 // 战斗
 CombatSimulation StartBattle(GameDefinitionRegistry definitions, HostRng rng, int runSeed, string? battleId = null);
+CombatSimulation RestartBattle();
+CombatSimulation RestartTurn();
 bool EndBattle(bool won);                                     // true=失败且实际回滚；false=胜利或无快照可回滚
 
 // 流程控制（2026-11-25：Phase 对外只读，仅以下命令可迁移）
@@ -204,16 +190,9 @@ bool NextRing();                                             // 仅 RingEnd 且�
 internal void ForceSetPhase(ERunPhase phase);                // 调试绕过入口；业务代码禁用
 bool HasNextRing();
 
-// 控制权管理（联机用，仅非战斗阶段可主动调用）
-bool AssignSlot(int slotIndex, string playerId);
-void OnPlayerDisconnected(string playerId);
-bool SwapSlotOwnership(int slotA, int slotB, string initiatorId, string targetId);
-bool AllSlotsAssigned();
-IReadOnlyList<int> GetSlotsForPlayer(string playerId);
-
 // 持久化
 void EnableAutoSave(RunSaveService saveService);   // 注入自动保存（实现修订 2026-08-04，完整闭环见 §10）
-void Save(RunSaveService saveService);
+bool Save(RunSaveService saveService);
 bool TryLoad(RunSaveService saveService, out RunDto dto);
 ```
 
@@ -240,25 +219,22 @@ public sealed record RunDto
     public int RunSeed { get; init; }
     public string RngStreamState { get; init; }        // 宿主 RNG 流状态（可复现，总规格 5.3.1）
 
-    // 多人
-    public bool IsMultiplayer { get; init; }
-    public List<PlayerControllerDto> PlayerControllers { get; init; }  // 房间内人类玩家
-    public Dictionary<int, string> SlotOwnership { get; init; }        // slotIndex→playerId
+    // 多人（IsMultiplayer / PlayerControllers / SlotOwnership 已随单机重构移除，历史见归档）
 
     // 全队共享
     public List<CharacterPoolEntryDto> CharacterPool { get; init; }    // 全队共享角色池
     public List<string> CardCollection { get; init; }                  // 全队共享卡牌收集
-    public int SharedGold { get; init; }                               // 单人模式全队共享金币
-    public List<RunModifierDto> SharedModifiers { get; init; }         // 单人共享 Run 修饰（总规格 4.7）
+    public int SharedGold { get; init; }                               // 全队共享金币
+    public List<RunSharedModifierDto> SharedModifiers { get; init; }   // 全队共享 Run 修饰：技能引用 + 参数 + charges
 
     // 账本（去重用，总规格 4.3；仅不可逆提交点写入）
     public List<string> ExperiencedBattles { get; init; }              // 已胜利入账的战斗定义 id
-    public List<string> ExperiencedEvents { get; init; }               // 已生效入账的事件定义 id
+    // 事件去重当前实现为 ReservedEventIds（地图生成时入选即入账）；ExperiencedEvents 尚未落地。
 
     // 当前阶段未提交的选项（若存在；事件/奖励选项刷新后尚未生效时随档保存，总规格 5.3.1）
     public PendingChoiceDto? PendingChoice { get; init; }
 
-    // 每槽位玩家私有数据（length=4，全队共享数据不在此处）
+    // 每槽位玩家私有数据（length=3，全队共享数据不在此处）
     public List<PlayerRunStateDto> PlayerStates { get; init; }
 
     // 共享历史（与奖励账本分离；Ring + Won 防止同环重复完成战斗）
@@ -269,16 +245,7 @@ public sealed record RunDto
 }
 ```
 
-### PlayerControllerDto
-
-```csharp
-public sealed record PlayerControllerDto
-{
-    public string PlayerId { get; init; }
-    public string DisplayName { get; init; }
-    public bool IsOwner { get; init; }
-}
-```
+> **存档 schema 以 v5 为准**，现行字段以 `Src/mod/run/RunDto.cs` 为准；本节其余 DTO 块为历史字段概览（`PlayerControllerDto` 已移除，`RngStreamState` / `ExperiencedEvents` / `PendingChoiceDto` / `DefinitionVersions` 等字段在现行 `RunDto` 中未见，需人工确认是否仍属设计契约）。
 
 ### PlayerRunStateDto
 
@@ -286,11 +253,12 @@ public sealed record PlayerControllerDto
 public sealed record PlayerRunStateDto
 {
     public int? ActiveCharacterIndex { get; init; }    // 共享池中索引，null=未上阵
-    public int Gold { get; init; }                     // 仅多人模式的槽位金币
-    public List<RunModifierDto> Modifiers { get; init; }
+    public List<RunModifierDto> Modifiers { get; init; }   // 历史每槽位 float 修饰袋；现行运行时不写入，保留仅为旧档兼容
     public Dictionary<string, object> EventFlags { get; init; }
 }
 ```
+
+> 槽位金币 `Gold`（仅多人模式）已随联机移除，`PlayerRunState` / `PlayerRunStateDto` 中均不存在该字段。
 
 ### CharacterPoolEntryDto
 
@@ -299,9 +267,10 @@ public sealed record CharacterPoolEntryDto
 {
     public string DefinitionId { get; init; }
     public string InstanceId { get; init; }
-    public int PotentialLiberation { get; init; } // 潜能解放 [0,100]；重复角色 +20 后 clamp
+    public List<string> DefinitionCardIds { get; init; }   // 角色定义自带卡牌
     public List<DeckSnapshotDto> Decks { get; init; }
     public int CurrentDeckIndex { get; init; }
+    public int Stars { get; init; }                        // 局内星级 [0,2]，见总规格 §4.5.2
 }
 
 public sealed record DeckSnapshotDto
@@ -310,18 +279,25 @@ public sealed record DeckSnapshotDto
 }
 ```
 
-> **2026-09-21 合并（来源冲突）**：`PotentialLiberation`（整数潜能 [0,100] + 六档阈值）属**已被取代**的旧模型，实装已改为 **团队池 + 槽位已分配潜能**（2026-09-26 起为进度值模型），见 §13；该字段在 `Src/mod/run/RunDto.cs` 中已不存在（现行 `CharacterPoolEntryDto` 为 `DefinitionId / InstanceId / DefinitionCardIds / Decks / CurrentDeckIndex`）。
+> `PotentialLiberation`（整数潜能 [0,100] + 六档阈值）属已被取代的旧模型，在 `Src/mod/run/RunDto.cs` 中已不存在；现行角色成长字段为 `Stars`，见 §13。
 
-### RunModifierDto
+### RunModifierDto / RunSharedModifierDto
 
-> **已对齐总规格 4.7**：修饰是开战技能引用 + charges，不再是 float 数值袋。
+> **已对齐总规格 4.7**：共享修饰是开战技能引用 + 参数 + charges，不再是 float 数值袋。现行代码将两者拆为：
+> `RunSharedModifierDto`（共享层，实际使用）与 `RunModifierDto`（每槽位历史 float 袋，仅旧档兼容、运行时不写入）。
 
 ```csharp
+public sealed record RunSharedModifierDto
+{
+    public string SkillId { get; init; }      // 开战释放的技能引用
+    public Dictionary<string, object>? Params { get; init; }
+    public int Charges { get; init; }         // <=0 常驻；>=1 消耗型
+}
+
 public sealed record RunModifierDto
 {
-    public string ModifierId { get; init; }   // 稳定 id（内容/诊断）
-    public string SkillId { get; init; }      // 开战释放的技能引用
-    public int Charges { get; init; }         // <=0（-1 或 0）常驻；>=1 消耗型
+    public string ModifierId { get; init; }   // 稳定 id（仅旧档）
+    public float Value { get; init; }         // 历史 float 数值
     public string Source { get; init; }
 }
 ```
@@ -354,30 +330,25 @@ public sealed record PendingChoiceDto
 ```csharp
 public static class RunConstants
 {
-    public const int MaxPlayers = 4;
-    public const int SlotCount = 4;
-    public const int MaxSlotsPerPlayer = 4;
-    public const int MinSlotsPerPlayer = 1;
-    public const int DefaultSoloRewardCountK = 3; // 单人每次 Reward 细粒度次数；故事可覆盖
-    public const int PotentialPerDuplicate = 20;
-    public const int MaxPotentialLiberation = 100;
+    public const int SlotCount = 3;              // 上阵槽位数
+    public const int DefaultMaxRings = 3;         // 缺省环数上限（故事可覆盖）
+    public const int DefaultRolePackSize = 5;     // 单定位卡包张数
+    public const int DefaultAllRolesPackSize = 5; // 每定位各一张卡包张数
 }
 ```
 
-> **2026-09-21 合并（来源冲突）**：`PotentialPerDuplicate = 20` / `MaxPotentialLiberation = 100` 属旧「整数潜能 + 六档阈值」模型的遗留常量；「重复获得角色 **+20**」的数额仍有效，但**去向**已改（入团队池，或重复的是本槽已有角色时直接分配到该槽位），且不再有 `clamp 100` 与「满 100 移出投放池」规则，见 §13.1 / §13.2。
+> 联机常量（`MaxPlayers` / `MaxSlotsPerPlayer` / `MinSlotsPerPlayer`）与旧潜能常量（`PotentialPerDuplicate = 20` / `MaxPotentialLiberation = 100`）在现行 `RunConstants` 中已不存在；重复角色的现行成长规则是**星级 +1**（上限 2），见总规格 §4.5.2。
 
 ### 关键设计决策
 
-- **控制权与槽位数据分离**：`SlotOwnership` 管理"谁操作这个槽位"，`PlayerRunState` 管理槽位游戏数据。一个人类玩家可控制多个槽位。
-- **CharacterPool 与 CardCollection 全队共享**：所有槽位共享同一角色池和卡牌收集。各槽位从中选择上阵角色和构建卡组。开局无预置池：由每槽角色 3 选 1（**硬去重**）与中途奖励填充（总规格 4.5）。
-- **角色定义唯一 + 潜能**：池内同一定义最多 1 实例；重复获得 → `PotentialLiberation += 20`（clamp 100）；满 100 移出随机角色投放池；满后再重复静默吞掉。被动为潜能六档解锁的自动技能，首发仅 BattleStart 触发。
-  > **2026-09-21 合并（来源冲突）**：本条的「`PotentialLiberation += 20`（clamp 100）／满 100 移出随机角色投放池／被动为潜能六档解锁」是**已被取代**的旧表述；现行模型为团队池 + 槽位已分配潜能（进度值），被动解锁判定 = 该角色**所在槽位**的已分配 ≥ 门槛（或 `requiredPotential == 0`），见 §13.1–§13.2。「角色定义唯一（重复定义不入第二实例）」与「满后再重复静默吞掉」仍然有效。
-- **进入战斗的硬约束**：`ActiveParty` 全部 4 个槽位的 `ActiveCharacter` 必须非 null，且所有槽位都已分配控制权（`AllSlotsAssigned() == true`）；每槽卡组须通过总规格 4.6 校验（1–10 张、专属/`ERole`、升级链最高阶、每 id≤1）。
+- **CharacterPool 与 CardCollection 全队共享**：所有槽位共享同一角色池和卡牌收集。各槽位从中选择上阵角色和构建卡组。开局无预置池：角色由故事脚本与中途奖励填充（总规格 §4.5.4；原每槽 3 选 1 的 Init 流程已取消）。
+- **角色定义唯一**：池内同一定义最多 1 实例；重复获得 → 原实例**星级 +1**（上限 2，不可降低）；满星后再重复静默吞掉（`RunController.AddToCharacterPool` 返回 false）。被动按 `character.Stars >= passive.RequiredStars` 解锁，见总规格 §4.5.2 与 §13。
+- **进入战斗的硬约束**：`ActiveParty` 全部 3 个槽位（`RunConstants.SlotCount`）的 `ActiveCharacter` 必须非 null（`ValidateParty()`）；每槽卡组须通过总规格 4.6 校验（1–10 张、专属/`ERole`、升级链最高阶、每 id≤1）。
 - **CardCollection vs Deck.CardIds**：`CardCollection` 是 **解锁/配方**（可含升级链多阶 id），不是稀缺实体库存；`Deck.CardIds` 是「编入当前卡组」且须为收集上 **可编入最高阶** 的子集。链升阶时各卡组旧 id **自动替换**为新最高阶。两者都需要存档以支持回滚。换人仅环间/事件；战斗中不可换。
 - **ActiveParty 不单独存储**：由各 PlayerRunState 的 ActiveCharacter 拼合计算得出。
-- **存档不存完整 CharacterInstance**：只存 DefinitionId + InstanceId + PotentialLiberation + Decks，重建时通过定义ID加载角色自带卡牌，再恢复卡组与潜能。
+- **存档不存完整 CharacterInstance**：只存 DefinitionId + InstanceId + DefinitionCardIds + Decks + CurrentDeckIndex + Stars，重建时通过定义ID加载角色自带卡牌，再恢复卡组与星级。
   > **2026-09-21 合并（实现修订）**：读档重建角色实例时须按 `definitionId` 从**内容注册表**取回完整定义（显示名 / 元素 / 种族 / 职业 / 能量 / 被动），取不到才回落到存档内的最小快照；`RunMod.RestoreFrom` 接受 `definitionResolver`，见 §12.7。存档字段侧同时以 `DefinitionCardIds` 承载角色定义自带卡牌。
-- **SchemaVersion 预留迁移能力**：首版为 1；2026-09-21 的 v2 新增团体潜能池与每槽位潜能账本，**2026-10-11 起当前版本为 v4**（v3 新增共享道具与地图状态，v4 新增明文事件奖励）；`RunDto.Normalize()` 负责老档补默认值，见 §13.4、§15。
+- **SchemaVersion 硬校验**：现行版本为 **v5**（`RunDto.CurrentSchemaVersion = 5`）。加载时 `SchemaVersion != 5` 的存档会被拒绝并回退，**不做 v1–v4 自动迁移**；`RunDto.Normalize()` 只补齐 null 集合与槽位长度，不升级版本。
 
 ---
 
@@ -391,7 +362,7 @@ public sealed class RunSaveService
     public RunSaveService(string directoryPath, Action<string>? logWarning = null);
     public bool Exists { get; }
     public RunDto? LoadOrDefault();
-    public void Save(RunDto dto);
+    public bool Save(RunDto dto);
     public void Delete();
 }
 ```
@@ -424,16 +395,16 @@ user_data/saves/run/          # 运行时接线目录（RunRuntime 静态持有�
 - 战斗前快照为内存中的 `RunDto` 对象，不写磁盘
 - 存档仅通过 `RunController.Save()` 触发，在关键阶段切换间隙自动调用
 
-> **2026-09-21 合并（实现修订）**：`RunMod.RestoreFrom` 现接受 `definitionResolver`（按 `definitionId` 从内容注册表取回完整角色定义），`RunController` 的 `LoadRun` / `LoadFromSave` / 战斗快照回滚三条路径都会带上它，见 §12.7。
+> **2026-09-21 合并（实现修订）**：`RunMod.RestoreFrom` 现接受 `definitionResolver`（按 `definitionId` 从内容注册表取回完整角色定义），`RunController` 的 `LoadRun` / `TryLoad` / 战斗快照回滚三条路径都会带上它，见 §12.7。
 
-### 自动保存（grilling 决议 2026-08-04）
+### 自动保存
 
 - `RunController.EnableAutoSave(RunSaveService)` 注入自动保存服务。
 - 阶段切换点（`CreateRun` / `NextRing` / `EndBattle` 胜利分支）调用 `AutoSaveIfSettled()`；**战斗中（Battle/BattleEnd）不落盘；战斗失败不做自动保存**（存档保持战前状态）。
 - 静默：自动保存不弹 Toast。
 - 退出前：`RunMainWin.OnClose()` 中若非战斗且非 Finished 再存一次；放弃走删档。
 
-> 本节与 §10.4 同源（2026-08-04 存档闭环规格 §4），规则一致、无冲突；完整闭环（按钮布局、MenuWin 接线、翻译键、边界与异常）以 §10 为准。
+> 本节与 §10.4 同源且规则一致，完整闭环（按钮布局、MenuWin 接线、翻译键、边界与异常）以 §10 为准。
 
 ---
 
@@ -457,7 +428,7 @@ public sealed class RunRewardDistributor
     public CharacterSelectionResult SelectInitialCharacters(
         IReadOnlyList<CharacterDto> candidatePool, int pickCount, HostRng rng);
 
-    // 单人路径：一次 Reward 生成 K 次细粒度奖励（不绑槽，进共享层；K 默认 3，可被故事覆盖）
+    // 一次 Reward 生成 K 次细粒度奖励（不绑槽，进共享层；K 默认 3，可被故事覆盖）
     public SoloRewardSet GenerateSoloRewards(
         RunMod run,
         GameDefinitionRegistry definitions,
@@ -465,45 +436,30 @@ public sealed class RunRewardDistributor
         int rewardCount,   // = K
         HostRng rng);
 
-    // 联机路径：为所有有数据的槽位各生成一份奖励（绑槽分发，数量一致）
-    public PerPlayerRewardSet GenerateRewards(
-        IReadOnlyList<PlayerRunState?> playerStates,
-        GameDefinitionRegistry definitions,
-        int ringIndex,
-        int optionCount,
-        HostRng rng);
-
     // 应用单个玩家选择
     public void ApplyReward(PlayerRunState player, RewardOptionsDto options, int selectedIndex);
 }
 ```
 
+> 联机绑槽路径 `GenerateRewards(playerStates, ...)` 已随单机重构移除，历史见归档。**待人工确认**：`RunRewardDistributor` 本身当前未在代码中实装（`Src/mod/run/reward/` 为空目录，全仓无引用），本节保留其设计契约。
+
 ### 奖励类型与归属
 
 | 奖励类型 | 归属 | 说明 |
 |---|---|---|
-| Character | 全队共享 CharacterPool | 新人入池（潜能 0）+ 初始卡写入；重复 → 潜能 +20；满 100 移出随机池；满后再重复静默（总规格 4.5） |
+| Character | 全队共享 CharacterPool | 新人入池（星级 0）+ 初始卡写入；重复 → 星级 +1（上限 2）；满星后再重复静默（总规格 4.5 / §4.5.2） |
 | Card | 全队共享 CardCollection | 投放链 **最低 id**；重复则链升级并 **自动替换卡组**；满级移出投放池（总规格 4.6） |
-| Gold | 单人：SharedGold / 多人：槽位独立 | 首发仍投放；花费面见商店·道具规格；落地前默认不可耗尽 |
-| Modifier | 单人：SharedModifiers / 联机：槽位 Modifiers | 技能引用 + charges；单人共享；联机绑槽（总规格 4.7） |
+| Gold | 全队共享 SharedGold | 首发仍投放；花费面见商店·道具规格；落地前默认不可耗尽 |
+| Modifier | 全队共享 SharedModifiers | 技能引用 + charges（总规格 4.7） |
 | Heal | **已废除** | 非战斗无 SharedHp；开战恒满血。战前增益改用修饰或开战技能 |
 | Potion/Item | 外移商店·道具规格 | 总规格仅占位；若已实装则失败回滚含其状态 |
 
-> **2026-09-21 合并（来源冲突）**：上表 Character 行的「重复 → 潜能 +20；满 100 移出随机池」中的**去向与满值规则**已由 §13（团队池 + 槽位已分配潜能，不再有 100 上限与移池规则）取代；「+20」数额与「重复获得同一**定义**不入第二实例」仍然有效。
+### 分发策略
 
-### 分发策略（单人 / 联机分叉）
-
-框架须支持两种策略切换（总规格 4.7）：
-
-| 模式 | 策略 |
-|---|---|
-| 单人 | **不绑槽**：每次 Reward 默认 **K=3** 次细粒度奖励进入共享层（`CardCollection` / `SharedGold` / `SharedModifiers` 等）。K 可由故事白名单覆盖，**不以「每槽一份」为权威**。 |
-| 联机 | **绑槽**：遍历有数据槽位各生成奖励；RNG 子种子 `rng.Fork("reward.p{slot}")`。 |
-
-**Init 特例（单人/联机开局）**：每个槽位一次 **角色 3 选 1**（候选项 **硬去重** 已有/已选；池不足降为 2/1 选 1；凑不出 4 人 Fatal）；落选作废；选中进池并上阵。此为故事/Init 流程，不套用「单人常规不绑槽」否定开局按槽选人。
-
-> 旧表述「单人遍历 4 槽各 1 份 = 4 份」已废弃；默认权威为 K=3。  
-> **空 Reward**：单次细粒度抽取可发空；不强制用金币等类型凑满 K。
+- **不绑槽**：每次 Reward 默认 **K=3** 次细粒度奖励进入共享层（`CardCollection` / `SharedGold` / `SharedModifiers` 等）。K 可由故事白名单覆盖，**不以「每槽一份」为权威**。
+- **Init 特例（开局）**：原「每槽角色 3 选 1、凑不出 4 人 Fatal」流程已随单机三人队重构取消（总规格 §4.5.4）；开局角色池为空，由故事脚本与中途奖励填充。
+- 旧表述「遍历 4 槽各 1 份 = 4 份」与联机绑槽策略（`rng.Fork("reward.p{slot}")`）均已废弃。
+- **空 Reward**：单次细粒度抽取可发空；不强制用金币等类型凑满 K。
 
 ### RunModifier 在战斗中的生效
 
@@ -513,8 +469,8 @@ public sealed class RunRewardDistributor
 RunController.StartBattle()
 ├── 创建 CombatSimulation（party / runSeed / …；无 runModifierValues 数值袋）
 ├── BattleStart 自动技能（顺序写死）：
-│       1) 被动：槽 0→2，角色已解锁被动
-│       2) 修饰：单人 SharedModifiers（List<RunSharedModifierDto>）按插入序释放 SkillId
+│       1) 被动：槽 0→2，角色当前星级已解锁被动
+│       2) 修饰：全队 SharedModifiers（List<RunSharedModifierDto>）按插入序释放 SkillId
 │       3) 遗物：BattleStartSkillRefs
 │       4) 冻结并补满队伍共享 HP（MaxSharedHp）
 └── 进入首个玩家阶段
@@ -522,10 +478,6 @@ RunController.StartBattle()
 
 - **charges 扣减**：仅在 **战斗胜利不可逆结算** 时对 `charges >= 1` 的条目 `-1`，结果 `< 1` 则移除；`charges <= 0` 常驻不扣；同时把本场战斗写入 `ExperiencedBattles`（供 `RingBattleSelector` 同 Run 优先去重，全打过时回落全池）并在 `BattleRecordDto` 记录实际 `TurnsUsed`。
 - **失败回滚**：战前快照恢复修饰列表（含 charges）与 `ExperiencedBattles`，与消耗品/金币一致。
-
-### RunRewardDistributor 是纯工具类
-
-不持有状态，接收 `RunMod` 或 `PlayerRunState` 引用进行读写。奖励随机性由外部 `HostRng` 控制。
 
 ---
 
@@ -536,110 +488,51 @@ RunController.StartBattle()
 ```csharp
 public sealed class RunController : BaseController<RunMod>
 {
-    private RunRewardDistributor _rewardDistributor;
     private RunDto? _battleSnapshot;      // 战斗前快照
     private CombatSimulation? _simulation; // 当前战斗引用
+    private RunSaveService? _autoSaveService; // 自动保存服务（可选注入）
 }
 ```
 
 ### 控制权管理方法内部逻辑
 
-**AssignSlot（仅房主可调用，非战斗阶段）：**
-1. 检查 Phase 不是 Battle/BattleEnd
-2. 检查 playerId 在 PlayerControllers 中存在
-3. `SlotOwnership[slotIndex] = playerId`
-
-**OnPlayerDisconnected（网络层调用）：**
-1. 非战斗阶段：`UnassignOwnedSlots(playerId)` 清空该玩家所有槽位
-2. 战斗中且 playerId 是房主：本客户端执行 `AbandonRun()`
-3. 战斗中且 playerId 非房主：所有槽位转移给房主（`SlotOwnership[slot] = ownerId`）
-4. 被踢出/掉线的客户端自身也应执行 `AbandonRun()`
-
-**SwapSlotOwnership（非战斗阶段，需双方同意）：**
-1. 检查 Phase 不是 Battle/BattleEnd
-2. 检查两个槽位当前控制者与参数匹配
-3. 交换 `SlotOwnership[slotA]` 与 `SlotOwnership[slotB]`
+> 联机已移除，历史见归档：`AssignSlot` / `OnPlayerDisconnected` / `SwapSlotOwnership` 及其 `SlotOwnership` / `PlayerControllers` 依赖在代码中已不存在。
 
 ### 关键方法内部逻辑
 
 **CreateRun：**
 1. `RunId = Guid.NewGuid()`；固化 `StoryId`（未提供合法故事脚本 id → 拒绝创建）
-2. `RunSeed = rng.RunSeed`（`HostRng` 暴露构造时传入的 seed；**手写 seed 语义**：UI 用用户输入 seed 构造 `HostRng`，`>= 0` 原样落库；`-1` 随机时由上层以随机值构造）；记录定义版本摘要 `DefinitionVersions`
-3. 单人：创建 1 个 `PlayerController`（"local", IsOwner=true），`SlotOwnership` 4 槽位全指向 "local"
-4. 多人：房主分配各槽位控制权，`SlotOwnership` 必须覆盖全部 4 个槽位
-5. 开局无预置 CharacterPool；按故事/Init 为 **每个槽位** 生成角色 **3 选 1**（硬去重；池不足降为 2/1；凑不出 4 人 Fatal；落选作废，不进池）
-6. 选中角色入池（潜能 0）并设为该槽 `ActiveCharacter`；初始卡写入 `CardCollection` 并自动编入该角色卡组
-7. `Phase = Event`，`CurrentRing = 1`
+2. `RunSeed = rng.RunSeed`（`HostRng` 暴露构造时传入的 seed；**手写 seed 语义**：UI 用用户输入 seed 构造 `HostRng`，`>= 0` 原样落库；`-1` 随机时由上层以随机值构造）；`MaxRing` 缺省取 `RunConstants.DefaultMaxRings`
+3. 清空共享金币 / 道具 / 地图 / 保留事件 / 已历战斗 / 共享修饰；**不预置角色池**（`candidates` 当前只做非空校验、不消费；角色由故事脚本与中途奖励填充，见总规格 §4.5.4）
+4. `Phase = Event`，`CurrentRing = 1`，随后自动保存
 
 **StartBattle：**
-1. `AllSlotsAssigned()` 检查 — 存在未分配槽位则拒绝
-2. `ValidateParty()` — 全部 4 个槽位的 `ActiveCharacter` 必须非 null；卡组通过 4.6 校验
-3. `_battleSnapshot = Model.ToDto()` — 保存快照
-4. 创建 `CombatSimulation`；BattleStart：先被动后修饰（总规格 2.2 / 4.7）
-5. `Phase = Battle`
+1. `ValidateParty()` — 全部 3 个槽位的 `ActiveCharacter` 必须非 null；卡组通过 4.6 校验
+2. `_battleSnapshot = Model.ToDto()` — 保存快照
+3. 创建 `CombatSimulation`；BattleStart：先被动后修饰（总规格 2.2 / 4.7）
+4. `Phase = Battle`
 
 **EndBattle：**
 1. `_simulation.Dispose()`
-2. 胜利：收集战利品 → 共享 `CardCollection` / 潜能 / 单人 SharedGold·SharedModifiers（charges 扣减；或联机槽数据）更新；**该战斗定义 id 写入 `ExperiencedBattles`**（不可逆入账，总规格 4.3），`Phase = RingEnd`
+2. 胜利：收集战利品 → 共享 `CardCollection` / 星级 / SharedGold·SharedModifiers（charges 扣减）更新；**该战斗定义 id 写入 `ExperiencedBattles`**（不可逆入账，总规格 4.3），`Phase = RingEnd`
 3. 失败：`Model.RestoreFrom(_battleSnapshot)`（完整回滚，含修饰 charges），**不写入账本**，`Phase = Event`
 
 **账本写入（总规格 4.3）：**
 - 战斗：仅胜利进入不可逆结算时写 `ExperiencedBattles`；失败回滚不入账，同战可再遇。
-- 事件：选项真正生效（进入 Reward 且宿主不可逆提交，即 `ApplyEventRewards` 提交点）时写 `ExperiencedEvents`；仅刷新为选项未执行不入账。
+- 事件：现行实现于地图生成时把入选事件写入 `ReservedEventIds` 去重（含未选择路线），不区分「已生效」与「仅刷新」；原设计中的 `ExperiencedEvents` 账本与 `ApplyEventRewards` 提交点尚未落地。
 - 卡牌 / 药水允许重复刷新，不进账本（升级链另按总规格 4.6）。
 
 **AbandonRun：**
 1. 如果有活跃的 `_simulation`，先 `Dispose()` 并丢弃战斗结果（不回滚）
 2. `Phase = Finished`
-3. 网络层监听 Phase 变化后通知其他客户端（房主掉线场景）
 
 ---
 
 ## 7. 多人与控制权管理
 
-### 控制权模型
-
-- 最多 4 人联机，固定 4 个游戏槽位
-- 房主有权分配每个槽位的控制权给任意玩家
-- 一人可控制多个槽位（如 2 人对战时每人控制 2 槽位）
-- 联机奖励按槽位发放（控制多槽位 = 获得多份奖励）；单人见 §5 不绑槽策略
-
-### 阶段约束
-
-| 场景 | 规则 |
-|---|---|
-| 进入战斗前 | 必须 `AllSlotsAssigned() == true`（4 个槽位全部分配） |
-| 战斗中 | 主动控制权变更（分配/交换）不允许 |
-| 战斗中 | 新玩家不可加入 |
-| 非战斗阶段 | 房主可随时重新分配控制权 |
-| 非战斗阶段 | 玩家可主动退出或被踢出 |
-| 非战斗阶段 | 交换控制权需双方同意 |
-| 非战斗阶段 | 金币转移/索取需双方同意（仅多人模式） |
-
-> **2026-09-21 合并（补充）**：除上表外，`Phase ∈ {Battle, BattleEnd, Finished}` 期间队伍编辑（上阵/下阵、卡组增删）同样被门闩禁止，见 §12.5；保存系按钮与「保存并退出」在 Battle / BattleEnd 阶段禁用，见 §10.5.3 与 §11.2。
-
-### 金币规则
-
-| 模式 | 存储位置 | 规则 |
-|---|---|---|
-| 单人（`IsMultiplayer == false`） | `RunMod.SharedGold` | 全队共享，不区分槽位 |
-| 多人（`IsMultiplayer == true`） | 每槽位 `PlayerRunState.Gold` | 各自独立，可互相转移/索取（需双方同意） |
-| 多人但仅 1 名真实玩家 | 同上 | 按多人规则，允许 1 人控制多槽位并自行分配金币 |
-
-### 掉线/退出处理（由网络层调用 OnPlayerDisconnected）
-
-| 场景 | 掉线者客户端 | 房主客户端 | 其他客户端 |
-|---|---|---|---|
-| 非房主掉线（非战斗） | `AbandonRun()` | 空出槽位，可重新分配 | 无变化 |
-| 非房主掉线（战斗中） | `AbandonRun()` | 接管该玩家所有槽位 | 无变化 |
-| 房主掉线（任何阶段） | `AbandonRun()` | `AbandonRun()` | `AbandonRun()` |
-
-### 多人 RPC 通信
-
-- 多人 RPC 通信不在本模块内处理，由上层（网络层）封装
-- RunController 的 API 天然适合被 RPC 包装调用
-- 网络层负责同步 `Phase / SlotOwnership / PlayerControllers` 变化到所有客户端
-- 奖励随机性通过共享 `RunSeed` + 各槽位 `rng.Fork("reward.p{slot}")` 保证各客户端可独立算出相同结果
+> 联机已移除，历史见归档（`Doc/archive/superpowers/specs/2026-05-11-kemo-card-co-op-roguelike-design.md`、`2026-08-04-multiplayer-save-impact.md`）：控制权模型 / 阶段约束 / 金币分槽 / 掉线处理 / RPC 通信全部内容对应的代码成员（`SlotOwnership` / `PlayerControllers` / `AllSlotsAssigned` / `AssignSlot` / `OnPlayerDisconnected` / `SwapSlotOwnership` / `TransferGold`）已不存在。
+>
+> 本章原「阶段约束」表中仍然生效的两条已并入现行章节：`Phase ∈ {Battle, BattleEnd, Finished}` 禁止队伍编辑 → §12.5；Battle / BattleEnd 阶段禁用保存系按钮与「保存并退出」 → §10.5.3、§11.2。
 
 ---
 
@@ -661,10 +554,10 @@ public sealed class RunController : BaseController<RunMod>
 | 步骤 | 界面 | 行为 |
 |---|---|---|
 | 1 | 主菜单「新游戏」 | 打开选故事 Dialog（`Src/mod/run/Ui/StorySelectDlg`） |
-| 2 | 选故事 | 列表 = `GameDefinitionStore.Stories` 全量；按 `StoryDto.unlock` + Persistent 条件求值判定可玩；**未通过可选中预览详情，但确定按钮不可用**；右侧显示故事名 / 作者 / 所属 Mod（Registry owner）/ 模式（仅单人 / 可联机）/ 描述，未满足条件时显示条件提示 |
+| 2 | 选故事 | 列表 = `GameDefinitionStore.Stories` 全量；按 `StoryDto.unlock` + Persistent 条件求值判定可玩；**未通过可选中预览详情，但确定按钮不可用**；右侧显示故事名 / 作者 / 所属 Mod（Registry owner）/ 模式 / 描述，未满足条件时显示条件提示。模式取 `StoryDto.singlePlayerOnly`（`UI_STORY_MODE_SINGLE` / `UI_STORY_MODE_COOP`）——**历史残留字段，无联机实现** |
 | 3 | 选故事 · Seed | 输入默认 `-1`（随机），`>= 0` 视为手写 seed（精确成为 `RunSeed`） |
-| 4 | 确定 | `RunRuntime.CreateNew(storyId, seed, candidates)`（单人，`candidates` 暂空）→ 关闭选故事 → 打开 Run 主界面 Window（`RunMainWin`） |
-| 5 | Run 主界面（壳） | 显示故事名、阶段、环/MaxRing、Seed、金币（单人 `SharedGold`）、潜能（团队池可用，2026-09-26 新增）；右下角「保存 / 保存并返回主菜单 / 快速读取存档 / 放弃 Run」（实现修订 2026-08-04）；战斗中（Battle/BattleEnd）保存系按钮禁用；放弃 → 确认 Alert → `RunRuntime.Abandon()`（删档）→ 回主菜单 |
+| 4 | 确定 | `RunRuntime.CreateNew(storyId, seed, candidates)`（`candidates` 暂空）→ 关闭选故事 → 打开 Run 主界面 Window（`RunMainWin`） |
+| 5 | Run 主界面（壳） | 显示故事名、阶段、环/MaxRing、Seed、金币（`SharedGold`）；右下角「保存 / 保存并返回主菜单 / 快速读取存档 / 放弃 Run」（实现修订 2026-08-04）；战斗中（Battle/BattleEnd）保存系按钮禁用；放弃 → 确认 Alert → `RunRuntime.Abandon()`（删档）→ 回主菜单 |
 | 6 | 后置 | 环地图、事件 / 奖励 / 编队 / 战斗入口、开局选人：后续里程碑落地，不在本界面范围 |
 
 - `RunRuntime`（`Src/mod/run/RunRuntime.cs`）为当前 Run 会话门面：持有 `RunController` 单例，`CreateNew` 销毁旧会话并构造新 `HostRng`。
@@ -677,11 +570,9 @@ public sealed class RunController : BaseController<RunMod>
 
 ## 10. Run 存档闭环（保存 / 继续 / 自动保存）
 
-> **来源**：整篇并入 `2026-08-04-run-save-continue-design.md`（原件 §1–§9 → 本节 10.1–10.9）；原文档标题「Run 存档闭环（保存 / 继续 / 自动保存）设计」，状态：grilling 决议固化（2026-08-04）、**已实装**。
+> **来源**：整篇并入 `2026-08-04-run-save-continue-design.md`（原件 §1–§9 → 本节 10.1–10.9），状态：**已实装**。联机影响评估见归档 `2026-08-04-multiplayer-save-impact.md`（非实现规格）。
 
 将当前「只写 `RunSaveService` 却从未接线」的存档基础设施落地为完整闭环：Run 主界面新增保存/快速读取/保存并返回按钮，主菜单「继续游戏」入口接线，阶段切换与退出自动保存，放弃 Run 删除存档。战斗中禁止保存。
-
-> 本节是 grilling 会话（2026-08-04）的决议固化；联机影响另见 `2026-08-04-multiplayer-save-impact.md`（评估文档，非实现规格）。
 
 ### 10.1 目标与非目标（原 §1）
 
@@ -703,7 +594,7 @@ public sealed class RunController : BaseController<RunMod>
 - 多存档槽位、存档命名/列表 UI。
 - 战斗中保存（战斗进度序列化）——战斗中按钮禁用。
 - 自动保存的 Toast / 保存时间角标。
-- 联机存档权威、掉线恢复（见独立影响文档）。
+- 联机存档权威、掉线恢复（已随联机移除，历史见归档）。
 
 ### 10.2 存储模型（原 §2）
 
@@ -752,7 +643,7 @@ public static void ClearSave()     // 删除存档
 
 ### 10.4 自动保存时机（原 §4）
 
-grilling 决议（问题 10 / 11 / 12 / 13）：**选项 C** —— 阶段切换自动存 + 退出前非战斗再存；**方案 A** 逐处调用；**静默不弹 Toast**。
+决议：**阶段切换自动存 + 退出前非战斗再存；逐处调用；静默不弹 Toast**。
 
 #### 10.4.1 阶段切换自动存（原 §4.1）
 
@@ -910,30 +801,27 @@ UI_RUN_LOAD_FAILED,没有可读取的存档,No save to load
 | `RunTeamEditDlg` | 一级界面：槽位选项卡 + 当前上阵 + 角色池 + 详情预览；悬停刷新预览、单击进二级 |
 | `RunCharacterDeckDlg` | 二级界面：该角色卡组编辑 + 上阵 |
 
-因此全部规则都能被 NUnit 直接覆盖（`RunTeamEditServiceTests`，13 条）。
+因此全部规则都能被 NUnit 直接覆盖（`RunTeamEditServiceTests`，21 条）。
 
 ### 12.3 一级界面（原 §3）
 
-- **顶部 4 个槽位选项卡**（`TabBar`）：标题 = 「槽位 N」+（已上阵时）角色名；点击切换当前槽位。
+- **顶部 3 个槽位选项卡**（`TabBar`）：标题 = 「槽位 N」+（已上阵时）角色名；点击切换当前槽位。
 - **左：当前上阵**：该槽角色的头像件（`BaseCharacterItem`）+「下阵」按钮（清空槽位；开战前由 `ValidateParty` 校验满编）。
-- **左栏潜能区**（2026-09-26 新增）：显示「可用潜能（团队池）」与「本槽已分配」，以及数额输入框 +「分配 / 扣除」按钮；
-  分配 = 团队池 → 当前槽位（投票模式下需表决），扣除 = 当前槽位 → 团队池（被动随门槛自动重锁）。
-  成功 / 失败都经状态文案回报（原因键 `UI_TEAM_POTENTIAL_*`），划拨成功置脏（关闭界面统一保存）。
-  上阵角色的被动在「已分配 ≥ 门槛」时**自动解锁**，无需手动操作（§12.4 被动区的解锁状态随之刷新）。
+- **左栏角色成长区**：显示该角色的**星级**（`CharacterInstance.Stars` / `MaxStars`）与各被动的星级门槛 / 解锁状态（`RunTeamEditService.GetPassiveViews` + `FormatPassiveText`）；被动在 `Stars >= RequiredStars` 时**自动解锁**，无需手动操作（§12.4 被动区随之刷新）。原「团队池潜能分配 / 扣除」界面已随潜能移除（见 §13）。
 - **中：可上阵角色**（`VirtualList` + `BaseCharacterItem` 模板）：显示**全部**角色池实例；已在其它槽上阵的加「已在槽位 N」徽标。
-- **右：详细信息预览**：`CharacterPresenter` 立绘/动画（预留高度 120，2026-09-27 从 150 收窄，让位给下方两栏）+ 名字 + 元素/种族/职业，其下是**属性 / 技能两栏**（`SplitRow`，宽度比 **0.35 : 0.65**、**各自独立滚动**，2026-09-27）：左栏 **属性**（由当前卡组换算的 `ComputeAttributeMap`，属性名与展示顺序走 Global 的 `AttributeLabels`，`attr.<snake_case>.name`，缺键回落原始 id；核心属性在前；2026-09-25 起与卡牌详情的「卡组属性加成」共用同一口径，见 Global 规格 §12.4）；右栏 **技能** = **主动技**（`ActiveSkillTextBuilder` 逐档「名称 + 技能门槛 + 描述」，与角色详情 / 卡组编辑 / 角色悬停摘要共用）+ **潜能被动**（`PassiveTextBuilder`：门槛 + 解锁状态 + 描述；解锁状态取 `RunTeamEditService.GetPassives`，与开战挂载共用同一处，界面不自行推断），技能区无内容时整块隐藏、不留空标题。最下方是卡组缩略（水平 `VirtualList` + `BaseCardItem`，**悬停显示卡牌摘要**、单击打开详情），固定不随两栏滚动。
+- **右：详细信息预览**：`CharacterPresenter` 立绘/动画（预留高度 120，2026-09-27 从 150 收窄，让位给下方两栏）+ 名字 + 元素/种族/职业，其下是**属性 / 技能两栏**（`SplitRow`，宽度比 **0.35 : 0.65**、**各自独立滚动**，2026-09-27）：左栏 **属性**（由当前卡组换算的 `ComputeAttributeMap`，属性名与展示顺序走 Global 的 `AttributeLabels`，`attr.<snake_case>.name`，缺键回落原始 id；核心属性在前；2026-09-25 起与卡牌详情的「卡组属性加成」共用同一口径，见 Global 规格 §12.4）；右栏 **技能** = **主动技**（`ActiveSkillTextBuilder` 逐档「名称 + 技能门槛 + 描述」，与角色详情 / 卡组编辑 / 角色悬停摘要共用）+ **被动**（`RunTeamEditService.GetPassiveViews` + `FormatPassiveText`：星级门槛 + 解锁状态 + 描述，见 Global 规格 §12.5），技能区无内容时整块隐藏、不留空标题。最下方是卡组缩略（水平 `VirtualList` + `BaseCardItem`，**悬停显示卡牌摘要**、单击打开详情），固定不随两栏滚动。
 - **悬停**任一角色头像刷新预览（离开时清空 -> 回落为显示当前槽位角色）；**单击**进入二级界面。
 
 ### 12.4 二级界面（角色 → 卡组 / 上阵）（原 §4）
 
 - 顶部：角色名标题 +「新建卡组」+ **卡组选项卡**（多套卡组，`CharacterInstance.Decks` ≤ 10 套 + `CurrentDeckIndex`），切页签即切换当前卡组。
-- 左栏（Rail）：角色名标题、操作提示、**主动技区 / 潜能被动区**、状态文案、上阵 / 关闭。
+- 左栏（Rail）：角色名标题、操作提示、**主动技区 / 被动区**、状态文案、上阵 / 关闭。
   主动技区（2026-09-26 新增）在被动区之上：技能定义经 `RunTeamEditService.GetSkill` 解析，文案口径
   `ActiveSkillTextBuilder`（名称 + 技能门槛 + 描述，与角色详情 / 角色悬停摘要共用，见 Global 规格 §12.6）；
   固定在左栏中部、内容超高时内部滚动（`RichTextLabel.scroll_active`），**没有主动技的角色整块隐藏**。
-  被动区取 `RunTeamEditService.GetPassives`（门槛 + 解锁状态 + 描述键），文案口径 `PassiveTextBuilder`（与角色详情共用，见 Global 规格 §12.5）；
-  固定在左栏中部、内容超高时内部滚动（`RichTextLabel.scroll_active`），**没有被动的角色整块隐藏**；解锁状态与开战挂载共用 `PotentialService.IsPassiveUnlocked`
-  （判定 = 该角色**所在槽位**的已分配潜能 ≥ 门槛，2026-09-26 起；未上阵视为 0）。
+  被动区取 `RunTeamEditService.GetPassiveViews`（描述键 + 星级门槛 + 解锁状态），文案口径 `RunTeamEditService.FormatPassiveText`
+  （与角色详情共用门槛前缀，见 Global 规格 §12.5）；固定在左栏中部、内容超高时内部滚动（`RichTextLabel.scroll_active`），
+  **没有被动的角色整块隐藏**；解锁状态与开战挂载共用 `CharacterInstance.IsPassiveUnlocked`（判定 = `Stars >= RequiredStars`）。
 - 左：当前卡组的卡片（`BaseCardItem`）——**单击移出卡组**、**长按查看卡牌详情**；显示 `n/上限` 计数与"有 N 张牌当前不可用"的校验提示。
 - 右：可加入卡牌池 = **收藏 ∪ 角色专属卡**（`GetBuildableCardIds`，与 `DeckPreset` 校验同集合）——**单击加入**、**长按看详情**。
   **已在当前卡组内的牌必须显式标出**：`RunTeamEditService.GetPoolCards` 逐条给出 `InDeck`，界面据此给卡面加
@@ -975,7 +863,6 @@ UI_RUN_LOAD_FAILED,没有可读取的存档,No save to load
   - `RunCharacterAssigned`（载荷 `SlotIndex` / `PreviousInstanceId` / `CurrentInstanceId`）：由 `RunController.SetActiveCharacter` / `UnsetActiveCharacter` 广播（调试面板上阵同样经过它）。
   - `RunDeckChanged`（载荷 `InstanceId` / `DeckIndex`）：卡组编辑入口不在 Controller（走 `CharacterInstance.TryEditDeck` / `TryCreateDeck` / `TrySetCurrentDeck`），故由写入方（`RunTeamEditService`、`RunDebugService`）在写成功后调用 `RunController.NotifyDeckChanged` 广播。
   - 一级界面在 `InitEvent` 里以 `caller = this` 订阅，订阅经 `BindingScope` 登记、离场自动 `Off()`；失败写操作不广播。
-  - 注意 `RunSlotOwnershipChanged` 描述的是**玩家占槽**（联机时谁坐几号位，`RunMod.SlotOwnership`），与"该槽上了哪个角色"（`PlayerRunState.ActiveCharacter`）是两件事，故不复用。
 
 ### 12.7 读档时的角色定义还原（本次一并修掉）（原 §7）
 
@@ -985,7 +872,7 @@ UI_RUN_LOAD_FAILED,没有可读取的存档,No save to load
 
 现在 `RestoreFrom` 接受 `definitionResolver`：读档时按 `definitionId` 从内容注册表取回完整定义，
 取不到才回落到存档内的最小快照。组合根（`RunRuntime.CreateController`）注入解析函数，
-`RunController` 的 `LoadRun` / `LoadFromSave` / 战斗快照回滚三条路径都会带上它——
+`RunController` 的 `LoadRun` / `TryLoad` / 战斗快照回滚三条路径都会带上它——
 Run 层自身仍然不直接访问内容注册表。
 
 > **与本文既有段落的关系（实现修订）**：本文 §4「快照与回滚」的 `RunMod.RestoreFrom(RunDto)` 与 §3「关键设计决策·存档不存完整 CharacterInstance」的旧表述，已按本节扩充为接受 `definitionResolver`；两处均在同节补齐了指向本节的说明，无规则冲突。
@@ -999,60 +886,18 @@ Run 层自身仍然不直接访问内容注册表。
 - **正式战斗界面内的队伍入口**：战斗界面已落地（§14），但界面内不提供队伍编辑入口（战斗中禁止编辑），仍以 `RunMainWin` 的入口为准。
 - **开局的角色池**：`StorySelectDlg` 目前以空候选列表创建 Run，且 `RunController.CreateRun` 忽略 `candidates`，
   因此新开一局角色池为空（只能靠调试面板授予角色）。队伍编辑界面此时会显示"角色池为空"的显式提示；
-  真正的开局选人（3 选 1 或直接入池）仍是待做的玩法决定。
+  真正的开局选人（3 选 1 或直接入池）已随单机重构取消（总规格 §4.5.4）；角色获取内容（故事脚本 / 中途奖励）接入前，空池状态无法开战。
 
 ---
 
-## 13. 团体潜能（团队池 + 槽位已分配进度值）
+## 13. 团体潜能（已移除）
 
-> **来源**：并入 `2026-09-19-buff-potential-chain-system-design.md` 的 **§4 团体潜能**（含 §4.1 / §4.2 / §4.3）。原件标题「团体潜能（替代总规格 §4.5.2–4.5.3）」，状态：**已实装**（2026-09-19，chalux 角色为首个使用者）。
-> **未并入**：原件 §1 Buff 运行时 / §2 槽位效果 / §3 连携 / §5 新触发点 / §6 首个使用者 chalux / §7 明确后置项——归战斗规格（其中 §7 的两条 Run 域后置项「潜能消费玩家 UI」「重复角色正式奖励管线」仍在 `2026-09-19-buff-potential-chain-system-design.md` §7 追踪）。
->
-> **2026-09-26 模型修订（现行）**：消费流水模型废止——槽位账本改为**进度值**：上阵角色的被动按
-> 「该槽位已分配潜能 ≥ 门槛」**自动解锁**，扣除低于门槛即重新锁定；分配 = 团队池 → 槽位（投票模式下需表决），
-> 扣除 = 槽位 → 团队池（无需表决）。界面：`RunMainWin` 显示团队池可用；队伍编辑界面显示「可用 + 当前槽位已分配」
-> 并提供数额输入框 +「分配 / 扣除」按钮（§12.3）。`PotentialSpent` 字段仅为老档反序列化保留，运行态不再读写。
->
-> **2026-09-21 合并（来源冲突）**：本文既有旧表述——§3 关键设计决策的「重复获得 → `PotentialLiberation += 20`（clamp 100）；满 100 移出随机角色投放池；被动为潜能六档解锁的自动技能」、`CharacterPoolEntryDto.PotentialLiberation` 字段、`RunConstants.PotentialPerDuplicate` / `MaxPotentialLiberation` 常量，以及 §5「奖励类型与归属」表 Character 行的「重复 → 潜能 +20；满 100 移出随机池」——均属 **整数潜能 + 六档阈值旧模型**，已由本节（**团队池 + 槽位已分配潜能**）取代；总规格 §4.5.2–4.5.3 的同一旧模型同样被取代。旧表述在本文中保留原文仅供历史参考，并在各处以本注记指向本节。本节为团体潜能的**唯一权威**表述。
+> 团体潜能（团队池、槽位账本、`PotentialService`、联机表决、`requiredPotential`）已随单机重构整体移除，代码中不存在对应成员；被动解锁现由**局内星级**承担（见[总规格 §4.5.2](2026-05-11-kemo-card-design.md)）。原 §13.1–§13.3 正文见归档 `Doc/archive/superpowers/specs/2026-09-19-buff-potential-chain-system-design.md` §4。
 
-### 13.1 模型（原 §4.1）
+### 13.4 存档容错（`RunDto.Normalize()`）
 
-- **团体资源**：`TeamPotentialPool` 全队共享；已分配潜能记到**玩家槽位**账本（切换角色不丢失数据）。
-- 槽位账本：`AllocatedPotential`（运行态）/ `PlayerRunStateDto.PotentialDirectCredit`（存档字段沿用旧名）——
-  **已分配潜能，进度值、不消费**。
-- **被动定义**：`CharacterDto.passives: [{buffId, requiredPotential}]`；`requiredPotential` 即解锁门槛，
-  **档位任意数值**。0 = 默认解锁。
-- 解锁判定 = 角色**所在槽位**的已分配潜能 ≥ 门槛（未上阵视为 0）；扣回低于门槛即重锁
-  （2026-09-26 起取代旧「存在匹配流水」判定）。
-
-### 13.2 分配与扣除（PotentialService）（原 §4.2）
-
-- **分配**（`TryAllocate`）：团队池 → 槽位已分配；投票模式下需发起提议并通过（每环每槽位提议次数受策略限制）。
-- **扣除**（`TryDeduct`）：槽位已分配 → 团队池；无需表决。
-- 失败原因以 `EPotentialFailure` 枚举回报（`InvalidSlot / InvalidAmount / PoolShort / SlotShort / VoteRejected`），
-  失败不动账；界面据此选本地化键，调试面板据此打中文日志。
-- 任意数额入账走 `Potential.Grant(amount, slotIndex)`（槽位有效直接分配到槽位、否则入团队池）；调试通道与后置的奖励管线共用。
-- 奖励入账：重复获得角色 +20 → 团队池；若重复的是该槽位自己已有的角色 → 直接分配到该槽位。**接线在 `RunController.AddToCharacterPool`**（角色定义唯一：重复定义不入第二实例，返回 false 表示已转化；`RunMod.AddToCharacterPool` 保持裸加入语义）。
-
-### 13.3 联机设置（全局，房主同样受约束）（原 §4.3）
-
-- `multiplayer.potential.consume_mode`：free（缺省）/ vote。
-- vote 模式：**从团队池分配到槽位**需发起提议并经团队表决（3 人同意，含提议者自己）；扣除（退回团队池）不需表决。表决网络交互走 `IPotentialProposalApprover`（单机实现直接放行；联机协议后置接入）。
-- `multiplayer.potential.proposals_per_ring`：每环每槽位提议次数（默认 2）+ `multiplayer.potential.proposals_unlimited`（无限制勾选）。提议计数为运行态，换环（`NextRing`）重置。
-- Run 存档 schema **v1 → v2**：新增池与账本字段，`RunDto.Normalize()` 迁移老档补默认值。
-
-### 13.4 Run 存档 schema v1 → v2
-
-> **2026-09-21 合并（来源冲突）**：本文 §3 关键设计决策「`SchemaVersion` 预留迁移能力：首版为 1」的旧表述已由本节取代。当时版本为 v2；2026-10-11 起为 v4，见 §15。
-
-- schema **v1 → v2**：新增团体潜能池与槽位账本字段（原件 §4.3 末条），`RunDto.Normalize()` 迁移老档补默认值。
-- **实现核对（2026-09-21，`Src/mod/run/RunDto.cs`）**：
-  - `RunDto.CurrentSchemaVersion` 当前为 4，v2 迁移的潜能字段保持兼容；`RunDto.TeamPotentialPool`（团队池，v2 新增）。
-  - `PlayerRunStateDto.PotentialDirectCredit`（该槽位**已分配潜能**，进度值；字段名沿用旧「直充余额」以兼容老档）。
-  - `PlayerRunStateDto.PotentialSpent` / `PotentialSpendEntryDto`（**旧消费流水，2026-09-26 起废止**）：字段保留只为老档
-    反序列化，运行态不读写、存档也不再写出；老档的流水**不参与**解锁判定（要保留进度需把潜能重新分配到槽位）。
-  - `RunDto.Normalize()`：v1 → v2 补潜能默认值（池 0、槽位账本空），并对显式 `null`（如 `"playerStates": null`）容错——该方法在 `RunSaveService` 的 try 之外执行，必须自己容错，否则坏档不走「归档」路径而是把 NRE 抛给上层。
-  - **高于当前版本的存档会被拒绝并归档**（`RunDto` 注释：照默认值反序列化会得到「看似合法但错」的 Run）。
+- 现行 `RunDto.CurrentSchemaVersion = 5`；读档时**拒绝版本不匹配**的存档（照默认值反序列化会得到「看似合法但错」的 Run）。
+- `Normalize()` 对显式 `null` 容错（`playerStates` / `cardCollection` / `battleHistory` / `relics` / `consumables` / `reservedEventIds` / `sharedModifiers` / `experiencedBattles`），并把 `PlayerStates` 补齐到 `RunConstants.SlotCount`；该方法在 `RunSaveService` 的 try 之外执行，必须自己容错，否则坏档不走「归档」路径而是把 NRE 抛给上层。
 
 ---
 
@@ -1074,10 +919,10 @@ CombatWin
 ├─ Bg (PageBg)
 └─ FitScale (FitScaleBox：四边 16/12 安全留白；空间不足时整体等比缩小并居中)
    └─ Root (VBox)
-      ├─ ItemBanner        共享道具横幅：左侧 3 个药水槽，右侧遗物列表
+      ├─ ItemBanner        共享道具横幅：左侧 5 个药水槽（遗物列表尚未实装）
       ├─ Middle (HBox)
       │  ├─ PartyRail      HpBarCmp（队伍总血 SharedHp/MaxHp）+ 3 × PartyMemberCmp（非当前操控角色）
-      │  ├─ Stage          左：4 × AllyUnitCmp；右：EnemyUnitCmp × 敌人数（动态实例化）
+      │  ├─ Stage          左：3 × AllyUnitCmp；右：EnemyUnitCmp × 敌人数（动态实例化）
       │  └─ RightRail      BtnPause + OrbQueueCmp（充能球）
       └─ BottomBar (HBox)  ActorInfoCmp | CardPileCmp(卡组) | HandFan（三名角色共用）| CardPileCmp(墓地) | BtnPlayConfirm / BtnConfirm
 ```
@@ -1148,7 +993,7 @@ CombatWin
 
 - **选牌弃置（2026-10-08）**：主动释放确认后，若需要非随机弃牌，切换操控到该角色并进入 `PickDiscard`。点击非空手牌（含已标记）切换选择，选中高亮，确认按钮显示“确认弃牌并释放”，提示显示允许数量及已选数量；确认前不改模拟器。固定数量与至多数量由内容规则决定，未达到最小值时确认禁用；ESC/切换角色清空选牌态。确认发送不可变的 `DiscardSlots` 快照，状态机先验证再扣进度。
 
-- **操控槽**：`ControlledSlot` 初始为首个有权控制的槽位；`CanControl(slot)` = `RunMod.SlotOwnership[slot] == 本地玩家 id`（本地玩家 = `PlayerControllers` 中 `IsOwner`；单人四槽皆有权）。
+- **操控槽**：`ControlledSlot` 初始为首个可控槽位（`FirstControllableSlot()`）；`CanControl(slot)` 由构造时注入的 `canControl` 委托判定（单机全槽可控）。
 - **待操作**：`PendingMode ∈ { None, PickTarget, PickDiscard, PickActiveTarget }`。选定的手牌以角色索引和运行时实例 ID 标识。
 - **主动技能选目标（2026-10-09）**：释放确认后，非自身的单体主动技能进入 `PickActiveTarget`，切换到施法角色，高亮合法目标，点击目标后发送 `CastActiveSkillCommand`。选目标前不扣进度，ESC / 切换角色清除待操作。嘉极目标锁定走此路径；合法池与指令共用敌方嘲讽筛选，全体技能不受嘲讽限制。
 - **定时槽位展示（2026-10-09）**：定时为普通槽位 Buff 图标，下方显示剩余回合，悬停附加实例倒计时与引爆伤害；与充能光晕/进度条同时存在，互不替代。
@@ -1172,27 +1017,27 @@ CombatWin
 
 ### 14.5 明确后置项
 
-- 敌方序列帧字段与资源；回合结算摘要；动画美术化与音效；联机下「本地玩家」不再等同房主（`IsOwner`）。
+- 敌方序列帧字段与资源；回合结算摘要；动画美术化与音效。
 
 ## 15. 共享道具、双路线地图与事件 / 商店框架（2026-10-11）
 
 - 道具、随机事件与商店仍以框架为主，不新增正式遗物或随机事件定义；明文事件按下述已确认规则投放金币、卡包或遗物选择。已有生命药水样例改为队伍目标，保留原有恢复量。
 - 道具全队共享，库存进入 Run 快照。遗物不限数量、同种唯一、不可主动丢弃；每场战斗在角色被动挂载之后、冻结补满生命之前释放 `battleStartSkillRefs`，持续触发通过技能安装的 Buff 实现。
-- 药水固定 3 槽，每槽一瓶、不堆叠；同种可占多个槽。空槽圆点固定显示，药水图标或缺图时的名称覆盖在圆点之上。战斗顶部左药水、右遗物，战斗外 Run 主界面采用同一组件。遗物过多可横向滚动，悬停查看名字与效果。
-- 药水仅玩家操作阶段使用，不耗能量、不占角色行动，不触发主动技能释放钩子。通过 `UsePotionCommand` 检查槽位内道具身份、技能与目标后消耗并执行技能载荷；无效操作不消耗。播放中禁用操作。战斗外可丢弃，战斗中仅玩家操作阶段可丢弃。
+- 药水固定 5 槽，每槽一瓶、不堆叠；同种可占多个槽。空槽圆点固定显示，药水图标或缺图时的名称覆盖在圆点之上。战斗顶部显示药水槽；遗物列表与横向滚动 / 悬停详情尚未实装。
+- 药水仅玩家操作阶段使用，不耗能量、不占角色行动，不触发主动技能释放钩子。通过 `UseConsumableCommand` 检查槽位内道具身份、技能与目标后消耗并执行技能载荷；无效操作不消耗。播放中禁用操作。战斗外可丢弃，战斗中仅玩家操作阶段可丢弃。
 - 槽满时获取新药水允许选择替换旧瓶或放弃新瓶。商店放弃则不扣款、不售罄；事件放弃新药水仍提交所选选项的其他结果并完成事件。事件结果先在库存副本和金币范围上验证，验证失败不部分发奖、不推进地图。
 - 每环 2 条路线，每条严格 3 个节点：1 个随机事件 + 1 个明文事件 + 1 个商店。先显式二选一，选定后不可换线；该路线上的节点可以自由安排触发顺序。每个事件完成后不能重进，商店可以反复进入且不重置货架或售罄状态。完成随机事件和明文事件后开放本环唯一 BOSS，商店访问不是前置条件。胜利可进入下一环，战败恢复战前道具和完整路线状态，直接允许重试 BOSS。
 - 地图生成用 `RunSeed` 派生的独立流，生成结果写入存档。事件按故事 `ringEventPools` 权重不放回抽取；整局已分配过的事件不再分配，包括另一条未选择路线，不因读档重抽。池不足时保留明确的未配置节点，可继续前进，不复用事件凑数。
 - 第一版事件仅 Data、单页、确定性结果。条件全部满足才启用选项，否则灰显并列出每条条件、当前进度；未知条件关闭选项。条件框架支持 `GoldAtLeast {amount}`、`HasItem {itemId}`、`HasFlag {flag}`、`RingAtLeast {amount}`。提交时重新检查条件。
 - 第一版结果接口支持金币 `GainResource` 的 `resource: Gold` 效果与 `EventOptionDto.itemRewards`；其他尚未支持的效果、多页跳转明确禁用，不静默执行一半。事件完成写入 `event.completed:<id>` 标记。
 - 商店框架由故事 `shopItemIds` 指定道具候选、`ItemDto.shopPrice` 定价；两条路线各有独立货架，购买后对应商品售罄。校验金币、唯一遗物、药水槽位后才扣款；货架与售罄状态一起存档，离开商店返回地图，重进不刷新。未配置货架显示空商店，可离开；暂不加入刷新、出售、折扣、角色或卡牌服务。
-- Run 存档当前为 v4，地图节点新增 `VisibleEvent` 与 `visibleReward`（类型、预告定位、是否已抽取、卡牌与遗物候选）。v3 新增 `relics`、`potions`、`map`、`reservedEventIds`；v1/v2 读档默认空库存和未生成地图。地图的 `position` 仅保留为当前打开节点编号，不再表达路线进度；以各事件节点的 `completed` 判断 BOSS 开放，兼容此前顺序路线存档。快照深复制地图节点、货架和库存，战败回滚含战斗中使用或丢弃的药水。
+- Run 存档当前为 **v5**，地图节点包含 `VisibleEvent` 与 `visibleReward`（类型、预告定位、是否已抽取、卡牌与遗物候选）。加载时版本不等于 5 直接拒绝并回退，**不提供 v1–v4 自动迁移**。地图的 `position` 仅保留为当前打开节点编号，不再表达路线进度；以各事件节点的 `completed` 判断 BOSS 开放。快照深复制地图节点、货架和库存，战败回滚含战斗中使用或丢弃的药水。
 
 ### 15.1 明文事件与卡包投放
 
-- 两条路线各有一个明文事件槽，从四种奖励等概率抽取：150 金币、随机一个定位的 5 张卡包、每个定位各 1 张卡包、选取一个遗物。明文奖励可在两路线或后续环重复出现，不进入随机事件去重账本。
-- 地图生成时确定奖励类型和单定位卡包的定位，路线节点直接显示这些信息；每定位各一张覆盖全部 12 个非 None 定位。卡包全部领取，加入共享收藏，包内不重复；不自动把首次获得的卡加入卡组。
+- 两条路线各有一个明文事件槽。现行实现从三种奖励等概率抽取：150 金币、随机一个定位的 5 张卡包、全部定位混合的 5 张卡包；遗物选择 `RelicChoice` 仅保留旧档兼容，地图升级时会转换为金币，运行时不再投放。明文奖励可在两路线或后续环重复出现，不进入随机事件去重账本。
+- 地图生成时确定奖励类型和单定位卡包的定位，路线节点直接显示这些信息；`ERole` 当前有 **3 个非 None 定位**（主攻 / 防御 / 治疗），全定位卡包抽取 5 张，不保证每定位各一张。卡包全部领取，加入共享收藏，包内不重复；不自动把首次获得的卡加入卡组。
 - 卡包只抽非专属、非隐藏卡，按升级链只投放最低 ID。未持有可抽；已持有且仍有下一阶可抽；已满级或无升级链的已持有卡排除。领取可升级重复卡时解锁下一阶，收藏保留最高阶，所有角色卡组的旧阶卡在原位置替换且去重；队伍编辑不再提供低阶卡。
-- 进入节点时从当前合法卡池抽取具体卡牌，从未持有遗物中随机抽取至多 3 个候选供选 1 个；候选少于 3 个时全部展示。类型、定位、卡包与候选一起存档，读档不重抽。提交前重新校验，领取只提交一次，卡包失败不部分发奖。
-- 卡池不足以满足完整卡包、无可选遗物或奖励无法领取时，明确显示不可用原因并允许跳过节点，不暗改金币、不发半包；当前正式内容尚无非专属卡和遗物，未来内容定义可直接进入对应奖励池。
-- 旧 v3 地图中未开始的第二随机事件槽转换为明文事件；已打开或已完成的旧事件保持原样，避免覆盖待选结果或既有奖励。
+- 进入节点时从当前合法卡池抽取具体卡牌；遗物候选逻辑仅保留旧档兼容，不参与现行明文奖励。类型、定位与卡包一起存档，读档不重抽。提交前重新校验，领取只提交一次，卡包失败不部分发奖。
+- 卡池不足以满足完整卡包或奖励无法领取时，明确显示不可用原因并允许跳过节点，不暗改金币、不发半包；当前正式内容尚无非专属卡（88 张卡全部标记为专属），因此卡包奖励在现行内容下通常为空，未来内容定义可直接进入奖励池。
+- 旧 v3 地图转换不再执行：版本不等于 5 的存档直接拒绝加载（见上）。

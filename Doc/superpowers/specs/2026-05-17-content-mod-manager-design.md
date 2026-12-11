@@ -3,11 +3,11 @@
 （原「内容 Mod 管道」规格；2026-09-21 并入两份内容 DTO 与角色/战斗实例规格）
 
 **日期**：2026-05-17  
-**最后修订**：2026-09-21（内容与数据域下级规格合并）  
-**状态**：已定稿（对话评审合并；2026-07-30 单轨合并修订；2026-09-21 内容与数据域下级规格合并）  
-**关系**：服从 [总规格](2026-05-11-kemo-card-design.md)。本文是**内容与数据域**的唯一权威文档 —— **内容 Mod 管道 + 内容定义 DTO + 角色/战斗实例**。战斗运行时（阶段机 / 伤害 / GAS 结算）归 [战斗规格](2026-07-21-combat-system-design.md)；Buff 运行时与连携归 [战斗规格](2026-07-21-combat-system-design.md) §13，团体潜能归 [Run 规格](2026-06-22-run-mod-design.md) §13；条件域与 CondType 归 [UI 与运行时规格](2026-05-15-ui-manager-design.md) §16；Mod 脚本宿主归 [jsenv-mod-scripting](2026-05-15-ui-manager-design.md)；普通攻击运行时归 [普通攻击规格](2026-07-21-combat-system-design.md)。  
+**最后修订**：2026-12-11（精简：删除过程性记录、合并冗余叙述、清理已失效内容；规则与字段表不变）  
+**状态**：已定稿（对话评审合并；2026-07-30 单轨合并修订；2026-09-21 内容与数据域下级规格合并；2026-12-11 精简）  
+**关系**：服从 [总规格](2026-05-11-kemo-card-design.md)。本文是**内容与数据域**的唯一权威文档 —— **内容 Mod 管道 + 内容定义 DTO + 角色/战斗实例**。战斗运行时（阶段机 / 伤害 / GAS 结算）归 [战斗规格](2026-07-21-combat-system-design.md)；Buff 运行时与连携归 [战斗规格](2026-07-21-combat-system-design.md) §13；条件域与 CondType 归 [UI 与运行时规格](2026-05-15-ui-manager-design.md) §16；Mod 脚本宿主归 [jsenv-mod-scripting](2026-05-15-ui-manager-design.md)；普通攻击运行时归 [普通攻击规格](2026-07-21-combat-system-design.md)。  
 **范围**：① 磁盘内容包 Mod 的发现、启用、依赖排序、冲突合并、定义注册表刷新（原「内容 Mod 管道」职责）；② 卡牌 / 技能 / Buff / 效果 / 角色 / 敌人 / 战斗 / 事件 / 道具 / 故事的内容定义 DTO、枚举、加载与校验；③ `DeckPreset` / `CharacterInstance` / `HandSlot` / `CharacterBattleInstance` 及直接依赖类型；④ 内容域的收敛事实（种族 / 稀有度档名 / 字段移除）与卡组属性预算。与 C# 功能 Mod 分界；不含脚本宿主细节与 Mod 设置 UI 具体实现。  
-**非范围**：Mod 压缩包 / Workshop / Run 内热切换；主菜单 Mod 列表面板的具体 UI；Buff 结算管线（`BuffInstance`）与局内存档（`RunSaveDto` / `RunSaveService` / `ToSaveDto` / `FromSaveDto`）；队伍共用 HP（`TeamBattleState`）与战斗阶段机、`CombatTurnController`；战斗数值公式与伤害包管线；内容包 UI（角色详细界面 / 横向卡牌列表等展示形态）。
+**非范围**：Mod 压缩包 / Workshop / Run 内热切换；主菜单 Mod 列表面板的具体 UI；Buff 结算管线（`BuffInstance`）与局内存档（`RunSaveDto` / `RunSaveService` / `ToSaveDto` / `FromSaveDto`）；队伍共用 HP（`PlayerTeamState`）与战斗阶段机（`CombatStateMachine`）；战斗数值公式与伤害包管线；内容包 UI（角色详细界面 / 横向卡牌列表等展示形态）。
 
 **本文承载的下级规格（2026-09-21 合并并归档）**：
 
@@ -18,40 +18,13 @@
 | `2026-06-18-character-instance-design.md`（角色实例 / 战斗实例 / 卡组预设 / 手牌槽 设计规格） | `Doc/archive/superpowers/specs/2026-06-18-character-instance-design.md` | 全文（原 §1–§4）→ 本文 §14 |
 | `2026-09-21-reinhardt-and-normal-attack-extensions.md`（莱因哈特套件与战斗机制扩展） | `Doc/archive/superpowers/specs/2026-09-21-reinhardt-and-normal-attack-extensions.md`（其余章节已并入战斗 / Global 规格） | 仅原 §2 种族收敛 / §3 常驻天赋移除 / §9 卡组属性预算 / §12.1 稀有度档名收敛 / §12.2 的 `CharacterDto.descId` 删除 → 本文 §15 |
 
-**段号映射（原规格 §N → 本文 §M.K）**：`Src/` 与 `Doc/` 里的注释按原段号引用规格（如 `ContentDefinitionValidator`、各 `*Dto.cs` 引「内容 DTO 规格」），下表用于继续定位。
-
-| 原规格 | 原段号 | 本文段号 | 主题 |
-|---|---|---|---|
-| 卡牌 / 技能 / Buff / 效果 内容 DTO 规格 | §1 | §12.1 | 引用链与时机分层 |
-| 同上 | §2 | §12.2 | DTO 类型约束 |
-| 同上 | §3 | §12.3 | CardDto 字段 |
-| 同上 | §4 | §12.4 | 枚举 |
-| 同上 | §5 | §12.5 | Mod 目录 |
-| 同上 | §6 | §12.6 | 脚本 |
-| 同上 | §7 | §12.7 | 自检 |
-| 角色 / 敌人 / 战斗 / 事件 / 道具 内容 DTO 规格 | §1 | §13.1 | 已确认边界 |
-| 同上 | §2 | §13.2 | 引用链 |
-| 同上 | §3 | §13.3 | Mod 目录与加载 |
-| 同上 | §4 | §13.4 | 枚举（含 §13.4.1–§13.4.3） |
-| 同上 | §5 | §13.5 | DTO 字段（含 §13.5.1–§13.5.6） |
-| 同上 | §6 | §13.6 | 校验规则 |
-| 同上 | §7 | §13.7 | 示例内容 |
-| 同上 | §8 | §13.8 | 开放项 |
-| 同上 | §9 | §13.9 | 自检 |
-| 角色实例设计规格 | §1 | §14.1 | 首期实现边界 |
-| 同上 | §2 | §14.2 | 已确认玩法规则 |
-| 同上 | §3 | §14.3 | 类型职责 |
-| 同上 | §4 | §14.4 | 自检 |
-| 莱因哈特套件与战斗机制扩展 | §2 | §15.1 | 种族收敛 |
-| 同上 | §3 | §15.2 | 常驻天赋移除（`CharacterDto.buffRefs`） |
-| 同上 | §9 | §15.3 | 卡组属性预算 |
-| 同上 | §12.1 | §15.4 | 稀有度档名收敛 |
-| 同上 | §12.2（DTO 部分） | §15.5 | 角色简介字段移除（`CharacterDto.descId`） |
+**段号映射**：原规格段号无需查表 —— §12–§15 各小节标题均带「（原 §N）」，扫描标题即可定位旧段号。
 
 **修订记录**：
 - **2026-07-30**：合并「id HashSet 表 + DTO Store」双轨为单轨；`ModContentBundle` 仅持 `Definitions`；Merger 写入 Store 并返回 `ContentRegistryMergeResult`。实现计划见归档 [content-mod-single-track-merge](../../archive/superpowers/plans/2026-07-30-content-mod-single-track-merge.md)。
 - **2026-07-31**：新增 **Story** 内容类别与 `StoryDto`（作者、解锁条件、仅单人等字段）；`unlock` 走 Persistent 域条件解析校验，运行期在选故事 UI 求值。
-- **2026-09-21**：并入三份下级规格（两份内容 DTO 规格 + 角色实例规格，见上表）为本文 §12–§14；并入「莱因哈特套件与战斗机制扩展」的**内容域**章节为本文 §15（种族收敛、`CharacterDto.buffRefs` 移除、卡组属性预算、`ERarity` 收敛、`CharacterDto.descId` 移除）。原规格段号经上表映射，仍可定位。
+- **2026-09-21**：并入三份下级规格（两份内容 DTO 规格 + 角色实例规格，见上表）为本文 §12–§14；并入「莱因哈特套件与战斗机制扩展」的**内容域**章节为本文 §15（种族收敛、`CharacterDto.buffRefs` 移除、卡组属性预算、`ERarity` 收敛、`CharacterDto.descId` 移除）。原规格段号经各小节标题的「（原 §N）」仍可定位。
+- **2026-12-11**：精简。删除段号映射表与自检 / 合并冲突等过程性记录；清理已失效内容（`requiredPotential`、`HandSlotEffectRef`、四人队、固定 5 手牌槽、遗物投放指路、`kemo.json` 示例等），并按代码现状校正枚举与字段口径（`EElement` / `ERole` / `EItemKind` / `requiredStars`）。
 
 ---
 
@@ -60,7 +33,7 @@
 ### 1.1 目标
 
 - 提供 **内容 Mod 管线**：游戏本体仅保留流程逻辑，卡牌/技能/Buff 等定义经 Mod 注册进权威表。
-- **文件夹 Mod**：`user://mods/<folder>/`（根路径可配置），含 `mod.json` manifest + `content/` 数据 + 可选 `scripts/`。
+- **文件夹 Mod**：`user://content_mods/<folder>/`（根路径可配置），含 `mod.json` manifest + `content/` 数据 + 可选 `scripts/`。
 - **玩家启用集**：扫描全部 Mod，由玩家在 **主菜单** 勾选；保存后 **立即重建** 注册表；**Run 中不可修改**。
 - **依赖**：manifest 声明 `required` / `optional`；缺 `required` 的 Mod **无法启动**；勾选 Mod 时 UI **自动连带启用** 全部 `required`。
 - **加载顺序**：依赖拓扑优先；`loadOrder` 仅用于同拓扑层内排序。
@@ -78,7 +51,7 @@
 | 层级 | 路径 | 职责 |
 |------|------|------|
 | **C# 功能 Mod** | `Src/mod/*`（如 `GlobalMod`） | UI、存档、MVC、业务流程组合根 |
-| **内容 Mod** | 磁盘 `user://mods/` | 各内容类别定义 + 可选脚本/资源引用 |
+| **内容 Mod** | 磁盘 `user://content_mods/` | 各内容类别定义 + 可选脚本/资源引用 |
 | **框架** | `Src/frame/content/` | 发现、激活规划、加载、合并、注册表 |
 
 ---
@@ -121,7 +94,7 @@ Tests/kemo_card.Ui.Tests/
 ## 3. Mod 文件夹约定
 
 ```
-user://mods/
+user://content_mods/
   base-game/
     mod.json
     content/
@@ -178,7 +151,7 @@ user://mods/
 - **所属 Mod**：由 `GameDefinitionRegistry.TryGetOwnerModId(Story, id)` 读取，不写入 DTO。
 - **校验**：`unlock` 存在且非 JSON null 时，用 `ConditionParser.TryParse<IPersistentCondContext>` 在 Persistent 域解析；失败 → `ContentDefinitionValidationError(Category=Story)`，错误带 `content/stories/<id>.json:unlock` 来源路径，该定义从 Store / owner 映射移除。
 - **运行期求值**：选故事 UI 用 `ConditionEvaluator` + `GlobalPersistentCondContext`（`HasFlag` → 全局存档 `Unlocks`）判定可玩性。
-- **样例**（出货故事只有肉鸽模式 `base-rogue`；`unlock` 目前无出货用例，下面第二例仅示意格式）：
+- **样例**（出货故事含肉鸽模式 `base-rogue` 与新手教程 `combat-tutorial`；`unlock` 目前无出货用例，下面第二例仅示意格式）：
 
 ```json
 {
@@ -210,7 +183,7 @@ user://mods/
 ContentModPipeline.Rebuild(enabledModIds)
   → Discovery.Scan(modRoot)           → 全部 manifest + 扫描错误
   → ActivationPlanner.Plan(...)         → OrderedActiveMods + SkippedMods
-  → Loader.LoadEach(ordered)            → ModContentBundle[]（仅 Definitions）
+  → ContentModLoader.Load(entry)        → ModContentBundle（仅 Definitions）
   → Registry.Rebuild(bundles)
        → Merger.Merge(bundles, Store)   → ContentRegistryMergeResult（冲突 + owner）
        → Validator.Validate(Store)      → 剔除非法定义
@@ -268,7 +241,7 @@ ContentModPipeline.Rebuild(enabledModIds)
 **随包 Mod 的暂存（`ContentModBootstrap.EnsureDefaultModsCopied`）**：
 
 - 启动时把 `res://Config/mods/*` 拷贝到 `user://content_mods/*`（经 `.staging` 目录原子替换，不留残目录），游戏实际加载的是用户目录那份。
-- **版本号相同即跳过**（发布语义：不必每次启动都重拷）。因此**改动随包内容必须抬 `mod.json` 的 `version`**，否则游戏里看不到——2026-09-20 就踩过一次（新增角色 chalux / 充能球 / 四张专属卡全部未生效）。
+- **版本号相同即跳过**（发布语义：不必每次启动都重拷）。因此**改动随包内容必须抬 `mod.json` 的 `version`**，否则游戏里看不到。
 - **调试构建强制刷新**：`MainRoot` 用 `OS.IsDebugBuild()` 填充 `ModStartupContext.ForceContentModRefresh`，为 true 时忽略版本号每次启动重新拷贝，开发期改内容无需抬版本号。该开关由调用方注入，`ContentModBootstrap` 本身不读引擎标记（保持逻辑层可被 NUnit 直接覆盖）。
 
 `GlobalSaveDto` 字段：
@@ -345,25 +318,19 @@ public interface IContentModUserNotifier
 
 ## 10. 明确不做
 
-- 独立 `KemoCard.Core` 程序集。
-- Mod 压缩包与 Run 内热切换。
-- 可选依赖的内容占位替换逻辑。
-- 为尚未到来的「新内容类别」过度抽象 13 路样板（加类别时再收拢）。
+与 §1.2 非目标同源：独立 `KemoCard.Core` 程序集、Mod 压缩包 / Workshop / Run 内热切换、主菜单 Mod 列表面板的具体 UI 均不做；另加两条：可选依赖的内容占位替换逻辑；为尚未到来的「新内容类别」预抽象样板（加类别时再收拢）。
 
 ---
 
 ## 11. 自检记录
 
-- **占位扫描**：无 TBD/TODO 强制项。
-- **一致性**：与总规格宿主/Mod 分界、启动/启用时刷新、分表非法语义一致；代码统一在 `Src/frame/content/`。
-- **单轨**：定义权威仅 `GameDefinitionStore`；冲突与 owner 在合 DTO 时产出。
-- **歧义消除**：注册顺序 = 激活规划器输出顺序；内容冲突不跳过整个 Mod（除非加载失败）。
+占位扫描与一致性自检已于 2026-12-11 精简时合并入正文：定义权威仅 `GameDefinitionStore`（单轨），注册顺序 = 激活规划器输出顺序，内容冲突只跳过条目不跳过整个 Mod（加载失败除外）。
 
 ---
 
 ## 12. 卡牌 / 技能 / Buff / 效果 DTO（原 2026-06-16 内容 DTO 规格 §1–§7）
 
-> **来源**：`2026-06-16-content-definition-dto-design.md`（**日期** 2026-06-16；**最后同步** 2026-06-17，与代码 `Src/frame/content/definitions/` 对齐；**状态** 已实现；**范围** Card / Skill / Buff / Effect 四类 Mod JSON DTO、枚举、加载与校验）。已归档至 `Doc/archive/superpowers/specs/2026-06-16-content-definition-dto-design.md`。目录与代码布局见本文 §2；其余类别 DTO 见本文 §13。
+> **来源**：`2026-06-16-content-definition-dto-design.md`（范围 Card / Skill / Buff / Effect 四类 Mod JSON DTO、枚举、加载与校验；已实现）。归档路径见文首下级规格表；目录与代码布局见本文 §2；其余类别 DTO 见本文 §13。
 
 ### 12.1 引用链与时机分层（原 §1）
 
@@ -408,7 +375,7 @@ Skill DTO **不含** `ESkillTrigger` / `IsInstant`。
 | `upgradeTier` | int | |
 | `playConditions` | ConditionRefDto[] | |
 | `costScaling` | CostScalingDto? | |
-| `hideInDex` / `isExclusive` / `priority` | | |
+| `hideInDex` / `isExclusive` / `displayNameId` / `artistNameId` / `baseValue` / `stats` / `costModifiers` | | |
 | `animationId` / `sfxId` | string? | |
 | `artPath` / `tags` | | |
 
@@ -430,9 +397,9 @@ Skill DTO **不含** `ESkillTrigger` / `IsInstant`。
 
 > **2026-10-08 弃牌规则修正**：`Discard` / `DiscardAndRecord` 缺省为选牌，只有 `params.random: true` 为随机；`allowFewer: true` 允许少选（南门二可选 0～2 张）。主动指令携带 `DiscardSlots`，预验证后执行。爱因斯坦两档同步修正并按已有“最多 2/3 张”文案允许少选，暴风的指定相邻槽位语义保留。
 
-> **2026-10-08 元素球扩展**（海山二套件）：新增 `TurnEndOrbBonusCount`（回合末额外副本数，以修正持有者为副本产球者）、`AutoOrbPowerScale`（自动触发整批伤害/恢复加算）、`OrbHealingScale`（来源角色的球恢复加算）。Buff 新钩子 `onOrbAutoTriggered` / `onShieldDepleted` 纳入引用校验，运行时在自动球批次结束与最终护盾归零时分发。战斗规格 §15.12 为行为权威。
+> **2026-10-08 元素球扩展**（海山二套件）：新增 `TurnEndOrbBonusCount`（回合末额外副本数，以修正持有者为副本产球者）、`AutoOrbPowerScale`（自动触发整批伤害/恢复加算）、`OrbHealingScale`（来源角色的球恢复加算）。Buff 新钩子 `onOrbAutoTriggered` / `onShieldDepleted` 纳入引用校验，运行时在自动球批次结束与最终护盾归零时分发。战斗规格 §15.18 为行为权威。
 
-> **2026-10-09 嘉极 / 定时扩展**：角色 ID 为 `Kagi`。`EnemyHasBuffTag {tag,exists?}` 为战斗域条件（exists 默认 true），只读存活敌人的有效 Buff 标签；`debuff.marked` 为统一敌方标记。`slot.timer` 使用 `Turns` 时长，实例 `timerTurns` 为初始回合数、`amount` 为定值伤害；`trait.immune_slot_timer` 免疫投放与引爆。`AttachSlotBuff` 新增 `slotSelection:"random"`（包含空槽），敌方来源可给传入的玩家角色目标挂槽位效果。准入校验 `timerTurns` 为正整数、定时 amount 有限且非负。扩散/不覆盖口径见战斗规格 §13.2，角色套件见 §15.13。
+> **2026-10-09 嘉极 / 定时扩展**：角色 ID 为 `Kagi`。`EnemyHasBuffTag {tag,exists?}` 为战斗域条件（exists 默认 true），只读存活敌人的有效 Buff 标签；`debuff.marked` 为统一敌方标记。`slot.timer` 使用 `Turns` 时长，实例 `timerTurns` 为初始回合数、`amount` 为定值伤害；`trait.immune_slot_timer` 免疫投放与引爆。`AttachSlotBuff` 新增 `slotSelection:"random"`（包含空槽），敌方来源可给传入的玩家角色目标挂槽位效果。准入校验 `timerTurns` 为正整数、定时 amount 有限且非负。扩散/不覆盖口径见战斗规格 §13.2（已随槽位停用），`EnemyHasBuffTag` 见其 §15.18。
 
 > **2026-10-08 参数扩展**（南门二套件）：`ApplyBuff` 支持 `params.amountPerDiscard`，按最近一次 `DiscardAndRecord` 的实际弃牌数给 `amount` 加算快照（效果/技能动作共用）。`ModifyDrawCountByDiscard` 的布尔参数 `additive: true` 将张数加入独立累加桶；缺省仍投放普通取最大值的修正。两类抽牌修正在下次玩家阶段抽牌后同时清空。详见战斗规格 §4.2、§15.10。
 
@@ -467,22 +434,21 @@ content/effects/*.json
 
 ### 12.7 自检（原 §7）
 
-- 无 TBD；与 `2026-05-11-kemo-card-design.md` 宿主/Mod 分界一致
-- 非法引用：加载合并后校验，失败项不进入 `GameDefinitionStore`
+占位扫描与宿主/Mod 分界一致性自检已并入 §1.3 与 §11；非法引用在加载合并后校验，失败项不进入 `GameDefinitionStore`（见 §13.6）。
 
 ---
 
 ## 13. 角色 / 敌人 / 战斗 / 事件 / 道具 DTO（原 2026-06-16 角色·战斗·事件·道具 DTO 规格 §1–§9）
 
-> **来源**：`2026-06-16-character-battle-event-item-dto-design.md`（**日期** 2026-06-16；**最后同步** 2026-06-17，与代码 `Src/frame/content/definitions/` 对齐；**状态** 已实现；**范围** Character / Enemy / Battle / Event / Item 五类 Mod JSON DTO、枚举、加载与校验）。已归档至 `Doc/archive/superpowers/specs/2026-06-16-character-battle-event-item-dto-design.md`。类型约束见本文 §12.2；管道与校验接线见本文 §4.3 / §4.4。
+> **来源**：`2026-06-16-character-battle-event-item-dto-design.md`（范围 Character / Enemy / Battle / Event / Item 五类 Mod JSON DTO、枚举、加载与校验；已实现）。归档路径见文首下级规格表；类型约束见本文 §12.2；管道与校验接线见本文 §4.3 / §4.4。
 
 ### 13.1 已确认边界（原 §1）
 
 | 决策点 | 结论 |
 |--------|------|
-| CharacterDto | 仅可操控友方角色（4 人小队） |
+| CharacterDto | 仅可操控友方角色（单机三人队，`CombatConstants.SlotCount = 3`） |
 | 敌人 | 独立 `EnemyDto`（`content/enemies/*.json`），`BattleDto` 引用 |
-| ItemDto | 药水（使用后消失）与遗物（整局持有） |
+| ItemDto | 消耗品（使用后消失）与遗物（整局持有）；`EItemKind { Consumable, Relic }` 仍在，**遗物投放已随单机重构停用**（见 Run 规格 §15 与总规格 2026-11-24 修订） |
 | EventDto | 混合：`eventKind` 区分数据驱动 vs 脚本驱动 |
 | Battle | 多波次 + 可选 `scriptPath` + 战后奖励 |
 
@@ -520,16 +486,14 @@ content/items/*.json
 
 | 枚举 | 说明 |
 |------|------|
-| `EElement` | `[Flags]`：None, Fire, Water, Wind, Earth, Dark, Light |
-| `ERole` | None, Warrior, Wizard, Healer, Guard, Shield, Controller, Support, CardPlayer, SwordMan, Mage, Alchemist |
+| `EElement` | `[Flags]`：None, Red, Blue, Green, Yellow（`Red=1 / Blue=2 / Green=4 / Yellow=8`；原 Fire/Water/Wind/Earth/Dark/Light 与阴阳已收敛，见 Global 规格 §6） |
+| `ERole` | None, Attack, Defense, Support（2026-11-24 职业合并；原 Warrior / Wizard / Healer / Guard / Shield / Controller / Support / CardPlayer / SwordMan / Mage / Alchemist 已移除） |
 | `ERace` | `[Flags]`：None, Human, Animal（动物：原犬/猫/鸟/兽/爬行合并）, Insect, Fish, Plant, Machine, Demon（恶魔族：原 Demonic + Devil）, Angel, Dragon, God, Undead, Academic（学术）, Fantasy（幻想）, Astronomy（天文）, Hero（英雄）, Calamity（灾厄）, Melody（旋律，2026-12-07 新增）, Unknown（未知，2026-09-21 由 UnKnown 更名） |
 | `EEventKind` | Data, Script |
 | `ERewardKind` | Gold, CardChoice, ItemGrant, Effect |
 | `ERarity` | ItemDto 稀有度：Common, Special（原 Uncommon）, Rare, Exclusive（原 Epic）, Legendary |
 
-> 2026-09-21 合并：原表述（`ERarity`：Common, Uncommon, Rare, Epic, Legendary）已收敛为（`Common` / `Special`（原 Uncommon）/ `Rare` / `Exclusive`（原 Epic）/ `Legendary`）；详见本文 §15.4。
->
-> 2026-09-21 合并：原表述（`ERace` 旧成员清单含 Canine / Feline / Bird / Beast / Reptile 与 Demonic / Devil、并由 `UnKnown` 拼写）已收敛为（5 族并 1 → `Animal`、2 族并 1 → `Demon`、新增 `Academic` / `Fantasy` / `Astronomy` / `Hero` / `Calamity`、`UnKnown` → `Unknown`，即上表清单）；详见本文 §15.1。
+> 原规格的旧成员清单（`ERace` 的 Canine / Feline / Bird / Beast / Reptile / Demonic / Devil / `UnKnown`，`ERarity` 的 Uncommon / Epic）已收敛为上表；规则见本文 §15.1 / §15.4。
 
 #### 13.4.2 共用（定义于同一文件，被嵌套 DTO 引用）（原 §4「共用」）
 
@@ -555,7 +519,7 @@ content/items/*.json
 | `race` | ERace | 种族（可组合 Flags） |
 | `skillRefs` | SkillRefDto[] | 角色技能池 |
 | `activeSkillChain` | ActiveSkillChainEntryDto[] | 主动技蓄力链（战斗主动按钮只读本字段） |
-| `passives` | PassiveRefDto[] | 潜能门闩被动：解锁后开战挂对应 buff（**角色唯一的"常驻增益"通道**，2026-09-21 起取代已移除的 `buffRefs`） |
+| `passives` | PassiveRefDto[] | 星级门槛被动：角色局内星级达 `requiredStars`（0–2）即开战挂对应 buff（**角色唯一的"常驻增益"通道**，取代已移除的 `buffRefs`；原潜能门槛 `requiredPotential` 已于 2026-12-07 移除） |
 | `cards` | string[] | 角色专属构筑池（非 Run 初始牌库） |
 | `cSkillId` | string? | 2026-12-07 新增：角色专属 C 技能引用（在 `skills/*.json` 注册，`c_skill` 标签） |
 | `maxEnergy` | int | 能量上限 |
@@ -563,9 +527,7 @@ content/items/*.json
 | `artPath` | string | 立绘路径 |
 | `tags` | string[] | 标签 |
 
-> 2026-09-21 合并：原表述（CharacterDto 含 `descId` 角色简介翻译键字段）已收敛为（`CharacterDto.descId` 删除；详见本文 §15.5）。
->
-> 2026-09-21 合并：原表述（CharacterDto 含 `buffRefs` 常驻天赋增益引用字段）已收敛为（`CharacterDto.buffRefs` 删除，角色常驻增益唯一通道 = `passives`；详见本文 §15.2）。敌人侧 `EnemyDto.buffRefs` **保留**。
+> 已移除字段：`CharacterDto.descId`（角色简介翻译键，见 §15.5）、`CharacterDto.buffRefs`（常驻天赋引用，见 §15.2）。敌人侧 `EnemyDto.buffRefs` **保留**。
 
 #### 13.5.2 EnemyDto（`EnemyDto.cs`）（原 §5 EnemyDto）
 
@@ -578,7 +540,7 @@ content/items/*.json
 | `element` | EElement | |
 | `role` | ERole | |
 | `race` | ERace | 种族（可组合 Flags，**2026-09-23 新增**，与 `CharacterDto.race` 同口径）。此前敌人只有属性/职业，无法被「蓝属性·人类·学术」这类跨属性与种族的筛选命中；未声明时为 `ERace.None`。运行时 `EnemyUnit.Element` / `EnemyUnit.Race` 同时作为 buff 持有者条件（`IdentityMatch` 的主体，2026-09-26 统一）的 provider |
-| `skillRefs` | SkillRefDto[] | AI 技能池（运行时规范见开放项） |
+| `skillRefs` | SkillRefDto[] | AI 技能池（运行时规范见战斗规格 §1.1 / §1.1.1 与 UI 规格 §17.5.3 的 `EnemyAiScriptInvoker` 返回形状） |
 | `buffRefs` | BuffRefDto[] | |
 | `entrySkillRefs` | SkillRefDto[] | 首次入场行动，换生命条不重放 |
 | `lifeBars` | EnemyLifeBarDto[] | 可选独立生命条，每条含正整数 `maxHp` 与非空 `actionSequence`；动作包含合法 `skillId` 与正整数 `actionCount`，技能必须属于 `skillRefs` |
@@ -648,7 +610,7 @@ content/items/*.json
 
 #### 13.5.5 ItemDto（`ItemDto.cs`）（原 §5 ItemDto）
 
-2026-10-11：新增 `kind: Potion | Relic`（默认 Potion，兼容旧道具）；`battleStartSkillRefs` 为遗物开战技能列表，引用参数透传。药水要求非空且有效的 `useSkillRefs`；遗物可先只有显示信息，开战引用若有配置必须有效。`maxStack` 保留旧字段兼容，现行库存一槽一瓶，不据此堆叠。`shopPrice` 可空，配置后不得为负。运行口径见 Run 规格 §15。
+2026-10-11：新增 `kind`（`EItemKind { Consumable, Relic }`，默认 `Consumable`，兼容旧道具）与 `cardPhaseOnly`；`battleStartSkillRefs` 为遗物开战技能列表，引用参数透传。消耗品要求非空且有效的 `useSkillRefs`；遗物可先只有显示信息，开战引用若有配置必须有效。`maxStack` 保留旧字段兼容，现行库存一槽一瓶，不据此堆叠。`shopPrice` 可空，配置后不得为负。运行口径见 Run 规格 §15（遗物投放现已停用）。
 
 故事新增 `ringEventPools: [{ring, events: [{eventId, weight}]}]` 和 `shopItemIds: [itemId]`。环号唯一正整数，事件引用有效、权重为正、总权重不溢出；商店道具必须存在且有非负 `shopPrice`。事件选项新增 `itemRewards: [itemId]`，金币沿用 `GainResource` 效果引用。具体投放可保持空配置。
 
@@ -679,15 +641,15 @@ content/items/*.json
 
 ### 13.6 校验规则（`ContentDefinitionValidator`）（原 §6）
 
-加载合并后执行；失败项从 `GameDefinitionStore` 与 `_tables` 同时移除，错误写入 `ContentLoadReport.ValidationErrors`。
+加载合并后执行；失败项从 `GameDefinitionStore` 与 owner 映射中移除，错误写入 `ContentLoadReport.ValidationErrors`。
 
 | 类别 | 规则 |
 |------|------|
-| Character | `skillRefs` / `cards` / `passives[].buffId` 引用存在；`requiredPotential` 非负 |
-| Enemy | `maxHp > 0`；`skillRefs` / `buffRefs` 引用存在 |
+| Character | `skillRefs` / `cards` / `passives[].buffId` 引用存在；`passives[].requiredStars` ∈ [0, 2]（旧 `requiredPotential` 已移除） |
+| Enemy | `maxHp > 0`（或 `baseAttributes.MaxHealth` 有限且 > 0）；`skillRefs` / `buffRefs` / `entrySkillRefs` 引用存在 |
 | Battle | `waves` 非空；每波 `enemySpawns` 非空；`enemyId` 存在；`skillOverrides` 技能存在；奖励按 kind 校验 |
 | Event | Data：`options` 非空 + effect 引用；Script：`scriptPath` 必填 |
-| Item | `useSkillRefs` 非空；技能引用存在 |
+| Item | `kind` 为合法枚举值、`shopPrice` 非负；`Consumable` 的 `useSkillRefs` 非空；`useSkillRefs` / `battleStartSkillRefs` 引用存在 |
 
 ---
 
@@ -695,7 +657,7 @@ content/items/*.json
 
 | 文件 | 说明 |
 |------|------|
-| `characters/kemo.json` | 角色 + 卡牌池 + 技能/Buff |
+| `characters/chalux.json` | 角色 + 卡牌池 + 技能/Buff + `passives[].requiredStars`（原 `kemo.json` 已不存在） |
 | `enemies/slime.json`, `slime_elite.json` | 敌人定义 |
 | `battles/forest_ambush.json` | 两波战斗 + Gold/CardChoice 奖励 |
 | `events/shrine.json` | Data 事件 + 选项效果 |
@@ -705,23 +667,21 @@ content/items/*.json
 
 ### 13.8 开放项（原 §8）
 
-- `EElement` 与 CardDto `int element` 统一迁移（CardDto 仍用 `ElementFlags` 位标志）
-- Enemy AI 运行时规范（DTO 仅提供 `skillRefs` 池与可选 `scriptPath`）
-- `RewardEntryDto.params` 强类型化（首版 `Dictionary<string, object>`）
+- `EElement` 与 CardDto `int element` 统一迁移（CardDto 仍用 `ElementFlags` 位标志）。
+- `RewardEntryDto.params` 强类型化（首版 `Dictionary<string, object>`）。
+- 敌方 AI：生命条 / 行动循环 / 召唤等运行时规则已落地于战斗规格 §1.1.1，脚本 AI 返回形状见 UI 规格 §17.5.3；「无生命条时从 `skillRefs` 池如何选技能」仍缺独立成节的运行时规格。
 
 ---
 
 ### 13.9 自检（原 §9）
 
-- 与 `2026-05-11-kemo-card-design.md` 宿主/Mod 分界一致
-- 与本文 §12.2 类型约束（sealed class + JsonPropertyName + init）一致
-- 实现文件：`CharacterDto.cs`, `EnemyDto.cs`, `BattleDto.cs`, `EventDto.cs`, `ItemDto.cs`, `SharedDefinitionDtos.cs`, `ContentEnums.cs`, `ContentDefinitionValidator.cs`, `ContentModLoader.cs`, `GameDefinitionRegistry.cs`
+自检记录已精简：类型约束见 §12.2，校验接线见 §4.3 / §4.4，实现文件以 `Src/frame/content/definitions/` 与 `ContentDefinitionValidator.cs` 为准。
 
 ---
 
 ## 14. 角色实例 / 战斗实例 / 卡组预设 / 手牌槽（原 2026-06-18 角色实例设计规格 §1–§4）
 
-> **来源**：`2026-06-18-character-instance-design.md`（**日期** 2026-06-18；**状态** 已确认（首期实现范围）；**范围** `DeckPreset`、`CharacterInstance`、`HandSlot`、`CharacterBattleInstance` 及直接依赖的类型（`CharacterAttributes`、`CardStatBlockDto`））。已归档至 `Doc/archive/superpowers/specs/2026-06-18-character-instance-design.md`。角色 DTO 见本文 §13.5.1；卡牌 DTO 见本文 §12.3。
+> **来源**：`2026-06-18-character-instance-design.md`（范围 `DeckPreset`、`CharacterInstance`、`HandSlot`、`CharacterBattleInstance` 及直接依赖的类型 `CharacterAttributes` / `CardStatBlockDto`）。归档路径见文首下级规格表；角色 DTO 见本文 §13.5.1；卡牌 DTO 见本文 §12.3。
 
 ### 14.1 首期实现边界（原 §1）
 
@@ -738,12 +698,7 @@ content/items/*.json
 
 #### 后续单独文档实现（本期不做）
 
-- `BuffInstance` 及 Buff 结算管线
-- 局内存档（`RunSaveDto`、`RunSaveService`、`ToSaveDto` / `FromSaveDto`）
-- `ObtainedCardPool` 类型（本期构筑校验通过方法参数传入已获得卡 id 集合）
-- `TeamBattleState`、队伍共用 HP
-- `CharacterBattleFactory` 独立类（本期用 `CharacterBattleInstance.TryCreate` 静态方法）
-- 战斗阶段机、`CombatTurnController`
+首期清单已全部落地或被取代（2026-12-11 精简）：`BuffInstance` 与 Buff 结算管线、局内存档（`RunSaveDto` / `RunSaveService`）、队伍共用 HP（现 `PlayerTeamState`）、战斗阶段机（现 `CombatStateMachine`）均已实现并归战斗 / Run 规格；`ObtainedCardPool` 仍不存在（已获得卡 id 集合经方法参数传入）；`CharacterBattleFactory` 仍不存在（沿用 `CharacterBattleInstance.TryCreate` 静态方法）。
 
 ---
 
@@ -758,7 +713,8 @@ content/items/*.json
 | 每套卡组 | 最多 10 张、不可重复 |
 | 构筑卡来源 | 已获得卡 id 集合（调用方传入）∪ 角色专属卡 |
 | 构筑时机 | 战斗外；`IsDeckLocked == true` 时禁止编辑 |
-| 手牌 | 固定 5 槽；槽位效果本期用 `HandSlotEffectRef`（仅 `buffId` + `params`）占位，后续替换为 `BuffInstance` |
+| 手牌 | **队伍共享 10 槽**（`CombatConstants.TeamHandLimit`，任一角色可占用全部空位）；原「每角色固定 5 槽」已随单机三人队重构移除 |
+| 槽位效果 | **已停用**：固定手牌槽与 `HandSlotEffectRef` 均已移除（`AttachSlotBuff` / `DiscardSlot` 空过，见战斗规格 §13.2） |
 | 战斗实例 | 不参与存档；由 `CharacterInstance` 当前卡组生成牌库并洗牌 |
 
 卡组内卡牌 `stats` 的属性预算口径见本文 §15.3。
@@ -781,26 +737,23 @@ content/items/*.json
 - `GetBuildableCardIds(IReadOnlySet<string> obtainedCardIds)`
 - `ComputeAttributes(GameDefinitionRegistry)` — 基于当前卡组
 - `SetDeckLocked(bool)` — 由上层战斗流程调用
+- 局内星级 `Stars`（0–2，只增不减）与 `IsPassiveUnlocked(PassiveRefDto)`
 
 #### `HandSlot`
 
-- `PlaceCard` / `ClearCard`
-- `SlotEffects`：`List<HandSlotEffectRef>`（后续对接 Buff 系统）
+- `PlaceCard` / `ClearCard`（仅承载卡牌与运行时实例 id；槽位效果已移除）
 
 #### `CharacterBattleInstance`
 
 - `TryCreate(CharacterInstance, GameDefinitionRegistry, HostRng, out error)`
-- 牌库 / 5 手牌槽 / 墓地、`CardRuntimeEntry`
+- 队伍共享牌库 / 10 手牌槽 / 墓地（`TeamCardPiles`）、`CardRuntimeEntry`
 - 能量三元组与 `BaseAttributes` 快照
-- `HasActed`
 
 ---
 
 ### 14.4 自检（原 §4）
 
-- 无局内存档、无 BuffInstance、无队伍 HP — 与首期范围一致  
-- 手牌槽位效果可扩展 — 通过 `HandSlotEffectRef` 预留  
-- 属性唯一定义在 `CardDto.stats` — 与「CharacterDto 无属性」一致
+自检记录已精简：属性唯一定义在 `CardDto.stats`（与「`CharacterDto` 无属性」一致）；无局内存档、无队伍 HP 的首期边界已被现行战斗 / Run 规格取代；槽位效果预留（`HandSlotEffectRef`）已随固定手牌槽一并移除。
 
 ---
 
@@ -820,8 +773,7 @@ content/items/*.json
 | UnKnown | **Unknown**（更名） |
 | 未提及 | 保留：Human / Insect / Fish / Plant / Machine / Angel / Dragon / God / Undead |
 
-- 本地化键随枚举走：`UI_RACE_ANIMAL` / `UI_RACE_DEMON` / `UI_RACE_ACADEMIC` …（图鉴筛选下拉与队伍编辑界面共用）。
-- `RunTeamEditDlg` 的元素/种族显示从"枚举 ToString()"改为本地化键（多标志用「、」连接）——否则双种族角色会显示 `Animal, Dragon`。
+- 本地化键随枚举走：`UI_RACE_ANIMAL` / `UI_RACE_DEMON` / `UI_RACE_ACADEMIC` …（图鉴筛选下拉与队伍编辑界面共用；界面一律用本地化键而非枚举 `ToString()`，多标志用「、」连接）。
 
 生效清单见本文 §13.4.1 的 `ERace` 行。
 
@@ -829,7 +781,7 @@ content/items/*.json
 
 ### 15.2 常驻天赋移除（原 §3）
 
-`CharacterDto.buffRefs` 字段、校验器接线与文档全部删除：该机制与 `passives` 重复却走另一条挂载路径。角色常驻增益一律用 `passives`（潜能门闩 → 开战挂 buff）。
+`CharacterDto.buffRefs`（常驻天赋引用）已删除：该机制与 `passives` 重复却走另一条挂载路径。角色常驻增益一律用 `passives`（星级门槛 → 开战挂 buff）。
 
 > 敌人侧 `EnemyDto.buffRefs` **保留**：木桩的"每回合回血"等开战 buff 靠它，与角色被动是两件事。
 
@@ -861,12 +813,12 @@ content/items/*.json
 - 海山二（2026-10-08）：船底新星 `20生命/2魔攻`、双极喷流 `20生命/1魔攻/1恢复量`、灾变尘环 `20生命/1魔防/1恢复量`、星云余辉 `20生命/2恢复量`。
 - 嘉极（2026-10-09）：猎踪印记 `20生命/1物攻/1魔防`、锁定追击 `20生命/2物攻`、威慑低吼 `20生命/1物防/1魔防`、伏击准备 `20生命/1物防/1恢复量`。
 
-- 威龙（2026-10-09）：龙鳞装甲 `20生命/1物防/1魔防`、龙牙突击 `20生命/2物攻`、副臂强袭 `20生命/1物攻/1物防`、核心回充 `20生命/2物防`。角色 ID `weilong`，绿 / Shield / Machine | Dragon。`NormalAttackShieldGainScale` 默认 0，+1 表示自身普攻实际生命伤害额外转为等额护盾；结算口径见战斗规格 §15.14。
+- 威龙（2026-10-09）：龙鳞装甲 `20生命/1物防/1魔防`、龙牙突击 `20生命/2物攻`、副臂强袭 `20生命/1物攻/1物防`、核心回充 `20生命/2物防`。角色 ID `weilong`，绿 / Defense / Machine | Dragon。`NormalAttackShieldGainScale` 默认 0，+1 表示自身普攻实际生命伤害额外转为等额护盾；结算口径见战斗规格 §15.18。
 
-- 母机（2026-10-09）：缓存修复 `20生命/2恢复量`、冗余备份 `20生命/1恢复量/1魔防`、并行调度 `30生命/1恢复量`、算力预载 `20生命/2恢复量`。角色 ID `mother_machine`，黄 / Healer / Machine | Academic。Buff 新钩子 `onSlotChargeTriggered` 纳入效果引用校验，仅在自身槽位充能载荷结算后分发；角色与时序口径见战斗规格 §15.15。
+- 母机（2026-10-09）：缓存修复 `20生命/2恢复量`、冗余备份 `20生命/1恢复量/1魔防`、并行调度 `30生命/1恢复量`、算力预载 `20生命/2恢复量`。角色 ID `mother_machine`，黄 / Support / Machine | Academic。Buff 新钩子 `onSlotChargeTriggered` 纳入效果引用校验，仅在自身槽位充能载荷结算后分发；该钩子已随固定手牌槽停用（战斗规格 §13.2 / §15.18）。
 
-- 花伶（2026-10-09）：静默序曲 `20生命/1魔攻/1魔防`、棱镜舞步 `20生命/2魔攻`、光幕谢礼 `30生命/1魔防`、终幕定格 `20生命/1魔攻/1物防`。角色 ID `hualing`，蓝 / Controller / Machine | Human。Buff 钩子 `onEnemyEntered` 默认目标为入场敌人，纳入效果引用校验。领域 GE 的 `domainBuffRefs` 为双方个体上的领域持有 Buff 引用，必须指向 Permanent / Self / 非槽位 Buff；校验覆盖悬空引用与同步投放/撤销引用环。运行与撤销口径见战斗规格 §15.16。
-- 玄羽（2026-10-09）：乌羽振落、高空巡弋各 `20生命/1魔攻/1魔防`；雷光侦袭、风暴回响各 `20生命/2魔攻`。角色 ID `xuanyu`，红 / Wizard / Machine | Animal。`EBuffStackRule.Independent` 表达同名独立实例，`maxStacks` 限制实例数，各实例独立到期并分发移除钩子。效果与技能动作 `DispelDebuffs` 清除目标角色身上的可驱散负面 Buff / GE，按负面标签分类且不涉及手牌槽；同步引用环校验纳入对应移除边。运行规则见战斗规格 §15.17。
+- 花伶（2026-10-09）：静默序曲 `20生命/1魔攻/1魔防`、棱镜舞步 `20生命/2魔攻`、光幕谢礼 `30生命/1魔防`、终幕定格 `20生命/1魔攻/1物防`。角色 ID `hualing`，蓝 / Attack / Machine | Human。Buff 钩子 `onEnemyEntered` 默认目标为入场敌人，纳入效果引用校验。领域 GE 的 `domainBuffRefs` 为双方个体上的领域持有 Buff 引用，必须指向 Permanent / Self / 非槽位 Buff；校验覆盖悬空引用与同步投放/撤销引用环。运行与撤销口径见战斗规格 §15.18。
+- 玄羽（2026-10-09）：乌羽振落、高空巡弋各 `20生命/1魔攻/1魔防`；雷光侦袭、风暴回响各 `20生命/2魔攻`。角色 ID `xuanyu`，红 / Attack / Machine | Animal。`EBuffStackRule.Independent` 表达同名独立实例，`maxStacks` 限制实例数，各实例独立到期并分发移除钩子。效果与技能动作 `DispelDebuffs` 清除目标角色身上的可驱散负面 Buff / GE，按负面标签分类且不涉及手牌槽；同步引用环校验纳入对应移除边。运行规则见战斗规格 §15.18。
 
 卡组属性求和口径见本文 §14.2（`CardStatBlockDto` 路径见 §14.1）。
 
@@ -878,19 +830,13 @@ content/items/*.json
 卡框资源路径同步为 `Resource/Assets/CardFrame/{Common,Special,Rare,Exclusive,Legendary}.png`；
 出货内容里 8 张专属卡已从 `Epic` 迁到 `Exclusive`。
 
-> 2026-09-21 合并：原表述（`ERarity`：Common, Uncommon, Rare, Epic, Legendary）已收敛为（`Common` / `Special` / `Rare` / `Exclusive` / `Legendary`）。
-
 生效清单见本文 §13.4.1 的 `ERarity` 行。
 
 ---
 
 ### 15.5 角色简介字段移除（原 §12.2 的 DTO 部分）
 
-`CharacterDto.descId` 删除（字段、内容、翻译行、图鉴文本检索、DTO 文档一并清理）。
-
-> 2026-09-21 合并：原表述（`CharacterDto` 含 `descId` 简介字段）已收敛为（`CharacterDto.descId` 删除，角色详细界面不再读取该字段）。
-
-生效字段表见本文 §13.5.1。
+`CharacterDto.descId` 已删除（字段、内容、翻译行、图鉴文本检索、DTO 文档一并清理），角色详细界面不再读取该字段。生效字段表见本文 §13.5.1。
 
 > **范围外指路**：同批的「角色详细界面改为展示专属卡牌 / 横向卡牌列表」属 **UI 展示形态**，归 Global 功能规格维护，本文不承载。
 
@@ -900,11 +846,7 @@ content/items/*.json
 
 ### 16.1 合并自检
 
-- **占位扫描**：无 TBD/TODO 强制项。
-- **保真**：三份下级规格的规则句、字段表（含每个 DTO 的全部字段行）、枚举成员清单、数值、代码标识符、明确后置项均原样并入 §12–§14；仅追加收敛注记、段号映射表、来源说明与本节。
-- **段号锚点**：§12–§15 的各小节标题均标注原段号（如 `### 15.1 种族收敛（2026-09-21）（原 §2）`），并按文档头「段号映射」表与原规格 §N 一一对应。
-- **链接处理**：指向本次被并入规格的链接已改写为本文 §N；指向仍存活规格（总规格 / 战斗规格 / 条件规格 / Buff 规格 / 普攻规格 / jsenv-mod-scripting）的链接保持原样。
-- **单轨**：定义权威仅 `GameDefinitionStore`；DTO 字段表与校验规则（§13.6）描述同一套定义。
+合并自检记录已精简（2026-12-11）：下级规格的字段表、枚举清单与数值均原样并入 §12–§15，段号锚点保留在各小节标题的「（原 §N）」中，指向存活规格的链接保持原样。
 
 ### 16.2 未并入本文的内容（含理由）
 
@@ -922,12 +864,7 @@ content/items/*.json
 
 ### 16.3 来源冲突修正（四处）
 
-| 冲突 | 旧表述 | 本文处置 |
-|---|---|---|
-| ① `ERace` | 5 族分散（Canine/Feline/Bird/Beast/Reptile）、Demonic + Devil 分列、`UnKnown` 拼写 | 收敛为 `Animal` / `Demon` / 新增 5 族 / `Unknown`；注记见 §13.4.1，规则见 §15.1 |
-| ② `ERarity` | Common, Uncommon, Rare, Epic, Legendary | 收敛为 `Common` / `Special`（原 Uncommon）/ `Rare` / `Exclusive`（原 Epic）/ `Legendary`；注记见 §13.4.1，规则见 §15.4 |
-| ③ `CharacterDto.buffRefs` | 角色常驻天赋引用字段 | 删除；角色常驻增益唯一通道 = `passives`；`EnemyDto.buffRefs` 保留；注记见 §13.5.1，规则见 §15.2 |
-| ④ `CharacterDto.descId` | 角色简介翻译键字段 | 删除；注记见 §13.5.1，规则见 §15.5 |
+四处冲突的处置结果已就地写入对应章节（`ERace` → §13.4.1 / §15.1；`ERarity` → §13.4.1 / §15.4；`CharacterDto.buffRefs` → §13.5.1 / §15.2；`CharacterDto.descId` → §13.5.1 / §15.5），本节不再重复对照表。
 
 ---
 

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://Src/mod/run/Ui/RunDebugDlg.cs" id="1_rundebug"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 
-[node name="RunDebugDlg" type="Control" node_paths=PackedStringArray("_tabs", "_btnClose", "_slotOption", "_panel", "_dragHandle", "_resizeGrip", "_cardFilter", "_cardList", "_btnGrantCard", "_btnCardToDeck", "_btnRevokeCard", "_charFilter", "_charList", "_btnGrantCharacter", "_btnDeployCharacter", "_btnFillParty", "_battleList", "_battleSeedInput", "_battleRandomSeedCheck", "_btnStartBattle", "_btnEndWin", "_btnEndLose", "_eventList", "_btnTriggerEvent", "_goldInput", "_btnAddGold", "_ringInput", "_btnSetRing", "_phaseOption", "_btnSetPhase", "_statusLabel", "_log", "_btnInspectBattle", "_orbOption", "_orbCountInput", "_btnGrantOrb", "_btnTriggerOrbs", "_bombSizeOption", "_btnTriggerBomb", "_laserDirectionOption", "_laserWidthOption", "_laserColorOption", "_btnTriggerLaser", "_btnTriggerChain", "_btnSpawnChargePeg", "_btnTriggerChargePeg", "_ccountSlotOption", "_ccountAmountInput", "_btnAddCCount", "_btnSettleCSkills", "_crescendoInput", "_btnSetCrescendo")]
+[node name="RunDebugDlg" type="Control" node_paths=PackedStringArray("_tabs", "_btnClose", "_slotOption", "_panel", "_dragHandle", "_resizeGrip", "_cardFilter", "_cardList", "_btnGrantCard", "_btnCardToDeck", "_btnRevokeCard", "_charFilter", "_charList", "_btnGrantCharacter", "_btnDeployCharacter", "_btnFillParty", "_battleList", "_battleSeedInput", "_battleRandomSeedCheck", "_btnStartBattle", "_btnEndWin", "_btnEndLose", "_eventList", "_btnTriggerEvent", "_goldInput", "_btnAddGold", "_ringInput", "_btnSetRing", "_phaseOption", "_btnSetPhase", "_statusLabel", "_log", "_btnInspectBattle", "_orbOption", "_orbCountInput", "_btnGrantOrb", "_btnTriggerOrbs", "_bombSizeOption", "_btnTriggerBomb", "_laserDirectionOption", "_laserWidthOption", "_laserColorOption", "_btnTriggerLaser", "_btnTriggerChain", "_btnSpawnChargePeg", "_btnTriggerChargePeg", "_ccountSlotOption", "_ccountAmountInput", "_btnAddCCount", "_btnSettleCSkills", "_crescendoInput", "_btnSetCrescendo", "_cornCountInput", "_btnAddCornNextBall")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -64,6 +64,8 @@ _btnAddCCount = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCount
 _btnSettleCSkills = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow/BtnSettleCSkills")
 _crescendoInput = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CrescendoRow/CrescendoInput")
 _btnSetCrescendo = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CrescendoRow/BtnSetCrescendo")
+_cornCountInput = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CornRow/CornCountInput")
+_btnAddCornNextBall = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CornRow/BtnAddCornNextBall")
 
 [node name="Scrim" type="Panel" parent="."]
 layout_mode = 1
@@ -516,6 +518,26 @@ text = "3"
 custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
 text = "UI_DEBUG_SET_CRESCENDO"
+script = ExtResource("2_kbtn")
+
+[node name="CornRow" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CornLabel" type="Label" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CornRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "UI_DEBUG_CORN_LABEL"
+
+[node name="CornCountInput" type="LineEdit" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CornRow"]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+text = "5"
+
+[node name="BtnAddCornNextBall" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CornRow"]
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+text = "UI_DEBUG_ADD_CORN_NEXT_BALL"
 script = ExtResource("2_kbtn")
 
 [node name="StatusLabel" type="Label" parent="Panel/Margin/VBox"]

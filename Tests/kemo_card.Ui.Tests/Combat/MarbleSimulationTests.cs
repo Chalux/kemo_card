@@ -543,7 +543,7 @@ public sealed class MarbleSimulationTests
     }
 
     [Test]
-    public void Peg_hooks_separate_ball_strike_hit_and_score_while_expanding_radius_only_on_hit()
+    public void Peg_hooks_separate_ball_strike_hit_and_score_while_expanding_radius_only_on_ball_strike()
     {
         var config = FlatConfig(new MarbleVec(180f, 100f)) with { PegRadiusGrowthOnHit = 2f };
         var peg = new MarblePegDefinition("peg", new MarbleVec(180f, 260f), 12f, 1);
@@ -564,7 +564,7 @@ public sealed class MarbleSimulationTests
         Assert.That(runtime.Pegs[0].Radius, Is.EqualTo(14f).Within(1e-3f), "撞钉被命中后半径必须增大");
         Assert.That(runtime.Count, Is.EqualTo(1));
 
-        // 2) 非弹珠飞行道具（如星星/水滴）命中：触发 被命中 + 触发记分 + 半径增大，不触发 被球撞击。
+        // 2) 非弹珠飞行道具（如星星/水滴）命中：触发 被命中 + 触发记分，不触发 被球撞击，也不增大撞钉半径。
         recorder.Trace.Clear();
         var projectileEvents = new List<MarbleEvent>();
         Assert.That(
@@ -580,7 +580,7 @@ public sealed class MarbleSimulationTests
         Assert.That(projectileEvents.OfType<MarblePegHitEvent>().Single().SourceKind, Is.EqualTo(MarblePegHitSourceKind.Projectile));
         Assert.That(projectileEvents.OfType<MarblePegScoredEvent>().Single().TriggerKind, Is.EqualTo(MarblePegScoreTriggerKind.Hit));
         Assert.That(recorder.Trace, Is.EqualTo(new[] { "hit:Projectile:peg", "score:Hit:peg:2" }));
-        Assert.That(runtime.Pegs[0].Radius, Is.EqualTo(16f).Within(1e-3f), "非弹珠飞行道具命中同样应增大撞钉半径");
+        Assert.That(runtime.Pegs[0].Radius, Is.EqualTo(14f).Within(1e-3f), "非弹珠飞行道具命中不得增大撞钉半径");
         Assert.That(runtime.Count, Is.EqualTo(3));
 
         // 3) 非命中效果（如燃烧状态）触发记分：仅触发 触发记分，不触发被球撞击/被命中，不增大半径。
@@ -599,7 +599,7 @@ public sealed class MarbleSimulationTests
         Assert.That(burnEvents.OfType<MarblePegHitEvent>(), Is.Empty);
         Assert.That(burnEvents.OfType<MarblePegScoredEvent>().Single().TriggerKind, Is.EqualTo(MarblePegScoreTriggerKind.Effect));
         Assert.That(recorder.Trace, Is.EqualTo(new[] { "score:Effect:peg:3" }));
-        Assert.That(runtime.Pegs[0].Radius, Is.EqualTo(16f).Within(1e-3f), "燃烧等非命中记分不得增大撞钉半径");
+        Assert.That(runtime.Pegs[0].Radius, Is.EqualTo(14f).Within(1e-3f), "燃烧等非命中记分不得增大撞钉半径");
         Assert.That(runtime.Count, Is.EqualTo(6));
 
         // 4) 表现层消费非弹珠命中与燃烧记分事件时不会重复记入单发累加器，也不会为非弹珠创建球体特效状态。

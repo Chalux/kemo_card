@@ -562,6 +562,26 @@ public sealed class RunDebugServiceTests
         Assert.That(text, Does.Contain("充能球 0/7"), "报出充能球队列状态");
     }
 
+    [Test]
+    public void AddCornOnNextBallFirstHit_requires_battle_and_queued_ball()
+    {
+        var (service, _, _) = Build();
+
+        var withoutBattle = service.AddCornOnNextBallFirstHit(5);
+        Assert.That(withoutBattle.Ok, Is.False);
+        Assert.That(withoutBattle.Message, Does.Contain("不在战斗中"));
+
+        foreach (var hero in HeroIds)
+            service.GrantCharacter(hero);
+        service.StartBattle(BattleId);
+
+        var result = service.AddCornOnNextBallFirstHit(5);
+
+        Assert.That(result.Ok, Is.True, result.Message);
+        Assert.That(result.Message, Does.Contain("5"));
+        Assert.That(service.AddCornOnNextBallFirstHit(0).Ok, Is.False, "数量必须为正");
+    }
+
     #endregion
 
     #region 充能球

@@ -2,15 +2,15 @@
 
 **（原「UI 管理器与 BaseUI」规格；2026-09-21 并入界面归属/订阅生命周期、事件分发器、条件系统、Mod 脚本运行时规格）**
 
-> 本文是 `Src/frame/` **跨域基础**（UI 框架、订阅生命周期、事件分发、条件引擎、脚本宿主）的**唯一权威文档**。四份已实装的下级规格已整篇并入本文 **§14–§17**，原文文件归档（见下表），此后只在本文维护。
+> 本文是 `Src/frame/` **跨域基础**（UI 框架、订阅生命周期、事件分发、条件引擎、脚本宿主）的**唯一权威文档**。四份已实装的下级规格已整篇并入本文 **§14–§17**，原文归档（路径见下），此后只在本文维护。
 
 **日期**：2026-05-15（原「UI 管理器与 BaseUI」规格首次定稿）  
-**最后修订**：2026-12-01（新增 §18 UI 工程与场景预制体规范：`UiNodePool<T>`、数据驱动扩展与存盘预制体约束）
+**最后修订**：2026-12-11（精简：删除合并期记账与过程性记录——段号索引、迁移步骤、风险与兼容、自检记录、后续步骤、已修复缺陷的证据细节；现行规则与实现映射保持不变）  
 **状态**：活规格（框架域基础的唯一权威）
 - **§1–§13**（原「UI 管理器与 BaseUI」，2026-05-15）：原状态「已定稿待实现评审」；现已实现并与代码对齐，见 §12 实现备注。
-- **§14**（原 ui-mod-binding，2026-09-15）：原状态「活规格（2026-09-15 起）」；迁移步骤 1–9 已落地，自检见 §14.12。
+- **§14**（原 ui-mod-binding，2026-09-15）：原状态「活规格（2026-09-15 起）」；迁移步骤 1–9 已全部落地，实现映射见 §14.12.2。
 - **§15**（原 event-dispatcher，2026-07-07）：原状态「已实现」。
-- **§16**（原 condition-system，2026-07-30 / 原文最后修订 2026-07-31）：原状态「引擎与 Persistent 四件套已实现；首个内容接入 `StoryDto.unlock`（2026-07-31）；Combat CondType / 其余内容 DTO 字段未接」。
+- **§16**（原 condition-system，2026-07-30 / 原文最后修订 2026-07-31）：原状态「引擎与 Persistent 四件套已实现；首个内容接入 `StoryDto.unlock`（2026-07-31）；Combat CondType / 其余内容 DTO 字段未接」；Combat 域自 2026-09-21 起已接入，见 §16.7 注。
 - **§17**（原 jsenv-mod-scripting，2026-06-17）：原状态「已定稿（brainstorming 确认）」。
 
 **关系**：本文承载 `Src/frame/` 跨域基础的权威规格，服从 [2026-05-11 总规格](2026-05-11-kemo-card-design.md)；战斗相关服从 [2026-07-21 战斗系统规格](2026-07-21-combat-system-design.md)；内容侧条件字段（`StoryDto.unlock` 等）与内容 Mod 管道见 [2026-05-17 内容 Mod 管道规格](2026-05-17-content-mod-manager-design.md)；Combat 域条件接入见 [2026-07-21 战斗规格](2026-07-21-combat-system-design.md) §14.7。
@@ -28,157 +28,9 @@
 
 ## 本文承载的下级规格（2026-09-21 合并并归档）
 
-| 原规格文件（`Doc/superpowers/specs/`） | 原文档标题 | 归档路径 | 并入章节 |
-|---|---|---|---|
-| `2026-09-15-ui-mod-binding-design.md` | 界面与功能 Mod 绑定 + 统一订阅生命周期设计 | `Doc/archive/superpowers/specs/2026-09-15-ui-mod-binding-design.md` | **§14**（原 §1–§13） |
-| `2026-07-07-event-dispatcher-design.md` | 事件分发器设计 | `Doc/archive/superpowers/specs/2026-07-07-event-dispatcher-design.md` | **§15**（原 §1–§13） |
-| `2026-07-30-condition-system-design.md` | 条件判断系统（Condition）设计 | `Doc/archive/superpowers/specs/2026-07-30-condition-system-design.md` | **§16**（原 §1–§11） |
-| `2026-06-17-jsenv-mod-scripting-design.md` | Mod 脚本运行时（PuerTS ScriptEnv）设计规格 | `Doc/archive/superpowers/specs/2026-06-17-jsenv-mod-scripting-design.md` | **§17**（原 §1–§10） |
+四份已实装的下级规格整篇并入本文 **§14–§17**，原文归档于 `Doc/archive/superpowers/specs/`：`2026-09-15-ui-mod-binding-design.md`（→ §14，原 §1–§13）、`2026-07-07-event-dispatcher-design.md`（→ §15，原 §1–§13）、`2026-07-30-condition-system-design.md`（→ §16，原 §1–§11）、`2026-06-17-jsenv-mod-scripting-design.md`（→ §17，原 §1–§10）。本文原有部分（原「UI 管理器与 BaseUI」，2026-05-15）保留为 **§1–§13**，段号未变。
 
-本文原有部分（原「UI 管理器与 BaseUI」，2026-05-15）保留为 **§1–§13**，**段号未变**（本次只把 §13 与 §13.1–§13.4 的标题层级统一为与其余章节一致，标题文字、段号与正文均未改）。
-
-**段号引用约定（重要）**：`Doc/AGENT.md` §3 与大量 `Src/`、`Tests/` 代码注释仍按**原规格段号**引用（例：「见 ui-mod-binding 规格 §4」「按 ui-mod-binding 规格 §4.3 的 6 行模式」「条件规格 §8」「事件分发器 §4.2」「jsenv-mod-scripting 规格 §3」）。因此：
-
-- 被并入章节的标题一律写成 **新段号 + 原标题 + （原 §N）**，例如 `### 14.4 层 1：BindingScope 与框架级生命周期（原 §4）`、`#### 14.4.3 框架级生命周期 OnExitTree（决策 2）（原 §4.3）`；
-- 各章**正文里的 `§N` 一律保留原文**（即原规格段号，不做重新编号）；
-- 本文新段号一律带章号前缀（`§14.N` / `§15.N` / `§16.N` / `§17.N` / `§18.N`…），与旧段号不会混淆；
-- 按旧段号跳转见下一节「段号索引」。
-
----
-
-## 段号索引（旧段号 → 本文段号）
-
-### 原 `2026-05-15-ui-manager-design.md`（本文原有部分）
-
-| 原段号 | 本文段号 |
-|---|---|
-| §1–§13（含 §1.1–§13.4） | 未变，仍是 §1–§13 |
-
-### 原 `2026-09-15-ui-mod-binding-design.md` → 本文 §14
-
-| 原段号 | 原标题 | 本文段号 |
-|---|---|---|
-| §1 | 目标与非目标 | §14.1 |
-| §1.1 | 目标 | §14.1.1 |
-| §1.2 | 非目标（YAGNI） | §14.1.2 |
-| §2 | 现状与问题（含证据） | §14.2 |
-| §2.1 | 两套并行的绑定实现 | §14.2.1 |
-| §2.2 | D1（真实缺陷，高）：`_eventsBound` 守卫击败框架契约 | §14.2.2 |
-| §2.3 | D2：约 40 处裸 `+=` 不在框架覆盖范围内 | §14.2.3 |
-| §2.4 | D3：没有「归属」概念 | §14.2.4 |
-| §2.5 | D4：界面取数靠服务定位 | §14.2.5 |
-| §2.6 | D5（新发现，决策 1 的前置阻塞）：`UIOpenOpt` 合并在 5 个字段上无条件覆盖 | §14.2.6 |
-| §3 | 方案总览 | §14.3 |
-| §4 | 层 1：BindingScope 与框架级生命周期 | §14.4 |
-| §4.1 | `BindingScope`（纯 C#，可单测） | §14.4.1 |
-| §4.2 | 信号糖：一个扩展方法集，两种宿主共用 | §14.4.2 |
-| §4.3 | 框架级生命周期 `OnExitTree`（决策 2） | §14.4.3 |
-| §4.4 | 解绑职责表 | §14.4.4 |
-| §5 | 层 2：归属契约 | §14.5 |
-| §5.1 | 归属契约：声明与门面**分离**（`IUiOwner` 单接口方案已废弃） | §14.5.1 |
-| §5.2 | 归属落到运行时 | §14.5.2 |
-| §5.3 | 注册期硬校验（`UIRuntimeRegistry.Validate()` 增补） | §14.5.3 |
-| §5.4 | 归属门面解析（决策 3：统一修正 D4） | §14.5.4 |
-| §6 | 层 3：Mod 级界面生命周期 | §14.6 |
-| §6.1 | `UIManager` 增补 | §14.6.1 |
-| §6.2 | 决策 1：Run 结束销毁 `RunMainWin` | §14.6.2 |
-| §6.3 | 决策 3 前置：`UIOpenOpt` 字段显式化（修 D5） | §14.6.3 |
-| §7 | 组合根（决策 3 的装配侧） | §14.7 |
-| §8 | 生命周期时序 | §14.8 |
-| §9 | 测试 | §14.9 |
-| §10 | 迁移步骤（每步可独立编译与验证） | §14.10 |
-| §11 | 风险与兼容 | §14.11 |
-| §12 | 自检记录 | §14.12 |
-| §12.1 | 实施中修正的规格问题（记录，避免重蹈） | §14.12.1 |
-| §12.2 | 实现备注（与当前代码对齐） | §14.12.2 |
-| §12.2 末节 | 已知未处理的跨功能读 | §14.12.2.1 |
-| §13 | 后续步骤 | §14.13 |
-
-### 原 `2026-07-07-event-dispatcher-design.md` → 本文 §15
-
-| 原段号 | 原标题 | 本文段号 |
-|---|---|---|
-| §1 | 目标与非目标 | §15.1 |
-| §1.1 | 目标 | §15.1.1 |
-| §1.2 | 非目标 | §15.1.2 |
-| §2 | 核心架构 | §15.2 |
-| §2.1 | 组件图 | §15.2.1 |
-| §2.2 | 关键类型 | §15.2.2 |
-| §3 | EventKey——事件标识 | §15.3 |
-| §4 | EventDispatcher——核心分发器 | §15.4 |
-| §4.1 | 内部数据结构 | §15.4.1 |
-| §4.2 | API | §15.4.2 |
-| §4.2 子目 | 注册 | §15.4.2.1 |
-| §4.2 子目 | 派发 | §15.4.2.2 |
-| §4.2 子目 | 取消 | §15.4.2.3 |
-| §4.2 子目 | 查询 | §15.4.2.4 |
-| §4.3 | 线程模型 | §15.4.3 |
-| §4.4 | 派发失败策略 | §15.4.4 |
-| §5 | 日志抽象 | §15.5 |
-| §6 | 全局事件总线 | §15.6 |
-| §7 | Mod 内部事件总线 | §15.7 |
-| §7.1 | BaseMod | §15.7.1 |
-| §7.2 | BaseController | §15.7.2 |
-| §8 | 声明式事件表（Source Generator） | §15.8 |
-| §8.1 | 使用方式 | §15.8.1 |
-| §8.2 | 编译期校验 | §15.8.2 |
-| §9 | 典型使用模式 | §15.9 |
-| §9.1 | 声明载荷 | §15.9.1 |
-| §9.2 | 订阅 | §15.9.2 |
-| §9.3 | 派发 | §15.9.3 |
-| §9.4 | UI 事件 | §15.9.4 |
-| §9.5 | 一次性监听 | §15.9.5 |
-| §10 | 设计权衡 | §15.10 |
-| §11 | 测试 | §15.11 |
-| §12 | 文件布局 | §15.12 |
-| §13 | 后续步骤 | §15.13 |
-
-### 原 `2026-07-30-condition-system-design.md` → 本文 §16
-
-| 原段号 | 原标题 | 本文段号 |
-|---|---|---|
-| §1 | 目标与非目标 | §16.1 |
-| §1.1 | 目标 | §16.1.1 |
-| §1.2 | 非目标 | §16.1.2 |
-| §2 | 架构 | §16.2 |
-| §3 | JSON 组合语法 | §16.3 |
-| §3.1 | 规则 | §16.3.1 |
-| §3.2 | 示例 | §16.3.2 |
-| §3.3 | 空值与缺失 | §16.3.3 |
-| §3.4 | 保留 / 非法 key | §16.3.4 |
-| §4 | CondType 注册 | §16.4 |
-| §5 | 求值与结果 | §16.5 |
-| §5.1 | Context | §16.5.1 |
-| §5.2 | 结果结构 | §16.5.2 |
-| §5.3 | 提示约定 | §16.5.3 |
-| §5.4 | 刷新 | §16.5.4 |
-| §6 | 与 Cost 的边界 | §16.6 |
-| §7 | v1 内置 CondType（Persistent） | §16.7 |
-| §8 | 内容接入 | §16.8 |
-| §9 | 测试要点 | §16.9 |
-| §10 | 有意延后 | §16.10 |
-| §11 | 文档位置 | §16.11 |
-
-### 原 `2026-06-17-jsenv-mod-scripting-design.md` → 本文 §17
-
-| 原段号 | 原标题 | 本文段号 |
-|---|---|---|
-| §1 | 目标与非目标 | §17.1 |
-| §1.1 | 目标 | §17.1.1 |
-| §1.2 | 非目标 | §17.1.2 |
-| §2 | 架构 | §17.2 |
-| §3 | 模块标识与路径 | §17.3 |
-| §4 | 加载策略 | §17.4 |
-| §5 | 沙箱与通信 | §17.5 |
-| §5.1 | ScriptContextFacade（唯一参数） | §17.5.1 |
-| §5.2 | 入口约定 | §17.5.2 |
-| §5.3 | 各类型返回形状 | §17.5.3 |
-| §5.4 | 沙箱局限 | §17.5.4 |
-| §6 | 生命周期 | §17.6 |
-| §7 | 错误处理 | §17.7 |
-| §8 | 构建链 | §17.8 |
-| §9 | 测试要点 | §17.9 |
-| §10 | 自检 | §17.10 |
+**段号引用约定（重要）**：`Doc/AGENT.md` §3 与大量 `Src/`、`Tests/` 代码注释仍按**原规格段号**引用（例：「ui-mod-binding 规格 §4.3」「条件规格 §8」「事件分发器 §4.2」「jsenv-mod-scripting 规格 §3」）。被并入章节的标题一律写成 **新段号 + 原标题 + （原 §N）**，例如 `### 14.4 层 1：BindingScope 与框架级生命周期（原 §4）`；因此按旧段号引用时**扫描标题的「（原 §N）」即可定位**，本文不再单列索引表。各章正文里的 `§N` 一律保留原规格段号（不做重新编号）；本文新段号一律带章号前缀（`§14.N` / `§15.N` / `§16.N` / `§17.N` / `§18.N`），与旧段号不会混淆。
 
 ---
 
@@ -204,7 +56,7 @@
 
 ### 2.1 MainRoot 侧
 
-- `MainRoot._Ready` 在 `ModFactory.Bootstrap` 之前调用 `InitUIManager()`，创建 `UIRuntimeRegistry`、注册 UI、创建 `UIManager` 节点、调用 `Init(UIManagerInitOpt)`。
+- `MainRoot._Ready` 先调用 `BootstrapServices()`（→ `ModFactory.Bootstrap` / `AppRoot.Initialize`），再调用 `InitUIManager()` 创建 `UIRuntimeRegistry`、注册 UI、创建 `UIManager` 节点、调用 `Init(UIManagerInitOpt)`；`InitUIManager` 依赖 `AppRoot.Services.Features`，因此顺序不可颠倒。
 - `UIManagerInitOpt` 指定 `Layers`（基础层：Win/Dlg/Loading/Pop）和 `TopLayers`（顶层：Debug/Notice/Guide），构建双根布局（`UIRoot` / `UITopRoot`）。
 
 ### 2.2 层级槽位
@@ -219,7 +71,7 @@
 | `Debug` | `EUILayer.Debug` | 调试层（顶层） |
 | `Notice` | `EUILayer.Notice` | 通知层（顶层） |
 
-- `EUILayer` 枚举中越靠后的层级，渲染越靠上。`TopLayers` 挂在独立的 `UITopRoot` 节点下，始终渲染在基础层之上。
+- `EUILayer` 枚举本身不决定渲染顺序；`UILayerManager` 按 `Layers` / `TopLayers` 数组中的位置分配 `ZIndex`（数组中越靠后越靠上）。`MainRoot` 传入的 `TopLayers = [Notice, Guide, Debug]`，因此 `Debug` 最上层。`TopLayers` 挂在独立的 `UITopRoot` 节点下，始终渲染在基础层之上。
 - 每个层级由 `UILayer`（`Control` 子类）承载，管理子 UI 的增删和排序。
 
 ---
@@ -256,7 +108,7 @@
 ### 4.1 栈与遮罩
 
 - **可无限叠加**（仅受性能与业务约束）。
-- `UIMaskOpt` 控制遮罩行为：`Runtime`（遮罩资源 Id）、`Alpha`（透明度）、`ClickClose`（点击关闭）、`Color` 等。
+- `UIMaskOpt` 当前只有 `Runtime`（遮罩资源 Id）被框架消费；`Alpha` / `ClickClose` / `Color` / `CloseMinTime` / `HideTipText` 为预留字段，框架不读取（见 `UIOpenOpt.cs` 注释）。
 - 可见性由 `UILayerManager.UpdateLayers()` 从顶层向下刷新，`HideBelow` 控制下层隐藏；`NoCover` 表示顶部判定时可透传，不自动隐藏界面。
 - 窗口与遮罩关闭动画都完成后，统一脱离场景树并一起缓存或销毁；动画控制器不直接释放遮罩。
 - 关闭动画启动抛异常时，记录日志并取消当前动画，继续 CloseDone 的缓存/销毁收尾；过期完成回调不再生效。
@@ -336,21 +188,7 @@ Wait → Load → PreLoad → Create → Open → Close → CloseDone → Cache 
 
 ### 6.1 注册
 
-声明式注册通过 `GlobalMod.GetUIRegistrations()` → `UIRuntimeRegistry.Register(UIRuntimeEntry)`。
-
-```csharp
-// 在各模块的 BaseMod 子类中声明
-public static IEnumerable<UIRegistration> GetUIRegistrations()
-{
-    yield return UIRegistration.Window("Menu", "Src/mod/global/Ui");
-    yield return UIRegistration.Dialog("Codex", "Src/mod/global/Ui");
-}
-
-// MainRoot._Ready 中统一注册
-GlobalMod.RegisterUi(registry);
-```
-
-> 2026-09-21 合并：原 UI 管理器规格 的旧表述（`UIRegistration.Window("Menu", "Src/mod/global/Ui")` 式调用**不带归属**、注册一律由 `MainRoot` 调 `GlobalMod.RegisterUi(registry)`）已由本文 §14.5.2（`UIRegistration` 工厂方法首参为 `ownerModId`，漏填=启动报错）与 §14.7 / §14.12.2（注册改由组合根 `FeatureModCatalog`（`AppRoot.Services.Features`）迭代装配，`MainRoot` 不再点名具体 Mod）取代；上面两段示例代码保留为旧写法记录。
+声明式注册：各功能 Mod 以静态 `GetUIRegistrations()` 产出 `UIRegistration`，由组合根 `FeatureModCatalog`（`AppRoot.Services.Features`）迭代后调用 `UIRuntimeRegistry.Register(UIRuntimeEntry)`；**`UIRegistration` 工厂方法首参必须是 `ownerModId`**（漏填=启动报错），装配细节见 §14.5.2 / §14.7。
 
 `UIRuntimeEntry` 包含 `Id`、`Dir`、`Type`、`BaseOpenOpt`、`OpenOpt`、可选 `RouteMeta`（父子嵌套路由）。
 
@@ -389,9 +227,7 @@ UIStack NavStack { get; }
 
 ### 6.4 打开选项合并
 
-`UIOpenOpt` 按优先级链合并：`默认值 → BaseOpenOpt → 层级 → 注册项 OpenOpt → 调用参数`，通过 `MergeFrom` 逐级覆盖。未配置层级参数时使用空覆盖对象，不重新注入完整默认值。
-
-> 2026-09-21 合并：原 UI 管理器规格 的旧表述（`UiManager.MergeInto` 对 `CacheTime` / `AnimType` / `HideBelow` / `NoCover` / `Align` 五个字段**无条件覆盖**）已由本文 §14.6.3（字段显式化 + `MergeFrom`，只覆盖显式设置的字段）与 §14.12.2 取代——`UiManager.MergeInto` 已删除，改名为 `UIOpenOpt.MergeFrom`，读取方一律走 `Effective*`（`EffectiveCacheTime` / `EffectiveAnimType` / `EffectiveHideBelow` / `EffectiveNoCover` / `EffectiveAlign`）。合并链本身（`默认值 → BaseOpenOpt → 层级 → 注册项 OpenOpt → 调用参数`）不变。
+`UIOpenOpt` 按优先级链合并：`默认值 → BaseOpenOpt → 层级 → 注册项 OpenOpt → 调用参数`，通过 `MergeFrom` 逐级覆盖，只覆盖显式设置的字段（5 个标量字段一律可空，见 §14.6.3）；读取方一律走 `Effective*`（`EffectiveCacheTime` / `EffectiveAnimType` / `EffectiveHideBelow` / `EffectiveNoCover` / `EffectiveAlign`）。未配置层级参数时使用空覆盖对象，不重新注入完整默认值。
 
 ### 6.5 Task 完成保证
 
@@ -426,7 +262,7 @@ UIStack NavStack { get; }
 - **层级**：`UILayerManager.UpdateLayers()` 从顶层向下遍历，`HideBelow` 更新实际节点可见性；`IsUITop` 使用包含 TopLayers 的相同顺序，并尊重 `NoCover`。
 - **导航栈**：`UIStack.Push`/`Back`/`BackAsync()` 行为。
 - **强类型载荷**：编译期通过 `UiId<TPayload>` 覆盖，运行时通过 `TypedPayload` 属性校验。
-- **缓存超时**：`VORegistry.TickCacheDestroy` 每秒检查 `Cache` 状态 UIVo 是否超时。
+- **缓存超时**：`UIVoRegistry.Tick(delta)` 每秒检查 `Cache` 状态 UIVo 是否超时。
 - **加载超时**：`UIOpenCoordinator.CheckLoadTimeout` 每帧检查（10s）。
 - **自动化**：`Tests/kemo_card.Ui.Tests/UiFrameworkTests.cs` 覆盖无 Godot 节点实例化的逻辑。
 - **引擎集成**：`Tests/kemo_card.Ui.Headless/run.ps1 -GodotPath <Mono Godot 可执行文件>` 验证真实节点、场景和原生信号；测试源码按需编译，脚本结束时恢复正常程序集。详见该目录 README。
@@ -436,17 +272,13 @@ UIStack NavStack { get; }
 
 ## 10. 自检记录
 
-- **状态**：已实现，本文档 §12 与代码保持一致。
-- **一致性**：Dlg 多实例叠放、层级遮挡、强类型载荷、导航栈、缓存策略均按当前契约验证。
-- **范围**：对象池与多 Viewport 明确排除在非目标外。
+> 历史自检记录已删除（本文 §1–§13 已实现并与代码对齐，现状见 §12）。
 
 ---
 
 ## 11. 后续步骤
 
-1. 本文档 §1–§11 为设计规格，§12 为当前实现备注。
-2. 实现计划已完成（见 `Doc/superpowers/plans/2026-05-15-ui-manager-implementation-plan.md`）。
-3. 持续迭代：随代码变更同步更新 §12 实现备注。
+> 历史后续步骤已删除（实现计划见 `Doc/superpowers/plans/2026-05-15-ui-manager-implementation-plan.md`）；持续迭代时随代码变更同步更新 §12 实现备注。
 
 ---
 
@@ -471,16 +303,21 @@ Src/frame/ui/
 ├── UILifecycleState.cs       # 生命周期时间戳
 ├── UIRuntimeData.cs          # 运行时引用（UI节点、遮罩、层级）
 ├── UILayer.cs                # 层级节点（Control 子类）
+├── BindingScope.cs           # 订阅账本（纯 C#，见 §14.4.1）
+├── BindingScopeSignals.cs    # Godot 信号糖（见 §14.4.2）
+├── BindingScopeEvents.cs     # 装饰器绑定 + 归属总线解析糖
+├── IUiFacadeProvider.cs      # 归属门面提供者（见 §14.5.1）
+├── UiNodePool.cs             # 节点池 UiNodePool<T>（见 §18.1）
+├── FitScaleBox.cs            # 超出设计区时的等比缩小兜底（见 §13.5）
+├── FitScaleMath.cs           # 缩放计算纯函数
+├── TabContainerLocalization.cs # 页签标题本地化（见 §18.2）
+├── UiJuice.cs                # 通用 UI 动效原语
 ├── Base/
 │   ├── BaseUI.cs             # 基础 UI（点击事件管理等）
-│   ├── BaseWin.cs            # 窗口基类（生命周期钩子）
-│   ├── BaseWinTPayload.cs    # 泛型窗口基类
+│   ├── BaseWin.cs            # 窗口基类（生命周期钩子、Facade<T>()、GetTypedPayload<T>()）
 │   ├── BaseDlg.cs            # 对话框基类
-│   ├── BaseDlgTPayload.cs    # 泛型对话框基类
 │   ├── BasePge.cs            # 页面基类
-│   ├── BasePgeTPayload.cs    # 泛型页面基类
 │   ├── BasePop.cs            # 气泡基类
-│   ├── BasePopTPayload.cs    # 泛型气泡基类
 │   ├── BaseCmp.cs            # 组件基类
 │   ├── BaseMask.cs           # 遮罩基类
 │   └── IUILifecycleInvoker.cs # 生命周期调用接口
@@ -496,31 +333,32 @@ Src/frame/ui/
 ├── Def/
 │   ├── EUIState.cs / EUIType.cs / EUILayer.cs / EAnimType.cs
 │   ├── EUIAlign.cs / EUIAnimState.cs / EUIEvent.cs / UIConsts.cs
-│   ├── UIOpenOpt.cs / UIMaskOpt.cs / UIPopOpt.cs
+│   ├── UIOpenOpt.cs          # 含 UIMaskOpt / UIPopOpt / UIPopPosOpt
 │   ├── DefaultUIOpenOpt.cs
 │   ├── UiId.cs / EmptyPayload.cs / OpenTransitionData.cs / UIStateTags.cs
 │   └── IUIMeta.cs / IUIVoHandle.cs / IUIPayloadHandle.cs
-└── util/
-    └── GodotMainThreadSyncContext.cs # 主线程同步上下文
+└── （主线程同步上下文在 Src/frame/util/GodotMainThreadSyncContext.cs）
 ```
+
+> 载荷读取按 `BaseWin.GetTypedPayload<TPayload>()` / `SetTypedPayload<TPayload>()` 走（**不**使用泛型 Godot 子类，避免 ScriptManagerBridge 热重载重复注册）；`UiId<TPayload>` 仍负责把字符串 Id 与载荷类型在编译期绑定。
 
 ### 12.2 启动接线
 
 `MainRoot._Ready` 流程：
 
-1. 创建 `UIRuntimeRegistry`，调用 `GlobalMod.RegisterUi(registry)` 注册所有 UI。
+1. 创建 `UIRuntimeRegistry`，迭代 `AppRoot.Services.Features`（`FeatureModCatalog`）逐条 `Register` 全部功能界面（见 §14.7）。
 2. 创建 `UIManager` 节点并 `AddChild`。
 3. 调用 `uiManager.Init(new UIManagerInitOpt { ... })`：
    - 安装 `GodotMainThreadSyncContext`，确保 `async/await` 续体回到主线程。
    - 创建 `UIVoRegistry`（注入 7 个 `IStateHandler`）。
    - 创建 `UIOpenCoordinator`。
    - 调用 `LayerManager.Init` 构建 `UIRoot` / `UITopRoot` 双根布局及其下层 `UILayer` 节点。
-   - 调用 `_registry.Validate()` 校验所有路由。
+   - 调用 `_registry.Validate(KnownOwnerModIds)` 校验归属与所有路由（`KnownOwnerModIds` 由组合根注入）。
 
 每帧 `_Process`：
 - `_syncContext.Pump()` 泵送异步回调。
 - `OpenCoordinator.CheckLoadTimeout()` 检查加载超时。
-- `VoRegistry.TickCacheDestroy(delta)` 检查缓存超时销毁。
+- `UIVoRegistry.Tick(delta)` 检查缓存超时销毁。
 
 ### 12.3 UIVo 组合结构
 
@@ -550,7 +388,7 @@ Src/frame/ui/
 | 组件 | 职责 |
 |---|---|
 | `UILayerManager` | 创建双根（`UIRoot`/`UITopRoot`）和 `UILayer` 节点；`UpdateLayers()` 从顶层向下遍历刷新可见性 |
-| `UIVoRegistry` | `GetOrCreate`/`Get`/`Remove`；`TickCacheDestroy` 每秒检查 Cache 超时 |
+| `UIVoRegistry` | `GetOrCreate`/`Get`/`Remove`；`Tick(delta)` 检查 Cache 超时 |
 | `UIOpenCoordinator` | 打开队列管理、当前打开项 `_currOpening`、队列去重、加载超时（10s）检测（2026-09-19 起场景加载改主线程同步、`Task` 签名与取消令牌保留，见 §5.2 注；超时检查保留为防御） |
 | `UIAnimController` | `StartOpenAnim`/`StartCloseAnim`/`StartMaskOpenAnim`/`StartMaskCloseAnim` |
 
@@ -565,7 +403,7 @@ Src/frame/ui/
 
 - `UIRegistration`：声明式注册 record，提供 `Window()`/`Dialog()`/`Page()`/`Popup()` 工厂方法。
 - `UIRuntimeEntry.RouteMeta` 承载父子路由关系（`ParentId`、`ParentOpenOpt`、`ParentOpenPayload`）。
-- `UIOpenChildAsync` 沿路由链逐级解析，自动打开所需父级。
+- `UIManager.OpenChildAsync` 沿路由链逐级解析，自动打开所需父级。
 - `UIRuntimeRegistry.Validate()` 检查循环引用和未注册父路由。
 
 ### 12.8 导航栈
@@ -574,7 +412,7 @@ Src/frame/ui/
 
 ### 12.9 测试
 
-- **自动化**：`Tests/kemo_card.Ui.Tests/UiFrameworkTests.cs` 覆盖 `UIRuntimeRegistry.TryGet` 等无 Godot 节点实例化的逻辑。
+- **自动化**：`Tests/kemo_card.Ui.Tests/UiFrameworkTests.cs` 覆盖 `UIRuntimeRegistry.Get` 等无 Godot 节点实例化的逻辑。
 - **Godot 树与输入**：层级叠放、遮罩点击关闭、动画流程等以编辑器运行 + 手测为主。
 - **场景布局约定**：`Tests/kemo_card.Ui.Tests/UiSceneLayoutTests.cs` 扫描 `Src/**/*.tscn`，强制 §13.1 的折行 Label 约定。
 
@@ -661,11 +499,9 @@ ScrollArea = NodePath("Scroll")     # ← 相对**该节点自身**，不是场�
 
 ## 14. 界面归属与统一订阅生命周期（原 ui-mod-binding 规格 §1–§13）
 
-> **来源**：`Doc/superpowers/specs/2026-09-15-ui-mod-binding-design.md`（原标题《界面与功能 Mod 绑定 + 统一订阅生命周期设计》）。2026-09-21 整篇并入本文，原文归档于 `Doc/archive/superpowers/specs/2026-09-15-ui-mod-binding-design.md`。
-> **原状态**：活规格（2026-09-15 起）。
-> **影响面**：`Src/frame/ui/`、`Src/mod/*/Ui/`、`Src/MainRoot.cs`、`Src/mod/ModFactory.cs`。
-> **权威链（合并后重定向）**：原文开篇的权威链为「服从 ui-manager-design（UI 管理器与层级/状态机，见本文 §1–§13）与 event-dispatcher-design（事件分发器，见本文 §15）；本文只补充**归属**与**订阅生命周期**两条新规则，不重定义层级、状态机与遮罩语义」——这两份规格自 2026-09-21 起已是本文 **§1–§13** 与 **§15**（原相对链接已按合并结果重定向，不再指向已归档文件）。
-> **段号约定**：本章内出现的 `§N` / `§N.M` 一律是**原 ui-mod-binding 规格段号**（保留原样，`Doc/AGENT.md` §3 与 `Src/`、`Tests/` 注释按旧段号引用仍可定位）；本章新段号一律写作 `§14.N`。本章提到的「ui-manager 规格」= 本文 §1–§13，「event-dispatcher 规格」= 本文 §15。映射见文首「段号索引」。
+> **来源**：`Doc/archive/superpowers/specs/2026-09-15-ui-mod-binding-design.md`（原标题《界面与功能 Mod 绑定 + 统一订阅生命周期设计》，原状态「活规格（2026-09-15 起）」），2026-09-21 整篇并入本文。
+> **影响面与边界**：`Src/frame/ui/`、`Src/mod/*/Ui/`、`Src/MainRoot.cs`、`Src/mod/ModFactory.cs`。本章只补充**归属**与**订阅生命周期**两条新规则，不重定义层级、状态机与遮罩语义（那部分见本文 §1–§13 与 §15）。
+> **段号约定**：本章内出现的 `§N` / `§N.M` 一律是**原 ui-mod-binding 规格段号**（保留原样，`Doc/AGENT.md` §3 与 `Src/`、`Tests/` 注释按旧段号引用仍可定位）；本章新段号一律写作 `§14.N`。本章提到的「ui-manager 规格」= 本文 §1–§13，「event-dispatcher 规格」= 本文 §15。按旧段号引用时扫描本章标题的「（原 §N）」即可定位。
 
 ---
 
@@ -692,67 +528,31 @@ ScrollArea = NodePath("Scroll")     # ← 相对**该节点自身**，不是场�
 
 ### 14.2 现状与问题（含证据）（原 §2）
 
+> 合并前的缺陷 D1–D5 已全部修复，下列小节只保留一句成因摘要（`Src/` 注释仍按旧段号引用 §2.2 / §2.6）；完整证据链与失败复现见归档 `Doc/archive/superpowers/specs/2026-09-15-ui-mod-binding-design.md` §2。
+
 #### 14.2.1 两套并行的绑定实现（原 §2.1）
 
-| 实现 | 覆盖对象 | 记账方式 |
-|------|----------|----------|
-| `BaseUI`（`_clickActions` / `_guiInputHandlers` / `_unbindActions` + `OnClicks` / `Bind` / `ClearLifeCycle`） | `BaseWin` → `BaseDlg`/`BasePge`/`BasePop`；`BaseCmp` → 3 个 `Setting*Row` | ✅ 有记账，`_ExitTree` 统一解绑 |
-| **各组件手搓**（自有 `_bound` + `InitEvent` + `Unbind`/`OnUnbind` + 裸 `+=`/`-=`） | `BaseKemoButton : Button`、`BasePager : Control`、`BaseDlgComp : Control`、`BaseCardItem : Control`、`BaseCharacterItem : Control`、`VirtualList : Control`、`KeywordTipService : CanvasLayer` | ❌ 各自为政 |
-
-这些组件**无法继承** `BaseUI`——Godot C# 要求节点类型出现在继承链上（`Button` / `CanvasLayer` 不是 `Control` 的子类关系可复用）。所以问题不是"它们忘了用基类"，而是**框架只提供了基类形式的实现，没有提供可组合的实现**。
+框架当时只提供基类形式（`BaseUI`）的记账实现，`Button` / `CanvasLayer` 等节点无法继承，于是各组件手搓 `_bound` + 裸 `+=`；根因是**缺少可组合的订阅实现**（现为 `BindingScope`，见 §14.4.1）。
 
 #### 14.2.2 D1（真实缺陷，高）：`_eventsBound` 守卫击败框架契约 → 关闭一次后重开，控件失联（原 §2.2）
 
-`CodexDlg:58-65`、`SettingDlg:54-61`、`CardDetailsDlg:34-41`、`CharacterDetailsDlg:34-41`、`StorySelectDlg:33-40` 统一写成：
-
-```csharp
-protected override void InitEvent()
-{
-    if (_eventsBound) return;          // ← 提前返回
-    _eventsBound = true;
-    OnClicks(_btnAdd, OnAddPressed);            // 走框架记账：_ExitTree 时被解绑
-    _obField.ItemSelected += OnFieldSelected;   // 裸订阅：无人解绑
-}
-```
-
-而 `_eventsBound` 在 5 个文件里**没有任何一处复位**（无 `OnUnbind` override；`SettingDlg:161` / `CardDetailsDlg:58` / `CharacterDetailsDlg:58` 的 `OnClose` 也不碰它）。
-
-失败链：
-
-1. `CacheTime` 取默认 30000 → 关闭走 Cache 分支；
-2. `UICloseDoneStateHandler:41` 执行 `RemoveChild` → 节点离树 → `BaseUI._ExitTree` → `ClearLifeCycle()` **解绑全部 `OnClicks`/`Bind` 项**；
-3. 30 秒内重开 → 状态机 Load→PreLoad→Create→Open，`UIOpenStateHandler:43` 调 `InvokeInitEvent()`；
-4. `InitEvent` 因 `_eventsBound == true` **提前返回** → `OnClicks` 注册的控件**永不重新绑定**。
-
-**结果**：打开设置→关闭→再打开，设置行全部失效；图鉴的「添加/搜索」按钮同理。裸订阅反而存活，造成"一部分控件活着、一部分死了"的不可推理状态。
-
-`UIOpenStateHandler:40-43` 的注释已经写明契约（"进缓存 RemoveChild 会触发 ClearLifeCycle 卸掉 OnClicks；重开也必须重新 InitEvent"）——**契约是对的，但没有强制力**。
+5 个对话框的 `InitEvent` 用 `_eventsBound` 提前返回且从不复位，节点进缓存时 `ClearLifeCycle` 已解绑，重开时订阅永不重新登记。根治方式：账本式登记**不需要守卫**（见 §14.4.1）。
 
 #### 14.2.3 D2：约 40 处裸 `+=` 不在框架覆盖范围内（原 §2.3）
 
-`SettingDlg`(14)、`CodexDlg`(7)、`CardDetailsDlg`(2)、`CharacterDetailsDlg`(1)、`StorySelectDlg`(1)、`VirtualList`(1)、`BaseKemoButton`(7)、`BasePager`(6)、`BaseCardItem`/`BaseCharacterItem`(各 2) 等。与 D1 叠加后行为不可推理。
+与 D1 叠加后行为不可推理；现已全部迁入 `BindingScope`（全 UI 目录零裸订阅）。
 
-#### 14.2.4 D3：没有"归属"概念（原 §2.4）
+#### 14.2.4 D3：没有「归属」概念（原 §2.4）
 
-`UIRegistration` / `UIRuntimeEntry` / `UIVo` 均无 `OwnerModId`。因此无法"关闭并销毁某功能的全部界面及其订阅"，也无法校验"这个界面是谁的"。
+`UIRegistration` / `UIRuntimeEntry` / `UIVo` 均无 `OwnerModId`；现由 §14.5.2 补齐。
 
-#### 14.2.5 D4：界面取数靠服务定位，"基于功能"只是约定（原 §2.5）
+#### 14.2.5 D4：界面取数靠服务定位，「基于功能」只是约定（原 §2.5）
 
-界面通过 `AppRoot.Services.Xxx`（12 处：`CodexDlg:347,404,576,634`、`BaseCardItem:213,514`、`SettingDlg:121,373,430`、`RunMainWin:64`、`StorySelectDlg:60,75`、`CharacterArtLoader:118`）与静态门面（`RunRuntime.Current`）跨模块取数据。`CodexDlg`（global）完全可以摸到 Run 的运行时，反之亦然。
+界面可经 `AppRoot.Services.Xxx` 与静态门面跨模块取数；现由 `Facade<T>()` 收敛（见 §14.5.4，残留的跨功能读见 §14.12.2.1）。
 
 #### 14.2.6 D5（新发现，决策 1 的前置阻塞）：`UIOpenOpt` 合并在 5 个字段上无条件覆盖（原 §2.6）
 
-`UiManager.MergeInto` 对 `CacheTime` / `AnimType` / `HideBelow` / `NoCover` / `Align` 是**无条件赋值**：
-
-```csharp
-target.CacheTime = source.CacheTime;   // 只设了 CacheTime 的 source，也会把其余 4 个字段一并覆盖
-target.AnimType  = source.AnimType;
-target.HideBelow = source.HideBelow;
-target.NoCover   = source.NoCover;
-target.Align     = source.Align;
-```
-
-于是 `UIRegistration.Window(RunMain) with { OpenOpt = new UIOpenOpt { CacheTime = 0 } }` 会**静默把 `BaseOpenOpt` 给的 `HideBelow = true` / `Align = Full` 覆盖成 false / Center**。决策 1（Run 结束销毁 `RunMainWin`）正需要逐界面覆写 `CacheTime`，故必须先修此缺陷。
+`UiManager.MergeInto` 对 `CacheTime` / `AnimType` / `HideBelow` / `NoCover` / `Align` 无条件赋值，只设 `CacheTime` 的 source 会静默改掉其余 4 个字段；现已改为字段显式化 + `MergeFrom`（见 §14.6.3）。
 
 ---
 
@@ -816,15 +616,17 @@ public sealed class BindingScope
 public static class BindingScopeSignals
 {
     public static void OnPressed(this BindingScope b, BaseButton button, Action handler);
-    public static void OnItemSelected(this BindingScope b, OptionButton option, Action<long> handler);
-    public static void OnTextSubmitted(this BindingScope b, LineEdit edit, Action<string> handler);
-    public static void OnTextChanged(this BindingScope b, LineEdit edit, Action<string> handler);
-    public static void OnValueChanged(this BindingScope b, Range range, Action<double> handler);
-    public static void OnTabChanged(this BindingScope b, TabContainer tabs, Action<long> handler);
-    public static void OnTreeItemActivated(this BindingScope b, Tree tree, Action handler);
+    public static void OnItemSelected(this BindingScope b, OptionButton option, OptionButton.ItemSelectedEventHandler handler);
+    public static void OnTextSubmitted(this BindingScope b, LineEdit edit, LineEdit.TextSubmittedEventHandler handler);
+    public static void OnTextChanged(this BindingScope b, LineEdit edit, LineEdit.TextChangedEventHandler handler);
+    public static void OnValueChanged(this BindingScope b, Godot.Range range, Godot.Range.ValueChangedEventHandler handler);
+    public static void OnTabChanged(this BindingScope b, TabContainer tabs, TabContainer.TabChangedEventHandler handler);
+    public static void OnItemClicked(this BindingScope b, ItemList list, ItemList.ItemClickedEventHandler handler);
+    public static void OnItemSelected(this BindingScope b, ItemList list, ItemList.ItemSelectedEventHandler handler);
     public static void OnTreeItemSelected(this BindingScope b, Tree tree, Action handler);
     public static void OnMouseEnterExit(this BindingScope b, Control c, Action enter, Action exit);
     public static void OnResized(this BindingScope b, Control c, Action handler);
+    public static void OnSortChildren(this BindingScope b, Container container, Action handler);
     public static void OnFocusChanged(this BindingScope b, Control c, Action<bool> handler);
     public static void OnGuiInputLeftClick(this BindingScope b, Control c, Action handler); // 原 OnClicks 的非 Button 分支
     public static void OnSignal<THandler>(this BindingScope b, THandler h,
@@ -894,7 +696,7 @@ public partial class BaseKemoButton : Button
 
 > **登记点必须是 `_EnterTree`（2026-09-15 修正）**：Godot 的 `_Ready`「每个节点只被调用一次」，而缓存重开是 `RemoveChild` + `AddChild`——不会再次触发 `_Ready`（需显式 `RequestReady()`，全仓无此调用）。因此把订阅写在 `_Ready` 的组件，会在首次离场被 `Binder` 解绑后**永不重新登记**。`_Ready` 只保留一次性初始化（尺寸 / 样式 / 外部数据同步）。
 >
-> **2026-09-21 合并补记（`VirtualList`）**：本次评审把 `VirtualList`（`BaseUI` 家族之外、`Control` 子类，采用同一 6 行模式）的订阅登记时机**同样定在 `_EnterTree`**——由 `_Ready` 改为 `_EnterTree`（`Src/mod/global/Ui/VirtualList.cs`：`_EnterTree` → `EnsureInitialized()` → `_binder` 登记订阅；`_Ready` 只留一次性初始化），否则缓存重开后列表的滚动/悬停订阅永久失效。见 §14.12 步骤 4d 与 §14.12.2「组件订阅登记点」行。
+> **2026-09-21 合并补记（`VirtualList`）**：本次评审把 `VirtualList`（`BaseUI` 家族之外、`Control` 子类，采用同一 6 行模式）的订阅登记时机**同样定在 `_EnterTree`**——由 `_Ready` 改为 `_EnterTree`（`Src/mod/global/Ui/VirtualList.cs`：`_EnterTree` → `EnsureInitialized()` → `_binder` 登记订阅；`_Ready` 只留一次性初始化），否则缓存重开后列表的滚动/悬停订阅永久失效。见 §14.12.2「组件订阅登记点」行。
 
 > 这类节点若同时也订阅了功能总线，需同 `BaseUI` 一样补 `OffCaller(this)`；由 `BindingScope` 不负责总线，交由各节点显式调用（总线订阅罕见，且 `BaseUI` 已覆盖绝大多数场景）。
 
@@ -904,8 +706,8 @@ public partial class BaseKemoButton : Button
 |---|---|---|
 | Godot 信号（同节点子树内） | `Binder.OnXxx(node, handler)` | `Binder.UnbindAll()`（框架，`_ExitTree`） |
 | Godot 信号（跨节点、如 `KeywordTipService._currentAnchor.TreeExited`） | `Binder.Bind(() => x.TreeExited += h, () => x.TreeExited -= h)` | 同上 + 调用方需自行 `IsInstanceValid` 判断 |
-| 功能内部总线 | `Binder.OnBusEvent(key, handler)`（caller 固定 this） | `OwnerBus.OffCaller(this)` + `Binder` |
-| 跨功能总线 `GlobalEvents.Bus` | `Binder.OnGlobalEvent(key, handler)` | `GlobalEvents.Bus.OffCaller(this)` |
+| 功能内部总线 | `Binder.BindDecorated(OwnerBus, this)` / `OwnerBus.On(..., caller: this)` | 由 `BindingScope` 在离场时统一解绑 |
+| 跨功能总线 `GlobalEvents.Bus` | `Binder.BindDecorated(GlobalEvents.Bus, this)` / `On(..., caller: this)` | 同上 |
 | 事件总线（装饰器） | `[EventSubscribe(事件枚举成员)]`；UI 家族由框架在 `InitEvent` 后自动 `Binder.BindDecorated` | `Binder.UnbindAll()`（`EventBinding.Off`） |
 | 框架服务自有总线（如 `RedDotService.Events`） | `Binder.BindDecorated(bus, this)`，或 `bus.On(key, handler, caller: this)` | `Binder.UnbindAll()` / `bus.OffCaller(this)` |
 | 静态门面事件（其他静态 C# 事件） | `Binder.Bind(() => X += h, () => X -= h)` | `Binder.UnbindAll()` |
@@ -992,18 +794,9 @@ protected TFacade Facade<TFacade>() where TFacade : class;
 // 类型不符（试图拿别的功能的门面）→ 抛 InvalidOperationException，消息含 owner 与期望类型
 ```
 
-**实测迁移映射**（实施时核对：UI 目录下共 18 处 `AppRoot.Services`，其中**大多数不是跨功能取数**）：
-
-| 界面 / 位置 | 实际访问对象 | 处理 |
-|---|---|---|
-| `SettingDlg:121,373,430` | `GlobalController`（本就是 global 功能） | ✅ 改 `Facade<GlobalModController>()` |
-| `CodexDlg:340,397,569,627`、`CardDetailsDlg:67,100,115`、`CharacterDetailsDlg:67`、`RunMainWin:64`、`StorySelectDlg:68` | `ContentModPipeline.Registry.Store`（**内容定义，属 frame 级共享数据**） | 保留：这不是跨功能取数，而是读内容注册表；强行走门面反而是错的抽象 |
-| `BaseCardItem:213,514`、`BaseCharacterItem:188`、`CharacterArtLoader:118` | 同上（资源路径 / 内容注册表） | 保留（组件无 `UIVo`，且性质同上） |
-| `StorySelectDlg:53` | `GlobalController` → 构造 `GlobalPersistentCondContext` | ⚠️ **真正的跨功能读**：run 的界面读 global 的解锁账本。需要 frame 级的 `IPersistentCondContext` 提供者才能干净解决，**本轮不做**，已在代码处注明 |
+**迁移口径（实测）**：UI 目录下的 `AppRoot.Services` 访问绝大多数是读 `ContentModPipeline.Registry.Store` / 内容管线（**内容定义，属 frame 级共享数据，不是跨功能取数**）；`BaseCardItem` / `BaseCharacterItem` / 立绘加载器等组件无 `UIVo`、性质相同——这些一律**保留**，强行走门面反而是错的抽象。真正属于「本功能取数」的改为 `Facade<GlobalModController>()`（如 `SettingDlg`、`CodexDlg` 的内容仓库）。**唯一的跨功能读是 `StorySelectDlg`**（run 的界面取 `AppRoot.Services.GlobalController` 构造 `GlobalPersistentCondContext`），需要 frame 级 `IPersistentCondContext` 提供者才能干净解决，**未实现**、已在代码处注明，见 §14.12.2.1。
 
 > **结论修正**：决策 3 的实际价值主要在「同一功能的取数改为类型化门面」，而不是"消灭所有 `AppRoot.Services`"。
-> 后者中大部分是读内容注册表（frame 级共享），强改会引入错误抽象。跨功能读只有 `StorySelectDlg` 一处，另案处理。
-
 > **不追求一次性删掉 `AppRoot.Services`**：它仍是组合根的合法出口（`MainRoot`、`RunRuntime` 等非界面路径继续用）。本项只约束**界面**不得跨功能直取。
 
 ---
@@ -1051,10 +844,8 @@ private static void MergeInto(UIOpenOpt target, UIOpenOpt? source)
 ```
 
 - `DefaultUIOpenOpt.Value` 作为**基线**保持字段全非空（`CacheTime = 30000` 等），保证合并结果永远具体；
-- 读取点改用 `vo.OpenOpt.CacheTime ?? 30000` 形式（`UICloseDoneStateHandler`、`UIOpenStateHandler`、`UICloseStateHandler`、`UILayerManager`、`UiManager.IsUITop`）；
+- 读取点一律走 `Effective*`（`UICloseDoneStateHandler`、`UIOpenStateHandler`、`UICloseStateHandler`、`UILayerManager`、`UiManager.IsUITop`）；
 - `DefaultUIOpenOpt.ForType` 的 `<remarks>`（"未显式设置的字段须与 Value 同值才对幂等"）随之删除——**这条脆弱约束被根治**。
-
-> 2026-09-21 合并：原 UI 管理器规格 §6.4 的旧表述（`UIOpenOpt` 经 `UiManager.MergeInto` 逐级覆盖，5 个字段无条件赋值 ⇒ 只设 `CacheTime` 的 source 会连带覆盖 `HideBelow` / `Align`）已由本节取代——`UiManager.MergeInto` 已删除，改为 `UIOpenOpt.MergeFrom` + `Effective*`（实现见 §14.12.2「选项合并」行）。
 
 ---
 
@@ -1094,7 +885,7 @@ Mod 卸载: CloseByOwner(destroy) → 各界面走上述 Close 流程 → Unregi
 
 | 可纯测（新增） | 说明 |
 |---|---|
-| `BindingScope` | `Bind` 立即订阅；`UnbindAll` 逆序执行、幂等；解绑后 `Bind` 抛异常；单个解绑抛异常不阻断其余 |
+| `BindingScope` | `Bind` 立即订阅；`UnbindAll` 逆序执行、幂等；`UnbindAll` 后允许重新 `Bind`（作用域可复用）；单个解绑抛异常不阻断其余 |
 | `UIOpenOpt` 合并幂等 | 只设 `CacheTime` 的 source 不得覆盖 `HideBelow`/`Align`（D5 回归） |
 | `UIRuntimeRegistry.Validate` | owner 缺失 / 跨 owner 同 id / owner 不在清单 → `HasErrors` |
 | `UIManager` 归属过滤 | `GetByOwner` 只返回该 owner 的条目 |
@@ -1111,59 +902,19 @@ Mod 卸载: CloseByOwner(destroy) → 各界面走上述 Close 流程 → Unregi
 
 ### 14.10 迁移步骤（每步可独立编译与验证）（原 §10）
 
-| 步 | 内容 | 破坏性 |
-|---|---|---|
-| **1** | 新增 `BindingScope` + `BindingScopeSignals` + 单测 | 无 |
-| **2** | `UIOpenOpt` 字段显式化 + `MergeInto`（修 D5）+ 单测 | 低（改读取点为 `??` 兜底） |
-| **3** | `BaseUI` 接 `Binder`、`_ExitTree` sealed → `OnExitTree`；`BaseCmp` 跟进 | 中（框架内） |
-| **4** | **修 D1/D2**：5 个对话框删 `_eventsBound`、40 处裸 `+=` 换糖；5 个非 BaseUI 组件接 6 行模式 | 中，收益最大 |
-| **5** | 归属契约：`IUiOwner` + `OwnerModId` + `Validate` 三条 + 单测 | 低 |
-| **6** | 组合根 `FeatureModCatalog` + `MainRoot` 收敛 | 低 |
-| **7** | `CloseByOwner` / `UnregisterOwner` + Run 结束销毁（决策 1） | 低 |
-| **8** | 界面取数改 `Facade<T>()`（12 处，分批） | 中，可分批 |
-| **9** | 同步 AGENT.md §3 硬性约定与 §5 模块入口；INDEX 增补 | 无 |
-
-> 2026-09-21 合并：上表**步骤 5** 里的 `IUiOwner` 单接口方案已由本章 §14.5.1 废弃（改为静态**声明** `FeatureModCatalog` + 动态**门面** `IUiFacadeProvider`，避免 `RunMod` 会话级对象的双实例语义）；该步的落地形式以 §14.5.1 / §14.5.2 / §14.12.2 为准（`UIRegistration.OwnerModId` 必填 + `Validate` 三条硬校验 + `HasErrors` + `GetByOwner`）。
-
-步骤 4 是**纯缺陷修复**，即使其余方案要调整也建议优先落地。
+> 历史迁移步骤 1–9 已全部落地（`IUiOwner` 单接口方案在实施中改为 §14.5.1 的静态声明 + 动态门面），逐步内容见归档 `Doc/archive/superpowers/specs/2026-09-15-ui-mod-binding-design.md` §10；落地映射见 §14.12.2。
 
 ---
 
 ### 14.11 风险与兼容（原 §11）
 
-| 风险 | 处理 |
-|---|---|
-| `_ExitTree` 收敛 sealed 会让现有 override 编译失败 | **这正是目的**：强制暴露所有绕过框架的清理点。已知受影响 8 处（`BaseCmp`、`VirtualList`、`BaseDlgComp`、`BaseKemoButton`、`BasePager`、`BaseCardItem`、`BaseCharacterItem`、`KeywordTipService`），全部改 `OnExitTree` |
-| `BindingScope` 解绑后仍可重新登记（无"已解绑"态） | 这是缓存重开的必要条件；若未来确需"永久离场后禁止订阅"，应作为显式 `Close()`（真销毁）路径的附加状态，而不是 `UnbindAll` 的副作用 |
-| `Facade<T>()` 迁移 12 处可能触碰未测路径 | 分批提交，每批跑全量测试；`RunMainWin`/`CodexDlg` 优先 |
-| `MergeInto` 显式化改变合并语义 | 由「Default 基线全非空」保证结果不变；补 3 条回归测试（含 D5 场景） |
-| `KeywordTipService` 是 `CanvasLayer`（顶层常驻，几乎不离树） | 它的 `TreeExited` 订阅本就带 `IsInstanceValid` 防御，单独保留现状，只补 `Binder` 登记 |
+> 历史风险表已删除（所列风险均已在实施中处理）；仍生效的两条约束已并入正文：`BindingScope` 解绑后仍可重新登记（§14.4.1）、`KeywordTipService` 作为 `CanvasLayer` 常驻顶层（§14.4.4）。
 
 ---
 
 ### 14.12 自检记录（原 §12）
 
-- [x] 与 ui-manager 规格不冲突：本文不改层级/状态机/遮罩/动画语义，只加归属与订阅生命周期
-- [x] 依赖方向：`IUiOwner` / `BindingScope` 均在 `frame/ui`，不引入 `frame` → `mod` 引用
-- [x] 不新增 Godot 依赖到可测代码：`BindingScope` 为纯类
-- [x] 决策落地：①Run 结束销毁（§6.2）②框架级 `OnExitTree`，不 override 引擎函数（§4.3）③统一修正含归属门面与 D5（§5.4/§6.3）④先规格后代码（本文）
-- [x] 步骤 1 `BindingScope` + `BindingScopeSignals` + 单测（8 例）
-- [x] 步骤 2 `UIOpenOpt` 字段显式化 + `MergeFrom` + D5 回归测试
-- [x] 步骤 3 `BaseUI` / `BaseCmp` / `BaseMask` 接入 `Binder`，`_ExitTree` 收敛 sealed → `OnExitTree`
-- [x] 步骤 4a **修 D1**：5 个对话框删除 `_eventsBound` 守卫与字段，24 处订阅迁入 `Binder`（`CodexDlg` 9 / `SettingDlg` 11 / `CardDetailsDlg` 2 / `CharacterDetailsDlg` 1 / `StorySelectDlg` 1）；复核「5 个对话框内零裸订阅」通过
-- [x] 步骤 4b 6 个非 `BaseUI` 组件接 6 行模式：`BaseDlgComp`（参考实现）、`BaseKemoButton`、`BasePager`、`BaseCardItem`、`BaseCharacterItem`、`VirtualList`；删除全部 `_bound` 手写守卫与 `EnsureBound`/`Unbind`/`UnbindControls` 簿记成员；并修 `VirtualList` 重入树后滚动失效（`OnExitTree` 复位 `_initialized`）
-- [x] 步骤 4d **补齐 D1（审阅发现）**：组件订阅登记从 `_Ready` 移到 `_EnterTree`。`_Ready` 每节点只调用一次，缓存重开（`RemoveChild` → `AddChild`）不再触发，故 4a/4b 只修好了对话框自身；`BaseCmp.InitEvent()` 改由 `_EnterTree` 驱动（覆盖 3 个 `Setting*Row`），`BaseKemoButton` / `BaseCardItem` / `BaseCharacterItem` / `BasePager` 的订阅同样改挂 `_EnterTree`，`_Ready` 只留一次性初始化；`VirtualList` 顺带修掉重入树时重复新建 `ItemContainer` 与 `_scrollBar` 缺失 null 守卫（2026-09-21 合并补记：**`VirtualList` 的订阅登记同样挂在 `_EnterTree`**——它虽在 4b 已接 6 行模式，订阅登记点本次一并从 `_Ready` 移到 `_EnterTree`，见 §14.4.3 的 2026-09-21 补记与 §14.12.2「组件订阅登记点」行）
-- [x] 步骤 4c `KeywordTipService` 接账本：按锚点的**动态**订阅用独立 `_anchorBinder`，换锚点只拆这一条；保留原 `IsInstanceValid` 防御语义
-- [x] 全 UI 目录复核：**0 处裸订阅**（所有 `+=` 均在 `Binder.Bind(...)` 的 add-lambda 内或为算术运算）
-- [x] 步骤 5 归属契约：`UIRegistration.OwnerModId`（必填）+ `UIRuntimeEntry`/`UIVo` 落 owner + `Validate` 三条硬校验（`HasErrors`）+ `GetByOwner`；13 个回归测试
-- [x] 步骤 6 组合根：`FeatureModCatalog` 迭代注册，`MainRoot` 不再硬编码 Mod
-- [x] 步骤 7 `CloseByOwner` / `UnregisterOwner`；决策 1：`RunMain` 注册为 `CacheTime = 0`，`RunRuntime.CreateNew`/`Abandon` 调 `CloseByOwner(run, destroy: true)`
-- [x] 步骤 8（框架侧）`IUiFacadeProvider` + `BaseWin.Facade<T>()` / `BaseMask.Facade<T>()`；`SettingDlg` 3 处改为 `Facade<GlobalModController>()`。**跨功能读仅剩 `StorySelectDlg:53`**（见 §5.4），内容注册表读取按设计保留
-- [x] 步骤 9 同步 `Doc/AGENT.md` §3（三条硬性约定）与 §5；`Doc/INDEX.md` 活规格表
-
----
-
-> 2026-09-21 合并：以下小节沿用原 ui-mod-binding 规格的**文件顺序**（`## 12. 自检记录` → `## 12.2 实现备注` → `### 已知未处理的跨功能读` → `### 12.1 实施中修正的规格问题`），因此 §14.12.1 在正文中出现在 §14.12.2 **之后**；段号映射见文首「段号索引」。
+> 历史自检清单已删除；实现映射见 §14.12.2。§14.12.1 沿用原规格文件顺序，排在 §14.12.2 之后。
 
 ### 14.12.2 实现备注（与当前代码对齐）（原 §12.2）
 
@@ -1188,28 +939,19 @@ Mod 卸载: CloseByOwner(destroy) → 各界面走上述 Close 流程 → Unregi
 
 #### 14.12.1 实施中修正的规格问题（记录，避免重蹈）（原 §12.1）
 
-| 原设计 | 问题 | 修正 |
-|---|---|---|
-| `BindingScope` 在 `UnbindAll` 后禁止再 `Bind`（抛异常） | 缓存重开时节点只是 `RemoveChild`，重开会再次 `InitEvent` → **必然崩溃** | 取消"已解绑"状态，`UnbindAll` 只清账本，对象可复用 |
-| 功能 Mod 实例实现 `IUiOwner` | `RunMod` 是会话级对象，而注册只在启动期发生一次 → 双实例语义 | 拆成静态**声明**（`FeatureModCatalog`）+ 动态**门面**（`IUiFacadeProvider`） |
-| 组件订阅登记留在 `_Ready`（`BaseCmp.OnReady` → `InitEvent`，其余组件直接写 `_Ready`） | Godot 的 `_Ready` **每个节点只调用一次**；缓存重开是 `RemoveChild` + `AddChild`，**不会**再触发 `_Ready`。于是组件订阅在首次离场被 `Binder` 解绑后**永不重新登记** —— D1 只修好了对话框自身，`SettingSliderRow` / `SettingToggleRow` / `SettingDropdownRow`（以及 `BaseKemoButton` / `BaseCardItem` / `BaseCharacterItem` / `BasePager` 的悬停与点击）依旧失效 | 订阅登记一律改挂 `_EnterTree`（每次进树都触发）；`BaseCmp.InitEvent()` 由 `_EnterTree` 驱动；`_Ready` 只保留一次性初始化。写进 AGENT.md §3 硬性约定 |
-| `VirtualList.OnExitTree` 复位 `_initialized` 但不清 `_itemContainer` | 重入树后 `EnsureInitialized()` 会**再建一个** `ItemContainer` 挂到 `ScrollArea`，滚动范围翻倍 | 容器仍有效时复用，仅在失效时新建；并补回 `_scrollBar` 的 null 守卫 |
+> 历史修正记录已删除；四条修正均已写入正文：`BindingScope` 解绑后可继续登记（§14.4.1）、静态声明 + 动态门面取代 `IUiOwner`（§14.5.1）、**订阅登记必须挂 `_EnterTree` 而非 `_Ready`**（§14.4.3，并已写进 `Doc/AGENT.md` §3）、`VirtualList` 重入树时复用仍有效的 `ItemContainer`（实现细节）。完整对照表见归档 `Doc/archive/superpowers/specs/2026-09-15-ui-mod-binding-design.md` §12.1。
 
 ---
 
 ### 14.13 后续步骤（原 §13）
 
-1. 按 §10 顺序实施；每完成一步回写本文「§12 自检记录」与实现备注。
-2. 实施完成后：`Doc/AGENT.md` §3 增补两条硬性约定（**界面订阅必须经 `BindingScope`**、**UI 节点不得 override `_ExitTree`，改 override `OnExitTree`**）；§5 增补 `BindingScope` / `IUiOwner` / `FeatureModCatalog` 入口行。
-3. `Doc/INDEX.md` 活规格表增补本文。
+> 历史后续步骤已删除（`Doc/AGENT.md` §3 硬性约定、§5 模块入口与 `Doc/INDEX.md` 活规格表均已同步）。
 
 ---
 
 ## 15. 事件分发器（原 event-dispatcher 规格 §1–§13）
 
-> **来源**：`Doc/superpowers/specs/2026-07-07-event-dispatcher-design.md`（原标题《事件分发器设计》）。2026-09-21 整篇并入本文，原文归档于 `Doc/archive/superpowers/specs/2026-07-07-event-dispatcher-design.md`。
-> **原日期 / 原状态**：2026-07-07；已实现。
-> **原范围**：Godot 4.x Mono（C#）下的类型安全事件分发系统，含 `EventDispatcher`、`EventKey<TPayload>`、Source Generator 支持的声明式事件表及错误日志抽象。
+> **来源**：`Doc/archive/superpowers/specs/2026-07-07-event-dispatcher-design.md`（原标题《事件分发器设计》，原日期 2026-07-07，原状态「已实现」），2026-09-21 整篇并入本文。
 > **段号约定**：本章内出现的 `§N` / `§N.M` 一律是**原 event-dispatcher 规格段号**（保留原样）；本章新段号一律写作 `§15.N`。本章与本文 §7（与现有 Frame.Mvc 的关系）互为补充：`EventDispatcher` 由 UI 管理器派发 `UIEvent.Open` / `UIEvent.Close`（见 §15.9.4），层 1 的订阅账本 `BindingScope` 负责把总线订阅也收进统一解绑（见 §14.4.4 解绑职责表）。
 
 ---
@@ -1659,18 +1401,13 @@ Src/mod/run/events/
 
 ### 15.13 后续步骤（原 §13）
 
-1. 本文档反映当前事件系统（`Src/frame/mvc/EventDispatcher.cs` 等）的完整实现。
-2. 随代码变更同步更新本文档。
+> 历史后续步骤已删除；本文 §15 与 `Src/frame/mvc/EventDispatcher.cs` 等实现一致，随代码变更同步更新即可。
 
 ---
 
 ## 16. 条件判断系统（原 condition-system 规格 §1–§11）
 
-> **来源**：`Doc/superpowers/specs/2026-07-30-condition-system-design.md`（原标题《条件判断系统（Condition）设计》）。2026-09-21 整篇并入本文，原文归档于 `Doc/archive/superpowers/specs/2026-07-30-condition-system-design.md`。
-> **原日期**：2026-07-30；**原文最后修订**：2026-07-31。
-> **原状态**：引擎与 Persistent 四件套已实现；首个内容接入 `StoryDto.unlock`（2026-07-31）；Combat CondType / 其余内容 DTO 字段未接。
-> **原范围**：可扩展条件求值引擎、Persistent / Combat 双域 CondType 注册、JSON 组合语法、Explain 结构化结果与提示模板约定。
-> **原非范围**：扣除/支付（Cost）、具名条件包、脚本动态注册 CondType、引擎内脏标记/订阅、Combat 具体 CondType（v1 仅空表）。
+> **来源**：`Doc/archive/superpowers/specs/2026-07-30-condition-system-design.md`（原标题《条件判断系统（Condition）设计》，原日期 2026-07-30、原文最后修订 2026-07-31），2026-09-21 整篇并入本文。范围与非范围见 §16.1。
 > **段号约定**：本章内出现的 `§N` / `§N.M` 一律是**原 condition-system 规格段号**（保留原样：`Doc/AGENT.md` §5、`Doc/superpowers/specs/2026-06-22-run-mod-design.md`「见条件规格 §8」、内容 Mod 管道规格「见条件规格 §8」等按旧段号引用仍可定位）；本章新段号一律写作 `§16.N`。
 
 ---
@@ -1900,9 +1637,7 @@ Combat 域：v1 建立空注册表与 Context 接口占位，**不注册**业务
 
 ## 17. Mod 脚本运行时（PuerTS ScriptEnv）（原 jsenv-mod-scripting 规格 §1–§10）
 
-> **来源**：`Doc/superpowers/specs/2026-06-17-jsenv-mod-scripting-design.md`（原标题《Mod 脚本运行时（PuerTS ScriptEnv）设计规格》）。2026-09-21 整篇并入本文，原文归档于 `Doc/archive/superpowers/specs/2026-06-17-jsenv-mod-scripting-design.md`。
-> **原日期 / 原状态**：2026-06-17；已定稿（brainstorming 确认）。
-> **原范围**：单一 VM、Mod 预编译 JS 加载、窄面板沙箱、Rebuild 重建、全部 `scriptPath` 类型。
+> **来源**：`Doc/archive/superpowers/specs/2026-06-17-jsenv-mod-scripting-design.md`（原标题《Mod 脚本运行时（PuerTS ScriptEnv）设计规格》，原日期 2026-06-17，原状态「已定稿（brainstorming 确认）」），2026-09-21 整篇并入本文。范围见 §17.1。
 > **段号约定**：本章内出现的 `§N` / `§N.M` 一律是**原 jsenv-mod-scripting 规格段号**（保留原样：`Src/frame/scripting/HostRng.cs` 等注释按旧段号引用仍可定位）；本章新段号一律写作 `§17.N`。
 
 ---
@@ -1913,7 +1648,7 @@ Combat 域：v1 建立空注册表与 Context 接口占位，**不注册**业务
 #### 17.1.1 目标（原 §1.1）
 
 - 全项目维护**唯一** `Puerts.ScriptEnv`（Puerts 3.0；`JsEnv` 已 Obsolete），由 `ModScriptRuntime` 持有。
-- Mod 脚本以**预编译 JS** 放在 `user://mods/<folder>/scripts/`；运行期 Lazy 加载 + 模块/入口缓存。
+- Mod 脚本以**预编译 JS** 放在 `user://content_mods/<folder>/scripts/`；运行期 Lazy 加载 + 模块/入口缓存。
 - **窄面板沙箱**：入口函数仅接收 `ScriptContextFacade`（只读 `Contains`、宿主 RNG、`Log`）；纯同步 `return` 结构化结果。
 - `ContentModPipeline.Rebuild()` 时**全量销毁重建** VM，并可选预热（仅 import，不执行入口）。
 - 覆盖效果、故事、Script 事件、战斗/波次、敌人 AI 等全部 `scriptPath` 引用。
@@ -1972,7 +1707,7 @@ ModFactory.Bootstrap
 
 | 成员 | 说明 |
 |------|------|
-| `Contains(category, id)` | 只读查询七大注册表 |
+| `Contains(category, id)` | 只读查询全部内容注册表（`EContentCategory` 当前 15 类） |
 | `NextInt(min, max)` | 宿主 RNG，由 `RunSeed + StreamKey` 派生，保证可复现 |
 | `Log(message)` | 白名单日志 |
 
@@ -2022,7 +1757,7 @@ PuerTS 3.0 无法在 JS 全局彻底移除 `CS.*`。工程级隔离策略：仅�
 
 - 源 TS：`Config/mods/<mod-folder>/scripts-src/`（**mod 脚本源归属 mod 自己，不放 `Src/typescript/`**）
 - esbuild 输出：`Config/mods/<mod-folder>/scripts/`（构建工具在 `Src/typescript/esbuild.mjs`，`npm run build`）
-- `ContentModBootstrap.EnsureDefaultModsCopied` 复制到 `user://mods/`
+- `ContentModBootstrap.EnsureDefaultModsCopied` 复制到 `user://content_mods/`
 
 ---
 
@@ -2039,9 +1774,7 @@ PuerTS 3.0 无法在 JS 全局彻底移除 `CS.*`。工程级隔离策略：仅�
 
 ### 17.10 自检（原 §10）
 
-- 与 `2026-05-11-kemo-card-design.md` 宿主/Mod 分界、可复现 RNG、脚本只提议/宿主校验一致。
-- 与 `2026-06-16-content-definition-dto-design.md` 中 `ExecuteScript` / `IContentEffectScriptHost` 一致。
-- 无 TBD。
+> 历史自检已删除（本章与总规格的宿主/Mod 分界、可复现 RNG、脚本只提议/宿主校验一致，无 TBD）。
 
 ---
 
@@ -2076,7 +1809,7 @@ PuerTS 3.0 无法在 JS 全局彻底移除 `CS.*`。工程级隔离策略：仅�
 ### 18.3 存盘预制体与主题优先（禁止纯代码生成 UI 与散落样式覆盖）
 
 - **场景存盘优先**：除 `Src/frame/ui/` 内部通用层管理基础设施（如 `UIManager` / `UILayerManager` / `VirtualList`）外，业务 UI（含顶层提示层如 `ToastLayer.tscn`、`KeywordTipLayer.tscn`、单项预制体如 `OrbSlotCmp.tscn`、`RunMapBranchCmp.tscn`）必须以 `.tscn` 存盘并通过 `[Export] PackedScene` 引用，**禁止**在业务 C# 中用 `new VBoxContainer()` / `new Label()` / `new Button()` 手动构建节点树，也避免在 C# 中硬编码 `res://...tscn` 字符串路径（导致场景改名/移动时脱离 Godot UID 依赖追踪）。
-- **禁止破坏预制体封装**：父场景不得使用 `[editable path]` + `index="N"` 覆写子预制体内部节点；子预制体应通过脚本 `[Export]` 属性或公开方法（如 `MenuCardProp.SetEmblem`）暴露配置点。
+- **禁止破坏预制体封装**：父场景不得使用 `[editable path]` + `index="N"` 覆写子预制体内部节点；子预制体应通过脚本 `[Export]` 属性或公开方法（如 `BaseCardItem.SetData` / `SetCost`）暴露配置点。
 - **主题变体与色板收口**：
   - 动态切换提示/错误/高亮文字样式一律切换 `ThemeTypeVariation`（`KemoTheme.CaptionVariation` / `KemoTheme.DangerTextVariation` / `KemoTheme.SelectedVariation` 等）或使用 `SelfModulate`，禁止在业务 C# 中调用 `AddThemeColorOverride` / `AddThemeConstantOverride` 覆写场景与全局主题 `kemo_theme.tres`。
   - 运行时确需使用的颜色统一收口至 `KemoPalette`，禁止在各界面散落写死 `new Color(...)` 魔数。

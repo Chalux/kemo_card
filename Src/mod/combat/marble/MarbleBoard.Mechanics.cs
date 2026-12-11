@@ -6,6 +6,10 @@ public sealed partial class MarbleBoard
 
     private void HandleBallPhysicalStrike(MarbleBall ball, MarblePegContact contact, List<MarbleEvent>? events)
     {
+        // 一次性附魔：首次物理撞钉时在碰撞点播撒特殊碰撞物（调试 / 卡牌附魔）。
+        if (ball.TryConsumeFirstHitSpawn(out var firstHitSpawn))
+            SpawnSpecialObjectsAt(contact.Position, ball.Color, $"ball:{ball.Id}", firstHitSpawn, events);
+
         ball.PhysicalStrikeCount++;
         ball.CpStrikeCounter++;
         ball.ScpStrikeCounter++;
@@ -438,6 +442,9 @@ public sealed partial class MarbleBoard
                 peg.AttachedEffect = next > 0 ? effect with { RemainingTurns = next } : null;
             }
         }
+
+        if (PegPointsGrowthPerTurn > 0 || PegRadiusGrowthPerTurn > 0f)
+            ApplyTurnEndPegGrowth(events);
     }
 
     private List<MarblePeg> PickRandomPegs(IReadOnlyList<MarblePeg> pool, int count)

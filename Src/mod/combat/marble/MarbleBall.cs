@@ -1,14 +1,15 @@
 namespace KemoCard.Mod.Combat.Marble;
 
 /// <summary>
-/// 场上的一颗活跃弹珠：位置 / 速度 / 半径 / 点数 / 已接触撞钉集合 / 困球观察窗口。
-/// 各活跃球之间默认互不碰撞（相互穿透），只与墙壁和撞钉碰撞。
+/// 场上的一个活动碰撞体（弹珠或植物族特殊碰撞物）：位置 / 速度 / 半径 / 点数 / 已接触撞钉集合 / 困球观察窗口。
+/// 各活动体之间默认互不碰撞（相互穿透），只与墙壁和撞钉碰撞。
 /// </summary>
 public sealed class MarbleBall
 {
     private readonly HashSet<string> _contactedPegIds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _triggeredChargePegIds = new(StringComparer.Ordinal);
     private readonly List<MarbleChainSpec> _chains = [];
+    private MarblePegSpawnSpec? _firstHitSpawn;
 
     internal MarbleBall(int id, MarbleBallSpec spec, MarbleVec position, MarbleVec velocity, MarblePhysicsConfig config)
     {
@@ -16,6 +17,9 @@ public sealed class MarbleBall
         Spec = spec;
         Position = position;
         Velocity = velocity;
+        Traits = spec.Traits;
+        LifetimeSeconds = spec.LifetimeSeconds;
+        _firstHitSpawn = spec.FirstHitSpawn;
         Motion = new MarbleMotionWindow(config.StuckSamples + 1);
         Motion.Push(position, 0f);
         if (spec.Chains is not null)
@@ -34,6 +38,26 @@ public sealed class MarbleBall
     public float Radius => Spec.Radius;
 
     public MarbleColor Color => Spec.Color;
+
+    /// <summary>当前运行时特殊改造；可由盘面效果在飞行中追加 / 覆盖。</summary>
+    public MarbleBallTraits Traits { get; internal set; }
+
+    /// <summary>当前生命周期（秒）；<c>null</c> 表示不过期。初始值来自 <see cref="Spec"/>。</summary>
+    public float? LifetimeSeconds { get; internal set; }
+
+    /// <summary>当前生命周期是否由虚无状态临时赋予（关闭虚无时清除，不覆盖弹珠自身携带的生命周期）。</summary>
+    internal bool LifetimeFromVoid { get; set; }
+
+    /// <summary>已在场年龄（秒），随固定物理步累计；预测副本会一并复制。</summary>
+    public float AgeSeconds { get; internal set; }
+
+    /// <summary>剩余生命周期；无生命周期时为 <c>null</c>。</summary>
+    public float? RemainingLifetimeSeconds => LifetimeSeconds is { } lifetime
+        ? MathF.Max(0f, lifetime - AgeSeconds)
+        : null;
+
+    /// <summary>是否已耗尽生命周期，应在当前物理步后回收。</summary>
+    public bool IsExpired => LifetimeSeconds is { } lifetime && AgeSeconds >= lifetime;
 
     public MarbleVec Position { get; internal set; }
 
@@ -71,6 +95,23 @@ public sealed class MarbleBall
 
     internal MarbleMotionWindow Motion { get; }
 
+    /// <summary>是否还持有「首次撞钉生成特殊碰撞物」的一次性附魔。</summary>
+    public bool HasFirstHitSpawn => _firstHitSpawn is not null;
+
+    /// <summary>消耗一次性附魔：返回 true 时调用方应在本次碰撞位置生成对应特殊碰撞物。</summary>
+    internal bool TryConsumeFirstHitSpawn(out MarblePegSpawnSpec spec)
+    {
+        if (_firstHitSpawn is not { } pending)
+        {
+            spec = default!;
+            return false;
+        }
+
+        _firstHitSpawn = null;
+        spec = pending;
+        return true;
+    }
+
     internal bool TryRegisterContact(string pegId) => _contactedPegIds.Add(pegId);
 
     /// <summary>
@@ -80,9 +121,20 @@ public sealed class MarbleBall
     internal MarbleBall CloneForPrediction(MarblePhysicsConfig config)
     {
         var clone = new MarbleBall(Id, Spec, Position, Velocity, config);
+        clone.Traits = Traits;
+        clone.LifetimeSeconds = LifetimeSeconds;
+        clone.AgeSeconds = AgeSeconds;
+        clone.LifetimeFromVoid = LifetimeFromVoid;
         foreach (var pegId in _contactedPegIds)
             clone._contactedPegIds.Add(pegId);
         return clone;
+    }
+
+    internal void AdvanceAge(float deltaSeconds)
+    {
+        if (LifetimeSeconds is null || AgeSeconds >= LifetimeSeconds.Value)
+            return;
+        AgeSeconds = MathF.Min(LifetimeSeconds.Value, AgeSeconds + MathF.Max(0f, deltaSeconds));
     }
 
     internal bool IsContacting(string pegId) => _contactedPegIds.Contains(pegId);

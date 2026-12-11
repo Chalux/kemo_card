@@ -1,13 +1,27 @@
 namespace KemoCard.Mod.Combat.Marble;
 
-/// <summary>物理步内新接触的一枚撞钉（去重后的首次接触）。</summary>
-internal readonly record struct MarblePegContact(MarblePeg Peg, MarbleVec Position);
+/// <summary>物理步内新接触的一枚撞钉（去重后的首次接触）。<paramref name="SourceKind"/> 供碰撞后的计分 / 成长策略区分来源。</summary>
+internal readonly record struct MarblePegContact(
+    MarblePeg Peg,
+    MarbleVec Position,
+    MarblePegHitSourceKind SourceKind = MarblePegHitSourceKind.Ball);
 
 /// <summary>物理步内一次墙壁碰撞（供表现层绘制撞墙光波与粒子，不计分）。</summary>
 internal readonly record struct MarbleWallContact(MarbleVec Position, MarbleVec Normal, float ImpactSpeed);
 
 /// <summary>物理步内的一次实际位移（碰撞折返会把同一步拆成多段）。</summary>
 internal readonly record struct MarblePathSegment(MarbleVec Start, MarbleVec End, float Length);
+
+/// <summary>
+/// 盘面级物理环境（与弹珠自身改造正交）：目前承载「虚无」状态的反弹底墙。
+/// <see cref="VoidFloorY"/> 为墙上表面逻辑 Y；<c>null</c> 表示底部照常开放。
+/// </summary>
+public readonly record struct MarblePhysicsEnvironment(float? VoidFloorY)
+{
+    public bool HasVoidFloor => VoidFloorY is { } floor && float.IsFinite(floor);
+
+    public static MarblePhysicsEnvironment None => default;
+}
 
 /// <summary>单颗球推进一个物理步的结果：新接触、墙壁碰撞、首次碰撞点、逐段折线、实际行进距离与是否离盘。</summary>
 internal sealed class MarbleAdvanceResult
@@ -32,6 +46,9 @@ internal sealed class MarbleAdvanceResult
     /// <summary>球体完全越过底部开放出口。</summary>
     public bool LeftBoard { get; set; }
 
+    /// <summary>球体生命周期耗尽，应在当前步后回收（不再产生离盘）。</summary>
+    public bool Expired { get; set; }
+
     /// <summary>本步实际行进距离（含折返各段，不含被碰撞截断的剩余位移）。</summary>
     public float Distance { get; set; }
 
@@ -44,6 +61,7 @@ internal sealed class MarbleAdvanceResult
         FirstCollisionPoint = null;
         FirstCollisionSegmentIndex = -1;
         LeftBoard = false;
+        Expired = false;
         Distance = 0f;
     }
 }
@@ -75,7 +93,8 @@ internal static class MarblePhysics
         bool collectPath = true,
         MarbleAdvanceResult? scratch = null,
         List<string>? detachScratch = null,
-        bool collectWallHits = false)
+        bool collectWallHits = false,
+        MarblePhysicsEnvironment environment = default)
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(pegs);
@@ -85,6 +104,15 @@ internal static class MarblePhysics
 
         var result = scratch ?? new MarbleAdvanceResult();
         result.Reset();
+
+        // 生命周期按固定步推进；耗尽的球在本步直接回收，不再参与位移与碰撞。
+        ball.AdvanceAge(dt);
+        if (ball.IsExpired)
+        {
+            result.Expired = true;
+            return result;
+        }
+
         var exitY = config.Height + ball.Radius;
         if (ball.Position.Y > exitY)
         {
@@ -93,7 +121,8 @@ internal static class MarblePhysics
         }
 
         // 半隐式欧拉：先按本步重力更新速度，再以恒定速度做连续碰撞推进。
-        ball.Velocity += new MarbleVec(0f, config.Gravity) * dt;
+        if (!MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.IgnoreGravity))
+            ball.Velocity += new MarbleVec(0f, config.Gravity) * dt;
         ClampSpeed(config, ball);
         if (scoreContacts)
             CollectContacts(config, pegs, ball, result.PegContacts);
@@ -102,7 +131,7 @@ internal static class MarblePhysics
         var iterations = 0;
         while (remaining > TimeEpsilon && iterations < config.MaxCollisionsPerStep)
         {
-            var hit = FindEarliestCollision(config, pegs, ball, remaining);
+            var hit = FindEarliestCollision(config, pegs, ball, remaining, environment);
             var travelTime = hit.HasHit ? hit.Time : remaining;
             if (ball.Velocity.Y > 0 && ball.Position.Y + ball.Velocity.Y * travelTime > exitY)
             {
@@ -132,7 +161,7 @@ internal static class MarblePhysics
             if (scoreContacts)
                 CollectContacts(config, pegs, ball, result.PegContacts);
 
-            var contact = ResolveContactNormal(config, pegs, ball, hit.Normal);
+            var contact = ResolveContactNormal(config, pegs, ball, hit.Normal, environment);
             var restitution = contact.Wall && contact.Peg
                 ? MathF.Min(config.WallRestitution, config.PegRestitution)
                 : contact.Peg ? config.PegRestitution : config.WallRestitution;
@@ -221,7 +250,8 @@ internal static class MarblePhysics
         MarblePhysicsConfig config,
         IReadOnlyList<MarblePeg> pegs,
         MarbleBall ball,
-        float remaining)
+        float remaining,
+        MarblePhysicsEnvironment environment)
     {
         var result = default(CollisionHit);
         var bestTime = float.MaxValue;
@@ -248,7 +278,7 @@ internal static class MarblePhysics
                 Consider((config.Width - radius - position.X) / velocity.X, new MarbleVec(-1f, 0f), null, wall: true);
         }
 
-        // 顶墙；底部开放。
+        // 顶墙；底部默认开放。
         if (velocity.Y < 0f)
         {
             if (position.Y - radius <= 0f)
@@ -257,44 +287,58 @@ internal static class MarblePhysics
                 Consider((radius - position.Y) / velocity.Y, new MarbleVec(0f, 1f), null, wall: true);
         }
 
-        // 撞钉：圆与圆的扫掠求交；擦边由 ContactEpsilon 在接触检测中兜底。
-        foreach (var peg in pegs)
+        // 虚无底墙：在开放出口上方额外加一层仅反弹弹珠的墙（不死族地形改造）。
+        if (environment.HasVoidFloor && velocity.Y > 0f)
         {
-            var delta = position - peg.Position;
-            var sum = radius + peg.Radius;
-            var distanceSquared = delta.LengthSquared;
-            if (distanceSquared <= sum * sum)
+            var floorY = environment.VoidFloorY!.Value - radius;
+            if (position.Y >= floorY)
+                Consider(0f, new MarbleVec(0f, -1f), null, wall: true);
+            else
+                Consider((floorY - position.Y) / velocity.Y, new MarbleVec(0f, -1f), null, wall: true);
+        }
+
+        // 撞钉：圆与圆的扫掠求交；擦边由 ContactEpsilon 在接触检测中兜底。
+        // 幽体穿钉的球不参与撞钉碰撞检测，但仍由 CollectContacts 收集接触并计分。
+        if (!MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs))
+        {
+            foreach (var peg in pegs)
             {
-                var normal = distanceSquared > NormalEpsilonSquared
-                    ? delta.Normalized
+                var delta = position - peg.Position;
+                var sum = radius + peg.Radius;
+                var distanceSquared = delta.LengthSquared;
+                if (distanceSquared <= sum * sum)
+                {
+                    var normal = distanceSquared > NormalEpsilonSquared
+                        ? delta.Normalized
+                        : new MarbleVec(0f, -1f);
+                    if (MarbleVec.Dot(velocity, normal) < 0f)
+                        Consider(0f, normal, peg, wall: false);
+                    continue;
+                }
+
+                if (speedSquared <= NormalEpsilonSquared)
+                    continue;
+
+                var projection = MarbleVec.Dot(delta, velocity);
+                if (projection >= 0f)
+                    continue;
+
+                var discriminant = projection * projection - speedSquared * (distanceSquared - sum * sum);
+                if (discriminant < 0f)
+                    continue;
+
+                var time = (-projection - MathF.Sqrt(discriminant)) / speedSquared;
+                if (time < 0f)
+                    time = 0f;
+                if (time > remaining)
+                    continue;
+
+                var normalPoint = position + velocity * time - peg.Position;
+                var hitNormal = normalPoint.LengthSquared > NormalEpsilonSquared
+                    ? normalPoint.Normalized
                     : new MarbleVec(0f, -1f);
-                if (MarbleVec.Dot(velocity, normal) < 0f)
-                    Consider(0f, normal, peg, wall: false);
-                continue;
+                Consider(time, hitNormal, peg, wall: false);
             }
-
-            if (speedSquared <= NormalEpsilonSquared)
-                continue;
-
-            var projection = MarbleVec.Dot(delta, velocity);
-            if (projection >= 0f)
-                continue;
-
-            var discriminant = projection * projection - speedSquared * (distanceSquared - sum * sum);
-            if (discriminant < 0f)
-                continue;
-
-            var time = (-projection - MathF.Sqrt(discriminant)) / speedSquared;
-            if (time < 0f)
-                time = 0f;
-            if (time > remaining)
-                continue;
-
-            var normalPoint = position + velocity * time - peg.Position;
-            var hitNormal = normalPoint.LengthSquared > NormalEpsilonSquared
-                ? normalPoint.Normalized
-                : new MarbleVec(0f, -1f);
-            Consider(time, hitNormal, peg, wall: false);
         }
 
         void Consider(float time, MarbleVec normal, MarblePeg? peg, bool wall)
@@ -319,7 +363,8 @@ internal static class MarblePhysics
         MarblePhysicsConfig config,
         IReadOnlyList<MarblePeg> pegs,
         MarbleBall ball,
-        MarbleVec fallback)
+        MarbleVec fallback,
+        MarblePhysicsEnvironment environment)
     {
         var sum = MarbleVec.Zero;
         var wall = false;
@@ -349,22 +394,36 @@ internal static class MarblePhysics
             wall = true;
         }
 
-        foreach (var peg in pegs)
+        if (environment.HasVoidFloor)
         {
-            var delta = position - peg.Position;
-            var limit = ball.Radius + peg.Radius;
-            var distanceSquared = delta.LengthSquared;
-            if (distanceSquared > (limit + epsilon) * (limit + epsilon))
-                continue;
+            var floorY = environment.VoidFloorY!.Value - ball.Radius;
+            if (position.Y > floorY ||
+                (position.Y >= floorY - epsilon && velocity.Y > 0f))
+            {
+                sum += new MarbleVec(0f, -1f);
+                wall = true;
+            }
+        }
 
-            var normal = distanceSquared > NormalEpsilonSquared
-                ? delta.Normalized
-                : new MarbleVec(0f, -1f);
-            if (distanceSquared >= limit * limit && MarbleVec.Dot(velocity, normal) > 0f)
-                continue;
+        if (!MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs))
+        {
+            foreach (var peg in pegs)
+            {
+                var delta = position - peg.Position;
+                var limit = ball.Radius + peg.Radius;
+                var distanceSquared = delta.LengthSquared;
+                if (distanceSquared > (limit + epsilon) * (limit + epsilon))
+                    continue;
 
-            sum += normal;
-            pegContact = true;
+                var normal = distanceSquared > NormalEpsilonSquared
+                    ? delta.Normalized
+                    : new MarbleVec(0f, -1f);
+                if (distanceSquared >= limit * limit && MarbleVec.Dot(velocity, normal) > 0f)
+                    continue;
+
+                sum += normal;
+                pegContact = true;
+            }
         }
 
         return sum.LengthSquared <= NormalEpsilonSquared

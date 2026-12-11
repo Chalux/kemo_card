@@ -7,6 +7,26 @@ public sealed partial class RunDebugService
 {
     #region 战斗视觉调试
 
+    /// <summary>
+    /// 为下一颗待发弹珠附加一次性附魔：首次物理撞钉时在碰撞点生成 <paramref name="count"/> 个玉米粒。
+    /// 队列为空时失败。
+    /// </summary>
+    public RunDebugResult AddCornOnNextBallFirstHit(int count)
+    {
+        var simulation = Simulation;
+        if (simulation is null)
+            return RunDebugResult.Failure("当前不在战斗中。");
+        if (count <= 0)
+            return RunDebugResult.Failure("玉米粒数量必须为正数。");
+
+        count = Math.Clamp(count, 1, MarblePegSpawnSpec.MaxCount);
+        var spawn = MarblePegSpawnSpec.Corn(count);
+        if (!simulation.Marble.SetNextBallFirstHitSpawn(spawn))
+            return RunDebugResult.Failure("当前没有下一颗待发弹珠。");
+
+        return RunDebugResult.Success($"已为下一颗弹珠附加：第一次碰撞时生成 {count} 个玉米粒。");
+    }
+
     /// <summary>在盘面随机撞钉处触发一颗指定档位的爆弹，并走表现事件。</summary>
     public RunDebugResult TriggerBomb(EMarbleBombSize size)
     {

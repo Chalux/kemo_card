@@ -79,6 +79,8 @@ public partial class RunDebugDlg : BaseDlg
     [Export] private Button? _btnSettleCSkills;
     [Export] private LineEdit? _crescendoInput;
     [Export] private Button? _btnSetCrescendo;
+    [Export] private LineEdit? _cornCountInput;
+    [Export] private Button? _btnAddCornNextBall;
 
     [Export] private Label? _statusLabel;
     [Export] private RichTextLabel? _log;
@@ -267,6 +269,8 @@ public partial class RunDebugDlg : BaseDlg
             OnClicks(_btnSettleCSkills, OnSettleCSkills);
         if (_btnSetCrescendo != null)
             OnClicks(_btnSetCrescendo, OnSetCrescendo);
+        if (_btnAddCornNextBall != null)
+            OnClicks(_btnAddCornNextBall, OnAddCornNextBall);
     }
 
     protected override void OnOpen()
@@ -941,6 +945,7 @@ public partial class RunDebugDlg : BaseDlg
         yield return _btnAddCCount;
         yield return _btnSettleCSkills;
         yield return _btnSetCrescendo;
+        yield return _btnAddCornNextBall;
     }
 
     #endregion

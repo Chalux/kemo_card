@@ -37,46 +37,45 @@ internal static class CombatTargetSelector
             switch (hookTargetsValue.ToString())
             {
                 case "randomEnemy":
-                {
-                    var alive = AliveEnemies(simulation);
-                    if (alive.Count == 0)
-                        return [];
-                    var pick = alive[simulation.RetargetRng.NextInt(0, alive.Count)];
-                    return [pick];
-                }
+                    {
+                        var alive = AliveEnemies(simulation);
+                        if (alive.Count == 0)
+                            return [];
+                        var pick = alive[simulation.RetargetRng.NextInt(0, alive.Count)];
+                        return [pick];
+                    }
                 case "highestHpEnemy":
-                {
-                    var alive = AliveEnemies(simulation);
-                    if (alive.Count == 0)
-                        return [];
-                    var best = alive[0];
-                    var bestHp = simulation.EnemyTeam.Enemies[best.Index].CurrentHp;
-                    for (var i = 1; i < alive.Count; i++)
                     {
-                        var hp = simulation.EnemyTeam.Enemies[alive[i].Index].CurrentHp;
-                        if (hp > bestHp)
+                        var alive = AliveEnemies(simulation);
+                        if (alive.Count == 0)
+                            return [];
+                        var best = alive[0];
+                        var bestHp = simulation.EnemyTeam.Enemies[best.Index].CurrentHp;
+                        for (var i = 1; i < alive.Count; i++)
                         {
-                            best = alive[i];
-                            bestHp = hp;
+                            var hp = simulation.EnemyTeam.Enemies[alive[i].Index].CurrentHp;
+                            if (hp > bestHp)
+                            {
+                                best = alive[i];
+                                bestHp = hp;
+                            }
                         }
+                        return [best];
                     }
-                    return [best];
-                }
                 case "randomEnemyPreferFocused":
-                case "randomEnemyPreferMarked": // 兼容旧内容关键字；语义已统一为「聚焦」。
-                {
-                    var alive = AliveEnemies(simulation);
-                    if (alive.Count == 0)
-                        return [];
-                    var focused = simulation.MarbleFocusedEnemyIndex;
-                    if (focused >= 0 && focused < simulation.EnemyTeam.Enemies.Count &&
-                        simulation.EnemyTeam.Enemies[focused].IsAlive)
                     {
-                        return [new CombatTargetRef(ECombatSide.Enemy, focused)];
+                        var alive = AliveEnemies(simulation);
+                        if (alive.Count == 0)
+                            return [];
+                        var focused = simulation.MarbleFocusedEnemyIndex;
+                        if (focused >= 0 && focused < simulation.EnemyTeam.Enemies.Count &&
+                            simulation.EnemyTeam.Enemies[focused].IsAlive)
+                        {
+                            return [new CombatTargetRef(ECombatSide.Enemy, focused)];
+                        }
+                        var pick = alive[simulation.RetargetRng.NextInt(0, alive.Count)];
+                        return [pick];
                     }
-                    var pick = alive[simulation.RetargetRng.NextInt(0, alive.Count)];
-                    return [pick];
-                }
                 case "allEnemies":
                     return AliveEnemies(simulation);
                 case "allies" when !parameters.ContainsKey("targetFilter"):

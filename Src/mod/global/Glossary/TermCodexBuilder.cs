@@ -61,6 +61,9 @@ public static class TermCodexBuilder
             ["chain_link"] = (ETermCategory.MarbleAndCSkill, ["bomb", "charge_peg"]),
             ["destruction"] = (ETermCategory.MarbleAndCSkill, ["normal_attack", "c_skill", "bomb"]),
             ["charge_peg"] = (ETermCategory.MarbleAndCSkill, ["chain_link", "orb"]),
+            ["void"] = (ETermCategory.MarbleAndCSkill, ["normal_attack", "peg_growth"]),
+            ["peg_spawn"] = (ETermCategory.MarbleAndCSkill, ["peg_growth", "bomb"]),
+            ["peg_growth"] = (ETermCategory.MarbleAndCSkill, ["peg_spawn", "normal_attack"]),
 
             ["orb"] = (ETermCategory.Orb, ["orb_element", "eternal"]),
             ["orb_element"] = (ETermCategory.Orb, ["orb"]),

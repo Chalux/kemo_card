@@ -126,6 +126,12 @@ public sealed record MarblePhysicsConfig
     /// <summary>场上同时活跃弹珠的硬上限（暂定 20）；配置只能下调实际生效值。</summary>
     public const int MaxActiveBallsLimit = 20;
 
+    /// <summary>场上同时存在的特殊碰撞物上限；生成时还会按 <see cref="MaxSpecialObjectsLimit"/> 硬截断。</summary>
+    public int MaxSpecialObjects { get; init; } = 40;
+
+    /// <summary>场上同时存在的特殊碰撞物硬上限（暂定 40）；配置只能下调实际生效值。</summary>
+    public const int MaxSpecialObjectsLimit = 40;
+
     #endregion
 
     #region 困球回收
@@ -199,6 +205,8 @@ public sealed record MarblePhysicsConfig
             throw new ArgumentException("盘面必须容纳最大半径的弹珠。");
         if (MaxActiveBalls < 1)
             throw new ArgumentException("活跃弹珠上限至少为 1。", nameof(MaxActiveBalls));
+        if (MaxSpecialObjects < 0 || MaxSpecialObjects > MaxSpecialObjectsLimit)
+            throw new ArgumentException($"特殊碰撞物上限必须在 [0, {MaxSpecialObjectsLimit}] 内。", nameof(MaxSpecialObjects));
         if (InitialPegCount < 0 || InitialPegCount > MarbleBoardLayout.PresetSlotCount)
             throw new ArgumentException($"初始撞钉数量必须在 [0, {MarbleBoardLayout.PresetSlotCount}] 内。", nameof(InitialPegCount));
         if (BaseBallsPerTurn < 0 || BaseBallPoints < 0)

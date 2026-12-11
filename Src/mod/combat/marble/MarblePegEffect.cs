@@ -2,7 +2,8 @@ namespace KemoCard.Mod.Combat.Marble;
 
 /// <summary>
 /// 撞钉附加效果（规格 §12.5）：单钉至多持有 1 份，合并后优先保留主钉效果；
-/// 命中时可触发膨胀（<see cref="ExpandRadiusOnHit"/>）或额外加点（<see cref="BonusPointsOnHit"/>）。
+/// 命中时可触发膨胀（<see cref="ExpandRadiusOnHit"/>）、额外加点（<see cref="BonusPointsOnHit"/>）、
+/// 爆弹 / 连锁，或按 <see cref="SpawnSpec"/> 播撒特殊碰撞物。
 /// </summary>
 public sealed record MarblePegEffect(
     string EffectId,
@@ -16,4 +17,5 @@ public sealed record MarblePegEffect(
     string? CombatEffectId = null,
     int MaxTriggersPerTurn = 0,
     EMarbleBombSize? BombSize = null,
-    MarbleChainSpec? ChainSpec = null);
+    MarbleChainSpec? ChainSpec = null,
+    MarblePegSpawnSpec? SpawnSpec = null);

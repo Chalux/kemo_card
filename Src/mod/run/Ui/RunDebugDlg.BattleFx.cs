@@ -115,4 +115,15 @@ public partial class RunDebugDlg
         Run(service => service.SetCrescendo(level));
     }
 
+    private void OnAddCornNextBall()
+    {
+        if (!TryParsePositive(_cornCountInput?.Text, out var count))
+        {
+            SetStatus(false, Localization.Tr("UI_DEBUG_INVALID_NUMBER"));
+            return;
+        }
+
+        Run(service => service.AddCornOnNextBallFirstHit(count));
+    }
+
 }

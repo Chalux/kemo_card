@@ -238,6 +238,8 @@ UI_DEBUG_ADD_CCOUNT,增加 C-Count,Add C-Count
 UI_DEBUG_SETTLE_CSKILL,结算 C 技,Settle C-Skills
 UI_DEBUG_CRESCENDO_LABEL,渐强,Crescendo
 UI_DEBUG_SET_CRESCENDO,设置渐强,Set Crescendo
+UI_DEBUG_CORN_LABEL,玉米粒数,Corn Count
+UI_DEBUG_ADD_CORN_NEXT_BALL,下一颗弹珠首撞生成玉米粒,Add Corn on Next Marble's First Hit
 UI_DEBUG_OWNED,已拥有,Owned
 UI_DEBUG_IN_POOL,已在池中,In Pool
 UI_DEBUG_NO_SELECTION,请先在上方列表中选择一项,Select an item in the list first
@@ -1049,6 +1051,12 @@ KW_DESTRUCTION_TITLE,破坏,Destruction
 KW_DESTRUCTION_DESC,直接为本回合的弹珠攻击点数（或治疗点数）增加固定数值，不计入弹珠的物理撞击次数，因此不会推动[url=kw:c_skill]C技[/url]或[url=kw:bomb]爆弹[/url]的进度。,"Directly adds flat points to this turn's marble attack or heal total without counting as physical peg hits, so it does not advance [url=kw:c_skill]C-Skill[/url] or [url=kw:bomb]Bomb[/url] progress."
 KW_CHARGE_PEG_TITLE,充能撞钉,Charge Peg
 KW_CHARGE_PEG_DESC,附带特殊战斗效果的盘面撞钉。每颗弹珠在一次发射中，最多只能触发同一枚充能撞钉一次。,A peg imbued with a special combat effect. Each marble ball can trigger the same Charge Peg at most once per launch.
+KW_VOID_TITLE,虚无,Void
+KW_VOID_DESC,不死族地形改造的核心状态：在弹珠盘面底部出口上方生成一层只反弹弹珠的墙。处于虚无状态时，弹珠不再掉出盘面，而是获得生命周期；生命周期耗尽后弹珠在原地消散，已获得的点数仍然保留。虚无状态下的弹珠还可以被追加[url=kw:normal_attack]普通攻击[/url]相关的特殊改造（如移除重力、幽体穿钉）。,"The signature Undead terrain modification: a wall above the bottom exit that only bounces marbles. While Void is active, marbles no longer fall out of the board; instead they gain a lifetime and dissipate in place when it expires, keeping the points they already earned. Void-state marbles can also receive special modifications such as ignoring gravity or passing through pegs as a ghost."
+KW_PEG_SPAWN_TITLE,特殊碰撞物,Special Collision Object
+KW_PEG_SPAWN_DESC,植物族生成的飞行碰撞物（如玉米粒、石榴籽）。它们由父撞钉在直接命中时播撒产生，像弹珠一样在盘面飞行、反弹并撞击撞钉；撞钉只触发「被命中 / 记分」与附加效果，不触发「被弹珠撞击」、弹珠侧 CP / 爆弹等结算，也不会增加撞钉半径（所有非弹珠来源均不膨胀撞钉）。,"Flying collision objects created by Plants, such as corn kernels and pomegranate seeds. A parent peg scatters them when directly struck; they fly and bounce like marbles and strike pegs. Pegs only trigger their hit/scoring and attached effects—never the struck-by-marble hook, marble-side CP/bomb effects, or peg radius growth (no non-marble source grows pegs)."
+KW_PEG_GROWTH_TITLE,撞钉成长,Peg Growth
+KW_PEG_GROWTH_DESC,植物族让撞钉数值随战斗推进而成长：可在每次命中或每回合结束时增加撞钉点数，并可增加半径；半径成长受最大半径限制，重叠时照常合并。,"A Plant mechanic that lets pegs grow over the course of battle: points can increase on each hit or at turn end, and radius can grow up to the cap, merging normally when overlapping."
 COND_SETTLED_CARD_SHORT,刚结算卡牌符合条件,Settled card matches
 COND_SETTLED_CARD_LONG,刚结算的卡牌符合指定属性/种族/类型条件,The just-settled card matches the specified element/race/type criteria
 COND_PARTY_COUNT_SHORT,队伍符合条件人数达标,Party identity count met

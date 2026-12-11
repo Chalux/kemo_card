@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
@@ -1157,12 +1158,17 @@ public sealed class SkillActionExecutor
                 Enum.TryParse<MarbleColor>(ccVal.ToString(), true, out var ccParsed) ? ccParsed : null)
             : null;
 
+        var traits = ParseMarbleBallTraits(parameters, "traits");
+        var lifetimeSeconds = ParseOptionalPositiveFloat(parameters, "lifetimeSeconds");
+
         var spec = new MarbleBallSpec(
             points,
             simulation.Marble.Config.BallRadius * radiusScale,
             color,
             chains: chain is null ? null : [chain],
-            bombOnHit: bombOnHit);
+            bombOnHit: bombOnHit,
+            traits: traits,
+            lifetimeSeconds: lifetimeSeconds);
         for (var i = 0; i < count; i++)
             simulation.Marble.EnqueueBall(spec);
     }
@@ -1242,6 +1248,97 @@ public sealed class SkillActionExecutor
                         var peg = pegs[simulation.Marble.NextRandomInt(0, pegs.Count)];
                         simulation.Marble.TriggerBomb(peg.Position, size, multiplierPoints: ContentParameters.ReadInt(parameters, "multiplierPoints", 1), sourceColor: color, events: events);
                     }
+                    break;
+                }
+            case "setvoidfield":
+                {
+                    var enabled = !parameters.TryGetValue("enabled", out var voidVal) ||
+                                  voidVal is null ||
+                                  !bool.TryParse(voidVal.ToString(), out var voidFlag) ||
+                                  voidFlag;
+                    var floorRatio = ContentParameters.ReadFloat(parameters, "floorRatio", 0.92f);
+                    var floorY = parameters.TryGetValue("floorY", out var fyVal) &&
+                                 fyVal is not null &&
+                                 float.TryParse(fyVal.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var fyParsed) &&
+                                 float.IsFinite(fyParsed)
+                        ? fyParsed
+                        : simulation.Marble.Config.Height * Math.Clamp(floorRatio, 0.1f, 0.99f);
+                    floorY = Math.Clamp(
+                        floorY,
+                        simulation.Marble.Config.MaxBallRadius * 2f,
+                        simulation.Marble.Config.Height);
+                    var lifetime = MathF.Max(0.1f, ContentParameters.ReadFloat(parameters, "lifetimeSeconds", 6f));
+                    simulation.Marble.SetVoidField(enabled, floorY, lifetime, events);
+                    break;
+                }
+            case "movevoidfloor":
+                {
+                    var floorRatio = ContentParameters.ReadFloat(parameters, "floorRatio", 0.92f);
+                    var floorY = parameters.TryGetValue("floorY", out var fyVal) &&
+                                 fyVal is not null &&
+                                 float.TryParse(fyVal.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var fyParsed) &&
+                                 float.IsFinite(fyParsed)
+                        ? fyParsed
+                        : simulation.Marble.Config.Height * Math.Clamp(floorRatio, 0.1f, 0.99f);
+                    floorY = Math.Clamp(
+                        floorY,
+                        simulation.Marble.Config.MaxBallRadius * 2f,
+                        simulation.Marble.Config.Height);
+                    if (simulation.Marble.VoidActive)
+                        simulation.Marble.MoveVoidFloor(floorY, events);
+                    break;
+                }
+            case "applyballtraits":
+                {
+                    var traits = ParseMarbleBallTraits(parameters, "traits");
+                    var lifetime = ParseOptionalPositiveFloat(parameters, "lifetimeSeconds");
+                    var scope = TryGetString(parameters, "scope", out var sc)
+                        ? sc.Trim().ToLowerInvariant()
+                        : "all";
+                    var includeQueued = scope is "all" or "queued" or "balls";
+                    var includeActive = scope is "all" or "active" or "balls";
+                    var replace = parameters.TryGetValue("replace", out var repVal) &&
+                                  bool.TryParse(repVal?.ToString(), out var repFlag) && repFlag;
+                    simulation.Marble.ApplyBallTraits(traits, lifetime, includeQueued, includeActive, replace, events);
+                    break;
+                }
+            case "setpeggrowth":
+                simulation.Marble.SetPegGrowth(
+                    Math.Max(0, ContentParameters.ReadInt(parameters, "pointsOnHit", 0)),
+                    Math.Max(0, ContentParameters.ReadInt(parameters, "pointsPerTurn", 0)),
+                    MathF.Max(0f, ContentParameters.ReadFloat(parameters, "radiusPerTurn", 0f)));
+                break;
+            case "spawnspecialpeg":
+                {
+                    var special = (TryGetString(parameters, "special", out var sp)
+                            ? sp
+                            : TryGetString(parameters, "kind", out var kindText) ? kindText : "corn")
+                        .Trim().ToLowerInvariant();
+                    var preset = special switch
+                    {
+                        "pomegranate" or "石榴" or "石榴籽" => MarblePegSpawnSpec.Pomegranate(),
+                        _ => MarblePegSpawnSpec.Corn(),
+                    };
+                    var charges = Math.Max(1, ContentParameters.ReadInt(parameters, "charges", 1));
+                    var spawnSpec = new MarblePegSpawnSpec(
+                        Count: Math.Clamp(ContentParameters.ReadInt(parameters, "spawnCount", preset.Count), 1, MarblePegSpawnSpec.MaxCount),
+                        Points: Math.Max(0, ContentParameters.ReadInt(parameters, "childPoints", preset.Points)),
+                        RadiusScale: Math.Clamp(ContentParameters.ReadFloat(parameters, "radiusScale", preset.RadiusScale), 0.1f, 1.5f),
+                        SpreadRadius: MathF.Max(0f, ContentParameters.ReadFloat(parameters, "spreadRadius", preset.SpreadRadius)),
+                        Speed: MathF.Max(0f, ContentParameters.ReadFloat(parameters, "speed", preset.Speed)),
+                        LifetimeSeconds: MathF.Max(0.1f, ContentParameters.ReadFloat(parameters, "lifetimeSeconds", preset.LifetimeSeconds)),
+                        InheritColor: !parameters.TryGetValue("inheritColor", out var icVal) ||
+                                      icVal is null ||
+                                      !bool.TryParse(icVal.ToString(), out var icFlag) ||
+                                      icFlag);
+                    var points = Math.Max(0, ContentParameters.ReadInt(parameters, "points", 1));
+                    var effect = new MarblePegEffect(
+                        $"peg.spawn.{special}",
+                        RemainingTriggers: charges,
+                        Kind: EMarblePegEffectKind.Spawn,
+                        SpawnSpec: spawnSpec);
+                    for (var i = 0; i < count; i++)
+                        simulation.Marble.TrySpawnRandomPeg(color, points, effect, events);
                     break;
                 }
             case "expandonbluehit":
@@ -1463,8 +1560,27 @@ public sealed class SkillActionExecutor
                 requiredColor);
         }
 
+        MarblePegSpawnSpec? spawnSpec = null;
+        var spawnCharges = 1;
+        if (kind == EMarblePegEffectKind.Spawn)
+        {
+            spawnCharges = Math.Max(1, ContentParameters.ReadInt(parameters, "spawnCharges", 1));
+            spawnSpec = new MarblePegSpawnSpec(
+                Count: Math.Clamp(ContentParameters.ReadInt(parameters, "spawnCount", 2), 1, MarblePegSpawnSpec.MaxCount),
+                Points: Math.Max(0, ContentParameters.ReadInt(parameters, "spawnPoints", 1)),
+                RadiusScale: Math.Clamp(ContentParameters.ReadFloat(parameters, "spawnRadiusScale", 0.6f), 0.1f, 1.5f),
+                SpreadRadius: MathF.Max(0f, ContentParameters.ReadFloat(parameters, "spawnSpread", 18f)),
+                Speed: MathF.Max(0f, ContentParameters.ReadFloat(parameters, "spawnSpeed", 420f)),
+                LifetimeSeconds: MathF.Max(0.1f, ContentParameters.ReadFloat(parameters, "spawnLifetimeSeconds", 4f)),
+                InheritColor: !parameters.TryGetValue("spawnInheritColor", out var sicVal) ||
+                              sicVal is null ||
+                              !bool.TryParse(sicVal.ToString(), out var sicFlag) ||
+                              sicFlag);
+        }
+
         return new MarblePegEffect(
             effectId,
+            RemainingTriggers: spawnSpec is null ? null : spawnCharges,
             RemainingTurns: remaining > 0 ? remaining : null,
             Persistent: remaining <= 0,
             Kind: kind,
@@ -1472,7 +1588,8 @@ public sealed class SkillActionExecutor
             CombatEffectId: combatEffectId,
             MaxTriggersPerTurn: Math.Max(0, maxTriggersPerTurn),
             BombSize: bombSize,
-            ChainSpec: chain);
+            ChainSpec: chain,
+            SpawnSpec: spawnSpec);
     }
 
     private static bool TryParseLaserDirection(string? raw, out EMarbleLaserDirection direction)
@@ -1499,6 +1616,80 @@ public sealed class SkillActionExecutor
         }
 
         return defaultValue;
+    }
+
+    /// <summary>解析弹珠特殊改造参数：支持枚举名、逗号分隔名、JSON 数组与中文别名。</summary>
+    private static MarbleBallTraits ParseMarbleBallTraits(
+        IReadOnlyDictionary<string, object> parameters,
+        string key)
+    {
+        if (!parameters.TryGetValue(key, out var raw) || raw is null)
+            return MarbleBallTraits.None;
+
+        var traits = MarbleBallTraits.None;
+        if (raw is JsonElement element)
+        {
+            if (element.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in element.EnumerateArray())
+                    traits |= ParseMarbleBallTraitToken(item.ValueKind == JsonValueKind.String ? item.GetString() : item.ToString());
+                return traits;
+            }
+
+            traits |= ParseMarbleBallTraitToken(element.ValueKind == JsonValueKind.String ? element.GetString() : element.ToString());
+            return traits;
+        }
+
+        if (raw is System.Collections.IEnumerable sequence && raw is not string)
+        {
+            foreach (var item in sequence)
+                traits |= ParseMarbleBallTraitToken(item?.ToString());
+            return traits;
+        }
+
+        foreach (var token in raw.ToString()?.Split([',', '|', ';'], StringSplitOptions.RemoveEmptyEntries) ?? [])
+            traits |= ParseMarbleBallTraitToken(token);
+        return traits;
+    }
+
+    private static MarbleBallTraits ParseMarbleBallTraitToken(string? raw)
+    {
+        var token = raw?.Trim();
+        if (string.IsNullOrEmpty(token))
+            return MarbleBallTraits.None;
+
+        return token.ToLowerInvariant() switch
+        {
+            "ignoregravity" or "nogravity" or "无重力" or "移除重力" => MarbleBallTraits.IgnoreGravity,
+            "ghostthroughpegs" or "ghost" or "幽体" or "穿钉" or "幽体穿钉" => MarbleBallTraits.GhostThroughPegs,
+            _ => Enum.TryParse<MarbleBallTraits>(token, true, out var parsed) ? parsed : MarbleBallTraits.None,
+        };
+    }
+
+    /// <summary>读取可选正浮点参数；缺失 / 非正 / 非有限时返回 <c>null</c>。</summary>
+    private static float? ParseOptionalPositiveFloat(
+        IReadOnlyDictionary<string, object> parameters,
+        string key)
+    {
+        if (!parameters.TryGetValue(key, out var raw) || raw is null)
+            return null;
+
+        if (raw is JsonElement element)
+        {
+            if (element.ValueKind != JsonValueKind.Number || !element.TryGetDouble(out var jsonValue) ||
+                !double.IsFinite(jsonValue) || jsonValue <= 0d)
+            {
+                return null;
+            }
+            return (float)jsonValue;
+        }
+
+        if (!float.TryParse(raw.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+            !float.IsFinite(value) || value <= 0f)
+        {
+            return null;
+        }
+        return value;
     }
 
     #endregion

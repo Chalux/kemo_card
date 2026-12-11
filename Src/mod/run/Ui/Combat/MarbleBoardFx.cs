@@ -5,7 +5,8 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 /// <summary>
 /// 弹珠盘面的纯视觉表现状态机（与 Godot 渲染和物理模拟解耦）：
 /// 维护撞钉弹性形变与热度、弹珠丝滑拖尾与碰撞挤压、冲击波环、方向性火花/星芒粒子、
-/// 墙面能量波纹、合并限流的加分飘字、5 档连击热度与分级盘面微震。
+/// 墙面能量波纹、合并限流的加分飘字、5 档连击热度与分级盘面微震，
+/// 以及爆弹爆炸与镭射光束这两类覆盖整块盘面的大招表现。
 /// 所有特效集合均带硬上限，20 球高频碰撞与 2× 倍速下保持稳定帧率，绝不影响物理确定性。
 /// </summary>
 public sealed class MarbleBoardFx
@@ -17,6 +18,11 @@ public sealed class MarbleBoardFx
     public const int MaxWallPulses = 14;
     public const int MaxLasers = 8;
     public const int MaxChainArcs = 32;
+    // 爆炸可持续 0.87s，链式引爆 1s 内可产生 7+ 个；上限按同时在场的最坏情况留足余量。
+    public const int MaxBombs = 16;
+
+    /// <summary>镭射光束从发射边扫到对边的时长；扫完之后才进入整体淡出。</summary>
+    public const float LaserSweepDuration = 0.07f;
 
     private readonly Dictionary<string, PegFxState> _pegs = new(StringComparer.Ordinal);
     private readonly Dictionary<int, BallFxState> _balls = new();
@@ -26,6 +32,7 @@ public sealed class MarbleBoardFx
     private readonly List<WallPulseFx> _wallPulses = new(MaxWallPulses);
     private readonly List<LaserFx> _lasers = new(MaxLasers);
     private readonly List<ChainArcFx> _chainArcs = new(MaxChainArcs);
+    private readonly List<BombFx> _bombs = new(MaxBombs);
     private readonly HashSet<int> _aliveBallScratch = [];
     private readonly List<int> _deadBallScratch = [];
     private readonly List<string> _deadPegScratch = [];
@@ -48,6 +55,9 @@ public sealed class MarbleBoardFx
 
     public float ScreenFlashAlpha { get; private set; }
     public int ScreenFlashTier { get; private set; }
+
+    /// <summary>闪光是否用纯白（镭射等无档位效果）；false 时按 <see cref="ScreenFlashTier"/> 取档位色。</summary>
+    public bool ScreenFlashWhite { get; private set; }
 
     public float BottomGatePulse { get; private set; }
     public float BottomGateX { get; private set; } = 0.5f;
@@ -117,6 +127,7 @@ public sealed class MarbleBoardFx
     public IReadOnlyList<WallPulseFx> WallPulses => _wallPulses;
     public IReadOnlyList<LaserFx> Lasers => _lasers;
     public IReadOnlyList<ChainArcFx> ChainArcs => _chainArcs;
+    public IReadOnlyList<BombFx> Bombs => _bombs;
 
     /// <summary>盘面仍有活跃特效需要逐帧重绘。</summary>
     public bool HasActiveEffects =>
@@ -126,6 +137,7 @@ public sealed class MarbleBoardFx
         _wallPulses.Count > 0 ||
         _lasers.Count > 0 ||
         _chainArcs.Count > 0 ||
+        _bombs.Count > 0 ||
         LauncherRecoil > 0.004f ||
         MuzzleFlash > 0.004f ||
         ShakeIntensity > 0.05f ||
@@ -165,6 +177,7 @@ public sealed class MarbleBoardFx
         _wallPulses.Clear();
         _lasers.Clear();
         _chainArcs.Clear();
+        _bombs.Clear();
         LauncherRecoil = 0f;
         MuzzleFlash = 0f;
         ComboCount = 0;
@@ -176,6 +189,7 @@ public sealed class MarbleBoardFx
         ShakeOffsetY = 0f;
         ScreenFlashAlpha = 0f;
         ScreenFlashTier = 0;
+        ScreenFlashWhite = false;
         BottomGatePulse = 0f;
         TallyTarget = 0;
         TallyDisplay = 0f;
@@ -260,6 +274,15 @@ public sealed class MarbleBoardFx
                     break;
                 case MarbleBallStuckEvent stuck:
                     HandleBallStuck(stuck);
+                    break;
+                case MarbleBallExpiredEvent expired:
+                    HandleBallExpired(expired);
+                    break;
+                case MarbleSpecialObjectSpawnedEvent spawned:
+                    HandleSpecialObjectSpawned(spawned);
+                    break;
+                case MarbleSpecialObjectRemovedEvent removed:
+                    HandleSpecialObjectRemoved(removed);
                     break;
                 case MarbleBombExplodedEvent bomb:
                     HandleBombExploded(bomb, config);
@@ -408,6 +431,7 @@ public sealed class MarbleBoardFx
         {
             ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, tier >= 4 ? 0.34f : 0.2f);
             ScreenFlashTier = Math.Max(ScreenFlashTier, tier);
+            ScreenFlashWhite = false;
         }
 
         // 顿帧：大额命中或高档连击的里程碑（每 5 连击）短暂放慢，强化「打中了」的重量感。
@@ -460,36 +484,99 @@ public sealed class MarbleBoardFx
         var radius = float.IsPositiveInfinity(bomb.EffectiveRadius)
             ? maxRadius
             : Math.Clamp(bomb.EffectiveRadius, 12f, maxRadius);
-        AddShockwave(new ShockwaveFx
+        var tier = (int)bomb.Size;
+
+        // 爆炸本体走独立图层（画在弹珠与火花之上），否则会被同一批撞钉命中的火花和飘字淹没。
+        AddBomb(new BombFx
         {
             X = bomb.Position.X,
             Y = bomb.Position.Y,
-            StartRadius = radius * 0.18f,
-            EndRadius = radius,
-            Duration = 0.42f,
-            Thickness = 3.4f,
-            Tier = (int)bomb.Size,
-            IsDouble = true,
-            Color = MarbleColor.None,
+            Radius = radius,
+            Duration = 0.62f + tier * 0.05f,
+            Tier = tier,
+            Seed = NextFloat() * MathF.Tau,
         });
-        ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.28f + (int)bomb.Size * 0.035f);
-        ScreenFlashTier = Math.Max(ScreenFlashTier, (int)bomb.Size);
-        AddShake(1.4f + (int)bomb.Size * 0.35f);
+
+        // 向外飞散的碎片火花：给爆炸体积感，而不是只有一圈环。
+        var sparkCount = 14 + tier * 5;
+        for (var i = 0; i < sparkCount; i++)
+        {
+            var angle = (i / (float)sparkCount) * MathF.Tau + (NextFloat() - 0.5f) * 0.5f;
+            var speed = radius * (1.6f + NextFloat() * 2.4f);
+            AddSpark(new SparkFx
+            {
+                X = bomb.Position.X + MathF.Cos(angle) * radius * 0.12f,
+                Y = bomb.Position.Y + MathF.Sin(angle) * radius * 0.12f,
+                Vx = MathF.Cos(angle) * speed,
+                Vy = MathF.Sin(angle) * speed,
+                Duration = 0.34f + NextFloat() * 0.3f,
+                Size = 3.0f + NextFloat() * (2.6f + tier * 0.5f),
+                Gravity = 260f,
+                Tier = Math.Min(tier, 4),
+                IsStar = i % 2 == 0,
+                Color = MarbleColor.Pink,
+            });
+        }
+
+        ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.55f + tier * 0.06f);
+        ScreenFlashTier = Math.Max(ScreenFlashTier, Math.Min(tier + 1, 4));
+        ScreenFlashWhite = false;
+        AddShake(2.6f + tier * 0.55f);
+        TriggerHitStop(0.07f + tier * 0.012f);
     }
 
     private void HandleLaserFired(MarbleLaserFiredEvent laser)
     {
+        var halfWidth = MarblePhysicsConfig.GetLaserHalfWidth(laser.Width);
         AddLaser(new LaserFx
         {
             StartX = laser.Start.X,
             StartY = laser.Start.Y,
             EndX = laser.End.X,
             EndY = laser.End.Y,
-            HalfWidth = MarblePhysicsConfig.GetLaserHalfWidth(laser.Width),
+            HalfWidth = halfWidth,
             Color = laser.Color,
-            Duration = 0.34f,
+            Duration = 0.5f,
         });
-        ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.16f);
+
+        // 沿光束散落的能量火花：让镭射读成「扫过整块盘面」而不是一条静态线。
+        var dx = laser.End.X - laser.Start.X;
+        var dy = laser.End.Y - laser.Start.Y;
+        var length = MathF.Sqrt(dx * dx + dy * dy);
+        if (length > 1e-3f)
+        {
+            var ux = dx / length;
+            var uy = dy / length;
+            var spread = float.IsFinite(halfWidth) ? halfWidth : 40f;
+            const int count = 12;
+            for (var i = 0; i < count; i++)
+            {
+                var along = NextFloat() * length;
+                var side = (NextFloat() - 0.5f) * 2f * spread;
+                var speed = 60f + NextFloat() * 160f;
+                var sideSign = NextFloat() < 0.5f ? -1f : 1f;
+                AddSpark(new SparkFx
+                {
+                    X = laser.Start.X + ux * along - uy * side,
+                    Y = laser.Start.Y + uy * along + ux * side,
+                    Vx = (-uy * sideSign + ux * 0.5f) * speed,
+                    Vy = (ux * sideSign + uy * 0.5f) * speed,
+                    Duration = 0.28f + NextFloat() * 0.24f,
+                    Size = 2.2f + NextFloat() * 2.2f,
+                    Gravity = 60f,
+                    Tier = 2,
+                    IsStar = i % 3 == 0,
+                    Color = laser.Color,
+                    // 默认色（None）镭射必须是纯白：不能走 None → 档位金 的回退。
+                    ForceWhite = laser.Color == MarbleColor.None,
+                });
+            }
+        }
+
+        var widthRatio = float.IsFinite(halfWidth) ? Math.Clamp(halfWidth / 110f, 0.2f, 1f) : 1f;
+        ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.18f + widthRatio * 0.22f);
+        ScreenFlashWhite = true;
+        AddShake(0.9f + widthRatio * 1.2f);
     }
 
     private void HandleChainTriggered(MarbleChainTriggeredEvent chain, MarbleRuntime? runtime)
@@ -647,6 +734,7 @@ public sealed class MarbleBoardFx
         AddShake(5.5f);
         ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.38f);
         ScreenFlashTier = 4;
+        ScreenFlashWhite = false;
         TriggerHitStop(0.09f);
     }
 
@@ -682,6 +770,109 @@ public sealed class MarbleBoardFx
         }
 
         _balls.Remove(left.BallId);
+    }
+
+    /// <summary>生命周期耗尽：球在原地化作虚无光屑消散（不触发底部出口脉冲）。</summary>
+    private void HandleBallExpired(MarbleBallExpiredEvent expired)
+    {
+        if (_balls.TryGetValue(expired.BallId, out var ballState) && ballState.Trail.Count > 0)
+        {
+            var last = ballState.Trail[^1];
+            AddShockwave(new ShockwaveFx
+            {
+                X = last.X,
+                Y = last.Y,
+                StartRadius = 4f,
+                EndRadius = 48f,
+                Duration = 0.46f,
+                Tier = 4,
+                Thickness = 1.8f,
+            });
+            for (var i = 0; i < 9; i++)
+            {
+                var angle = NextFloat() * MathF.Tau;
+                var speed = 40f + NextFloat() * 110f;
+                AddSpark(new SparkFx
+                {
+                    X = last.X,
+                    Y = last.Y,
+                    Vx = MathF.Cos(angle) * speed,
+                    Vy = MathF.Sin(angle) * speed - 30f,
+                    Duration = 0.34f + NextFloat() * 0.22f,
+                    Size = 1.8f + NextFloat() * 2.2f,
+                    Tier = 4,
+                    Gravity = -40f,
+                    IsStar = i % 3 == 0,
+                    Color = MarbleColor.None,
+                });
+            }
+        }
+        _balls.Remove(expired.BallId);
+    }
+
+    /// <summary>特殊碰撞物生成：父钉位置爆出环形冲击波与种子火花。</summary>
+    private void HandleSpecialObjectSpawned(MarbleSpecialObjectSpawnedEvent spawned)
+    {
+        AddShockwave(new ShockwaveFx
+        {
+            X = spawned.Position.X,
+            Y = spawned.Position.Y,
+            StartRadius = spawned.Radius * 0.6f,
+            EndRadius = spawned.Radius * 3.0f,
+            Duration = 0.3f,
+            Tier = 2,
+            Thickness = 1.6f,
+        });
+        for (var i = 0; i < 4; i++)
+        {
+            var angle = NextFloat() * MathF.Tau;
+            var speed = 35f + NextFloat() * 80f;
+            AddSpark(new SparkFx
+            {
+                X = spawned.Position.X,
+                Y = spawned.Position.Y,
+                Vx = MathF.Cos(angle) * speed,
+                Vy = MathF.Sin(angle) * speed,
+                Duration = 0.3f + NextFloat() * 0.18f,
+                Size = 1.6f + NextFloat() * 1.8f,
+                Tier = 2,
+                Gravity = 90f,
+                IsStar = i % 2 == 0,
+                Color = spawned.Color,
+            });
+        }
+    }
+
+    /// <summary>特殊碰撞物离场 / 消散：原地小冲击波与尾迹火花。</summary>
+    private void HandleSpecialObjectRemoved(MarbleSpecialObjectRemovedEvent removed)
+    {
+        AddShockwave(new ShockwaveFx
+        {
+            X = removed.Position.X,
+            Y = removed.Position.Y,
+            StartRadius = 3f,
+            EndRadius = 26f,
+            Duration = 0.26f,
+            Tier = 1,
+            Thickness = 1.2f,
+        });
+        for (var i = 0; i < 3; i++)
+        {
+            var angle = NextFloat() * MathF.Tau;
+            var speed = 25f + NextFloat() * 60f;
+            AddSpark(new SparkFx
+            {
+                X = removed.Position.X,
+                Y = removed.Position.Y,
+                Vx = MathF.Cos(angle) * speed,
+                Vy = MathF.Sin(angle) * speed,
+                Duration = 0.22f + NextFloat() * 0.14f,
+                Size = 1.4f + NextFloat() * 1.4f,
+                Tier = 1,
+                Gravity = 70f,
+                IsStar = false,
+            });
+        }
     }
 
     private void HandleBallStuck(MarbleBallStuckEvent stuck)
@@ -748,16 +939,22 @@ public sealed class MarbleBoardFx
         ComboPop = MathF.Max(0f, ComboPop - dt * 4.5f);
         BottomGatePulse = MathF.Max(0f, BottomGatePulse - dt * 2.8f);
         ScreenFlashAlpha = MathF.Max(0f, ScreenFlashAlpha - dt * 1.9f);
+        if (ScreenFlashAlpha <= 0f)
+        {
+            // 闪光结束后清档位，否则下一次无档位的闪白（镭射）会继承上一发的彩虹/档位色。
+            ScreenFlashTier = 0;
+            ScreenFlashWhite = false;
+        }
 
-        // 场上无活跃球时连击与热度缓慢冷却。
-        var hasActiveBalls = runtime is { ActiveBalls.Count: > 0 };
+        // 场上无活动体（弹珠或特殊碰撞物）时连击与热度缓慢冷却。
+        var hasActiveBodies = runtime?.HasActiveSimulationBodies == true;
 
         // 顿帧计时用真实时间推进（不受自身缩放影响）。
         _hitStopTimer = MathF.Max(0f, _hitStopTimer - dt);
         _hitStopCooldown = MathF.Max(0f, _hitStopCooldown - dt);
 
-        UpdateTally(dt, hasActiveBalls);
-        if (!hasActiveBalls)
+        UpdateTally(dt, hasActiveBodies);
+        if (!hasActiveBodies)
         {
             if (ComboFadeTimer > 0f)
             {
@@ -787,7 +984,7 @@ public sealed class MarbleBoardFx
             ShakeOffsetY = 0f;
         }
 
-        UpdatePegStates(dt, runtime, hasActiveBalls);
+        UpdatePegStates(dt, runtime, hasActiveBodies);
         UpdateBallTrails(dt, runtime);
         UpdateShockwaves(dt);
         UpdateSparks(dt);
@@ -795,9 +992,10 @@ public sealed class MarbleBoardFx
         UpdateWallPulses(dt);
         UpdateLasers(dt);
         UpdateChainArcs(dt);
+        UpdateBombs(dt);
     }
 
-    private void UpdateTally(float dt, bool hasActiveBalls)
+    private void UpdateTally(float dt, bool hasActiveBodies)
     {
         TallyPop = MathF.Max(0f, TallyPop - dt * 5.5f);
         TallySlam = MathF.Max(0f, TallySlam - dt * 2.6f);
@@ -829,7 +1027,7 @@ public sealed class MarbleBoardFx
 
         if (TallyLive)
         {
-            if (!hasActiveBalls)
+            if (!hasActiveBodies)
             {
                 // 本发全部落袋：定格砸落，停留后淡出。
                 TallyLive = false;
@@ -854,7 +1052,7 @@ public sealed class MarbleBoardFx
         _hitStopCooldown = seconds + 0.3f;
     }
 
-    private void UpdatePegStates(float dt, MarbleRuntime? runtime, bool hasActiveBalls)
+    private void UpdatePegStates(float dt, MarbleRuntime? runtime, bool hasActiveBodies)
     {
         if (_pegs.Count == 0)
             return;
@@ -880,7 +1078,7 @@ public sealed class MarbleBoardFx
             state.Flash = MathF.Max(0f, state.Flash - dt * 6.5f);
             state.Heat = MathF.Max(0f, state.Heat - dt * 0.14f);
             // 本发命中过的钉持续点亮，直到球全部离场后才熄灭（哥布林弹珠式「已击中」标记）。
-            if (!hasActiveBalls)
+            if (!hasActiveBodies)
                 state.Lit = MathF.Max(0f, state.Lit - dt * 1.6f);
 
             if (runtime is not null && FindPeg(runtime, id) is null && state.Flash <= 0f && state.Heat <= 0f)
@@ -1022,6 +1220,19 @@ public sealed class MarbleBoardFx
         }
     }
 
+    private void UpdateBombs(float dt)
+    {
+        for (var i = _bombs.Count - 1; i >= 0; i--)
+        {
+            var item = _bombs[i];
+            item.Age += dt;
+            if (item.Age >= item.Duration)
+                _bombs.RemoveAt(i);
+            else
+                _bombs[i] = item;
+        }
+    }
+
     #endregion
 
     #region 辅助池化
@@ -1081,6 +1292,13 @@ public sealed class MarbleBoardFx
         if (_chainArcs.Count >= MaxChainArcs)
             _chainArcs.RemoveAt(0);
         _chainArcs.Add(arc);
+    }
+
+    private void AddBomb(BombFx bomb)
+    {
+        if (_bombs.Count >= MaxBombs)
+            _bombs.RemoveAt(0);
+        _bombs.Add(bomb);
     }
 
     private void AddOrCoalescePopup(float x, float y, double gained, int tier, bool isMerge, MarbleColor color, bool isHeal)
@@ -1236,6 +1454,8 @@ public sealed class MarbleBoardFx
         public float Gravity;
         public int Tier;
         public bool IsStar;
+        /// <summary>忽略 <see cref="Color"/> 的 None 档位回退，强制纯白（默认色镭射的火花）。</summary>
+        public bool ForceWhite;
         public MarbleColor Color;
     }
 
@@ -1286,5 +1506,17 @@ public sealed class MarbleBoardFx
         public float Age;
         public float Duration;
         public MarbleColor Color;
+    }
+
+    /// <summary>爆弹爆炸本体：火球核心 + 余烬 + 冲击环 + 放射火线，单独成层绘制在弹珠与火花之上。</summary>
+    public struct BombFx
+    {
+        public float X;
+        public float Y;
+        public float Radius;
+        public float Age;
+        public float Duration;
+        public int Tier;
+        public float Seed;
     }
 }

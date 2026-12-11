@@ -1,7 +1,7 @@
 namespace KemoCard.Mod.Combat.Marble;
 
 /// <summary>
-/// 弹珠盘面：固定/动态撞钉 + 场上活跃球 + 本轮累计点数 + 撞钉膨胀与连锁合并（规格 §12.4–§12.5）。
+/// 弹珠盘面：固定 / 动态撞钉 + 活跃弹珠 / 特殊碰撞物 + 本轮累计点数 + 撞钉膨胀与连锁合并（规格 §12.4–§12.5）。
 /// 盘面本身跨回合 / 跨波保留（<see cref="ResetRound"/> 只清本轮球与点数，不动撞钉）；
 /// 模拟固定 60Hz 步进，不读取渲染帧、不依赖 Godot、不消耗随机数。
 /// </summary>
@@ -10,6 +10,7 @@ public sealed partial class MarbleBoard
     private const float OverlapEpsilon = 1e-4f;
 
     private readonly List<MarbleBall> _balls = [];
+    private readonly List<MarbleBall> _specialObjects = [];
     private readonly List<MarblePeg> _pegs = [];
     private readonly List<IMarblePegHook> _pegHooks = [];
     private readonly MarbleAdvanceResult _stepResult = new();
@@ -18,6 +19,8 @@ public sealed partial class MarbleBoard
     private readonly Dictionary<string, int> _chargePegTriggersThisTurn = new(StringComparer.Ordinal);
     private readonly Dictionary<int, int> _ccountBySlot = [];
     private int _nextBallId;
+    // 特殊碰撞物使用负数 id 与弹珠区分（-1 留给瞄准预测球），表现层据此不创建弹珠拖尾状态。
+    private int _nextSpecialObjectId = -2;
     private int _nextPegSpawnOrder;
     private int _nextMergedPegId;
     private bool _healSettledThisRound;
@@ -45,6 +48,9 @@ public sealed partial class MarbleBoard
     public IReadOnlyList<MarblePeg> Pegs => _pegs;
 
     public IReadOnlyList<MarbleBall> ActiveBalls => _balls;
+
+    /// <summary>场上活跃的特殊碰撞物（植物族播种等生成；与 <see cref="ActiveBalls"/> 分开计）。</summary>
+    public IReadOnlyList<MarbleBall> SpecialObjects => _specialObjects;
 
     /// <summary>本轮累计普攻点数（保留小数，每轮从 0 开始，不跨波继承；达到 <see cref="int.MaxValue"/> 后饱和）。</summary>
     public double Count { get; private set; }
@@ -78,6 +84,27 @@ public sealed partial class MarbleBoard
 
     /// <summary>本回合是否触发过充能撞钉（供爱因斯坦卡牌/被动判断）。</summary>
     public bool ChargePegTriggeredThisTurn { get; private set; }
+
+    /// <summary>虚无底墙的上表面逻辑 Y；<c>null</c> 表示底部照常开放（默认）。</summary>
+    public float? VoidFloorY { get; private set; }
+
+    /// <summary>虚无状态是否生效。</summary>
+    public bool VoidActive => VoidFloorY is not null;
+
+    /// <summary>虚无状态下自动赋予弹珠的默认生命周期（秒）。</summary>
+    public float DefaultVoidBallLifetimeSeconds { get; private set; } = 6f;
+
+    /// <summary>撞钉每次被命中时的点数成长（植物族「撞钉数值成长」；0 为关闭）。</summary>
+    public int PegPointsGrowthOnHit { get; private set; }
+
+    /// <summary>每回合结束时全部撞钉的点数成长。</summary>
+    public int PegPointsGrowthPerTurn { get; private set; }
+
+    /// <summary>每回合结束时全部撞钉的半径成长（受最大半径约束）。</summary>
+    public float PegRadiusGrowthPerTurn { get; private set; }
+
+    /// <summary>当前盘面物理环境（虚无底墙）；供实弹与预测共用。</summary>
+    internal MarblePhysicsEnvironment Environment => new(VoidFloorY);
 
     public int EffectiveCpThreshold => Math.Max(1, Config.DefaultCpThreshold + CpThresholdOffset);
 
@@ -175,7 +202,11 @@ public sealed partial class MarbleBoard
         };
     }
 
-    internal void RecallBalls() => _balls.Clear();
+    internal void RecallBalls()
+    {
+        _balls.Clear();
+        _specialObjects.Clear();
+    }
 
     /// <summary>
     /// 场上直接生成一颗活跃弹珠（分裂 / 命中效果）。属性无效、半径超过盘面上限
@@ -198,6 +229,7 @@ public sealed partial class MarbleBoard
         if (!string.IsNullOrWhiteSpace(ignorePegId))
             ball.TryRegisterContact(ignorePegId);
         LegalizeSpawn(ball);
+        ApplyVoidLifetime(ball);
         _balls.Add(ball);
         return true;
     }
@@ -216,8 +248,49 @@ public sealed partial class MarbleBoard
     {
         ArgumentNullException.ThrowIfNull(parent);
         var color = colorOverride ?? parent.Color;
-        var spec = new MarbleBallSpec(points, radius, color);
+        var inheritedLifetime = parent.LifetimeFromVoid ? null : parent.LifetimeSeconds;
+        var spec = new MarbleBallSpec(
+            points,
+            radius,
+            color,
+            traits: parent.Traits,
+            lifetimeSeconds: inheritedLifetime);
         return TrySpawnActive(spec, position, velocity, ignorePegId);
+    }
+
+    /// <summary>
+    /// 生成一枚特殊碰撞物（植物族播种 / 玉米粒 / 石榴籽）。
+    /// 它与弹珠共享连续碰撞物理，但独立于 <see cref="ActiveBalls"/>：不阻挡发射、不占活跃球上限，
+    /// 撞钉接触只走「被命中 / 记分」链路，不触发「被弹珠撞击」钩子与弹珠侧 CP / SCP / 球效果。
+    /// </summary>
+    public bool TrySpawnSpecialObject(
+        MarbleBallSpec spec,
+        MarbleVec position,
+        MarbleVec velocity,
+        string? sourceId = null,
+        List<MarbleEvent>? events = null)
+    {
+        if (!spec.IsValid || spec.Radius > Config.MaxBallRadius)
+            return false;
+        if (_specialObjects.Count >= Math.Min(Config.MaxSpecialObjects, MarblePhysicsConfig.MaxSpecialObjectsLimit))
+            return false;
+        if (!position.IsFinite || !velocity.IsFinite)
+            throw new ArgumentOutOfRangeException(nameof(position), "特殊碰撞物生成位置与速度必须为有限值。");
+
+        var id = _nextSpecialObjectId--;
+        var special = new MarbleBall(id, spec, position, velocity, Config);
+        LegalizeSpawn(special);
+        ApplyVoidLifetime(special);
+        _specialObjects.Add(special);
+        events?.Add(new MarbleSpecialObjectSpawnedEvent(
+            id,
+            sourceId ?? string.Empty,
+            special.Position,
+            special.Velocity,
+            special.Radius,
+            special.Points,
+            special.Color));
+        return true;
     }
 
     /// <summary>发射口出射：由 <see cref="MarbleRuntime.TryLaunch"/> 在队列出队后调用。</summary>
@@ -227,34 +300,51 @@ public sealed partial class MarbleBoard
             throw new ArgumentOutOfRangeException(nameof(spec), "弹珠属性无效或半径超过盘面上限。");
 
         var ball = new MarbleBall(_nextBallId++, spec, Config.LaunchOrigin, velocity, Config);
+        ApplyVoidLifetime(ball);
         _balls.Add(ball);
         return ball;
+    }
+
+    /// <summary>
+    /// 虚无状态下为没有自身生命周期的弹珠补上默认生命周期。
+    /// 记录来源标记，关闭虚无时只清除这批自动赋予的生命周期，不影响内容显式指定的生命周期。
+    /// </summary>
+    private void ApplyVoidLifetime(MarbleBall ball)
+    {
+        if (!VoidActive || ball.LifetimeSeconds is not null)
+            return;
+        ball.LifetimeSeconds = DefaultVoidBallLifetimeSeconds;
+        ball.LifetimeFromVoid = true;
     }
 
     private void LegalizeSpawn(MarbleBall ball)
     {
         ball.Position = ClampToBoard(ball.Position, ball.Radius);
+        var collidesWithPegs = !MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs);
         for (var iteration = 0; iteration < 8; iteration++)
         {
             var moved = false;
-            foreach (var peg in _pegs)
+            if (collidesWithPegs)
             {
-                var delta = ball.Position - peg.Position;
-                var limit = ball.Radius + peg.Radius;
-                var distance = delta.Length;
-                if (distance > limit + Config.ContactEpsilon)
-                    continue;
+                foreach (var peg in _pegs)
+                {
+                    var delta = ball.Position - peg.Position;
+                    var limit = ball.Radius + peg.Radius;
+                    var distance = delta.Length;
+                    if (distance > limit + Config.ContactEpsilon)
+                        continue;
 
-                // 生成瞬间贴住的钉先记入接触集合：即使被推出，也不在第 0 帧重复计分。
-                ball.TryRegisterContact(peg.Id);
-                if (distance >= limit + Config.ContactEpsilon)
-                    continue;
+                    // 生成瞬间贴住的钉先记入接触集合：即使被推出，也不在第 0 帧重复计分。
+                    ball.TryRegisterContact(peg.Id);
+                    if (distance >= limit + Config.ContactEpsilon)
+                        continue;
 
-                var normal = distance > 1e-4f
-                    ? delta * (1f / distance)
-                    : ResolveFreeSpaceNormal(peg.Position);
-                ball.Position = peg.Position + normal * (limit + Config.ContactEpsilon);
-                moved = true;
+                    var normal = distance > 1e-4f
+                        ? delta * (1f / distance)
+                        : ResolveFreeSpaceNormal(peg.Position);
+                    ball.Position = peg.Position + normal * (limit + Config.ContactEpsilon);
+                    moved = true;
+                }
             }
 
             ball.Position = ClampToBoard(ball.Position, ball.Radius);
@@ -270,9 +360,12 @@ public sealed partial class MarbleBoard
     private MarbleVec ClampToBoard(MarbleVec position, float radius)
     {
         var maxX = MathF.Max(radius, Config.Width - radius);
+        var y = MathF.Max(radius, position.Y);
+        if (VoidFloorY is { } floor)
+            y = MathF.Min(y, MathF.Max(radius, floor - radius));
         return new MarbleVec(
             Math.Clamp(position.X, radius, maxX),
-            MathF.Max(radius, position.Y));
+            y);
     }
 
     /// <summary>球心与钉心重合时的退化推出方向：优先朝向远离最近墙壁的自由空间。</summary>
@@ -300,6 +393,116 @@ public sealed partial class MarbleBoard
             dir = new MarbleVec(-1f, 0f);
 
         return dir;
+    }
+
+    #endregion
+
+    #region 虚无 / 地形改造 / 弹珠特殊改造
+
+    /// <summary>
+    /// 开启或关闭虚无状态：开启时在 <paramref name="floorY"/> 处生成一层只反弹弹珠的底墙，
+    /// 并给场上没有自身生命周期的弹珠补上 <paramref name="ballLifetimeSeconds"/> 秒生命周期。
+    /// 关闭时移除底墙，并清除虚无状态自动赋予的生命周期（内容显式指定的生命周期保留）。
+    /// </summary>
+    public void SetVoidField(
+        bool active,
+        float floorY,
+        float ballLifetimeSeconds,
+        List<MarbleEvent>? events = null)
+    {
+        if (!active)
+        {
+            if (VoidFloorY is null)
+                return;
+            VoidFloorY = null;
+            foreach (var ball in _balls)
+            {
+                if (!ball.LifetimeFromVoid)
+                    continue;
+                ball.LifetimeSeconds = null;
+                ball.LifetimeFromVoid = false;
+            }
+            events?.Add(new MarbleVoidStateChangedEvent(false, 0f, 0f));
+            return;
+        }
+
+        ValidateVoidGeometry(floorY);
+        if (!float.IsFinite(ballLifetimeSeconds) || ballLifetimeSeconds <= 0f)
+            throw new ArgumentOutOfRangeException(nameof(ballLifetimeSeconds), "虚无状态下的弹珠生命周期必须为正有限值。");
+
+        VoidFloorY = floorY;
+        DefaultVoidBallLifetimeSeconds = ballLifetimeSeconds;
+        foreach (var ball in _balls)
+        {
+            ball.Position = ClampToBoard(ball.Position, ball.Radius);
+            if (ball.LifetimeFromVoid)
+                ball.LifetimeSeconds = ballLifetimeSeconds;
+            else
+                ApplyVoidLifetime(ball);
+        }
+        events?.Add(new MarbleVoidStateChangedEvent(true, floorY, ballLifetimeSeconds));
+    }
+
+    /// <summary>移动虚无底墙高度（地形改造）；不改变已赋予的生命周期。</summary>
+    public void MoveVoidFloor(float floorY, List<MarbleEvent>? events = null)
+    {
+        if (VoidFloorY is null)
+            throw new InvalidOperationException("虚无状态未开启，无法移动底墙。");
+        ValidateVoidGeometry(floorY);
+        VoidFloorY = floorY;
+        foreach (var ball in _balls)
+            ball.Position = ClampToBoard(ball.Position, ball.Radius);
+        events?.Add(new MarbleVoidStateChangedEvent(true, floorY, DefaultVoidBallLifetimeSeconds));
+    }
+
+    /// <summary>给场上活跃球追加 / 覆盖特殊改造与生命周期（虚无 / 幽体）。</summary>
+    public int ApplyBallTraits(
+        MarbleBallTraits traits,
+        float? lifetimeSeconds = null,
+        bool replace = false,
+        List<MarbleEvent>? events = null)
+    {
+        if (!MarbleBallTraitsRules.IsValid(traits))
+            throw new ArgumentOutOfRangeException(nameof(traits), "弹珠特殊改造包含未定义标志。");
+        if (lifetimeSeconds is { } lifetime && (!float.IsFinite(lifetime) || lifetime <= 0f))
+            throw new ArgumentOutOfRangeException(nameof(lifetimeSeconds), "弹珠生命周期必须为正有限值。");
+
+        var applied = 0;
+        foreach (var ball in _balls)
+        {
+            ball.Traits = replace ? traits : ball.Traits | traits;
+            if (lifetimeSeconds is { } value)
+            {
+                ball.LifetimeSeconds = value;
+                ball.LifetimeFromVoid = false;
+            }
+            events?.Add(new MarbleBallTraitsAppliedEvent(ball.Id, ball.Traits, ball.LifetimeSeconds));
+            applied++;
+        }
+        return applied;
+    }
+
+    /// <summary>设置撞钉数值成长（植物族）：命中成长 / 每回合点数成长 / 每回合半径成长。</summary>
+    public void SetPegGrowth(int pointsOnHit, int pointsPerTurn, float radiusPerTurn)
+    {
+        if (pointsOnHit < 0)
+            throw new ArgumentOutOfRangeException(nameof(pointsOnHit), "撞钉命中点数成长不能为负。");
+        if (pointsPerTurn < 0)
+            throw new ArgumentOutOfRangeException(nameof(pointsPerTurn), "撞钉每回合点数成长不能为负。");
+        if (!float.IsFinite(radiusPerTurn) || radiusPerTurn < 0f)
+            throw new ArgumentOutOfRangeException(nameof(radiusPerTurn), "撞钉每回合半径成长必须为非负有限值。");
+
+        PegPointsGrowthOnHit = pointsOnHit;
+        PegPointsGrowthPerTurn = pointsPerTurn;
+        PegRadiusGrowthPerTurn = radiusPerTurn;
+    }
+
+    private void ValidateVoidGeometry(float floorY)
+    {
+        if (!float.IsFinite(floorY) || floorY <= 0f || floorY > Config.Height)
+            throw new ArgumentOutOfRangeException(nameof(floorY), "虚无底墙高度必须位于盘面内。");
+        if (floorY < Config.MaxBallRadius * 2f)
+            throw new ArgumentOutOfRangeException(nameof(floorY), "虚无底墙距顶部空间不足以容纳最大弹珠。");
     }
 
     #endregion
@@ -379,7 +582,13 @@ public sealed partial class MarbleBoard
             return true;
 
         var expandedPegIds = new HashSet<string>(StringComparer.Ordinal);
-        if (ApplyPegHitGrowthAndEffect(peg))
+        if (ApplyPegHitGrowthAndEffect(
+            peg,
+            events,
+            allowSpawn: sourceKind is MarblePegHitSourceKind.Ball
+                or MarblePegHitSourceKind.Laser
+                or MarblePegHitSourceKind.Projectile,
+            growRadius: sourceKind == MarblePegHitSourceKind.Ball))
             expandedPegIds.Add(peg.Id);
         if (expandedPegIds.Count > 0)
             ResolvePegMergesAndDepenetrate(events, expandedPegIds);
@@ -396,7 +605,7 @@ public sealed partial class MarbleBoard
         foreach (var pegId in pegIds)
         {
             var peg = _pegs.FirstOrDefault(p => string.Equals(p.Id, pegId, StringComparison.Ordinal));
-            if (peg is not null && ApplyPegHitGrowthAndEffect(peg))
+            if (peg is not null && ApplyPegHitGrowthAndEffect(peg, events, allowSpawn: false, growRadius: false))
                 expandedPegIds.Add(peg.Id);
         }
 
@@ -654,6 +863,10 @@ public sealed partial class MarbleBoard
     {
         foreach (var ball in _balls)
         {
+            // 幽体穿钉的球与撞钉没有物理约束，合并 / 膨胀不应推动它。
+            if (MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs))
+                continue;
+
             for (var iteration = 0; iteration < 8; iteration++)
             {
                 var moved = false;
@@ -717,72 +930,177 @@ public sealed partial class MarbleBoard
         StepIndex++;
         var stepContacts = new List<MarblePegContact>();
         var removedBalls = new List<MarbleBall>();
+        var removedSpecialObjects = new List<MarbleBall>();
         var collectWallHits = events is not null;
 
         // 1. 按确定性正序推进所有活跃球并结清全部同时命中计分（规格 §12.4）。
-        foreach (var ball in _balls)
+        // 捕获数量：单步内的派生效果允许追加新活动体，新活动体从下一步开始推进。
+        var ballCount = _balls.Count;
+        for (var i = 0; i < ballCount; i++)
         {
-            var advance = MarblePhysics.Advance(
-                Config,
-                _pegs,
-                ball,
-                MarblePhysicsConfig.FixedDelta,
-                scoreContacts: true,
-                collectPath: collectPath,
-                scratch: _stepResult,
-                detachScratch: _detachScratch,
-                collectWallHits: collectWallHits);
-
-            foreach (var contact in advance.PegContacts)
-            {
-                stepContacts.Add(contact);
-                // 钩子 1：撞钉被球撞击；随后触发钩子 2（被命中）与钩子 3（触发一次记分），以及弹珠 CP/SCP/充能/连锁。
-                DispatchPegBallStrike(ball, contact.Peg, contact.Position, events);
-                ScoreAndDispatchPegHit(
-                    contact.Peg,
-                    MarblePegHitSourceKind.Ball,
-                    ball.Points,
-                    contact.Position,
-                    ballId: ball.Id,
-                    sourceId: null,
-                    sourceColor: ball.Color,
-                    events: events);
-                HandleBallPhysicalStrike(ball, contact, events);
-            }
-
-            if (events is not null)
-            {
-                foreach (var wall in advance.WallContacts)
-                    events.Add(new MarbleWallHitEvent(ball.Id, wall.Position, wall.Normal, wall.ImpactSpeed));
-            }
-
-            if (advance.LeftBoard)
-            {
+            var ball = _balls[i];
+            if (AdvanceBody(ball, MarbleBodyKind.Ball, stepContacts, events, collectPath, collectWallHits))
                 removedBalls.Add(ball);
-                events?.Add(new MarbleBallLeftEvent(ball.Id, Count, HealCount));
-                continue;
-            }
+        }
 
-            ball.IsStuckWarning = ball.Motion.IsNearlyStill(
-                Config.StuckWarningSamples,
-                Config.StuckWarningDisplacementTolerance,
-                Config.StuckWarningPathTolerance);
-            if (ball.Motion.IsNearlyStill(
-                Config.StuckSamples,
-                Config.StuckDisplacementTolerance,
-                Config.StuckPathTolerance))
-            {
-                removedBalls.Add(ball);
-                events?.Add(new MarbleBallStuckEvent(ball.Id, Count, HealCount));
-            }
+        // 1.5 特殊碰撞物：物理碰撞 / 反弹与弹珠一致，但只走撞钉「被命中 / 记分」链路。
+        var specialCount = _specialObjects.Count;
+        for (var i = 0; i < specialCount; i++)
+        {
+            var special = _specialObjects[i];
+            if (AdvanceBody(special, MarbleBodyKind.SpecialObject, stepContacts, events, collectPath: false, collectWallHits: false))
+                removedSpecialObjects.Add(special);
         }
 
         foreach (var ball in removedBalls)
             _balls.Remove(ball);
+        foreach (var special in removedSpecialObjects)
+            _specialObjects.Remove(special);
 
         // 2. 同一步全部命中计分结清后，统一处理撞钉附加效果（膨胀/加点）与连锁合并（规格 §12.4/§12.5）。
         if (stepContacts.Count > 0)
             ApplyStepPegEffectsAndMerge(stepContacts, events);
+    }
+
+    /// <summary>盘面活动体类型：弹珠本体与特殊碰撞物共用物理推进，差异集中在撞钉接触后的结算。</summary>
+    private enum MarbleBodyKind
+    {
+        Ball,
+        SpecialObject,
+    }
+
+    /// <summary>
+    /// 推进一个物理步内的弹珠或特殊碰撞物：
+    /// 两者共用连续碰撞、重力、墙壁 / 撞钉反弹与生命周期；弹珠额外走钩子 1、CP / SCP / 球侧效果，
+    /// 特殊碰撞物只触发撞钉「被命中 / 记分 / 非半径附加效果」。返回 true 表示该对象已离场。
+    /// </summary>
+    private bool AdvanceBody(
+        MarbleBall body,
+        MarbleBodyKind kind,
+        List<MarblePegContact> stepContacts,
+        List<MarbleEvent>? events,
+        bool collectPath,
+        bool collectWallHits)
+    {
+        var isBall = kind == MarbleBodyKind.Ball;
+        var sourceKind = isBall ? MarblePegHitSourceKind.Ball : MarblePegHitSourceKind.Projectile;
+
+        var advance = MarblePhysics.Advance(
+            Config,
+            _pegs,
+            body,
+            MarblePhysicsConfig.FixedDelta,
+            scoreContacts: true,
+            collectPath: collectPath,
+            scratch: _stepResult,
+            detachScratch: _detachScratch,
+            collectWallHits: collectWallHits,
+            environment: Environment);
+
+        // 一次性附魔：本步第一次碰撞（墙壁或撞钉）时在碰撞点播撒特殊碰撞物。
+        if (advance.FirstCollisionPoint is { } firstCollision &&
+            body.TryConsumeFirstHitSpawn(out var firstHitSpawn))
+        {
+            SpawnSpecialObjectsAt(
+                firstCollision,
+                body.Color,
+                isBall ? $"ball:{body.Id}" : $"special:{body.Id}",
+                firstHitSpawn,
+                events);
+        }
+
+        foreach (var contact in advance.PegContacts)
+        {
+            stepContacts.Add(new MarblePegContact(contact.Peg, contact.Position, sourceKind));
+            if (isBall)
+            {
+                // 钩子 1：撞钉被球撞击；随后触发钩子 2（被命中）与钩子 3（触发一次记分），以及弹珠 CP/SCP/充能/连锁。
+                DispatchPegBallStrike(body, contact.Peg, contact.Position, events);
+                ScoreAndDispatchPegHit(
+                    contact.Peg,
+                    MarblePegHitSourceKind.Ball,
+                    body.Points,
+                    contact.Position,
+                    ballId: body.Id,
+                    sourceId: null,
+                    sourceColor: body.Color,
+                    events: events);
+                HandleBallPhysicalStrike(body, contact, events);
+            }
+            else
+            {
+                // 只触发撞钉侧「被命中 / 记分」，不触发钩子 1 与弹珠侧物理效果。
+                ScoreAndDispatchPegHit(
+                    contact.Peg,
+                    MarblePegHitSourceKind.Projectile,
+                    body.Points,
+                    contact.Position,
+                    ballId: null,
+                    sourceId: $"projectile:{body.Id}",
+                    sourceColor: body.Color,
+                    events: events);
+            }
+        }
+
+        if (isBall && events is not null)
+        {
+            foreach (var wall in advance.WallContacts)
+                events.Add(new MarbleWallHitEvent(body.Id, wall.Position, wall.Normal, wall.ImpactSpeed));
+        }
+
+        if (advance.LeftBoard)
+        {
+            EmitBodyRemoved(body, kind, MarbleBodyRemovalReason.LeftBoard, events);
+            return true;
+        }
+
+        if (advance.Expired)
+        {
+            EmitBodyRemoved(body, kind, MarbleBodyRemovalReason.Expired, events);
+            return true;
+        }
+
+        if (isBall)
+        {
+            body.IsStuckWarning = body.Motion.IsNearlyStill(
+                Config.StuckWarningSamples,
+                Config.StuckWarningDisplacementTolerance,
+                Config.StuckWarningPathTolerance);
+        }
+
+        if (body.Motion.IsNearlyStill(
+            Config.StuckSamples,
+            Config.StuckDisplacementTolerance,
+            Config.StuckPathTolerance))
+        {
+            EmitBodyRemoved(body, kind, MarbleBodyRemovalReason.Stuck, events);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void EmitBodyRemoved(
+        MarbleBall body,
+        MarbleBodyKind kind,
+        MarbleBodyRemovalReason reason,
+        List<MarbleEvent>? events)
+    {
+        if (events is null)
+            return;
+
+        if (kind == MarbleBodyKind.Ball)
+        {
+            events.Add(reason switch
+            {
+                MarbleBodyRemovalReason.LeftBoard => new MarbleBallLeftEvent(body.Id, Count, HealCount),
+                MarbleBodyRemovalReason.Expired => new MarbleBallExpiredEvent(body.Id, Count, HealCount),
+                _ => new MarbleBallStuckEvent(body.Id, Count, HealCount),
+            });
+            return;
+        }
+
+        events.Add(new MarbleSpecialObjectRemovedEvent(body.Id, body.Position, reason));
     }
 
     private void DispatchPegBallStrike(MarbleBall ball, MarblePeg peg, MarbleVec position, List<MarbleEvent>? events)
@@ -884,8 +1202,8 @@ public sealed partial class MarbleBoard
                 hook.OnPegScored(in scoreContext);
         }
 
-        // 撞钉自身的爆弹/连锁附加效果：仅弹珠本体或镭射命中触发，派生爆炸/连锁不递归触发（§3.5）。
-        if (sourceKind is MarblePegHitSourceKind.Ball or MarblePegHitSourceKind.Laser &&
+        // 撞钉自身的爆弹/连锁附加效果：弹珠本体、镭射或特殊碰撞物命中时触发，派生爆炸/连锁不递归触发（§3.5）。
+        if (sourceKind is MarblePegHitSourceKind.Ball or MarblePegHitSourceKind.Laser or MarblePegHitSourceKind.Projectile &&
             peg.AttachedEffect is { } attached)
         {
             if (attached.Kind == EMarblePegEffectKind.Bomb && attached.BombSize is { } bombSize)
@@ -980,7 +1298,9 @@ public sealed partial class MarbleBoard
             if (!_pegs.Contains(peg))
                 continue;
 
-            if (ApplyPegHitGrowthAndEffect(peg))
+            var isBallHit = contact.SourceKind == MarblePegHitSourceKind.Ball;
+            var allowSpawn = isBallHit || contact.SourceKind == MarblePegHitSourceKind.Projectile;
+            if (ApplyPegHitGrowthAndEffect(peg, events, allowSpawn: allowSpawn, growRadius: isBallHit))
                 expandedPegIds.Add(peg.Id);
         }
 
@@ -988,23 +1308,70 @@ public sealed partial class MarbleBoard
             ResolvePegMergesAndDepenetrate(events, expandedPegIds);
     }
 
-    private bool ApplyPegHitGrowthAndEffect(MarblePeg peg)
+    /// <summary>植物族「撞钉数值成长」：回合结束时统一增加撞钉点数 / 半径，并处理由此产生的重叠合并。</summary>
+    private void ApplyTurnEndPegGrowth(List<MarbleEvent>? events)
+    {
+        var expandedPegIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var peg in _pegs)
+        {
+            if (PegPointsGrowthPerTurn > 0)
+                peg.Points = SaturateToInt((long)peg.Points + PegPointsGrowthPerTurn);
+
+            if (PegRadiusGrowthPerTurn <= 0f || peg.Radius >= Config.MaxPegRadius)
+                continue;
+
+            var nextRadius = MathF.Min(Config.MaxPegRadius, peg.Radius + PegRadiusGrowthPerTurn);
+            if (nextRadius <= peg.Radius)
+                continue;
+            peg.Radius = nextRadius;
+            peg.Position = ClampPegGeometry(peg.Position, peg.Radius);
+            expandedPegIds.Add(peg.Id);
+        }
+
+        if (expandedPegIds.Count > 0)
+            ResolvePegMergesAndDepenetrate(events, expandedPegIds);
+    }
+
+    private bool ApplyPegHitGrowthAndEffect(
+        MarblePeg peg,
+        List<MarbleEvent>? events,
+        bool allowSpawn,
+        bool growRadius)
     {
         var expanded = false;
-        var totalExpand = Config.PegRadiusGrowthOnHit;
+        var totalExpand = growRadius ? Config.PegRadiusGrowthOnHit : 0f;
+        if (PegPointsGrowthOnHit > 0)
+            peg.Points = SaturateToInt((long)peg.Points + PegPointsGrowthOnHit);
+
         if (peg.AttachedEffect is { } effect)
         {
             if (effect.BonusPointsOnHit > 0)
                 peg.Points = SaturateToInt((long)peg.Points + effect.BonusPointsOnHit);
 
-            if (effect.ExpandRadiusOnHit > 0f)
+            if (growRadius && effect.ExpandRadiusOnHit > 0f)
                 totalExpand += effect.ExpandRadiusOnHit;
 
-            if (effect.RemainingTriggers is { } triggers)
+            int? nextTriggers = effect.RemainingTriggers;
+            if (effect.Kind == EMarblePegEffectKind.Spawn && effect.SpawnSpec is { } spawnSpec)
             {
-                var next = triggers - 1;
-                peg.AttachedEffect = next > 0 ? effect with { RemainingTriggers = next } : null;
+                // 播种只在直接命中（弹珠 / 镭射 / 特殊碰撞物）时触发；爆弹、连锁等派生命中不消耗次数。
+                if (allowSpawn)
+                {
+                    var remaining = effect.RemainingTriggers ?? 1;
+                    if (remaining > 0)
+                    {
+                        SpawnSpecialObjectsFrom(peg, spawnSpec, events);
+                        nextTriggers = remaining - 1;
+                    }
+                }
             }
+            else if (nextTriggers is { } triggers)
+            {
+                nextTriggers = triggers - 1;
+            }
+
+            if (nextTriggers is { } next)
+                peg.AttachedEffect = next > 0 ? effect with { RemainingTriggers = next } : null;
         }
 
         if (totalExpand > 0f && peg.Radius < Config.MaxPegRadius)
@@ -1019,6 +1386,52 @@ public sealed partial class MarbleBoard
         }
 
         return expanded;
+    }
+
+    /// <summary>
+    /// 植物族「特殊碰撞物生成」：围绕父钉生成 <see cref="MarblePegSpawnSpec.Count"/> 枚飞行碰撞物（玉米粒 / 石榴籽）。
+    /// 生成物与弹珠共用碰撞物理，撞钉接触只触发「被命中 / 记分 / 附加效果」，不触发「被弹珠撞击」。
+    /// </summary>
+    private void SpawnSpecialObjectsFrom(MarblePeg parent, MarblePegSpawnSpec spec, List<MarbleEvent>? events) =>
+        SpawnSpecialObjectsAt(parent.Position, parent.Color, parent.Id, spec, events);
+
+    /// <summary>在指定位置周围环状生成飞行碰撞物（播种 / 弹珠首次碰撞附魔共用）。</summary>
+    private void SpawnSpecialObjectsAt(
+        MarbleVec origin,
+        MarbleColor sourceColor,
+        string sourceId,
+        MarblePegSpawnSpec spec,
+        List<MarbleEvent>? events)
+    {
+        var count = Math.Clamp(spec.Count, 0, MarblePegSpawnSpec.MaxCount);
+        if (count == 0)
+            return;
+
+        var radius = MathF.Min(
+            Config.MaxBallRadius,
+            MathF.Max(2f, Config.BallRadius * Math.Clamp(spec.RadiusScale, 0.1f, 1.5f)));
+        var spread = MathF.Max(0f, spec.SpreadRadius);
+        var speed = MathF.Max(0f, spec.Speed);
+        var lifetime = float.IsFinite(spec.LifetimeSeconds) && spec.LifetimeSeconds > 0f
+            ? spec.LifetimeSeconds
+            : 4f;
+        var baseAngle = NextRandomInt(0, 360) * (MathF.PI / 180f);
+
+        for (var i = 0; i < count; i++)
+        {
+            var angle = baseAngle + i * (MathF.Tau / count);
+            var direction = new MarbleVec(MathF.Cos(angle), MathF.Sin(angle));
+            var position = origin + direction * spread;
+            var velocity = direction * speed;
+            var color = spec.InheritColor ? sourceColor : MarbleColorRules.PickRandomPegColor(_nextInt);
+            var objectSpec = new MarbleBallSpec(
+                Math.Max(0, spec.Points),
+                radius,
+                color,
+                lifetimeSeconds: lifetime);
+            if (!TrySpawnSpecialObject(objectSpec, position, velocity, sourceId, events))
+                break;
+        }
     }
 
 

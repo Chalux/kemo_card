@@ -43,6 +43,12 @@ public sealed class MarbleRuntime
 
     public IReadOnlyList<MarbleBall> ActiveBalls => _board.ActiveBalls;
 
+    /// <summary>场上活跃的特殊碰撞物（植物族播种 / 玉米粒 / 石榴籽）。</summary>
+    public IReadOnlyList<MarbleBall> SpecialObjects => _board.SpecialObjects;
+
+    /// <summary>场上是否还有需要继续推进的弹珠或特殊碰撞物。</summary>
+    public bool HasActiveSimulationBodies => _board.ActiveBalls.Count > 0 || _board.SpecialObjects.Count > 0;
+
     /// <summary>本轮累计普攻点数（保留小数，每轮从 0 开始，不跨波继承；饱和到 <see cref="int.MaxValue"/>）。</summary>
     public double Count => _board.Count;
 
@@ -96,6 +102,12 @@ public sealed class MarbleRuntime
 
     /// <summary>通过效果向队列尾部追加一颗弹珠（队友 / 卡牌 / 技能共用）。</summary>
     public void EnqueueBall(MarbleBallSpec spec) => _queue.Enqueue(spec);
+
+    /// <summary>
+    /// 为下一颗待发弹珠（队首）附加一次性附魔：首次物理撞钉时在碰撞位置生成特殊碰撞物。
+    /// 队列为空时返回 false。
+    /// </summary>
+    public bool SetNextBallFirstHitSpawn(MarblePegSpawnSpec? spec) => _queue.SetFirstBallFirstHitSpawn(spec);
 
     /// <summary>
     /// 以任意有限角度发射队首弹珠并消耗 1 颗；场上已有活跃球或队列为空时返回 false。
@@ -169,7 +181,8 @@ public sealed class MarbleRuntime
         for (var step = 0; step < MaxPredictionSteps; step++)
         {
             var advance = MarblePhysics.Advance(
-                Config, _board.Pegs, ball, MarblePhysicsConfig.FixedDelta, scoreContacts: false);
+                Config, _board.Pegs, ball, MarblePhysicsConfig.FixedDelta, scoreContacts: false,
+                environment: _board.Environment);
 
             var remaining = maxPathLength - pathLength;
             var displayedSegments = 0;
@@ -209,6 +222,9 @@ public sealed class MarbleRuntime
                 break;
             }
 
+            if (advance.Expired)
+                break;
+
             if (!clipped)
                 stepPoints.Add(ball.Position);
 
@@ -237,6 +253,15 @@ public sealed class MarbleRuntime
     /// <summary>场上直接生成一颗球（分裂 / 命中效果）；达到活跃上限（硬上限 20，可下调）时被抑制。</summary>
     public bool TrySpawnActive(MarbleBallSpec spec, MarbleVec position, MarbleVec velocity, string? ignorePegId = null) =>
         _board.TrySpawnActive(spec, position, velocity, ignorePegId);
+
+    /// <summary>场上生成一枚特殊碰撞物（植物族）；不阻挡发射、不占活跃弹珠上限。</summary>
+    public bool TrySpawnSpecialObject(
+        MarbleBallSpec spec,
+        MarbleVec position,
+        MarbleVec velocity,
+        string? sourceId = null,
+        List<MarbleEvent>? events = null) =>
+        _board.TrySpawnSpecialObject(spec, position, velocity, sourceId, events);
 
     /// <summary>场上分裂/衍生一颗球：默认继承母球颜色，可通过 <paramref name="colorOverride"/> 显式覆写。</summary>
     public bool TrySpawnSplit(
@@ -405,6 +430,64 @@ public sealed class MarbleRuntime
 
     /// <summary>重置盘面撞钉布局（供 Boss 技能 <c>ResetMarbleBoard</c> 使用）。</summary>
     public void ResetBoard(IEnumerable<MarblePegDefinition>? pegs = null) => _board.ResetBoard(pegs);
+
+    #region 虚无 / 地形改造 / 弹珠特殊改造 / 撞钉成长
+
+    /// <summary>虚无状态是否生效（盘面底部上方存在仅反弹弹珠的底墙）。</summary>
+    public bool VoidActive => _board.VoidActive;
+
+    /// <summary>虚无底墙的上表面逻辑 Y；未开启时为 <c>null</c>。</summary>
+    public float? VoidFloorY => _board.VoidFloorY;
+
+    /// <summary>虚无状态下自动赋予弹珠的默认生命周期（秒）。</summary>
+    public float DefaultVoidBallLifetimeSeconds => _board.DefaultVoidBallLifetimeSeconds;
+
+    /// <summary>撞钉每次被命中时的点数成长。</summary>
+    public int PegPointsGrowthOnHit => _board.PegPointsGrowthOnHit;
+
+    /// <summary>每回合结束时全部撞钉的点数成长。</summary>
+    public int PegPointsGrowthPerTurn => _board.PegPointsGrowthPerTurn;
+
+    /// <summary>每回合结束时全部撞钉的半径成长。</summary>
+    public float PegRadiusGrowthPerTurn => _board.PegRadiusGrowthPerTurn;
+
+    /// <summary>开启 / 关闭虚无状态（地形改造核心原语）。</summary>
+    public void SetVoidField(
+        bool active,
+        float floorY,
+        float ballLifetimeSeconds,
+        List<MarbleEvent>? events = null) =>
+        _board.SetVoidField(active, floorY, ballLifetimeSeconds, events);
+
+    /// <summary>移动虚无底墙高度（地形改造）。</summary>
+    public void MoveVoidFloor(float floorY, List<MarbleEvent>? events = null) =>
+        _board.MoveVoidFloor(floorY, events);
+
+    /// <summary>
+    /// 给待发 / 场上弹珠追加特殊改造（<see cref="MarbleBallTraits"/>）与可选生命周期。
+    /// <paramref name="replace"/> 为 true 时覆盖既有改造，否则按位或追加。
+    /// </summary>
+    public int ApplyBallTraits(
+        MarbleBallTraits traits,
+        float? lifetimeSeconds = null,
+        bool includeQueued = true,
+        bool includeActive = true,
+        bool replace = false,
+        List<MarbleEvent>? events = null)
+    {
+        var applied = 0;
+        if (includeQueued)
+            applied += _queue.ApplyTraits(traits, lifetimeSeconds, replace);
+        if (includeActive)
+            applied += _board.ApplyBallTraits(traits, lifetimeSeconds, replace, events);
+        return applied;
+    }
+
+    /// <summary>设置撞钉数值成长（植物族）。</summary>
+    public void SetPegGrowth(int pointsOnHit, int pointsPerTurn, float radiusPerTurn) =>
+        _board.SetPegGrowth(pointsOnHit, pointsPerTurn, radiusPerTurn);
+
+    #endregion
 
     /// <summary>接近困球阈值的提示状态（界面画微弱闪烁 / 进度环用）。</summary>
     public bool IsStuckWarning(MarbleBall ball) => ball.IsStuckWarning;

@@ -30,7 +30,8 @@ public sealed partial class MarbleBoard
                 scoreContacts: true,
                 collectPath: false,
                 scratch: _forecastScratch,
-                detachScratch: _forecastDetachScratch);
+                detachScratch: _forecastDetachScratch,
+                environment: Environment);
 
             if (advance.PegContacts.Count > 0)
             {
@@ -38,7 +39,7 @@ public sealed partial class MarbleBoard
                 return true;
             }
 
-            if (advance.LeftBoard)
+            if (advance.LeftBoard || advance.Expired)
                 return false;
         }
 

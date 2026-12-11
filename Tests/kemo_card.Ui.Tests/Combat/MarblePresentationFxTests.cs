@@ -104,6 +104,60 @@ public sealed class MarblePresentationFxTests
     }
 
     [Test]
+    public void Board_fx_spawns_bomb_and_laser_layers_that_expire()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        var fx = new MarbleBoardFx();
+
+        var events = new List<MarbleEvent>();
+        runtime.TriggerBomb(new MarbleVec(120f, 200f), EMarbleBombSize.Large, events: events);
+        runtime.FireLaser(EMarbleLaserDirection.Top, EMarbleLaserWidth.Normal, MarbleColor.None, events: events);
+        fx.ConsumeEvents(events, runtime);
+
+        Assert.That(fx.Bombs, Has.Count.EqualTo(1), "爆弹应生成独立的爆炸图层");
+        Assert.That(fx.Lasers, Has.Count.EqualTo(1), "镭射应生成光束图层");
+        Assert.That(fx.HasActiveEffects, Is.True);
+
+        var empty = new MarbleRuntime();
+        empty.BeginTurn(1, 3);
+        for (var i = 0; i < 800; i++)
+            fx.Update(0.025f, empty, isAiming: false, aimAngleRadians: null);
+
+        Assert.That(fx.Bombs, Is.Empty, "爆炸图层应在时长结束后清除");
+        Assert.That(fx.Lasers, Is.Empty, "光束图层应在时长结束后清除");
+        Assert.That(fx.HasActiveEffects, Is.False);
+    }
+
+    [Test]
+    public void Board_fx_clears_stale_flash_tier_and_keeps_default_laser_white()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        var fx = new MarbleBoardFx();
+
+        fx.ConsumeEvents(
+        [
+            new MarblePegMergedEvent(["peg-0", "peg-1"], "merged-1", new MarbleVec(180f, 220f), 18f, 5),
+        ], runtime);
+        Assert.That(fx.ScreenFlashTier, Is.EqualTo(4), "合并闪光应打到最高档");
+
+        var empty = new MarbleRuntime();
+        empty.BeginTurn(1, 3);
+        for (var i = 0; i < 60; i++)
+            fx.Update(0.02f, empty, isAiming: false, aimAngleRadians: null);
+        Assert.That(fx.ScreenFlashAlpha, Is.Zero);
+        Assert.That(fx.ScreenFlashTier, Is.Zero, "闪光衰减后档位必须归零，否则下一发闪白会继承彩虹色");
+
+        var events = new List<MarbleEvent>();
+        empty.FireLaser(EMarbleLaserDirection.Top, EMarbleLaserWidth.Normal, MarbleColor.None, events: events);
+        fx.ConsumeEvents(events, empty);
+
+        Assert.That(fx.ScreenFlashWhite, Is.True, "默认色镭射的屏闪应为纯白");
+        Assert.That(fx.Sparks.Any(spark => spark.ForceWhite), Is.True, "默认色镭射火花应为白色，而不是档位金");
+    }
+
+    [Test]
     public void Board_fx_handles_merge_and_ball_exit_events_cleanly()
     {
         var runtime = new MarbleRuntime();

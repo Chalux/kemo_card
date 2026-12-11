@@ -69,7 +69,15 @@ public sealed class MarbleQueue
             var current = _items[i];
             if (onlyColorless && current.Color != MarbleColor.None)
                 continue;
-            _items[i] = new MarbleBallSpec(current.Points, current.Radius, color, current.Chains, current.BombOnHit);
+            _items[i] = new MarbleBallSpec(
+                current.Points,
+                current.Radius,
+                color,
+                current.Chains,
+                current.BombOnHit,
+                current.Traits,
+                current.LifetimeSeconds,
+                current.FirstHitSpawn);
             count++;
         }
         return count;
@@ -82,7 +90,15 @@ public sealed class MarbleQueue
             return false;
         var first = _items[0];
         var nextPoints = Math.Max(0, first.Points + deltaPoints);
-        _items[0] = new MarbleBallSpec(nextPoints, first.Radius, first.Color, first.Chains, first.BombOnHit);
+        _items[0] = new MarbleBallSpec(
+            nextPoints,
+            first.Radius,
+            first.Color,
+            first.Chains,
+            first.BombOnHit,
+            first.Traits,
+            first.LifetimeSeconds,
+            first.FirstHitSpawn);
         return true;
     }
 
@@ -99,8 +115,59 @@ public sealed class MarbleQueue
             var nextChains = item.Chains is null
                 ? new List<MarbleChainSpec> { chain.Clone() }
                 : [.. item.Chains.Select(c => c.Clone()), chain.Clone()];
-            _items[i] = new MarbleBallSpec(item.Points, item.Radius, item.Color, nextChains, item.BombOnHit);
+            _items[i] = new MarbleBallSpec(
+                item.Points,
+                item.Radius,
+                item.Color,
+                nextChains,
+                item.BombOnHit,
+                item.Traits,
+                item.LifetimeSeconds,
+                item.FirstHitSpawn);
         }
+        return true;
+    }
+
+    /// <summary>给待发弹珠追加 / 覆盖特殊改造与生命周期（虚无 / 幽体等）。</summary>
+    internal int ApplyTraits(MarbleBallTraits traits, float? lifetimeSeconds, bool replace = false)
+    {
+        if (!MarbleBallTraitsRules.IsValid(traits))
+            throw new ArgumentOutOfRangeException(nameof(traits), "弹珠特殊改造包含未定义标志。");
+        if (lifetimeSeconds is { } lifetime && (!float.IsFinite(lifetime) || lifetime <= 0f))
+            throw new ArgumentOutOfRangeException(nameof(lifetimeSeconds), "弹珠生命周期必须为正有限值。");
+
+        for (var i = 0; i < _items.Count; i++)
+        {
+            var item = _items[i];
+            _items[i] = new MarbleBallSpec(
+                item.Points,
+                item.Radius,
+                item.Color,
+                item.Chains,
+                item.BombOnHit,
+                replace ? traits : item.Traits | traits,
+                lifetimeSeconds ?? item.LifetimeSeconds,
+                item.FirstHitSpawn);
+        }
+        return _items.Count;
+    }
+
+    /// <summary>为队首弹珠设置 / 清除「首次物理撞钉时生成特殊碰撞物」的一次性附魔。</summary>
+    internal bool SetFirstBallFirstHitSpawn(MarblePegSpawnSpec? spec)
+    {
+        if (_items.Count == 0)
+            return false;
+
+        var first = _items[0];
+        _items[0] = new MarbleBallSpec(
+            first.Points,
+            first.Radius,
+            first.Color,
+            first.Chains,
+            first.BombOnHit,
+            first.Traits,
+            first.LifetimeSeconds,
+            spec);
         return true;
     }
 }

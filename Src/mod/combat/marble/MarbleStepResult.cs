@@ -60,6 +60,42 @@ public sealed record MarbleBallLeftEvent(int BallId, double Count, double HealCo
 /// <summary>困球回收；已得点数保留在盘面 <c>Count</c> / <c>HealCount</c> 中。</summary>
 public sealed record MarbleBallStuckEvent(int BallId, double Count, double HealCount = 0d) : MarbleEvent;
 
+/// <summary>生命周期耗尽回收（虚无状态）；已得点数保留在盘面 <c>Count</c> / <c>HealCount</c> 中。</summary>
+public sealed record MarbleBallExpiredEvent(int BallId, double Count, double HealCount = 0d) : MarbleEvent;
+
+/// <summary>虚无 / 地形改造状态变化：底墙开关、高度或弹珠默认生命周期。</summary>
+public sealed record MarbleVoidStateChangedEvent(bool Active, float FloorY, float LifetimeSeconds) : MarbleEvent;
+
+/// <summary>弹珠被追加 / 覆盖特殊改造与生命周期。</summary>
+public sealed record MarbleBallTraitsAppliedEvent(
+    int BallId,
+    MarbleBallTraits Traits,
+    float? LifetimeSeconds) : MarbleEvent;
+
+/// <summary>特殊碰撞物生成：生成源（父钉 / 弹珠 / 调试附魔）播撒出新的飞行碰撞物。</summary>
+public sealed record MarbleSpecialObjectSpawnedEvent(
+    int ObjectId,
+    string SourceId,
+    MarbleVec Position,
+    MarbleVec Velocity,
+    float Radius,
+    int Points,
+    MarbleColor Color) : MarbleEvent;
+
+/// <summary>盘面活动体（弹珠 / 特殊碰撞物）离场原因。</summary>
+public enum MarbleBodyRemovalReason
+{
+    LeftBoard = 0,
+    Expired = 1,
+    Stuck = 2,
+}
+
+/// <summary>特殊碰撞物离场 / 生命周期耗尽 / 困住回收。</summary>
+public sealed record MarbleSpecialObjectRemovedEvent(
+    int ObjectId,
+    MarbleVec Position,
+    MarbleBodyRemovalReason Reason) : MarbleEvent;
+
 /// <summary>重叠撞钉合并事件（规格 §12.5）：包含参与合并的原钉 ID 与稳定后的新钉状态。</summary>
 public sealed record MarblePegMergedEvent(
     IReadOnlyList<string> SourcePegIds,

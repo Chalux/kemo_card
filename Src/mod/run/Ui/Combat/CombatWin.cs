@@ -491,9 +491,13 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (!IsVisibleInTree() || RunUiController.IsPauseMenuOpen())
             return;
 
-        var before = (simulation.Marble.Count, simulation.Marble.HealCount, simulation.Marble.ActiveBalls.Count);
-        // 2× 倍速仅加速场上球飞行物理，无球瞄准期按 1× 推进提前结束倒计时。
-        var speed = simulation.Marble.ActiveBalls.Count > 0 ? _marbleSpeed : 1;
+        var before = (
+            simulation.Marble.Count,
+            simulation.Marble.HealCount,
+            simulation.Marble.ActiveBalls.Count,
+            simulation.Marble.SpecialObjects.Count);
+        // 2× 倍速仅加速场上弹珠 / 特殊碰撞物飞行物理，无活动体时按 1× 推进提前结束倒计时。
+        var speed = simulation.Marble.HasActiveSimulationBodies ? _marbleSpeed : 1;
         // 顿帧：大额命中 / 合并时盘面表现层短暂放慢物理推进速率（只改变实时节奏，不改变任何物理结果）。
         var hitStopScale = _marbleMain?.Board?.Fx.TimeScale ?? 1f;
         _marbleAccumulator += Math.Clamp(delta, 0d, 0.25d) * speed * hitStopScale;
@@ -530,7 +534,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
         }
 
-        if (before != (simulation.Marble.Count, simulation.Marble.HealCount, simulation.Marble.ActiveBalls.Count))
+        if (before != (
+            simulation.Marble.Count,
+            simulation.Marble.HealCount,
+            simulation.Marble.ActiveBalls.Count,
+            simulation.Marble.SpecialObjects.Count))
         {
             // 球位移由盘面自行重绘；计数、回收或时限改变时更新伤害预览与操作。
             _marbleMain?.Bind(simulation.Marble);

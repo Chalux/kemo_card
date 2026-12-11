@@ -61,7 +61,7 @@ public sealed partial class CombatSimulation
         var prevTurn = TurnNumber;
         var prevPhase = Phase;
         var stepped = false;
-        if (Marble.ActiveBalls.Count > 0)
+        if (Marble.HasActiveSimulationBodies)
         {
             stepped = true;
             if (events is not null)
@@ -80,7 +80,7 @@ public sealed partial class CombatSimulation
 
     private void FinishIfMarblesEmpty()
     {
-        if (Marble.Queue.Count == 0 && Marble.ActiveBalls.Count == 0)
+        if (Marble.Queue.Count == 0 && !Marble.HasActiveSimulationBodies)
             TransitionTo(ECombatPhase.CardExecution);
     }
 

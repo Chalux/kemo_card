@@ -1,13 +1,5 @@
 {
   "displayNameId": "char.chalux.name",
-  "presentation": {
-    "kind": "SpriteFrames",
-    "path": "Characters/chalux/animations.tres",
-    "defaultAnim": "idle",
-    "anims": [
-      "idle"
-    ]
-  },
   "element": "Blue",
   "role": "Attack",
   "race": [
