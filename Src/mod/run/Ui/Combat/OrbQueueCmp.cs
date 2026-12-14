@@ -6,7 +6,6 @@ using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat.Orbs;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui.Themes;
-using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
@@ -144,19 +143,37 @@ public partial class OrbQueueCmp : BaseCmp
     /// <summary>第 <paramref name="index"/> 个球位亮起（入队）。</summary>
     public Task FlashSlotAsync(int index, float duration)
     {
-        if (index < 0 || index >= _slotPool.PoolCount)
+        if (index < 0 || index >= _slotPool.ActiveCount)
             return Task.CompletedTask;
 
-        return _slotPool.Items[index].FlashAsync(duration);
+        var slot = _slotPool.Items[index];
+        return AnimateAsync(duration, t => slot.SetFlash(t, release: false));
     }
 
-    /// <summary>整排闪光（触发）。</summary>
+    /// <summary>在原有播放窗口内按队列顺序释放，结束后由动画器重绘保留球。</summary>
     public Task FlashAllAsync(float duration)
     {
-        if (_slots is null)
-            return Task.CompletedTask;
+        var count = 0;
+        while (count < _slotPool.ActiveCount && _slotPool.Items[count].Occupied)
+            count++;
+        return AnimateAsync(duration, t =>
+        {
+            for (var i = 0; i < count && i < _slotPool.ActiveCount; i++)
+            {
+                var delay = count > 1 ? 0.48f * i / (count - 1) : 0f;
+                var progress = Math.Clamp((t - delay) / (count > 1 ? 0.52f : 1f), 0f, 1f);
+                _slotPool.Items[i].SetFlash(progress, release: true);
+            }
+        });
+    }
 
-        return UnitTweens.FlashAsync(_slots, Colors.White, duration);
+    private async Task AnimateAsync(float duration, Action<float> draw)
+    {
+        if (!IsInsideTree() || duration <= 0f)
+            return;
+        var tween = CreateTween();
+        tween.TweenMethod(Callable.From(draw), 0f, 1f, duration);
+        await ToSignal(tween, Tween.SignalName.Finished);
     }
 
     private void RefreshHint()

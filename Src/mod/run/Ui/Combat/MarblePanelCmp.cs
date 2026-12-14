@@ -60,8 +60,8 @@ public partial class MarblePanelCmp : BaseCmp
         _lblStats.Text = string.Format(
             CultureInfo.InvariantCulture,
             Localization.Tr("UI_MARBLE_STATS"),
-            Math.Max(0, count),
-            Math.Max(0, healCount),
+            Localization.FormatNumber(Math.Max(0, count)),
+            Localization.FormatNumber(Math.Max(0, healCount)),
             0,
             0,
             maxLive);
@@ -329,8 +329,8 @@ public partial class MarblePanelCmp : BaseCmp
             _lblStats.Text = string.Format(
                 CultureInfo.InvariantCulture,
                 Localization.Tr("UI_MARBLE_STATS"),
-                runtime.Count.ToString("0.##", CultureInfo.InvariantCulture),
-                runtime.HealCount.ToString("0.##", CultureInfo.InvariantCulture),
+                Localization.FormatNumber(runtime.Count),
+                Localization.FormatNumber(runtime.HealCount),
                 runtime.Queue.Count,
                 runtime.ActiveBalls.Count,
                 Math.Min(runtime.Config.MaxActiveBalls, MarblePhysicsConfig.MaxActiveBallsLimit));

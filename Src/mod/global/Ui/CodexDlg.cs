@@ -951,7 +951,7 @@ public partial class CodexDlg : BaseDlg
         var store = ContentStore;
         _rtBattleDetail.Text = BattleCodexText.Render(
             BattleCodexBuilder.BuildDetail(battle, store, Localization.Tr),
-            Localization.Tr);
+            Localization.Tr, TranslationServer.GetLocale());
     }
 
     #endregion

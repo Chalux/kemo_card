@@ -1,4 +1,5 @@
 using Godot;
+using KemoCard.Fixed.Godot;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global.Ui.Themes;
 
@@ -99,7 +100,7 @@ public partial class HpBarCmp : BaseCmp
         var predicted = float.IsFinite(remainingHealth)
             ? Math.Max(0, (int)MathF.Ceiling(MathF.Max(0f, remainingHealth)))
             : 0;
-        _lblValue.Text = $"{_current} → {predicted} / {_max}";
+        RefreshLabel(predicted);
 
         var lethal = predicted == 0 && _current > 0;
         var damaged = predicted < _current;
@@ -128,7 +129,7 @@ public partial class HpBarCmp : BaseCmp
 
         var predicted = Math.Clamp(predictedHealth, 0, _max);
         var healed = predicted > _current;
-        _lblValue.Text = $"{_current} → {predicted} / {_max}";
+        RefreshLabel(predicted);
         _lblValue.SelfModulate = healed ? new Color("ff8bd6") : new Color("7cf2a6");
 
         if (_lastForecastHp != predicted && IsInsideTree())
@@ -177,10 +178,15 @@ public partial class HpBarCmp : BaseCmp
         await ToSignal(tween, Tween.SignalName.Finished);
     }
 
-    private void RefreshLabel()
+    private void RefreshLabel(int? prediction = null)
     {
-        if (_lblValue != null)
-            _lblValue.Text = $"{_current} / {_max}";
+        if (_lblValue == null)
+            return;
+        var current = Localization.FormatNumber(_current);
+        var max = Localization.FormatNumber(_max);
+        _lblValue.Text = prediction is { } next
+            ? $"{current} → {Localization.FormatNumber(next)} / {max}"
+            : $"{current} / {max}";
     }
 
     #endregion

@@ -60,8 +60,8 @@ public partial class UiFrameworkHeadlessTests
             var middle = window.GetHandSlot(2, 1)!;
             var right = window.GetHandSlot(2, 6)!;
             var bottomBar = window.GetNode<Control>("FitScale/Root/BottomBar");
-            var deckCount = bottomBar.GetNode<Label>("Deck/VBox/Count");
-            var graveCount = bottomBar.GetNode<Label>("Grave/VBox/Count");
+            var deckCount = bottomBar.GetNode<Label>("Piles/Deck/VBox/Count");
+            var graveCount = bottomBar.GetNode<Label>("Piles/Grave/VBox/Count");
             Require(deckCount.Text == "3" && graveCount.Text == "0", "opening counters must include all three loadouts");
             Require(Mathf.IsEqualApprox(-left.Rotation, right.Rotation) && left.Rotation < middle.Rotation &&
                 left.Position.Y > middle.Position.Y && middle.Position.Y < right.Position.Y, "10 cards should form a centered fan");

@@ -35,7 +35,7 @@ public sealed partial class MarbleBoard
 
             if (advance.PegContacts.Count > 0)
             {
-                forecast = BuildStrikeForecast(ball, advance.PegContacts[0].Peg, step);
+                forecast = BuildStrikeForecast(ball, advance.PegContacts[0], step);
                 return true;
             }
 
@@ -47,17 +47,21 @@ public sealed partial class MarbleBoard
     }
 
     /// <summary>与 <c>HandleBallPhysicalStrike</c> 同口径：本次碰撞先把 CP / SCP 计数各 +1 再比对阈值。</summary>
-    private MarbleStrikeForecast BuildStrikeForecast(MarbleBall ball, MarblePeg peg, int stepsUntilStrike)
+    private MarbleStrikeForecast BuildStrikeForecast(MarbleBall ball, MarblePegContact contact, int stepsUntilStrike)
     {
         var triggersCCount = ball.CpStrikeCounter + 1 >= EffectiveCpThreshold;
         var bombSize = ball.ScpStrikeCounter + 1 >= EffectiveScpThreshold
             ? (EMarbleBombSize)ball.ScpTierIndex
             : ball.Spec.BombOnHit;
-        bombSize ??= peg.AttachedEffect is { Kind: EMarblePegEffectKind.Bomb, BombSize: { } pegBomb }
+        var center = bombSize.HasValue ? contact.Position : contact.Peg.Position;
+        bombSize ??= contact.Peg.AttachedEffect is { Kind: EMarblePegEffectKind.Bomb, BombSize: { } pegBomb }
             ? pegBomb
             : null;
 
-        return new MarbleStrikeForecast(triggersCCount, bombSize is not null, bombSize, stepsUntilStrike);
+        return new MarbleStrikeForecast(triggersCCount, bombSize is not null, bombSize, stepsUntilStrike)
+        {
+            BombCenter = bombSize.HasValue ? center : null,
+        };
     }
 
     #endregion

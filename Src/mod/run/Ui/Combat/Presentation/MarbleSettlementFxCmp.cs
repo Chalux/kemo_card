@@ -1,4 +1,4 @@
-using System.Globalization;
+using KemoCard.Frame.Locale;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content.Definitions;
@@ -71,23 +71,9 @@ public partial class MarbleSettlementFxCmp : BaseCmp
     private static float T5 => T4 + CombatAnimationTiming.MarbleSettlementHold;
     private static float T6 => T5 + CombatAnimationTiming.MarbleSettlementExit;
 
-    /// <summary>数值格式化：整数不带小数，小数保留 1 位。</summary>
-    public static string FormatNumber(float value)
-    {
-        if (!float.IsFinite(value))
-            return "0";
-        var clamped = MathF.Max(0f, value);
-        var rounded = MathF.Round(clamped);
-        if (MathF.Abs(clamped - rounded) < 0.05f)
-        {
-            // float 的整数结果可能超过 int 范围（极大 Count × 攻击力），不能直接强转。
-            return rounded < int.MaxValue
-                ? ((int)rounded).ToString(CultureInfo.InvariantCulture)
-                : clamped.ToString("0", CultureInfo.InvariantCulture);
-        }
-
-        return clamped.ToString("0.#", CultureInfo.InvariantCulture);
-    }
+    /// <summary>结算卡片的小数保留一位，缩写保留两位。</summary>
+    public static string FormatNumber(float value, string locale = LocaleSettingKeys.DefaultLanguage) =>
+        StringsUtil.FormatNumber(Math.Round(Math.Max(0d, value), 1), locale);
 
     public Task PlayAsync(Vector2 fromGlobal, MarbleSettlementRevealEvent evt, AudioStreamPlayer? sfx = null) =>
         PlayCoreAsync(
@@ -170,8 +156,8 @@ public partial class MarbleSettlementFxCmp : BaseCmp
         _countCaption = countCaption;
         _attackCaption = factorCaption;
         _totalCaption = totalCaption;
-        _countText = totalCount.ToString(CultureInfo.InvariantCulture);
-        _attackText = FormatNumber(factor);
+        _countText = Localization.FormatNumber(totalCount);
+        _attackText = FormatNumber(factor, TranslationServer.GetLocale());
 
         _chipBg = chipBg;
         _chipAccent = chipAccent;
@@ -304,7 +290,7 @@ public partial class MarbleSettlementFxCmp : BaseCmp
             var resT = Math.Clamp(slamElapsed / MathF.Max(0.001f, T4 - T3), 0f, 1f);
             var rollT = EaseOutCubic(Math.Clamp(slamElapsed / MathF.Max(0.001f, (T4 - T3) * 0.78f), 0f, 1f));
             var displayValue = _targetResult * rollT;
-            var resultText = FormatNumber(displayValue);
+            var resultText = FormatNumber(displayValue, TranslationServer.GetLocale());
 
             var holdBreath = _elapsed >= T4 ? 0.03f * MathF.Sin((_elapsed - T4) * 9f) : 0f;
             var resScale = (Mathf.Lerp(0.42f, 1f, EaseOutBack(resT)) + (resT < 0.45f ? MathF.Sin(resT / 0.45f * MathF.PI) * 0.24f : 0f) + holdBreath) * globalScale;

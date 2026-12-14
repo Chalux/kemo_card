@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using KemoCard.Frame.Locale;
 
 namespace KemoCard.Mod.Global.Ui;
 
@@ -49,7 +50,7 @@ public static class BattleCodexText
     /// <summary>多值（标签 / 战斗规则 / 入场技）之间的连接符。</summary>
     private const string ListSeparator = "、";
 
-    public static string Render(BattleCodexDetail detail, Func<string, string> translate)
+    public static string Render(BattleCodexDetail detail, Func<string, string> translate, string locale = LocaleSettingKeys.DefaultLanguage)
     {
         ArgumentNullException.ThrowIfNull(detail);
         ArgumentNullException.ThrowIfNull(translate);
@@ -88,19 +89,19 @@ public static class BattleCodexText
             foreach (var spawn in wave.Spawns)
             {
                 AppendLine(sb, "");
-                AppendSpawn(sb, spawn, translate);
+                AppendSpawn(sb, spawn, translate, locale);
             }
         }
 
         return sb.ToString();
     }
 
-    private static void AppendSpawn(StringBuilder sb, BattleCodexSpawn spawn, Func<string, string> translate)
+    private static void AppendSpawn(StringBuilder sb, BattleCodexSpawn spawn, Func<string, string> translate, string locale)
     {
         var parts = new List<string>
         {
             string.Format(translate(SpawnLineKey), Escape(spawn.Name), spawn.Count),
-            string.Format(translate(HpKey), spawn.MaxHp),
+            string.Format(translate(HpKey), StringsUtil.FormatNumber(spawn.MaxHp, locale)),
         };
 
         if (spawn.HpScale is { } scale)
@@ -130,7 +131,7 @@ public static class BattleCodexText
 
         foreach (var bar in spawn.LifeBars)
         {
-            AppendLine(sb, string.Format(translate(LifeBarKey), bar.Index, bar.MaxHp));
+            AppendLine(sb, string.Format(translate(LifeBarKey), bar.Index, StringsUtil.FormatNumber(bar.MaxHp, locale)));
 
             if (bar.PrioritySkillName is { } priority)
             {

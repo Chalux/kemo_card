@@ -215,7 +215,7 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
 
     private async Task PlayDamageDealtAsync(DamageDealtEvent evt)
     {
-        var amount = Mathf.RoundToInt(evt.Amount);
+        var amount = Localization.FormatNumber(MathF.Round(evt.Amount));
         if (evt.Target.Side == ECombatSide.Enemy)
         {
             var enemy = _view!.GetEnemyUnit(evt.Target.Index);
@@ -251,9 +251,10 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
 
     private async Task PlayHealedAsync(HealedEvent evt)
     {
-        var amount = Mathf.RoundToInt(evt.Amount);
-        if (amount <= 0)
+        var rounded = MathF.Round(evt.Amount);
+        if (rounded <= 0)
             return;
+        var amount = Localization.FormatNumber(rounded);
 
         if (evt.Target.Side == ECombatSide.Enemy)
         {

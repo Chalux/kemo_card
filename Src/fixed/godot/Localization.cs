@@ -1,4 +1,5 @@
 using Godot;
+using KemoCard.Frame.Locale;
 
 namespace KemoCard.Fixed.Godot;
 
@@ -8,4 +9,6 @@ namespace KemoCard.Fixed.Godot;
 public static class Localization
 {
     public static string Tr(string key) => TranslationServer.Translate(key);
+
+    public static string FormatNumber(double value) => StringsUtil.FormatNumber(value, TranslationServer.GetLocale());
 }

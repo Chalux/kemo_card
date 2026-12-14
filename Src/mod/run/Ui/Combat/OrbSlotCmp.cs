@@ -3,7 +3,6 @@ using KemoCard.Frame.Content.Keywords;
 using KemoCard.Frame.UI;
 using KemoCard.Mod.Global.Ui.Themes;
 using KemoCard.Mod.Global.Ui.Tip;
-using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
@@ -11,13 +10,18 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 /// 单个充能球槽位预制体：负责颜色表现、悬停词条提示与入队闪光，避免在 <see cref="OrbQueueCmp"/> 中
 /// 静态铺设多个固定 <see cref="ColorRect"/> 节点。
 /// </summary>
-public partial class OrbSlotCmp : ColorRect
+public partial class OrbSlotCmp : Control
 {
     private readonly BindingScope _binder = new();
     private (string Title, string Body) _tip;
     private Tween? _hoverTween;
     private Tween? _popTween;
     private bool _isEternal;
+    private Color? _tint;
+    private float _pulse;
+    private float _release;
+    private readonly Vector2[] _star = new Vector2[8];
+    internal bool Occupied => _tint.HasValue;
 
     public override void _EnterTree()
     {
@@ -39,8 +43,9 @@ public partial class OrbSlotCmp : ColorRect
 
     public void Bind(Color color, (string Title, string Body) tip, bool isEternal = false)
     {
-        var changed = Color != color || _isEternal != isEternal;
-        Color = color;
+        var changed = _tint != color || _isEternal != isEternal;
+        _tint = color;
+        _pulse = _release = 0f;
         _isEternal = isEternal;
         TooltipText = "";
         _tip = tip;
@@ -54,7 +59,8 @@ public partial class OrbSlotCmp : ColorRect
 
     public void Clear()
     {
-        Color = KemoPalette.SurfaceSunken;
+        _tint = null;
+        _pulse = _release = 0f;
         _isEternal = false;
         TooltipText = "";
         _tip = default;
@@ -67,17 +73,40 @@ public partial class OrbSlotCmp : ColorRect
 
     public override void _Draw()
     {
-        base._Draw();
-        if (!_isEternal)
+        var center = Size * 0.5f;
+        var radius = MathF.Min(center.X, center.Y);
+        if (_tint is not { } tint)
+        {
+            DrawCircle(center, radius * 0.75f, KemoPalette.SurfaceSunken);
+            DrawArc(center, radius * 0.75f, 0f, Mathf.Tau, 24, new Color(KemoPalette.PanelBorder, 0.42f), 1f, true);
             return;
+        }
 
-        var rect = new Rect2(
-            new Vector2(1f, 1f),
-            new Vector2(MathF.Max(0f, Size.X - 2f), MathF.Max(0f, Size.Y - 2f)));
-        DrawRect(rect, KemoPalette.Accent, filled: false, width: 2f);
+        var alpha = 1f - _release;
+        var core = center + Vector2.Up * radius * _release * _release;
+        var glow = radius * (1.1f + _pulse * 0.55f);
+        DrawCircle(core, glow, new Color(tint, alpha * (0.12f + 0.2f * _pulse)), true, -1f, true);
+        DrawCircle(core, radius * 0.72f, new Color(tint, alpha), true, -1f, true);
+        for (var i = 0; i < _star.Length; i++)
+        {
+            var length = i % 2 == 0 ? 0.6f : 0.18f;
+            _star[i] = core + Vector2.FromAngle(i * Mathf.Pi / 4f) * radius * length * (1f + _pulse);
+        }
+        DrawColoredPolygon(_star, new Color(Colors.White, alpha));
+        for (var i = 0; i < 2; i++)
+        {
+            var angle = i * Mathf.Pi + 0.4f + _pulse + _release;
+            DrawArc(center, radius * (0.94f + _release), angle, angle + 2.3f, 18,
+                new Color(_isEternal ? KemoPalette.Accent : tint, alpha), 1.5f, true);
+        }
     }
 
-    public Task FlashAsync(float duration) => UnitTweens.FlashAsync(this, Colors.White, duration);
+    internal void SetFlash(float progress, bool release)
+    {
+        _pulse = MathF.Sin(progress * Mathf.Pi);
+        _release = release ? progress : 0f;
+        QueueRedraw();
+    }
 
     private void OnHoverEntered()
     {

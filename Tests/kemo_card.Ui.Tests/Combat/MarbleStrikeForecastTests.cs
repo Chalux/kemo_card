@@ -36,6 +36,7 @@ public sealed class MarbleStrikeForecastTests
         Assert.That(forecast.TriggersCCount, Is.True, "CP 阈值 1 时下一次碰撞必然加 C-Count");
         Assert.That(forecast.TriggersBomb, Is.False);
         Assert.That(forecast.BombSize, Is.Null);
+        Assert.That(forecast.BombCenter, Is.Null);
         Assert.That(forecast.StepsUntilStrike, Is.GreaterThan(0));
     }
 
@@ -61,6 +62,7 @@ public sealed class MarbleStrikeForecastTests
         Assert.That(board.TryForecastNextStrike(ball, 60, out var forecast), Is.True);
         Assert.That(forecast.TriggersBomb, Is.True);
         Assert.That(forecast.BombSize, Is.EqualTo(EMarbleBombSize.Large));
+        Assert.That(forecast.BombCenter, Is.EqualTo(new MarbleVec(260f, 300f)));
         Assert.That(forecast.TriggersCCount, Is.False);
     }
 
@@ -74,6 +76,7 @@ public sealed class MarbleStrikeForecastTests
         Assert.That(board.TryForecastNextStrike(ball, 60, out var forecast), Is.True);
         Assert.That(forecast.TriggersBomb, Is.True);
         Assert.That(forecast.BombSize, Is.EqualTo(EMarbleBombSize.Normal));
+        Assert.That(forecast.BombCenter!.Value.Y, Is.LessThan(300f));
     }
 
     [Test]

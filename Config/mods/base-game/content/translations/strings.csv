@@ -49,7 +49,7 @@ ge.chalux_charge_damage.name,极寒充能伤害,Glacial Charge Damage
 enemy.training_dummy.name,木桩,Training Dummy
 enemy.training_dummy.desc,不会行动的训练木桩，用来观察输出与机制。,A motionless dummy for damage testing.
 buff.training_dummy_regen.name,木桩再生,Dummy Regeneration
-buff.training_dummy_regen.desc,每回合开始时恢复 10000 点生命。,Restore 10000 health at the start of each turn.
+buff.training_dummy_regen.desc,每回合开始时恢复 1亿 点生命。,Restore 100m health at the start of each turn.
 battle.training_dummy.name,木桩练习,Dummy Practice
 battle.training_dummy.desc,单波两个木桩：血厚且每回合回血，用来观察伤害与机制。,One wave of two dummies that heal each turn.
 enemy.slime.name,史莱姆,Slime

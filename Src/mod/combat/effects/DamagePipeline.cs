@@ -71,9 +71,9 @@ internal static class DamagePipeline
             }
             else if (enemyUnit is not null)
             {
-                var before = enemyUnit.CurrentHpExact;
-                enemyUnit.WriteHealth(MathF.Max(0f, before - finalAmount));
-                loss = MathF.Max(0f, before - enemyUnit.CurrentHpExact);
+                var before = enemyUnit.HealthForSettlement;
+                enemyUnit.WriteHealth(before - finalAmount);
+                loss = (float)Math.Max(0d, before - enemyUnit.HealthForSettlement);
                 if (before > 0f && enemyUnit.CurrentHpExact <= 0f)
                 {
                     advanceLifeBar = simulation.EnemyLifeBars.OnDepleted(target.Index);

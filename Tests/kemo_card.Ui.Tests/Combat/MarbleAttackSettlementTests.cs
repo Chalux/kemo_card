@@ -308,7 +308,7 @@ public sealed class MarbleAttackSettlementTests
         Assert.That(KemoCard.Mod.Run.Ui.CombatUi.Presentation.MarbleSettlementFxCmp.FormatNumber(90f), Is.EqualTo("90"));
         Assert.That(KemoCard.Mod.Run.Ui.CombatUi.Presentation.MarbleSettlementFxCmp.FormatNumber(12.5f), Is.EqualTo("12.5"));
         Assert.That(KemoCard.Mod.Run.Ui.CombatUi.Presentation.MarbleSettlementFxCmp.FormatNumber(3_000_000_000f),
-            Is.EqualTo("3000000000"), "超过 int 上限的总伤害不能强转成负数");
+            Is.EqualTo("30亿"), "超过 int 上限的总伤害不能强转成负数");
     }
 
     [Test]

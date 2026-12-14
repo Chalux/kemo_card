@@ -16,7 +16,7 @@ public sealed class EnemyUnit
     /// <summary>挂在该敌人身上的 buff 容器（减益等）。</summary>
     public BuffContainer Buffs { get; }
 
-    public int CurrentHp => (int)MathF.Round(Asc.GetCurrentValue(AttributeIds.Health));
+    public int CurrentHp => (int)Math.Clamp(Math.Round(HealthForSettlement), 0d, int.MaxValue);
     public int MaxHp => (int)MathF.Round(Asc.GetCurrentValue(AttributeIds.MaxHealth));
     public string? IntentSkillId { get; set; }
     internal string? PlannedSkillId { get; set; }
@@ -62,6 +62,18 @@ public sealed class EnemyUnit
     /// <summary>未取整血量，供结算保留 GAS 公式算出的小数（分槽/减伤可能产出小数伤害）。</summary>
     internal float CurrentHpExact => Asc.GetCurrentValue(AttributeIds.Health);
 
+    // GAS 使用 float，在 1 亿附近相邻数值相差 8。保留高血量写回前的精度，
+    // 若外部属性效果更改了血量则以 GAS 为准，普通敌人沿用原来的精度。
+    private double _preciseHealth;
+    internal double HealthForSettlement
+    {
+        get
+        {
+            var current = CurrentHpExact;
+            return current == (float)_preciseHealth ? _preciseHealth : current;
+        }
+    }
+
     /// <summary>
     /// 存活判定必须用未取整血量：<see cref="CurrentHp"/> 走 <c>MathF.Round</c>（银行家舍入），
     /// 剩 0.5 血时会被舍入为 0，敌人会被提前判定为已阵亡。
@@ -105,15 +117,19 @@ public sealed class EnemyUnit
             new Dictionary<string, float>(baseAttributes, StringComparer.Ordinal));
         Asc.SetBaseValue(AttributeIds.Health, maxHealth);
         Asc.Attributes.SetCurrentValue(AttributeIds.Health, maxHealth);
+        var fullHp = Asc.GetCurrentValue(AttributeIds.Health);
+        _preciseHealth = fullHp;
         // 属性/种族 provider 是 buff 持有者条件（elementAny / raceAny）的求值来源：
         // 没有它，挂在敌人身上的条件 buff 恒被判为"不满足"而休眠。
         Buffs = new BuffContainer(Asc, () => Element, () => Race);
     }
 
     /// <summary>同步敌方生命的基础值与当前值，防止 Instant Health 修饰符或属性重算错位。</summary>
-    internal void WriteHealth(float value)
+    internal void WriteHealth(double value)
     {
-        var sanitized = float.IsFinite(value) ? MathF.Max(0f, value) : 0f;
+        var clamped = double.IsFinite(value) ? Math.Clamp(value, 0d, float.MaxValue) : 0d;
+        var sanitized = (float)clamped;
+        _preciseHealth = sanitized >= 16_777_216f ? clamped : sanitized;
         var delta = sanitized - CurrentHpExact;
         Asc.SetBaseValue(AttributeIds.Health, Asc.GetBaseValue(AttributeIds.Health) + delta);
         Asc.Attributes.SetCurrentValue(AttributeIds.Health, sanitized);
@@ -124,10 +140,10 @@ public sealed class EnemyUnit
         if (!float.IsFinite(amount) || amount <= 0f || !IsAlive || IsAwaitingLifeBar)
             return 0f;
 
-        var before = CurrentHpExact;
+        var before = HealthForSettlement;
         var maxHealth = MathF.Max(0f, Asc.GetCurrentValue(AttributeIds.MaxHealth));
-        WriteHealth(MathF.Min(maxHealth, before + amount));
-        return MathF.Max(0f, CurrentHpExact - before);
+        WriteHealth(Math.Min(maxHealth, before + amount));
+        return (float)Math.Max(0d, HealthForSettlement - before);
     }
 
     internal void ApplyActionDelay(int count)
@@ -155,7 +171,7 @@ public sealed class EnemyUnit
     {
         if (amount <= 0 || !IsAlive || IsAwaitingLifeBar)
             return;
-        WriteHealth(Math.Min(MaxHp, CurrentHp + amount));
+        WriteHealth(Math.Min(MaxHp, (long)CurrentHp + amount));
     }
 
     #region 生命条与行动循环
@@ -183,6 +199,7 @@ public sealed class EnemyUnit
         var maxHp = Math.Max(1f, LifeBars[LifeBarIndex].MaxHp * (float)_hpScale);
         Asc.SetBaseValue(AttributeIds.MaxHealth, maxHp);
         var fullHp = Asc.GetCurrentValue(AttributeIds.MaxHealth);
+        _preciseHealth = fullHp;
         Asc.SetBaseValue(AttributeIds.Health, fullHp);
         Asc.Attributes.SetCurrentValue(AttributeIds.Health, fullHp);
     }

@@ -1,4 +1,4 @@
 {
   "kind": "Heal",
-  "params": { "amount": 10000 }
+  "params": { "amount": 100000000 }
 }

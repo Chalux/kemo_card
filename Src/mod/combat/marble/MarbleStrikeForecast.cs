@@ -16,4 +16,7 @@ public readonly record struct MarbleStrikeForecast(
 {
     /// <summary>是否有任何值得提示的预警。</summary>
     public bool HasWarning => TriggersCCount || TriggersBomb;
+
+    /// <summary>爆弹预警的逻辑圆心。球自带爆弹在接触点起爆，爆弹钉在钉心起爆。</summary>
+    public MarbleVec? BombCenter { get; init; }
 }

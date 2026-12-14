@@ -4,6 +4,7 @@ using KemoCard.Frame.Gas;
 using KemoCard.Frame.Scripting;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Buffs;
+using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
@@ -22,7 +23,7 @@ public sealed class TrainingDummyContentTests
     private const string BattleId = "training_dummy";
     private const string EnemyId = "training_dummy";
     private const string RegenerationBuffId = "training_dummy_regeneration";
-    private const int MaxHp = 10000;
+    private const int MaxHp = 100_000_000;
 
     [Test]
     public void Battle_is_one_wave_of_two_dummies()
@@ -37,7 +38,7 @@ public sealed class TrainingDummyContentTests
     }
 
     [Test]
-    public void Dummy_has_10000_hp_and_no_intent()
+    public void Dummy_has_100_million_hp_and_no_intent()
     {
         var definitions = BaseGameContent.Load();
 
@@ -51,7 +52,7 @@ public sealed class TrainingDummyContentTests
     }
 
     [Test]
-    public void Regeneration_buff_heals_10000_on_turn_start()
+    public void Regeneration_buff_heals_full_capacity_on_turn_start()
     {
         var definitions = BaseGameContent.Load();
 
@@ -63,8 +64,8 @@ public sealed class TrainingDummyContentTests
         var amount = effect.Params!["amount"];
         Assert.That(
             Convert.ToInt32(amount.ToString()),
-            Is.EqualTo(10000),
-            "每回合开始恢复 10000");
+            Is.EqualTo(MaxHp),
+            "每回合开始恢复 1 亿");
     }
 
     [Test]
@@ -83,9 +84,16 @@ public sealed class TrainingDummyContentTests
                 "开战即挂上回血 buff（EnemyDto.buffRefs 接线）");
         }
 
-        // 打掉 7000 → 回合开始回满（10000 上限内一次回满）。
+        // 1 亿附近 float 无法表示 1 点血量差，连续小额伤害仍需实际扣血并产生事件。
+        for (var i = 1; i <= 10; i++)
+        {
+            var hit = DamagePipeline.Settle(sim, new(ECombatSide.Player, 0), new(ECombatSide.Enemy, 0), 1f);
+            Assert.That(hit.HealthLoss, Is.EqualTo(1f));
+            Assert.That(dummies[0].CurrentHp, Is.EqualTo(MaxHp - i));
+        }
+
         foreach (var dummy in dummies)
-            dummy.ApplyDamage(7000);
+            dummy.ApplyDamage(90_000_000);
         var sharedHpBefore = sim.PlayerTeam.SharedHp;
 
         sim.TransitionTo(ECombatPhase.CardExecution);
@@ -94,6 +102,7 @@ public sealed class TrainingDummyContentTests
 
         foreach (var dummy in dummies)
         {
+            Assert.That(dummy.CurrentHp, Is.EqualTo(MaxHp));
             Assert.That(
                 dummy.Asc.GetCurrentValue(AttributeIds.Health),
                 Is.EqualTo((float)MaxHp).Within(0.001f),

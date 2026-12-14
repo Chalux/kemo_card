@@ -14,6 +14,48 @@ namespace KemoCard.Ui.Tests.Combat;
 public sealed class MarblePresentationFxTests
 {
     [Test]
+    public void Direct_strikes_flash_at_contact_but_secondary_hits_only_light_the_peg()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        var fx = new MarbleBoardFx();
+        var peg = runtime.Pegs[0];
+        var contact = peg.Position + new MarbleVec(-peg.Radius, 0f);
+        var hit = new MarblePegHitEvent(1, peg.Id, 1, 1, 1, 1, contact);
+        fx.ConsumeEvents([hit, hit with { SourceKind = MarblePegHitSourceKind.Bomb }], runtime);
+
+        var flash = fx.Shockwaves.Single();
+        Assert.That(flash.IsFlash, Is.True);
+        Assert.That(flash.X, Is.EqualTo(contact.X));
+        Assert.That(flash.Y, Is.EqualTo(contact.Y));
+        Assert.That(flash.NormalX, Is.EqualTo(-1f).Within(0.001f));
+        Assert.That(flash.NormalY, Is.Zero);
+    }
+
+    [Test]
+    public void Chain_targets_are_staggered_and_charge_pulse_expires()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        var fx = new MarbleBoardFx();
+        var pegs = runtime.Pegs;
+        fx.ConsumeEvents([
+            new MarbleChainTriggeredEvent(pegs[0].Id, [pegs[1].Id, pegs[2].Id]),
+            new MarbleChargePegTriggeredEvent(pegs[0].Id, "charge", 1),
+        ], runtime);
+
+        Assert.That(fx.ChainArcs, Has.Count.EqualTo(2));
+        Assert.That(fx.ChainArcs[0].Age, Is.Zero);
+        Assert.That(fx.ChainArcs[1].Age, Is.LessThan(0f));
+        var state = fx.GetPegState(pegs[0].Id)!;
+        Assert.That(state.ChargePulse, Is.EqualTo(1f));
+        for (var i = 0; i < 24; i++)
+            fx.Update(0.025f, runtime, isAiming: false, aimAngleRadians: null);
+        Assert.That(state.ChargePulse, Is.Zero);
+        Assert.That(fx.ChainArcs, Is.Empty);
+    }
+
+    [Test]
     public void StepMarble_with_event_sink_matches_headless_stepping_and_emits_wall_and_peg_hits()
     {
         using var plain = CombatSimulationTestBuilder.PlayerPhaseWithHand();

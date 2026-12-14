@@ -103,6 +103,13 @@ public partial class UiFrameworkHeadlessTests
             var visibleOrbs = orbQueueCmp.GetNode<Container>("Margin/VBox/Slots")
                 .GetChildren().OfType<OrbSlotCmp>().Count(s => s.Visible);
             Require(visibleOrbs == 9, $"expanded OrbQueue must instantiate 9 OrbSlotCmp nodes, got {visibleOrbs}");
+            orbQueueCmp.PaintOrb(0, "red", 0, 1, _ => null, _ => "Hero");
+            orbQueueCmp.PaintOrb(1, "blue", 1, 2, _ => null, _ => "Hero", isEternal: true);
+            await orbQueueCmp.FlashSlotAsync(1, 0.05f);
+            await orbQueueCmp.FlashAllAsync(0.1f);
+            orbQueueCmp.Clear();
+            Require(!orbQueueCmp.GetNode<Container>("Margin/VBox/Slots").GetChildren()
+                .OfType<OrbSlotCmp>().Any(slot => slot.Occupied), "cleared slots must not retain released orbs");
         }
         finally
         {

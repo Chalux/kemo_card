@@ -1286,7 +1286,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         SyncMarbleCCountList(simulation);
     }
 
-    /// <summary>盘面右上角的 C-Count 列表：与脚下数值同一口径（含 C 技待播放时的保留）。</summary>
+    /// <summary>保留所有队伍槽位，由列表隐藏零值，避免行号变化时将扫光移到别的角色。</summary>
     private void SyncMarbleCCountList(CombatSimulation simulation)
     {
         if (_marbleMain is null || !_marbleMain.ShowCCountList)
@@ -1298,9 +1298,6 @@ public partial class CombatWin : BaseWin, ICombatStageView
         for (var i = 0; i < characters.Count; i++)
         {
             var cCount = simulation.Marble.GetCCount(i);
-            if (cCount <= 0 && HasPendingCSkill(i))
-                continue;
-
             var character = characters[i];
             entries.Add(new MarbleCCountEntry(
                 ResolveCharacter(store, character.DefinitionId),

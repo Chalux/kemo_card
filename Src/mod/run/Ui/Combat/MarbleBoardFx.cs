@@ -364,51 +364,36 @@ public sealed class MarbleBoardFx
             ballState.GlowFlash = 1f;
         }
 
-        // 冲击波环（高档连击双环爆发）+ 白色闪光核心（命中瞬间的「啪」）。
-        AddShockwave(new ShockwaveFx
+        // 派生命中只点亮目标，避免整排撞钉同时覆盖主特效。
+        if (hit.SourceKind == MarblePegHitSourceKind.Ball)
         {
-            X = pegX,
-            Y = pegY,
-            StartRadius = pegRadius * 0.9f,
-            EndRadius = pegRadius * (2.6f + tier * 0.48f),
-            Duration = 0.28f + tier * 0.04f,
-            Tier = tier,
-            Thickness = 2.2f + tier * 0.5f,
-            IsDouble = tier >= 2 || hit.Gained >= 6,
-            Color = effectColor,
-        });
-        AddShockwave(new ShockwaveFx
-        {
-            X = pegX,
-            Y = pegY,
-            StartRadius = pegRadius * 1.0f,
-            EndRadius = pegRadius * (1.9f + tier * 0.15f),
-            Duration = 0.13f,
-            Tier = tier,
-            Thickness = 0f,
-            IsFlash = true,
-            Color = effectColor,
-        });
-
-        // 方向性火花与星芒粒子爆发。
-        var sparkCount = 6 + tier * 3 + (highGain ? 3 : 0);
-        for (var i = 0; i < sparkCount; i++)
-        {
-            var angle = NextFloat() * MathF.Tau;
-            var speed = (85f + NextFloat() * 195f) * (1f + tier * 0.14f);
-            AddSpark(new SparkFx
+            AddShockwave(new ShockwaveFx
             {
-                X = hit.Position.X + (NextFloat() - 0.5f) * 4f,
-                Y = hit.Position.Y + (NextFloat() - 0.5f) * 4f,
-                Vx = MathF.Cos(angle) * speed - nx * 45f,
-                Vy = MathF.Sin(angle) * speed - ny * 45f - 35f,
-                Duration = 0.26f + NextFloat() * 0.28f,
-                Size = 2.2f + NextFloat() * (2.4f + tier * 0.55f),
-                Tier = tier,
-                Gravity = 420f,
-                IsStar = i % 3 == 0 || tier >= 3,
-                Color = effectColor,
+                X = hit.Position.X,
+                Y = hit.Position.Y,
+                StartRadius = pegRadius,
+                Duration = 0.12f,
+                IsFlash = true,
+                NormalX = -nx,
+                NormalY = -ny,
+                Color = hit.IsHeal ? MarbleColor.Pink : MarbleColor.Blue,
             });
+            for (var i = 0; i < (highGain ? 7 : 4); i++)
+            {
+                var angle = MathF.Atan2(-ny, -nx) + (NextFloat() - 0.5f) * 2.8f;
+                var speed = 100f + NextFloat() * 170f;
+                AddSpark(new SparkFx
+                {
+                    X = hit.Position.X,
+                    Y = hit.Position.Y,
+                    Vx = MathF.Cos(angle) * speed,
+                    Vy = MathF.Sin(angle) * speed,
+                    Duration = 0.15f + NextFloat() * 0.09f,
+                    Size = 1.8f,
+                    Gravity = 280f,
+                    Color = hit.IsHeal ? MarbleColor.Pink : MarbleColor.Blue,
+                });
+            }
         }
 
         // 加分飘字（高频密集命中时邻近合并，防止糊屏）。
@@ -486,7 +471,7 @@ public sealed class MarbleBoardFx
             : Math.Clamp(bomb.EffectiveRadius, 12f, maxRadius);
         var tier = (int)bomb.Size;
 
-        // 爆炸本体走独立图层（画在弹珠与火花之上），否则会被同一批撞钉命中的火花和飘字淹没。
+        // 爆炸本体使用独立图层，范围来自实际事件。
         AddBomb(new BombFx
         {
             X = bomb.Position.X,
@@ -494,7 +479,6 @@ public sealed class MarbleBoardFx
             Radius = radius,
             Duration = 0.62f + tier * 0.05f,
             Tier = tier,
-            Seed = NextFloat() * MathF.Tau,
         });
 
         // 向外飞散的碎片火花：给爆炸体积感，而不是只有一圈环。
@@ -587,9 +571,7 @@ public sealed class MarbleBoardFx
         if (sourceX is null || sourceY is null)
             return;
 
-        var color = source?.Color is { } sourceColor && sourceColor != MarbleColor.None
-            ? sourceColor
-            : MarbleColor.Blue;
+        var delay = 0f;
         foreach (var targetId in chain.TargetPegIds)
         {
             var target = FindPeg(runtime, targetId);
@@ -602,28 +584,10 @@ public sealed class MarbleBoardFx
                 StartY = sourceY.Value,
                 EndX = target.Position.X,
                 EndY = target.Position.Y,
-                Color = color,
-                Duration = 0.38f,
+                Age = -delay,
+                Duration = 0.26f,
             });
-
-            for (var i = 0; i < 3; i++)
-            {
-                var angle = NextFloat() * MathF.Tau;
-                var speed = 46f + NextFloat() * 70f;
-                AddSpark(new SparkFx
-                {
-                    X = target.Position.X,
-                    Y = target.Position.Y,
-                    Vx = MathF.Cos(angle) * speed,
-                    Vy = MathF.Sin(angle) * speed,
-                    Duration = 0.3f + NextFloat() * 0.2f,
-                    Size = 2.2f + NextFloat() * 1.8f,
-                    Gravity = 20f,
-                    Tier = 2,
-                    IsStar = true,
-                    Color = color,
-                });
-            }
+            delay = MathF.Min(0.15f, delay + 0.045f);
         }
     }
 
@@ -636,17 +600,7 @@ public sealed class MarbleBoardFx
         var state = GetOrCreatePeg(peg.Id);
         state.Flash = 1f;
         state.Lit = 1f;
-        AddShockwave(new ShockwaveFx
-        {
-            X = peg.Position.X,
-            Y = peg.Position.Y,
-            StartRadius = 6f,
-            EndRadius = peg.Radius * 2.4f,
-            Duration = 0.3f,
-            Thickness = 2.2f,
-            Tier = 1,
-            Color = peg.Color,
-        });
+        state.ChargePulse = 1f;
     }
 
     private void HandleWallHit(MarbleWallHitEvent wall)
@@ -1075,6 +1029,7 @@ public sealed class MarbleBoardFx
             state.OffsetX = Math.Clamp(state.OffsetX + state.VelX * dt, -6f, 6f);
             state.OffsetY = Math.Clamp(state.OffsetY + state.VelY * dt, -6f, 6f);
 
+            state.ChargePulse = MathF.Max(0f, state.ChargePulse - dt * 3.5f);
             state.Flash = MathF.Max(0f, state.Flash - dt * 6.5f);
             state.Heat = MathF.Max(0f, state.Heat - dt * 0.14f);
             // 本发命中过的钉持续点亮，直到球全部离场后才熄灭（哥布林弹珠式「已击中」标记）。
@@ -1352,7 +1307,7 @@ public sealed class MarbleBoardFx
     {
         foreach (var state in _pegs.Values)
         {
-            if (state.Flash > 0.005f ||
+            if (state.Flash > 0.005f || state.ChargePulse > 0.005f ||
                 state.Heat > 0.005f ||
                 state.Lit > 0.005f ||
                 MathF.Abs(state.ScaleOffset) > 0.004f ||
@@ -1413,6 +1368,7 @@ public sealed class MarbleBoardFx
         public float VelX;
         public float VelY;
         public float Flash;
+        public float ChargePulse;
         public float Heat;
         public float Lit;
         public int HitCount;
@@ -1437,7 +1393,8 @@ public sealed class MarbleBoardFx
         public float Thickness;
         public int Tier;
         public bool IsDouble;
-        /// <summary>实心白色闪光核（命中瞬间爆亮），不画描边环。</summary>
+        public float NormalX;
+        public float NormalY;
         public bool IsFlash;
         public MarbleColor Color;
     }
@@ -1505,10 +1462,9 @@ public sealed class MarbleBoardFx
         public float EndY;
         public float Age;
         public float Duration;
-        public MarbleColor Color;
     }
 
-    /// <summary>爆弹爆炸本体：火球核心 + 余烬 + 冲击环 + 放射火线，单独成层绘制在弹珠与火花之上。</summary>
+    /// <summary>爆弹主体在钉阵下方绘制，保留命中数字的可读性。</summary>
     public struct BombFx
     {
         public float X;
@@ -1517,6 +1473,5 @@ public sealed class MarbleBoardFx
         public float Age;
         public float Duration;
         public int Tier;
-        public float Seed;
     }
 }

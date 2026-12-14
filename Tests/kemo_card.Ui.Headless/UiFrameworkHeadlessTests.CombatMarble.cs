@@ -17,6 +17,72 @@ namespace KemoCard.Ui.Headless;
 
 public partial class UiFrameworkHeadlessTests
 {
+    private Task LocalizedHpBarAsync()
+    {
+        var bar = GD.Load<PackedScene>("res://Src/mod/run/Ui/Combat/HpBarCmp.tscn").Instantiate<HpBarCmp>();
+        var previous = TranslationServer.GetLocale();
+        try
+        {
+            var label = bar.GetNode<Label>("Value");
+            TranslationServer.SetLocale("zh_CN");
+            bar.SetValue(100_000_000, 100_000_000);
+            Require(label.Text == "1亿 / 1亿", $"unexpected Chinese HP: {label.Text}");
+            TranslationServer.SetLocale("en");
+            bar.SetMarbleForecast(12_500_000);
+            Require(label.Text == "100m → 12.5m / 100m", $"unexpected English forecast: {label.Text}");
+            Require(bar.Current == 100_000_000 && bar.Max == 100_000_000, "formatting must not change HP");
+        }
+        finally
+        {
+            TranslationServer.SetLocale(previous);
+            bar.Free();
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task MarbleCCountGlintAsync()
+    {
+        var panel = GD.Load<PackedScene>("res://Src/mod/run/Ui/Combat/MarblePanelCmp.tscn")
+            .Instantiate<MarblePanelCmp>();
+        panel.ShowCCountList = true;
+        AddChild(panel);
+        try
+        {
+            var list = panel.GetNode<MarbleCCountListCmp>("CCountList");
+            list.Visible = true;
+            void Counts(int first, int second) => list.SetEntries([
+                new MarbleCCountEntry(null, "A", default, first),
+                new MarbleCCountEntry(null, "B", default, second),
+            ]);
+            Counts(0, 1);
+            var a = list.GetChild<PanelContainer>(0);
+            var b = list.GetChild<PanelContainer>(1);
+            var lightA = a.GetNode<Control>("CountGlint");
+            var lightB = b.GetNode<Control>("CountGlint");
+            Require(!a.Visible && lightB.IsVisibleInTree(), "first positive count must light the new row");
+            var box = (StyleBoxFlat)b.GetThemeStylebox("panel");
+            var count = b.GetChild<HBoxContainer>(0).GetChild<Label>(1);
+            Require(box.ShadowSize > 0 && box.BorderColor == Colors.White, "the full row must light immediately");
+            await ToSignal(GetTree().CreateTimer(0.64), SceneTreeTimer.SignalName.Timeout);
+            Require(!lightB.Visible && b.Size.X >= 142 && b.Size.Y >= 80, "glint must end on an enlarged row");
+            Require(box.ShadowSize == 0 && count.Scale == Vector2.One && count.GetThemeFontSize("font_size") == 40,
+                "count must return to the enlarged resting size");
+            Counts(1, 1);
+            Require(lightA.Visible && !lightB.Visible, "inserting a row must not flash the unchanged character");
+            Counts(0, 3);
+            Counts(0, 3);
+            Require(!lightA.Visible && lightB.Visible, "a repeated sync must preserve the current sweep");
+            Counts(0, 2);
+            Require(!lightB.Visible && box.ShadowSize == 0 && count.Scale == Vector2.One,
+                "decreasing a count must cancel the active flash and pop");
+        }
+        finally
+        {
+            panel.QueueFree();
+            await NextFramesAsync();
+        }
+    }
+
     /// <summary>
     /// 战斗界面场景接线：右栏常驻缩略盘面 + 队列顺序 / 属性、放大预览开关、Esc 关闭、
     /// 状态同步后的队列刷新。使用游戏加载的英文翻译检查最终显示内容。
@@ -227,10 +293,25 @@ public partial class UiFrameworkHeadlessTests
             Require(!endTurn.Disabled, "early end must stay available during the marble phase");
             Require(simulation.MarbleFocusedEnemyIndex == 0, "marble phase did not default the focus target");
 
-            // 2) 点击敌方切换本轮标记。
+            // 2) 三行同时亮起时，敌人中心仍可见并可以点选。
+            main.SetCCountEntries([
+                new MarbleCCountEntry(null, "A", default, 1),
+                new MarbleCCountEntry(null, "B", default, 12),
+                new MarbleCCountEntry(null, "C", default, 32),
+            ]);
+            await NextFramesAsync();
+            var counts = main.GetNode<MarbleCCountListCmp>("CCountList");
+            var bounds = counts.GetGlobalRect();
+            Require(bounds.Size.Y >= 240f && bounds.End.X <= viewport.Size.X, $"counts outside the board area: {bounds}");
+            for (var i = 0; i < 2; i++)
+            {
+                var enemy = window.GetEnemyUnit(i)!.GetGlobalRect();
+                Require(!bounds.HasPoint(enemy.GetCenter()), $"C-Count list {bounds} covers enemy {i} at {enemy}");
+            }
             Click(window.GetEnemyUnit(1)!);
             await NextFramesAsync();
             Require(simulation.MarbleFocusedEnemyIndex == 1, "clicking an enemy did not switch the focus target");
+            main.SetCCountEntries([]);
 
             // 3) 点击盘面发射第一颗：队列 -1、场上出现 1 颗活跃球。
             var board = mainBoard!;
