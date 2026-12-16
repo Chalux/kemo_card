@@ -387,7 +387,7 @@ activeSkillChain: [
 
 ### 11.1 球类型与内容注册（原 §1）
 
-- 新内容类别 `orbs`（`content/orbs/*.json`，DTO `OrbTypeDto`）：Mod 与 base-game 走同一条内容管道（校验失败即剔除、归属 mod、翻译扫描自动覆盖）。
+- 新内容类别 `orbs`（Luban 表 `TbOrbType`，DTO `OrbTypeDto`）：Mod 与 base-game 走同一条内容管道（校验失败即剔除、归属 mod、翻译扫描自动覆盖）。
 - **现行（2026-12-07 起）**：收敛为红 / 蓝 / 绿 / 黄 **4 种元素球**（物理球 / 魔法球已移除，见变更记录）。（原内建 6 种声明：红 / 蓝 / 绿 / 黄 + 物理球 + 魔法球。）
 - 字段：
   - `dealsDamage`：是否造成伤害；`false` = 纯效果球（只跑 `triggerEffects`）。
@@ -446,7 +446,7 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 
 ### 11.7 chalux 专属卡（原 §7）
 
-> 卡牌内容以内容包为准（`Config/mods/base-game/content/characters/chalux.json` 与对应 `cards/`；2026-12-07 全角色重构后已重制）。本节原卡表（含当时的卡组属性预算与「Epic」档名）见 git 历史；属性预算归「内容与数据规格」§15.3、稀有度档名见其 §15.4。涉及固定手牌槽充能的卡牌效果已随槽位移除而停用（§13.2）。
+> 卡牌内容以内容包为准（`Config/Luban/Data/characters.xlsx` 与对应 `cards/`；2026-12-07 全角色重构后已重制）。本节原卡表（含当时的卡组属性预算与「Epic」档名）见 git 历史；属性预算归「内容与数据规格」§15.3、稀有度档名见其 §15.4。涉及固定手牌槽充能的卡牌效果已随槽位移除而停用（§13.2）。
 
 
 #### 11.7.1 卡牌目标解析的两条既有约束（内容侧须知）（原 §7 子节）
@@ -700,7 +700,7 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 
 ### 13.6 首个使用者：chalux（原 §6）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/chalux.json` 及对应 buffs / skills / cards；2026-12-07 全角色重构后已重制）。本节原被动 / 主动技表见 git 历史。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `buffs` / `skills` / `cards` 表；2026-12-07 全角色重构后已重制）。本节原被动 / 主动技表见 git 历史。
 >
 > **被动展示约定（现行）**：角色详情被动列表只显示描述（取各 buff 的 `descId`），不再拼 `UI_CHARACTER_PASSIVE_NAME` 序号名，被动 buff 也不声明 `displayNameId`；星级门槛用 `requiredStars`。
 
@@ -903,7 +903,7 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 
 ### 14.10 莱因哈特（`reinhardt`）（原 §10，仅保留战斗机制相关行）
 
-> 角色数值、卡牌与星级被动以内容包为准（`Config/mods/base-game/content/characters/reinhardt.json` 及对应 cards / buffs；2026-12-07 全角色重构后已重制）。本节原卡牌 / 被动表见 git 历史；其引用的战斗机制仍生效：普攻次数 `NormalAttackCount`（§14.6.1）、普攻受伤倍率 `NormalAttackDamageTakenScale`（§14.6.3）、追打 `trait.follow_up`（§14.6.2）、`attackScale`（§14.5.1）、`CardPlayedThisTurn`（§14.7）、`PartyCountScaled`（§14.8.1）、`trait.immune_seal`（§14.8.3）。
+> 角色数值、卡牌与星级被动以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` 表；2026-12-07 全角色重构后已重制）。本节原卡牌 / 被动表见 git 历史；其引用的战斗机制仍生效：普攻次数 `NormalAttackCount`（§14.6.1）、普攻受伤倍率 `NormalAttackDamageTakenScale`（§14.6.3）、追打 `trait.follow_up`（§14.6.2）、`attackScale`（§14.5.1）、`CardPlayedThisTurn`（§14.7）、`PartyCountScaled`（§14.8.1）、`trait.immune_seal`（§14.8.3）。
 
 ### 14.11 巴赫（`bach`，角色3）（原 §11）
 
@@ -962,7 +962,7 @@ mod 侧统一入口是 `Src\mod\combat\effects\DamageScaling.cs`（直伤 / 普�
 ## 15. 角色套件与配套引擎扩展（2026-09-23 起）
 
 本章记录各角色套件出货时引入的**通用战斗机制**（§15.1、§15.18）；各角色的卡牌、主动技与星级被动**以内容包为准**
-（`Config/mods/base-game/content/characters/*.json` 及对应 `cards/` / `buffs/` / `skills/`，2026-12-07 全角色重构后已整体重制），
+（`Config/Luban/Data/characters.xlsx` 及对应 `cards/` / `buffs/` / `skills/`，2026-12-07 全角色重构后已整体重制），
 本章不再逐角色复述内容表。
 
 > **历史提示**：原 §15.2–§15.17 的角色内容表按出货时点记录，其中的「潜能被动 / 档位（0/10/30/50）」、物理 / 魔法双攻防、
@@ -988,67 +988,67 @@ mod 侧统一入口是 `Src\mod\combat\effects\DamageScaling.cs`（直伤 / 普�
 
 ### 15.2 角色内容（`von_neumann`）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/von_neumann.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.3 角色内容（`turing`）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/turing.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.4 角色内容（`betelgeuse` 参宿四）（2026-09-25）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/betelgeuse.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.5 角色内容（`carter` 卡特）（2026-09-26）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/carter.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.6 宙斯（`zeus`）（2026-10-08 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/zeus.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.7 珀尔修斯（`perseus`）（2026-10-08 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/perseus.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.8 丘比特（`cupid`）（2026-10-08 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/cupid.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.9 阿努比斯（`anubis`）（2026-10-08 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/anubis.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.10 南门二（`alpha_centauri`）（2026-10-08 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/alpha_centauri.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.11 北落师门（`fomalhaut`）（2026-10-08 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/fomalhaut.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.12 海山二（`eta_carinae`）（2026-10-08 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/eta_carinae.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.13 嘉极（`Kagi`）（2026-10-09 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/Kagi.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.14 自主战斗型机甲——威龙（`weilong`）（2026-10-09 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/weilong.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.15 最高人工智能——母机（`mother_machine`）（2026-10-09 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/mother_machine.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.16 自主表演型机甲——花伶（`hualing`）（2026-10-09 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/hualing.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.17 自主侦查型机甲——玄羽（`xuanyu`）（2026-10-09 新增）
 
-> 角色内容以内容包为准（`Config/mods/base-game/content/characters/xuanyu.json` 及对应 cards / buffs / skills；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
+> 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
 ### 15.18 各角色套件引入且仍生效的引擎口径
 

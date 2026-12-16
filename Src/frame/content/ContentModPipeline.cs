@@ -13,6 +13,7 @@ public sealed class ContentModPipeline
     private readonly IScriptRuntimeResetter _scriptRuntimeResetter;
     private readonly ModScriptCatalog _scriptCatalog;
     private readonly ModScriptPrewarmer? _scriptPrewarmer;
+    private readonly ContentDataFormat _contentDataFormat;
 
     public ContentModPipeline(
         string modRootDirectory,
@@ -22,7 +23,8 @@ public sealed class ContentModPipeline
         IScriptRuntimeResetter scriptRuntimeResetter,
         ModScriptCatalog scriptCatalog,
         IContentModTranslationLoader? translationLoader = null,
-        ModScriptPrewarmer? scriptPrewarmer = null)
+        ModScriptPrewarmer? scriptPrewarmer = null,
+        ContentDataFormat contentDataFormat = ContentDataFormat.Json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modRootDirectory);
         ArgumentNullException.ThrowIfNull(registry);
@@ -39,6 +41,7 @@ public sealed class ContentModPipeline
         _scriptCatalog = scriptCatalog;
         _translationLoader = translationLoader ?? new NullContentModTranslationLoader();
         _scriptPrewarmer = scriptPrewarmer;
+        _contentDataFormat = contentDataFormat;
     }
 
     public GameDefinitionRegistry Registry { get; }
@@ -149,7 +152,7 @@ public sealed class ContentModPipeline
         {
             try
             {
-                bundles.Add(ContentModLoader.Load(entry));
+                bundles.Add(ContentModLoader.Load(entry, _contentDataFormat));
                 _translationLoader.TryLoadModTranslations(entry);
             }
             catch (ContentModLoadException ex)

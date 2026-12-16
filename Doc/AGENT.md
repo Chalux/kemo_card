@@ -23,7 +23,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 | `Src/typescript/` | PuerTS TS 工程：构建脚本 + agent builtins（`src/builtins/`）；**mod 脚本源不在此** |
 | `Src/MainRoot.cs` | 启动：日志 / 音频 / UI / 红点 / Bootstrap → 打开菜单 |
 | `Resource/` | 贴图、音频、场景资源、`Locale/strings.csv`、主题资源等 |
-| `Config/` | 配置与打包；**mod 自包含**：`content/` 定义、`translations/`、`scripts-src/`（TS 源）、`scripts/`（esbuild 产物，随仓库提交） |
+| `Config/` | 配置与打包；**内容定义源**在 `Config/Luban/`（`Defines/schema.xml` + `Data/*.xlsx`，Luban 导出到 mod 的 `content/tables/json`（开发）与 `content/tables/bin`（打包））；**mod 自包含**：`content/` 定义、`translations/`、`scripts-src/`（TS 源）、`scripts/`（esbuild 产物，随仓库提交） |
 | `Doc/` | 文档：本文、`INDEX.md`、活规格、`guides/` 新手导读、归档 |
 | `Tests/` | 单元/集成测试（`kemo_card.Ui.Tests`）、无头回归（`kemo_card.Ui.Headless`） |
 | `.cursor/rules/` | 仅保留指向本文的薄指针 |
@@ -89,7 +89,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 | 战斗伤害 / 执行保护 | `effects/DamagePipeline.cs`、`effects/EffectExecutionBudget.cs` | 统一实际损血与命中记账；同步钩子、动作与脚本提案共用预算 |
 | Run 编排 | `Src/mod/run/` | 环模型、奖励、存档；`RunRuntime` 会话门面 + `Ui/` 选故事与 Run 主界面壳 |
 | 全局 UI / 图鉴 / 设置 | `Src/mod/global/` | Menu、Codex、卡牌/角色 UI 组件 |
-| 内容管道 | `Src/frame/content/` | 发现、加载、合并、校验；`ContentParameters` 统一数值与覆盖解析，`GameDefinitionStore` 为定义权威 |
+| 内容管道 | `Src/frame/content/` | 发现、Luban 表加载（开发 JSON / 打包二进制）、合并、校验；`ContentParameters` 统一数值与覆盖解析，`GameDefinitionStore` 为定义权威 |
 | 条件判断 | `Src/frame/condition/` + `Src/mod/global/Condition/` | 引擎在 frame；Persistent CondType 与 `GlobalPersistentCondContext` 在 mod |
 | GAS | `Src/frame/gas/`（含 `AttributeAggregator.cs`）+ `Src/mod/combat/gas/` | 属性聚合、资源消耗、GE 与战斗桥接 |
 | UI 框架 | `Src/frame/ui/` | `UiManager`、Base*、生命周期状态机、`UiNodePool<T>`、`TabContainerLocalization`、`BindingScope.cs` |

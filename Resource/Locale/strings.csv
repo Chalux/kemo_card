@@ -226,6 +226,32 @@ UI_DEBUG_TAB_BATTLES,战斗,Battles
 UI_DEBUG_TAB_EVENTS,事件,Events
 UI_DEBUG_TAB_TOOLS,通用,General
 UI_DEBUG_TAB_BATTLE_FX,战斗操作,Battle Actions
+UI_DEBUG_ATTACK_FX,攻击演出,Attack VFX
+UI_DEBUG_FX_SLASH,次元断裂,Dimension Slash
+UI_DEBUG_SLASH_PALETTE,刀光配色,Slash palette
+UI_DEBUG_SLASH_AMBER,熔金,Amber
+UI_DEBUG_SLASH_FROST,冰蓝,Frost
+UI_DEBUG_SLASH_ORCHID,紫电,Orchid
+UI_DEBUG_SLASH_JADE,碧玉,Jade
+UI_DEBUG_SLASH_CUSTOM,自定义,Custom
+UI_DEBUG_SLASH_EDGE,刀锋,Edge
+UI_DEBUG_SLASH_BODY,刀身,Body
+UI_DEBUG_SLASH_GLOW,余光,Glow
+UI_DEBUG_FX_GLASS,镜界破碎,Glass Shatter
+UI_DEBUG_FX_POWER,力度,Force
+UI_DEBUG_FX_SPEED,倍速,Speed
+UI_DEBUG_FX_FLASH,闪屏,Flash
+UI_DEBUG_FX_PLAY,居中播放,Play
+UI_DEBUG_FX_STEP,逐帧播放,Frame step
+UI_DEBUG_FX_STEP_HINT,D 上一帧   F 下一帧   空格 继续   Esc 退出,D Previous   F Next   Space Resume   Esc Exit
+UI_DEBUG_FX_PICK,点击选点,Pick point
+UI_DEBUG_FX_RESET,重置,Reset
+UI_DEBUG_FX_EXPORT,导出 GIF,Export GIF
+UI_DEBUG_FX_EXPORTING,正在导出,Exporting
+UI_DEBUG_FX_ENCODING,正在编码,Encoding
+UI_DEBUG_FX_SAVED,已保存 · 打开文件夹,Saved · Open folder
+UI_DEBUG_FX_FAILED,导出失败 · 查看日志,Export failed · See log
+UI_DEBUG_FX_HINT,左键选择命中点 · 右键或 Esc 取消,Click to aim · Right click or Esc to cancel
 UI_DEBUG_BOMB_LABEL,爆弹档位,Bomb Size
 UI_DEBUG_TRIGGER_BOMB,触发爆弹,Trigger Bomb
 UI_DEBUG_LASER_LABEL,镭射,Laser

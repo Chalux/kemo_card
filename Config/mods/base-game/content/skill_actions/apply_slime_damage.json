@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyGameplayEffect",
-  "params": {
-    "gameplayEffectId": "slime_damage",
-    "Amount": 5
-  }
-}

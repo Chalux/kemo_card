@@ -1,8 +1,0 @@
-{
-  "kind": "ModifyMarbleBoard",
-  "params": {
-    "op": "boostPegPoints",
-    "count": 2,
-    "deltaPoints": 1
-  }
-}

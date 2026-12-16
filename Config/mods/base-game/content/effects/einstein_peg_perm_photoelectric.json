@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "einstein_perm_peg_next",
-    "hookTargets": "self"
-  }
-}

@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "chalux_dragon_might",
-    "stacks": 1
-  }
-}

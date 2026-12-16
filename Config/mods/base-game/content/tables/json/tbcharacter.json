@@ -1,0 +1,998 @@
+[
+  {
+    "id": "Kagi",
+    "displayNameId": "char.Kagi.name",
+    "element": "Red",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "kagi_target_lock",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "kagi_c_skill",
+    "passives": [
+      {
+        "buffId": "kagi_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "kagi_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "kagi_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "kagi_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "kagi_hunters_mark",
+      "kagi_lockon_pursuit",
+      "kagi_intimidating_roar",
+      "kagi_ambush_preparation"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Animal, Demon",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "alpha_centauri",
+    "displayNameId": "char.alpha_centauri.name",
+    "element": "Yellow",
+    "role": "Support",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "alpha_centauri_centaur_alpha",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "alpha_centauri_c_skill",
+    "passives": [
+      {
+        "buffId": "alpha_centauri_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "alpha_centauri_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "alpha_centauri_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "alpha_centauri_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "alpha_centauri_southern_light",
+      "alpha_centauri_binary_resonance",
+      "alpha_centauri_centaur_guidance",
+      "alpha_centauri_stellar_guard"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Astronomy, Academic",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "anubis",
+    "displayNameId": "char.anubis.name",
+    "element": "Red",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "anubis_tomb_officiant",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "anubis_c_skill",
+    "passives": [
+      {
+        "buffId": "anubis_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "anubis_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "anubis_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "anubis_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "anubis_underworld_fang",
+      "anubis_tomb_rite",
+      "anubis_scale_judgment",
+      "anubis_soul_guidance"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "God, Animal",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "bach",
+    "displayNameId": "char.bach.name",
+    "element": "Green",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "bach_heavenly_revelation",
+        "cooldown": 6
+      },
+      {
+        "skillId": "bach_charge_two",
+        "cooldown": 4
+      }
+    ],
+    "cSkillId": "bach_c_skill",
+    "passives": [
+      {
+        "buffId": "bach_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "bach_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "bach_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "bach_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "bach_cantata",
+      "bach_hymn",
+      "bach_trio",
+      "bach_fugue"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Human, God",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "betelgeuse",
+    "displayNameId": "char.betelgeuse.name",
+    "element": "Red",
+    "role": "Defense",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "betelgeuse_orion_alpha",
+        "cooldown": 5
+      },
+      {
+        "skillId": "betelgeuse_charge_two",
+        "cooldown": 4
+      },
+      {
+        "skillId": "betelgeuse_charge_three",
+        "cooldown": 5
+      }
+    ],
+    "cSkillId": "betelgeuse_c_skill",
+    "passives": [
+      {
+        "buffId": "betelgeuse_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "betelgeuse_passive_p2",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "betelgeuse_passive_p3",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "betelgeuse_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "betelgeuse_crimson_matrix",
+      "betelgeuse_occulation",
+      "betelgeuse_devour_the_heavens",
+      "betelgeuse_key_closure"
+    ],
+    "tags": [],
+    "race": "Astronomy, Unknown",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "carter",
+    "displayNameId": "char.carter.name",
+    "element": "Red",
+    "role": "Defense",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "carter_frenzied_strings",
+        "cooldown": 6
+      }
+    ],
+    "cSkillId": "carter_c_skill",
+    "passives": [
+      {
+        "buffId": "carter_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "carter_passive_p2",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "carter_passive_p3",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "carter_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "carter_blood_ladder",
+      "carter_aishi_rescue",
+      "carter_radio_crackle",
+      "carter_heaven_gate_knock"
+    ],
+    "tags": [],
+    "race": "Animal, Melody",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "chalux",
+    "displayNameId": "char.chalux.name",
+    "element": "Blue",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "chalux_glacial_overflow",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "chalux_c_skill",
+    "passives": [
+      {
+        "buffId": "chalux_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "chalux_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "chalux_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "chalux_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "chalux_orca_ice_rush",
+      "chalux_resplendent_path",
+      "chalux_brilliant_sword",
+      "chalux_absolute_resolve"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Animal, Dragon",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "cupid",
+    "displayNameId": "char.cupid.name",
+    "element": "Blue",
+    "role": "Support",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "cupid_discerning_love",
+        "cooldown": 7
+      }
+    ],
+    "cSkillId": "cupid_c_skill",
+    "passives": [
+      {
+        "buffId": "cupid_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "cupid_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "cupid_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "cupid_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "cupid_love_nectar",
+      "cupid_golden_blessing",
+      "cupid_leaden_peace",
+      "cupid_united_guard"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "God, Angel",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "einstein",
+    "displayNameId": "char.einstein.name",
+    "element": "Yellow",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "einstein_myriad_grace",
+        "cooldown": 6
+      },
+      {
+        "skillId": "einstein_charge_one",
+        "cooldown": 4
+      }
+    ],
+    "cSkillId": "einstein_c_skill",
+    "passives": [
+      {
+        "buffId": "einstein_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "einstein_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "einstein_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "einstein_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "einstein_mass_energy",
+      "einstein_relativity",
+      "einstein_photoelectric",
+      "einstein_condensate"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Human, Academic",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "eta_carinae",
+    "displayNameId": "char.eta_carinae.name",
+    "element": "Green",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "eta_carinae_carina_eta",
+        "cooldown": 6
+      }
+    ],
+    "cSkillId": "eta_carinae_c_skill",
+    "passives": [
+      {
+        "buffId": "eta_carinae_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "eta_carinae_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "eta_carinae_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "eta_carinae_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "eta_carinae_carina_nova",
+      "eta_carinae_bipolar_jet",
+      "eta_carinae_cataclysm_ring",
+      "eta_carinae_nebula_afterglow"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Astronomy, Calamity",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "fomalhaut",
+    "displayNameId": "char.fomalhaut.name",
+    "element": "Blue",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "fomalhaut_southern_fish_alpha",
+        "cooldown": 7
+      }
+    ],
+    "cSkillId": "fomalhaut_c_skill",
+    "passives": [
+      {
+        "buffId": "fomalhaut_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "fomalhaut_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "fomalhaut_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "fomalhaut_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "fomalhaut_southern_fish_light",
+      "fomalhaut_dust_ring",
+      "fomalhaut_lone_star_echo",
+      "fomalhaut_stellar_tide"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Astronomy, Unknown",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "hualing",
+    "displayNameId": "char.hualing.name",
+    "element": "Blue",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "hualing_holographic_dance",
+        "cooldown": 6
+      }
+    ],
+    "cSkillId": "hualing_c_skill",
+    "passives": [
+      {
+        "buffId": "hualing_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "hualing_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "hualing_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "hualing_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "hualing_silent_prelude",
+      "hualing_prism_dance",
+      "hualing_light_curtain",
+      "hualing_final_freeze"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Machine, Human",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "mother_machine",
+    "displayNameId": "char.mother_machine.name",
+    "element": "Yellow",
+    "role": "Support",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "mother_machine_super_operator",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "mother_machine_c_skill",
+    "passives": [
+      {
+        "buffId": "mother_machine_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "mother_machine_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "mother_machine_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "mother_machine_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "mother_machine_cache_repair",
+      "mother_machine_redundant_backup",
+      "mother_machine_parallel_schedule",
+      "mother_machine_compute_preload"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Machine, Academic",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "perseus",
+    "displayNameId": "char.perseus.name",
+    "element": "Green",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "perseus_heroic_valor",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "perseus_c_skill",
+    "passives": [
+      {
+        "buffId": "perseus_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "perseus_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "perseus_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "perseus_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "perseus_hero_blade",
+      "perseus_mirror_gaze",
+      "perseus_winged_hunt",
+      "perseus_serpent_slayer"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Human, God",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "reinhardt",
+    "displayNameId": "char.reinhardt.name",
+    "element": "Yellow",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "reinhardt_yellow_tide_command",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "reinhardt_c_skill",
+    "passives": [
+      {
+        "buffId": "reinhardt_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "reinhardt_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "reinhardt_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "reinhardt_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "reinhardt_black_ship_treasure",
+      "reinhardt_howling_onslaught",
+      "reinhardt_azure_voyage",
+      "reinhardt_radiant_blade"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Animal",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "reno",
+    "displayNameId": "char.reno.name",
+    "element": "Green",
+    "role": "Support",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "reno_dragon_boon",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "reno_c_skill",
+    "passives": [
+      {
+        "buffId": "reno_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "reno_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "reno_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "reno_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "reno_dragon_hoard",
+      "reno_dragon_blessing",
+      "reno_dragon_breath",
+      "reno_dragon_roar"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Dragon",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "sagittarius_a_star",
+    "displayNameId": "char.sagittarius_a_star.name",
+    "element": "Yellow",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "sagittarius_a_active_t1",
+        "cooldown": 3
+      },
+      {
+        "skillId": "sagittarius_a_active_t2",
+        "cooldown": 3
+      },
+      {
+        "skillId": "sagittarius_a_active_t3",
+        "cooldown": 3
+      },
+      {
+        "skillId": "sagittarius_a_active_t4",
+        "cooldown": 3
+      }
+    ],
+    "cSkillId": "sagittarius_a_c_skill",
+    "passives": [
+      {
+        "buffId": "sagittarius_a_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "sagittarius_a_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "sagittarius_a_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "sagittarius_a_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "sagittarius_a_accretion_boost",
+      "sagittarius_a_relativistic_jet",
+      "sagittarius_a_event_horizon",
+      "sagittarius_a_singularity_collapse"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Astronomy, Fantasy",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "turing",
+    "displayNameId": "char.turing.name",
+    "element": "Blue",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "turing_puzzle_base2",
+        "cooldown": 7
+      }
+    ],
+    "cSkillId": "turing_c_skill",
+    "passives": [
+      {
+        "buffId": "turing_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "turing_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "turing_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "turing_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "turing_mechanical_origin",
+      "turing_limit_energy_solution",
+      "turing_machine_shift",
+      "turing_algorithm_alpha"
+    ],
+    "tags": [],
+    "race": "Human, Academic",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "von_neumann",
+    "displayNameId": "char.von_neumann.name",
+    "element": "Red",
+    "role": "Support",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "von_neumann_fate_reckoning",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "von_neumann_c_skill",
+    "passives": [
+      {
+        "buffId": "von_neumann_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "von_neumann_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "von_neumann_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "von_neumann_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "von_neumann_direct_deduction",
+      "von_neumann_probability_collapse",
+      "von_neumann_merge_sort",
+      "von_neumann_merge_fusion"
+    ],
+    "tags": [],
+    "race": "Human, Academic",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "weilong",
+    "displayNameId": "char.weilong.name",
+    "element": "Green",
+    "role": "Defense",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "weilong_dedicated_shield",
+        "cooldown": 6
+      },
+      {
+        "skillId": "weilong_charged_shield",
+        "cooldown": 6
+      }
+    ],
+    "cSkillId": "weilong_c_skill",
+    "passives": [
+      {
+        "buffId": "weilong_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "weilong_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "weilong_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "weilong_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "weilong_dragon_armor",
+      "weilong_dragon_fang",
+      "weilong_auxiliary_assault",
+      "weilong_core_recharge"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Machine, Dragon",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "xuanyu",
+    "displayNameId": "char.xuanyu.name",
+    "element": "Red",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "xuanyu_wind_thunder",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "xuanyu_c_skill",
+    "passives": [
+      {
+        "buffId": "xuanyu_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "xuanyu_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "xuanyu_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "xuanyu_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "xuanyu_feather_shed",
+      "xuanyu_thunder_raid",
+      "xuanyu_aerial_patrol",
+      "xuanyu_tempest_echo"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "Machine, Animal",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "zeus",
+    "displayNameId": "char.zeus.name",
+    "element": "Yellow",
+    "role": "Defense",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "zeus_lord_of_gods",
+        "cooldown": 6
+      },
+      {
+        "skillId": "zeus_charge_one",
+        "cooldown": 4
+      }
+    ],
+    "cSkillId": "zeus_c_skill",
+    "passives": [
+      {
+        "buffId": "zeus_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "zeus_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "zeus_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "zeus_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "zeus_thunderbolt",
+      "zeus_aegis",
+      "zeus_divine_judgment",
+      "zeus_olympian_edict"
+    ],
+    "tags": [
+      "starter"
+    ],
+    "race": "God",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  }
+]

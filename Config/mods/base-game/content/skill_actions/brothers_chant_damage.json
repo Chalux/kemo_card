@@ -1,6 +1,0 @@
-{
-  "kind": "ApplyGameplayEffect",
-  "params": {
-    "gameplayEffectId": "brothers_chant_damage"
-  }
-}

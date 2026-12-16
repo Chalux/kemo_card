@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "chalux_path_ball",
-    "hookTargets": "self"
-  }
-}

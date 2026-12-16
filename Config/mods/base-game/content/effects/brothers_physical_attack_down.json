@@ -1,6 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "brothers_physical_attack_down"
-  }
-}

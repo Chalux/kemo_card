@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "bg_kc_orb_watcher",
-    "hookTargets": "self"
-  }
-}

@@ -1,6 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "vn_collapse_hp_stack"
-  }
-}

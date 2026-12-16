@@ -1,9 +1,0 @@
-{
-  "kind": "Damage",
-  "params": {
-    "damageGameplayEffectId": "green_c_damage",
-    "amount": 0,
-    "attackScale": 0,
-    "perCCountAttackScale": 0.11
-  }
-}

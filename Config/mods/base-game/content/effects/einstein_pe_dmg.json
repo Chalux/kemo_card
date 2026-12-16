@@ -1,9 +1,0 @@
-{
-  "kind": "Damage",
-  "params": {
-    "damageGameplayEffectId": "yellow_damage",
-    "amount": 55,
-    "attackScale": 2.2,
-    "category": "Card"
-  }
-}

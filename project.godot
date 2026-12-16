@@ -37,7 +37,7 @@ project/assembly_name="kemo_card"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/godot_mcp_toolkit/plugin.cfg")
+enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/godot_mcp_toolkit/plugin.cfg", "res://addons/effekseer/plugin.cfg")
 
 [gui]
 

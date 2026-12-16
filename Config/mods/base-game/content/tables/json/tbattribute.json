@@ -1,0 +1,330 @@
+[
+  {
+    "id": "Attack",
+    "displayNameId": "attr.attack.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "AutoOrbPowerScale",
+    "displayNameId": "attr.auto_orb_power_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "CSkillPowerScale",
+    "displayNameId": "attr.c_skill_power_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "CardDamageDealtScale",
+    "displayNameId": "attr.card_damage_dealt_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "CardDamageTakenScale",
+    "displayNameId": "attr.card_damage_taken_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "CounterDamageDealtScale",
+    "displayNameId": "attr.counter_damage_dealt_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "CounterDamageTakenScale",
+    "displayNameId": "attr.counter_damage_taken_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "CpThresholdOffset",
+    "displayNameId": "attr.cp_threshold_offset.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "Damage",
+    "displayNameId": "attr.damage.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "DamageDealtScale",
+    "displayNameId": "attr.damage_dealt_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "DamageTakenScale",
+    "displayNameId": "attr.damage_taken_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "Defense",
+    "displayNameId": "attr.defense.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "DotDamageDealtScale",
+    "displayNameId": "attr.dot_damage_dealt_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "DotDamageTakenScale",
+    "displayNameId": "attr.dot_damage_taken_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "HealPower",
+    "displayNameId": "attr.heal_power.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "Healing",
+    "displayNameId": "attr.healing.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "HealingDealtScale",
+    "displayNameId": "attr.healing_dealt_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "Health",
+    "displayNameId": "attr.health.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "InitialEnergy",
+    "displayNameId": "attr.initial_energy.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "MaxEnergy",
+    "displayNameId": "attr.max_energy.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "MaxHealth",
+    "displayNameId": "attr.max_health.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "NormalAttackCount",
+    "displayNameId": "attr.normal_attack_count.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "NormalAttackDamageDealtScale",
+    "displayNameId": "attr.normal_attack_damage_dealt_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "NormalAttackDamageTakenScale",
+    "displayNameId": "attr.normal_attack_damage_taken_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "NormalAttackIgnoreDefenseRatio",
+    "displayNameId": "attr.normal_attack_ignore_defense_ratio.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "NormalAttackIgnoreDefenseVsMarked",
+    "displayNameId": "attr.normal_attack_ignore_defense_vs_marked.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "NormalAttackShieldGainCap",
+    "displayNameId": "attr.normal_attack_shield_gain_cap.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "NormalAttackShieldGainScale",
+    "displayNameId": "attr.normal_attack_shield_gain_scale.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "NormalAttackTeamMaxHpScale",
+    "displayNameId": "attr.normal_attack_team_max_hp_scale.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "OrbDamageScale",
+    "displayNameId": "attr.orb_damage_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "OrbDamageTakenScale",
+    "displayNameId": "attr.orb_damage_taken_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "OrbHealingScale",
+    "displayNameId": "attr.orb_healing_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "PhysicalCardAttackCount",
+    "displayNameId": "attr.physical_card_attack_count.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "ScpThresholdOffset",
+    "displayNameId": "attr.scp_threshold_offset.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "Shield",
+    "displayNameId": "attr.shield.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "ShieldDealtScale",
+    "displayNameId": "attr.shield_dealt_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "SkillDamageDealtScale",
+    "displayNameId": "attr.skill_damage_dealt_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "SkillDamageTakenScale",
+    "displayNameId": "attr.skill_damage_taken_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "Taunt",
+    "displayNameId": "attr.taunt.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "TeamBaseBallsBonus",
+    "displayNameId": "attr.team_base_balls_bonus.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "TurnEndOrbBonusCount",
+    "displayNameId": "attr.turn_end_orb_bonus_count.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "isMeta": false,
+    "tags": []
+  }
+]

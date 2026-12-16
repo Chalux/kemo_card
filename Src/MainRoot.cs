@@ -1,6 +1,7 @@
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Audio;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Display;
 using KemoCard.Frame.Locale;
 using KemoCard.Frame.Logging;
@@ -55,10 +56,12 @@ public partial class MainRoot : Control
         {
             SaveDirectory = ProjectSettings.GlobalizePath("user://saves"),
             ContentModRootDirectory = ProjectSettings.GlobalizePath("user://content_mods"),
-            BundledContentModsDirectory = ProjectSettings.GlobalizePath("res://Config/mods"),
+            BundledContentModsDirectory = BundledContentModStager.Resolve(),
             // 调试构建：忽略 mod.json 版本号，每次启动都把随包内容重新暂存到用户目录。
             // 否则开发期新增的角色/卡牌/翻译会因为版本号没变而永远不出现在游戏里。
             ForceContentModRefresh = OS.IsDebugBuild(),
+            // 开发构建用 JSON 表方便调试；导出/打包版本（Release）读二进制表。
+            ContentDataFormat = OS.IsDebugBuild() ? ContentDataFormat.Json : ContentDataFormat.Binary,
         };
 
         ModFactory.Bootstrap(context);

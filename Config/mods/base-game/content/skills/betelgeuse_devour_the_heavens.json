@@ -1,9 +1,0 @@
-{
-  "displayNameId": "card.betelgeuse_devour_the_heavens.name",
-  "descId": "skill.betelgeuse_devour_the_heavens.desc",
-  "actionRefs": [
-    {
-      "actionId": "bg_dth_stance"
-    }
-  ]
-}

@@ -13,21 +13,14 @@ public sealed class ContentPipelineGasTests
     {
         var root = Path.Combine(Path.GetTempPath(), "kemo_mod_tests", Guid.NewGuid().ToString("N"));
         var modDir = ContentModTestHelper.CreateModFolder(root, "base", "base.game");
-        var attrDir = Path.Combine(modDir, "content", "attributes");
-        var geDir = Path.Combine(modDir, "content", "gameplay_effects");
-        var actionDir = Path.Combine(modDir, "content", "skill_actions");
-        Directory.CreateDirectory(attrDir);
-        Directory.CreateDirectory(geDir);
-        Directory.CreateDirectory(actionDir);
-
-        File.WriteAllText(Path.Combine(attrDir, "Health.json"), """
+        ContentModTestHelper.AddAttribute(modDir, "Health", """
 			{
 			  "displayNameId": "attr.health.name",
 			  "defaultBase": 100,
 			  "allowNegative": false
 			}
 			""");
-        File.WriteAllText(Path.Combine(geDir, "weak.json"), """
+        ContentModTestHelper.AddGameplayEffect(modDir, "weak", """
 			{
 			  "displayNameId": "ge.weak.name",
 			  "durationPolicy": "HasDuration",
@@ -39,7 +32,7 @@ public sealed class ContentPipelineGasTests
 			  ]
 			}
 			""");
-        File.WriteAllText(Path.Combine(actionDir, "draw_2.json"), """
+        ContentModTestHelper.AddSkillAction(modDir, "draw_2", """
 			{
 			  "kind": "Draw",
 			  "params": { "count": 2 }

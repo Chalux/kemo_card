@@ -3,121 +3,111 @@ using KemoCard.Frame.Content.Definitions;
 
 namespace KemoCard.Frame.Content;
 
+/// <summary>
+/// 读取内容 Mod 的 Luban 导出表（<c>content/tables/json</c> 或 <c>content/tables/bin</c>）。
+/// 源配置是 <c>Config/Luban/Data/*.xlsx</c>，由 Luban 生成表数据与强类型读取代码。
+/// 开发构建读 JSON 便于 debug，打包构建读二进制。
+/// </summary>
 public sealed class ContentModLoader
 {
-    /// <summary>
-    /// 预解析（重写注入 id）阶段使用的宽松选项，必须与 <see cref="ContentDefinitionJson.Options"/> 保持一致：
-    /// <see cref="JsonDocument.Parse(string)"/> 不继承 <c>JsonSerializerOptions</c>，
-    /// 不显式传入会让允许尾逗号 / 跳过注释的配置形同虚设。
-    /// </summary>
-    private static readonly JsonDocumentOptions DocumentOptions = new()
+    private const string TablesFolderName = "tables";
+    private const string JsonFolderName = "json";
+    private const string BinaryFolderName = "bin";
+
+    private static readonly JsonDocumentOptions TableJsonDocumentOptions = new()
     {
         AllowTrailingCommas = true,
         CommentHandling = JsonCommentHandling.Skip,
     };
 
-    public static ModContentBundle Load(DiscoveredModEntry entry)
+    public static ModContentBundle Load(DiscoveredModEntry entry) =>
+        Load(entry, ContentDataFormat.Json);
+
+    public static ModContentBundle Load(DiscoveredModEntry entry, ContentDataFormat format)
     {
+        ArgumentNullException.ThrowIfNull(entry);
         var manifest = entry.Manifest;
         var contentRoot = Path.Combine(entry.FolderPath, manifest.ContentRoot);
         try
         {
+            var tables = LoadTables(contentRoot, format);
             var definitions = new ModDefinitionsBundle(
-                LoadDefinitions<CharacterDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Character)),
-                LoadDefinitions<EnemyDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Enemy)),
-                LoadDefinitions<BattleDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Battle)),
-                LoadDefinitions<EventDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Event)),
-                LoadDefinitions<ItemDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Item)),
-                LoadDefinitions<CardDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Card)),
-                LoadDefinitions<SkillDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Skill)),
-                LoadDefinitions<BuffDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Buff)),
-                LoadDefinitions<EffectDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Effect)),
-                LoadDefinitions<AttributeDefDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Attribute)),
-                LoadDefinitions<GameplayEffectDefDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.GameplayEffect)),
-                LoadDefinitions<GameplayTagDefDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.GameplayTag)),
-                LoadDefinitions<SkillActionDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.SkillAction)),
-                LoadDefinitions<StoryDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.Story)),
-                LoadDefinitions<OrbTypeDto>(contentRoot, ContentCategoryPaths.Folder(EContentCategory.OrbType)));
+                LubanTableConverter.ConvertTable<CharacterDto>(tables, "TbCharacter"),
+                LubanTableConverter.ConvertTable<EnemyDto>(tables, "TbEnemy"),
+                LubanTableConverter.ConvertTable<BattleDto>(tables, "TbBattle"),
+                LubanTableConverter.ConvertTable<EventDto>(tables, "TbEvent"),
+                LubanTableConverter.ConvertTable<ItemDto>(tables, "TbItem"),
+                LubanTableConverter.ConvertTable<CardDto>(tables, "TbCard"),
+                LubanTableConverter.ConvertTable<SkillDto>(tables, "TbSkill"),
+                LubanTableConverter.ConvertTable<BuffDto>(tables, "TbBuff"),
+                LubanTableConverter.ConvertTable<EffectDto>(tables, "TbEffect"),
+                LubanTableConverter.ConvertTable<AttributeDefDto>(tables, "TbAttribute"),
+                LubanTableConverter.ConvertTable<GameplayEffectDefDto>(tables, "TbGameplayEffect"),
+                LubanTableConverter.ConvertTable<GameplayTagDefDto>(tables, "TbGameplayTag"),
+                LubanTableConverter.ConvertTable<SkillActionDto>(tables, "TbSkillAction"),
+                LubanTableConverter.ConvertTable<StoryDto>(tables, "TbStory"),
+                LubanTableConverter.ConvertTable<OrbTypeDto>(tables, "TbOrbType"));
 
             return new ModContentBundle(manifest.ModId, definitions);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not ContentModLoadException)
         {
             throw new ContentModLoadException(manifest.ModId, ex.Message, ex);
         }
     }
 
-    private static Dictionary<string, T> LoadDefinitions<T>(string contentRoot, string folderName)
+    private static object LoadTables(string contentRoot, ContentDataFormat format)
     {
-        var dir = Path.Combine(contentRoot, folderName);
-        if (!Directory.Exists(dir))
+        var tablesRoot = Path.Combine(contentRoot, TablesFolderName);
+        return format switch
         {
-            return new Dictionary<string, T>(StringComparer.Ordinal);
-        }
+            ContentDataFormat.Json => LoadJsonTables(Path.Combine(tablesRoot, JsonFolderName)),
+            ContentDataFormat.Binary => LoadBinaryTables(Path.Combine(tablesRoot, BinaryFolderName)),
+            _ => throw new ArgumentOutOfRangeException(nameof(format), format, null),
+        };
+    }
 
-        var result = new Dictionary<string, T>(StringComparer.Ordinal);
-        foreach (var filePath in Directory.EnumerateFiles(dir, "*.json", SearchOption.TopDirectoryOnly))
+    private static KemoCard.Config.Json.Tables LoadJsonTables(string tableDir)
+    {
+        return new KemoCard.Config.Json.Tables(name =>
         {
-            var id = Path.GetFileNameWithoutExtension(filePath);
-            if (string.IsNullOrWhiteSpace(id))
+            var filePath = Path.Combine(tableDir, name + ".json");
+            if (!File.Exists(filePath))
             {
-                continue;
+                return JsonDocument.Parse("[]").RootElement.Clone();
             }
 
-            result[id] = LoadFile<T>(filePath, id);
-        }
-
-        return result;
-    }
-
-    private static T LoadFile<T>(string filePath, string id)
-    {
-        try
-        {
-            var json = File.ReadAllText(filePath);
-            return DeserializeWithId<T>(json, id);
-        }
-        catch (Exception ex) when (ex is not ContentModLoadException)
-        {
-            // 带上文件路径：JsonException 默认只报行列号，多文件 mod 下无法定位是哪个定义写错。
-            throw new ContentModLoadException(
-                id,
-                $"definition file '{filePath}' is invalid: {ex.Message}",
-                ex);
-        }
-    }
-
-    private static T DeserializeWithId<T>(string json, string id)
-    {
-        using var document = JsonDocument.Parse(json, DocumentOptions);
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
-        {
-            writer.WriteStartObject();
-            writer.WriteString("id", id);
-            foreach (var property in document.RootElement.EnumerateObject())
+            try
             {
-                if (IsIdProperty(property))
-                {
-                    continue;
-                }
+                using var document = JsonDocument.Parse(File.ReadAllText(filePath), TableJsonDocumentOptions);
+                return document.RootElement.Clone();
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"content table '{filePath}' is invalid: {ex.Message}", ex);
+            }
+        });
+    }
 
-                property.WriteTo(writer);
+    private static KemoCard.Config.Bin.Tables LoadBinaryTables(string tableDir)
+    {
+        return new KemoCard.Config.Bin.Tables(name =>
+        {
+            var filePath = Path.Combine(tableDir, name + ".bytes");
+            if (!File.Exists(filePath))
+            {
+                // map 表二进制格式以元素个数（varint）开头，0 即空表。
+                return new Luban.ByteBuf(new byte[] { 0 });
             }
 
-            writer.WriteEndObject();
-        }
-
-        return JsonSerializer.Deserialize<T>(stream.ToArray(), ContentDefinitionJson.Options)
-            ?? throw new JsonException($"Failed to deserialize definition '{id}'.");
+            try
+            {
+                return new Luban.ByteBuf(File.ReadAllBytes(filePath));
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"content table '{filePath}' is invalid: {ex.Message}", ex);
+            }
+        });
     }
-
-    /// <summary>
-    /// 内容定义 id 一律由文件名推导（content-mod-manager 规格 §4.3）。
-    /// 这里必须大小写无关地跳过：反序列化使用 <c>PropertyNameCaseInsensitive</c>，
-    /// 若只跳过小写 <c>id</c>，文件中写成 <c>"Id"</c> 就会覆盖文件名推导出的 id，
-    /// 同一字段出现两种大小写两种行为。
-    /// </summary>
-    private static bool IsIdProperty(JsonProperty property) =>
-        string.Equals(property.Name, "id", StringComparison.OrdinalIgnoreCase);
 }

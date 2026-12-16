@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="utf-8"?>
+<module name="">
+    <bean name="SkillRef">
+        <var name="skillId" type="string?" comment="技能 id"/>
+        <var name="paramsJson" type="string?" comment="技能引用参数（JSON 文本）"/>
+    </bean>
+    <bean name="EffectRef">
+        <var name="effectId" type="string?" comment="效果 id"/>
+        <var name="paramsJson" type="string?" comment="效果引用参数（JSON 文本）"/>
+        <var name="payloadPhase" type="string?" comment="结算阶段 Auto/Support/Damage"/>
+    </bean>
+    <bean name="SkillActionRef">
+        <var name="actionId" type="string?" comment="技能动作 id"/>
+        <var name="paramsJson" type="string?" comment="技能动作引用参数（JSON 文本）"/>
+        <var name="payloadPhase" type="string?" comment="结算阶段 Auto/Support/Damage"/>
+    </bean>
+    <bean name="ActiveSkillChainEntry">
+        <var name="skillId" type="string?" comment="主动技 id"/>
+        <var name="cooldown" type="int?" comment="蓄力冷却"/>
+    </bean>
+    <bean name="TargetSpec">
+        <var name="side" type="string?" comment="目标阵营 Self/Ally/Enemy/Any"/>
+        <var name="scope" type="string?" comment="目标范围 Self/Single/All/RandomN/Team"/>
+        <var name="targetCount" type="int?" comment="目标数"/>
+        <var name="retargetPolicy" type="string?" comment="重定向策略"/>
+    </bean>
+    <bean name="ConditionRef">
+        <var name="kind" type="string?" comment="条件类型"/>
+        <var name="paramsJson" type="string?" comment="条件参数（JSON 文本）"/>
+    </bean>
+    <bean name="CostScaling">
+        <var name="costType" type="string?" comment="费用类型"/>
+        <var name="scalingKind" type="string?" comment="缩放方式"/>
+        <var name="paramsJson" type="string?" comment="缩放参数（JSON 文本）"/>
+    </bean>
+    <bean name="BuffRef">
+        <var name="buffId" type="string?" comment="Buff id"/>
+        <var name="paramsJson" type="string?" comment="Buff 引用参数（JSON 文本）"/>
+    </bean>
+    <bean name="PassiveRef">
+        <var name="buffId" type="string?" comment="被动 Buff id"/>
+        <var name="paramsJson" type="string?" comment="被动参数（JSON 文本）"/>
+        <var name="requiredStars" type="int?" comment="所需星级"/>
+    </bean>
+    <bean name="TeamHpMechanism">
+        <var name="id" type="string?" comment="机制 id"/>
+        <var name="maxHpDamagePercent" type="float?" comment="最大生命百分比伤害"/>
+        <var name="turn" type="int?" comment="触发回合"/>
+    </bean>
+    <bean name="EnemySpawn">
+        <var name="initialActionIndex" type="int?" comment="首条生命条行动起点"/>
+        <var name="enemyId" type="string?" comment="敌人 id"/>
+        <var name="count" type="int?" comment="数量"/>
+        <var name="hpScale" type="double?" comment="生命倍率"/>
+        <var name="skillOverrides" type="(list#sep=|),SkillRef" comment="技能覆盖"/>
+    </bean>
+    <bean name="BattleWave">
+        <var name="entryMechanisms" type="(list#sep=|),TeamHpMechanism" comment="波次入场机制"/>
+        <var name="enemySpawns" type="(list#sep=|),EnemySpawn" comment="敌人刷新"/>
+        <var name="waveScriptPath" type="string?" comment="波次脚本路径"/>
+    </bean>
+    <bean name="RewardEntry">
+        <var name="kind" type="string?" comment="奖励类型"/>
+        <var name="weight" type="int?" comment="权重"/>
+        <var name="paramsJson" type="string?" comment="奖励参数（JSON 文本）"/>
+    </bean>
+    <bean name="BattleReward">
+        <var name="entries" type="(list#sep=|),RewardEntry" comment="奖励条目"/>
+    </bean>
+    <bean name="EventPage">
+        <var name="textId" type="string?" comment="文本翻译键"/>
+        <var name="imagePath" type="string?" comment="图片路径"/>
+    </bean>
+    <bean name="EventOption">
+        <var name="itemRewards" type="(list#sep=|),string" comment="道具奖励"/>
+        <var name="optionId" type="string?" comment="选项 id"/>
+        <var name="labelId" type="string?" comment="选项标题翻译键"/>
+        <var name="descId" type="string?" comment="选项描述翻译键"/>
+        <var name="conditions" type="(list#sep=|),ConditionRef" comment="显示条件"/>
+        <var name="effectRefs" type="(list#sep=|),EffectRef" comment="效果引用"/>
+        <var name="nextPageIndex" type="int?" comment="下一页索引"/>
+    </bean>
+    <bean name="ConditionalCostOffset">
+        <var name="delta" type="int?" comment="费用偏移"/>
+        <var name="conditions" type="(list#sep=|),ConditionRef" comment="触发条件"/>
+    </bean>
+    <bean name="CardStatBlock">
+        <var name="attributes" type="string?" comment="属性字典（JSON 文本）"/>
+        <var name="hpCap" type="int?" comment="生命上限（旧字段）"/>
+        <var name="attack" type="int?" comment="攻击（旧字段）"/>
+        <var name="defense" type="int?" comment="防御（旧字段）"/>
+        <var name="physicalAttack" type="int?" comment="物攻（旧字段）"/>
+        <var name="magicAttack" type="int?" comment="魔攻（旧字段）"/>
+        <var name="physicalDefense" type="int?" comment="物防（旧字段）"/>
+        <var name="magicDefense" type="int?" comment="魔防（旧字段）"/>
+        <var name="healPower" type="int?" comment="治疗强度（旧字段）"/>
+        <var name="physicalShield" type="int?" comment="护盾（旧字段）"/>
+        <var name="damageScale" type="int?" comment="伤害倍率（旧字段）"/>
+        <var name="damageTakenScale" type="int?" comment="受伤倍率（旧字段）"/>
+        <var name="taunt" type="int?" comment="嘲讽（旧字段）"/>
+        <var name="drawCount" type="int?" comment="抽牌数（旧字段）"/>
+        <var name="maxEnergy" type="int?" comment="最大能量（旧字段）"/>
+        <var name="initialEnergy" type="int?" comment="初始能量（旧字段）"/>
+    </bean>
+    <bean name="PortraitEntry">
+        <var name="key" type="string?" comment="立绘键"/>
+        <var name="path" type="string?" comment="立绘路径"/>
+    </bean>
+    <bean name="CharacterPortraits">
+        <var name="defaultKey" type="string?" comment="默认立绘键"/>
+        <var name="entries" type="(list#sep=|),PortraitEntry" comment="立绘条目"/>
+        <var name="routes" type="string?" comment="立绘路由（JSON 文本）"/>
+    </bean>
+    <bean name="CharacterPresentation">
+        <var name="kind" type="string?" comment="表现类型 SpriteFrames/Spine"/>
+        <var name="path" type="string?" comment="表现资源路径"/>
+        <var name="defaultAnim" type="string?" comment="默认动画"/>
+        <var name="anims" type="(list#sep=|),string" comment="动画列表"/>
+    </bean>
+    <bean name="EnemySummonCondition">
+        <var name="enemyId" type="string?" comment="优先召唤敌人 id"/>
+        <var name="maxAlive" type="int?" comment="最大存活"/>
+        <var name="maxSummons" type="int?" comment="最大召唤数"/>
+    </bean>
+    <bean name="EnemyAction">
+        <var name="skillId" type="string?" comment="技能 id"/>
+        <var name="actionCount" type="int?" comment="行动等待回合数"/>
+    </bean>
+    <bean name="EnemyLifeBar">
+        <var name="turnStartMechanisms" type="(list#sep=|),TeamHpMechanism" comment="回合开始机制"/>
+        <var name="prioritySummonCondition" type="EnemySummonCondition?" comment="优先召唤条件"/>
+        <var name="entrySkillRefs" type="(list#sep=|),SkillRef" comment="入场技能"/>
+        <var name="prioritySkillId" type="string?" comment="优先技能 id"/>
+        <var name="requiredAliveEnemyTag" type="string?" comment="存活同伴标签条件"/>
+        <var name="maxHp" type="int?" comment="生命条血量"/>
+        <var name="actionSequence" type="(list#sep=|),EnemyAction" comment="行动序列"/>
+    </bean>
+    <bean name="MagnitudeDef">
+        <var name="kind" type="string?" comment="数值类型"/>
+        <var name="scalar" type="float?" comment="标量值"/>
+        <var name="callerName" type="string?" comment="SetByCaller 名称"/>
+        <var name="attributeId" type="string?" comment="取属性的属性 id"/>
+        <var name="coefficient" type="float?" comment="属性系数"/>
+        <var name="capture" type="string?" comment="属性来源 Source/Target"/>
+        <var name="perCount" type="float?" comment="每命中人数数值"/>
+        <var name="countElementAny" type="(list#sep=|),string" comment="人数统计元素筛选"/>
+        <var name="countRaceAny" type="(list#sep=|),string" comment="人数统计种族筛选"/>
+        <var name="ratio" type="float?" comment="队伍生命上限比例"/>
+        <var name="flat" type="float?" comment="固定值"/>
+        <var name="matchAll" type="bool?" comment="筛选是否取且"/>
+        <var name="pegColor" type="string?" comment="撞钉颜色"/>
+        <var name="perGroup" type="int?" comment="每档撞钉数"/>
+        <var name="valuePerStep" type="float?" comment="每档数值"/>
+        <var name="maxValue" type="float?" comment="数值上限"/>
+        <var name="step" type="float?" comment="每档队伍生命上限"/>
+    </bean>
+    <bean name="AttributeModifierDef">
+        <var name="attributeId" type="string?" comment="属性 id"/>
+        <var name="operation" type="string?" comment="运算 Add/Multiply/Divide/Override"/>
+        <var name="magnitude" type="MagnitudeDef?" comment="数值定义"/>
+        <var name="elementMask" type="int?" comment="元素掩码"/>
+    </bean>
+    <bean name="ExecutionDef">
+        <var name="kind" type="string?" comment="执行类型"/>
+        <var name="damageType" type="string?" comment="伤害类型 Physical/Elemental"/>
+        <var name="element" type="string?" comment="伤害属性"/>
+        <var name="attackScale" type="float?" comment="攻击力系数"/>
+        <var name="attackAttribute" type="string?" comment="攻击力来源属性"/>
+    </bean>
+    <bean name="GameplayEffectHooks">
+        <var name="onApply" type="(list#sep=|),SkillActionRef" comment="应用时"/>
+        <var name="onTurnStart" type="(list#sep=|),SkillActionRef" comment="回合开始时"/>
+        <var name="onTurnEnd" type="(list#sep=|),SkillActionRef" comment="回合结束时"/>
+        <var name="onStackChanged" type="(list#sep=|),SkillActionRef" comment="层数变化时"/>
+        <var name="onRemove" type="(list#sep=|),SkillActionRef" comment="移除时"/>
+    </bean>
+    <bean name="ChainElementInject">
+        <var name="from" type="(list#sep=|),string" comment="来源元素"/>
+        <var name="add" type="(list#sep=|),string" comment="额外计入元素"/>
+    </bean>
+    <bean name="BuffEffectHooks">
+        <var name="onApply" type="(list#sep=|),EffectRef" comment="Buff 钩子 onApply"/>
+        <var name="onTurnStart" type="(list#sep=|),EffectRef" comment="Buff 钩子 onTurnStart"/>
+        <var name="onTurnEnd" type="(list#sep=|),EffectRef" comment="Buff 钩子 onTurnEnd"/>
+        <var name="onStackChanged" type="(list#sep=|),EffectRef" comment="Buff 钩子 onStackChanged"/>
+        <var name="onRemove" type="(list#sep=|),EffectRef" comment="Buff 钩子 onRemove"/>
+        <var name="onWaveStart" type="(list#sep=|),EffectRef" comment="Buff 钩子 onWaveStart"/>
+        <var name="onActiveSkillCast" type="(list#sep=|),EffectRef" comment="Buff 钩子 onActiveSkillCast"/>
+        <var name="onSlotCardPlayed" type="(list#sep=|),EffectRef" comment="Buff 钩子 onSlotCardPlayed"/>
+        <var name="onSlotChargeTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onSlotChargeTriggered"/>
+        <var name="onEnemyEntered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onEnemyEntered"/>
+        <var name="onCardSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCardSettled"/>
+        <var name="onOrbAutoTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onOrbAutoTriggered"/>
+        <var name="onShieldDepleted" type="(list#sep=|),EffectRef" comment="Buff 钩子 onShieldDepleted"/>
+        <var name="onOrbTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onOrbTriggered"/>
+        <var name="onOrbGranted" type="(list#sep=|),EffectRef" comment="Buff 钩子 onOrbGranted"/>
+        <var name="onDamaged" type="(list#sep=|),EffectRef" comment="Buff 钩子 onDamaged"/>
+        <var name="onBeforeFatalDamage" type="(list#sep=|),EffectRef" comment="Buff 钩子 onBeforeFatalDamage"/>
+        <var name="onAnyAllyActiveSkillCast" type="(list#sep=|),EffectRef" comment="Buff 钩子 onAnyAllyActiveSkillCast"/>
+        <var name="onAnyAllyCardSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onAnyAllyCardSettled"/>
+        <var name="onAnyAllyCounterattack" type="(list#sep=|),EffectRef" comment="Buff 钩子 onAnyAllyCounterattack"/>
+        <var name="onAnyAllyShieldGained" type="(list#sep=|),EffectRef" comment="Buff 钩子 onAnyAllyShieldGained"/>
+        <var name="onDebuffAppliedToEnemy" type="(list#sep=|),EffectRef" comment="Buff 钩子 onDebuffAppliedToEnemy"/>
+        <var name="onEnemyKilled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onEnemyKilled"/>
+        <var name="onBeforeMarbleAttackSettle" type="(list#sep=|),EffectRef" comment="Buff 钩子 onBeforeMarbleAttackSettle"/>
+        <var name="onMarbleSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleSettled"/>
+        <var name="onCSkillSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCSkillSettled"/>
+        <var name="onCardDiscarded" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCardDiscarded"/>
+        <var name="onMarbleCountMilestone" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleCountMilestone"/>
+    </bean>
+    <bean name="WeightedEventRef">
+        <var name="eventId" type="string?" comment="事件 id"/>
+        <var name="weight" type="int?" comment="权重"/>
+    </bean>
+    <bean name="RingEventPool">
+        <var name="ring" type="int?" comment="环序号"/>
+        <var name="events" type="(list#sep=|),WeightedEventRef" comment="事件池"/>
+    </bean>
+    <bean name="WeightedBattleRef">
+        <var name="battleId" type="string?" comment="战斗 id"/>
+        <var name="weight" type="int?" comment="权重"/>
+    </bean>
+    <bean name="RingBattlePool">
+        <var name="ring" type="int?" comment="环序号"/>
+        <var name="battles" type="(list#sep=|),WeightedBattleRef" comment="战斗池"/>
+    </bean>
+    <bean name="CharacterDef">
+        <var name="id" type="string" comment="角色 id"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="element" type="string?" comment="元素属性"/>
+        <var name="role" type="string?" comment="定位"/>
+        <var name="skillRefs" type="(list#sep=|),SkillRef" comment="技能引用"/>
+        <var name="activeSkillChain" type="(list#sep=|),ActiveSkillChainEntry" comment="主动技蓄力链"/>
+        <var name="cSkillId" type="string?" comment="C 技能 id"/>
+        <var name="passives" type="(list#sep=|),PassiveRef" comment="被动列表"/>
+        <var name="cards" type="(list#sep=|),string" comment="专属卡牌"/>
+        <var name="artPath" type="string?" comment="立绘路径"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+        <var name="race" type="string?" comment="种族（逗号分隔的 flags）"/>
+        <var name="maxEnergy" type="int?" comment="最大能量"/>
+        <var name="initialEnergy" type="int?" comment="初始能量"/>
+        <var name="portraits" type="CharacterPortraits?" comment="立绘配置"/>
+        <var name="presentation" type="CharacterPresentation?" comment="表现配置"/>
+    </bean>
+    <bean name="EnemyDef">
+        <var name="id" type="string" comment="敌人 id"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="descId" type="string?" comment="描述翻译键"/>
+        <var name="maxHp" type="int?" comment="最大生命"/>
+        <var name="baseAttributes" type="string?" comment="基础属性（JSON 文本）"/>
+        <var name="element" type="string?" comment="元素属性"/>
+        <var name="role" type="string?" comment="定位"/>
+        <var name="race" type="string?" comment="种族"/>
+        <var name="skillRefs" type="(list#sep=|),SkillRef" comment="技能引用"/>
+        <var name="buffRefs" type="(list#sep=|),BuffRef" comment="Buff 引用"/>
+        <var name="lifeBars" type="(list#sep=|),EnemyLifeBar" comment="生命条"/>
+        <var name="entrySkillRefs" type="(list#sep=|),SkillRef" comment="入场技能"/>
+        <var name="artPath" type="string?" comment="立绘路径"/>
+        <var name="scriptPath" type="string?" comment="脚本路径"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+    </bean>
+    <bean name="BattleDef">
+        <var name="id" type="string" comment="战斗 id"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="descId" type="string?" comment="描述翻译键"/>
+        <var name="waves" type="(list#sep=|),BattleWave" comment="波次"/>
+        <var name="scriptPath" type="string?" comment="脚本路径"/>
+        <var name="rewards" type="BattleReward?" comment="奖励"/>
+        <var name="backgroundPath" type="string?" comment="背景路径"/>
+        <var name="musicId" type="string?" comment="音乐 id"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+        <var name="combatRuleIds" type="(list#sep=|),string" comment="战斗规则 id"/>
+    </bean>
+    <bean name="EventDef">
+        <var name="id" type="string" comment="事件 id"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="descId" type="string?" comment="描述翻译键"/>
+        <var name="eventKind" type="string?" comment="事件类型 Data/Script"/>
+        <var name="artPath" type="string?" comment="立绘路径"/>
+        <var name="pages" type="(list#sep=|),EventPage" comment="页面"/>
+        <var name="options" type="(list#sep=|),EventOption" comment="选项"/>
+        <var name="scriptPath" type="string?" comment="脚本路径"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+    </bean>
+    <bean name="ItemDef">
+        <var name="id" type="string" comment="道具 id"/>
+        <var name="cardPhaseOnly" type="bool?" comment="仅出牌阶段可用"/>
+        <var name="kind" type="string?" comment="道具类型 Consumable/Relic"/>
+        <var name="battleStartSkillRefs" type="(list#sep=|),SkillRef" comment="战斗开始技能"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="descId" type="string?" comment="描述翻译键"/>
+        <var name="rarity" type="string?" comment="稀有度"/>
+        <var name="useSkillRefs" type="(list#sep=|),SkillRef" comment="使用技能"/>
+        <var name="targetSpec" type="TargetSpec?" comment="目标规格"/>
+        <var name="maxStack" type="int?" comment="最大堆叠"/>
+        <var name="artPath" type="string?" comment="图标路径"/>
+        <var name="shopPrice" type="int?" comment="商店价格"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+    </bean>
+    <bean name="CardDef">
+        <var name="id" type="string" comment="卡牌 id"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="artistNameId" type="string?" comment="画师翻译键"/>
+        <var name="element" type="int?" comment="元素掩码"/>
+        <var name="costType" type="string?" comment="费用类型"/>
+        <var name="cost" type="int?" comment="费用"/>
+        <var name="baseValue" type="int?" comment="基础数值"/>
+        <var name="skillRefs" type="(list#sep=|),SkillRef" comment="技能引用"/>
+        <var name="role" type="string?" comment="定位"/>
+        <var name="hideInDex" type="bool?" comment="图鉴隐藏"/>
+        <var name="isExclusive" type="bool?" comment="专属卡"/>
+        <var name="cardType" type="string?" comment="卡牌类型"/>
+        <var name="targetSide" type="string?" comment="目标阵营"/>
+        <var name="targetScope" type="string?" comment="目标范围"/>
+        <var name="targetCount" type="int?" comment="目标数量"/>
+        <var name="retargetPolicy" type="string?" comment="重定向策略"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+        <var name="artPath" type="string?" comment="卡面路径"/>
+        <var name="rarity" type="string?" comment="稀有度"/>
+        <var name="cardGroupId" type="string?" comment="卡组 id"/>
+        <var name="upgradeTier" type="int?" comment="升级档位"/>
+        <var name="playConditions" type="(list#sep=|),ConditionRef" comment="打出条件"/>
+        <var name="costScaling" type="CostScaling?" comment="费用缩放"/>
+        <var name="animationId" type="string?" comment="动画 id"/>
+        <var name="sfxId" type="string?" comment="音效 id"/>
+        <var name="stats" type="CardStatBlock?" comment="属性块"/>
+        <var name="costModifiers" type="(list#sep=|),ConditionalCostOffset" comment="条件费用偏移"/>
+    </bean>
+    <bean name="SkillDef">
+        <var name="id" type="string" comment="技能 id"/>
+        <var name="cardPhaseOnly" type="bool?" comment="仅出牌阶段"/>
+        <var name="enemyRandomTargetRepeats" type="int?" comment="敌方随机单体重复次数"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="descId" type="string?" comment="描述翻译键"/>
+        <var name="effectRefs" type="(list#sep=|),EffectRef" comment="效果引用"/>
+        <var name="actionRefs" type="(list#sep=|),SkillActionRef" comment="动作引用"/>
+        <var name="targetOverride" type="TargetSpec?" comment="目标覆盖"/>
+        <var name="scriptPath" type="string?" comment="脚本路径"/>
+        <var name="animationId" type="string?" comment="动画 id"/>
+        <var name="sfxId" type="string?" comment="音效 id"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+    </bean>
+    <bean name="BuffDef">
+        <var name="id" type="string" comment="Buff id"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="descId" type="string?" comment="描述翻译键"/>
+        <var name="iconPath" type="string?" comment="图标路径"/>
+        <var name="maxStacks" type="int?" comment="最大层数"/>
+        <var name="stackRule" type="string?" comment="叠层规则"/>
+        <var name="durationType" type="string?" comment="持续类型"/>
+        <var name="deferFirstTurnEnd" type="bool?" comment="推迟首次回合末递减"/>
+        <var name="duration" type="int?" comment="持续回合"/>
+        <var name="dispellable" type="bool?" comment="旧可驱散字段"/>
+        <var name="exclusiveGroup" type="string?" comment="互斥组"/>
+        <var name="hidden" type="bool?" comment="隐藏"/>
+        <var name="modifiers" type="(list#sep=|),AttributeModifierDef" comment="属性修正"/>
+        <var name="conditions" type="(list#sep=|),ConditionRef" comment="持有者条件"/>
+        <var name="chainElementInject" type="(list#sep=|),ChainElementInject" comment="连携属性注入"/>
+        <var name="applyScope" type="string?" comment="投放范围"/>
+        <var name="hooks" type="BuffEffectHooks?" comment="钩子"/>
+        <var name="scriptPath" type="string?" comment="脚本路径"/>
+        <var name="paramsJson" type="string?" comment="旧版 Buff 顶层参数（JSON 文本，保留）"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+        <var name="persistAcrossLifeBars" type="bool?" comment="跨生命条保留"/>
+    </bean>
+    <bean name="EffectDef">
+        <var name="id" type="string" comment="效果 id"/>
+        <var name="kind" type="string?" comment="效果类型"/>
+        <var name="paramsJson" type="string?" comment="效果参数（JSON 文本）"/>
+        <var name="conditions" type="(list#sep=|),ConditionRef" comment="执行条件"/>
+        <var name="targetOverride" type="TargetSpec?" comment="目标覆盖"/>
+        <var name="scriptPath" type="string?" comment="脚本路径"/>
+        <var name="scriptEntry" type="string?" comment="脚本入口"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+        <var name="effectRefs" type="(list#sep=|),EffectRef" comment="子效果引用"/>
+    </bean>
+    <bean name="SkillActionDef">
+        <var name="id" type="string" comment="技能动作 id"/>
+        <var name="kind" type="string?" comment="动作类型"/>
+        <var name="paramsJson" type="string?" comment="动作参数（JSON 文本）"/>
+        <var name="scriptPath" type="string?" comment="脚本路径"/>
+        <var name="scriptEntry" type="string?" comment="脚本入口"/>
+        <var name="actionRefs" type="(list#sep=|),SkillActionRef" comment="子动作引用"/>
+    </bean>
+    <bean name="AttributeDef">
+        <var name="id" type="string" comment="属性 id"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="defaultBase" type="float?" comment="默认基础值"/>
+        <var name="allowNegative" type="bool?" comment="允许负值"/>
+        <var name="minValue" type="float?" comment="最小值"/>
+        <var name="maxValue" type="float?" comment="最大值"/>
+        <var name="isMeta" type="bool?" comment="元属性"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+    </bean>
+    <bean name="GameplayEffectDef">
+        <var name="id" type="string" comment="GameplayEffect id"/>
+        <var name="persistAcrossLifeBars" type="bool?" comment="跨生命条保留"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="durationPolicy" type="string?" comment="持续策略"/>
+        <var name="durationTurns" type="int?" comment="持续回合"/>
+        <var name="periodTurns" type="int?" comment="周期回合"/>
+        <var name="stackingPolicy" type="string?" comment="叠层策略"/>
+        <var name="maxStacks" type="int?" comment="最大层数"/>
+        <var name="modifiers" type="(list#sep=|),AttributeModifierDef" comment="属性修正"/>
+        <var name="executions" type="(list#sep=|),ExecutionDef" comment="执行定义"/>
+        <var name="lifestealScale" type="float?" comment="吸血系数"/>
+        <var name="grantedTags" type="(list#sep=|),string" comment="授予标签"/>
+        <var name="applicationRequiredTags" type="(list#sep=|),string" comment="应用必需标签"/>
+        <var name="applicationBlockedTags" type="(list#sep=|),string" comment="应用阻止标签"/>
+        <var name="ongoingRequiredTags" type="(list#sep=|),string" comment="持续必需标签"/>
+        <var name="immunityTags" type="(list#sep=|),string" comment="免疫标签"/>
+        <var name="removeEffectsWithTags" type="(list#sep=|),string" comment="移除带标签效果"/>
+        <var name="hooks" type="GameplayEffectHooks?" comment="钩子"/>
+        <var name="domainBuffRefs" type="(list#sep=|),BuffRef" comment="领域 Buff 引用"/>
+    </bean>
+    <bean name="GameplayTagDef">
+        <var name="id" type="string" comment="标签 id"/>
+        <var name="parent" type="string?" comment="父标签"/>
+    </bean>
+    <bean name="StoryDef">
+        <var name="id" type="string" comment="故事 id"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="descId" type="string?" comment="描述翻译键"/>
+        <var name="author" type="string?" comment="作者署名"/>
+        <var name="unlock" type="string?" comment="解锁条件（JSON 文本）"/>
+        <var name="scriptPath" type="string?" comment="脚本路径"/>
+        <var name="scriptEntry" type="string?" comment="脚本入口"/>
+        <var name="singlePlayerOnly" type="bool?" comment="仅单人"/>
+        <var name="ringBattlePools" type="(list#sep=|),RingBattlePool" comment="环战斗池"/>
+        <var name="ringEventPools" type="(list#sep=|),RingEventPool" comment="环事件池"/>
+        <var name="shopItemIds" type="(list#sep=|),string" comment="商店道具列表"/>
+    </bean>
+    <bean name="OrbTypeDef">
+        <var name="id" type="string" comment="充能球类型 id"/>
+        <var name="displayNameId" type="string?" comment="名称翻译键"/>
+        <var name="descId" type="string?" comment="描述翻译键"/>
+        <var name="iconPath" type="string?" comment="图标路径"/>
+        <var name="isEternal" type="bool?" comment="默认永恒"/>
+        <var name="dealsDamage" type="bool?" comment="造成伤害"/>
+        <var name="damageKind" type="string?" comment="伤害维度"/>
+        <var name="element" type="string?" comment="元素属性"/>
+        <var name="perOrbAmount" type="float?" comment="每球固定伤害"/>
+        <var name="attackBonusScale" type="float?" comment="攻击加成比例"/>
+        <var name="triggerEffects" type="(list#sep=|),EffectRef" comment="触发效果"/>
+        <var name="tags" type="(list#sep=|),string" comment="标签"/>
+    </bean>
+
+    <table name="TbCharacter" value="CharacterDef" input="characters.xlsx" mode="map" index="id"/>
+    <table name="TbEnemy" value="EnemyDef" input="enemies.xlsx" mode="map" index="id"/>
+    <table name="TbBattle" value="BattleDef" input="battles.xlsx" mode="map" index="id"/>
+    <table name="TbEvent" value="EventDef" input="events.xlsx" mode="map" index="id"/>
+    <table name="TbItem" value="ItemDef" input="items.xlsx" mode="map" index="id"/>
+    <table name="TbCard" value="CardDef" input="cards.xlsx" mode="map" index="id"/>
+    <table name="TbSkill" value="SkillDef" input="skills.xlsx" mode="map" index="id"/>
+    <table name="TbBuff" value="BuffDef" input="buffs.xlsx" mode="map" index="id"/>
+    <table name="TbEffect" value="EffectDef" input="effects.xlsx" mode="map" index="id"/>
+    <table name="TbSkillAction" value="SkillActionDef" input="skill_actions.xlsx" mode="map" index="id"/>
+    <table name="TbAttribute" value="AttributeDef" input="attributes.xlsx" mode="map" index="id"/>
+    <table name="TbGameplayEffect" value="GameplayEffectDef" input="gameplay_effects.xlsx" mode="map" index="id"/>
+    <table name="TbGameplayTag" value="GameplayTagDef" input="gameplay_tags.xlsx" mode="map" index="id"/>
+    <table name="TbStory" value="StoryDef" input="stories.xlsx" mode="map" index="id"/>
+    <table name="TbOrbType" value="OrbTypeDef" input="orbs.xlsx" mode="map" index="id"/>
+</module>

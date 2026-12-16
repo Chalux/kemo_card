@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "einstein_next_turn_energy",
-    "hookTargets": "self"
-  }
-}

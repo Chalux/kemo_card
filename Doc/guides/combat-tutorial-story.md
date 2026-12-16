@@ -1,6 +1,6 @@
-# 战斗新手教程故事脚本与强引导设计
+﻿# 战斗新手教程故事脚本与强引导设计
 
-> **对应游戏内容**：`Config/mods/base-game/content/stories/combat-tutorial.json`（故事 ID：`combat-tutorial`）  
+> **对应游戏内容**：`Config/Luban/Data/stories.xlsx`（导出的 `content/tables/json/tbstory.json` 中，故事 ID：`combat-tutorial`）  
 > **对应代码状态机**：`Src/mod/run/tutorial/CombatTutorialGuide.cs`、`Src/mod/run/Ui/Combat/CombatTutorialOverlayCmp.cs`  
 > **前置阅读**：[战斗系统新手导读](combat-beginner-guide.md)
 

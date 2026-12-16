@@ -1,9 +1,0 @@
-{
-  "kind": "GainShield",
-  "params": {
-    "hookTargets": "self",
-    "amount": 0,
-    "perCCount": 1,
-    "cap": 25
-  }
-}

@@ -1,8 +1,0 @@
-{
-  "kind": "ModifyCardCost",
-  "params": {
-    "scope": "handrandom",
-    "delta": -1,
-    "expiresTurnEnd": true
-  }
-}

@@ -1,0 +1,3432 @@
+[
+  {
+    "id": "alpha_centauri_binary_resonance",
+    "displayNameId": "card.alpha_centauri_binary_resonance.name",
+    "descId": "skill.alpha_centauri_binary_resonance.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ac_br_aura"
+      },
+      {
+        "actionId": "ac_br_orbs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "alpha_centauri_c_skill",
+    "displayNameId": "skill.alpha_centauri_c_skill.name",
+    "descId": "skill.alpha_centauri_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "ac_c_heal"
+      },
+      {
+        "effectId": "ac_c_buff"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "Team",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "alpha_centauri_centaur_alpha",
+    "displayNameId": "skill.alpha_centauri_centaur_alpha.name",
+    "descId": "skill.alpha_centauri_centaur_alpha.desc",
+    "effectRefs": [
+      {
+        "effectId": "ac_active_orbs"
+      },
+      {
+        "effectId": "ac_active_heal"
+      },
+      {
+        "effectId": "ac_active_aura"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "Team",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "alpha_centauri_centaur_guidance",
+    "displayNameId": "card.alpha_centauri_centaur_guidance.name",
+    "descId": "skill.alpha_centauri_centaur_guidance.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ac_cg_energy"
+      },
+      {
+        "actionId": "ac_cg_charge"
+      },
+      {
+        "actionId": "ac_cg_ball"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "alpha_centauri_southern_light",
+    "displayNameId": "card.alpha_centauri_southern_light.name",
+    "descId": "skill.alpha_centauri_southern_light.desc",
+    "effectRefs": [
+      {
+        "effectId": "ac_sl_heal"
+      },
+      {
+        "effectId": "ac_sl_orb"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "alpha_centauri_stellar_guard",
+    "displayNameId": "card.alpha_centauri_stellar_guard.name",
+    "descId": "skill.alpha_centauri_stellar_guard.desc",
+    "effectRefs": [
+      {
+        "effectId": "ac_sg_shield"
+      },
+      {
+        "effectId": "ac_sg_heal"
+      },
+      {
+        "effectId": "ac_sg_pegs"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "anubis_c_skill",
+    "displayNameId": "skill.anubis_c_skill.name",
+    "descId": "skill.anubis_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "anubis_c_dmg_10"
+      },
+      {
+        "effectId": "anubis_c_dmg_bonus3"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "anubis_scale_judgment",
+    "displayNameId": "skill.anubis_scale_judgment.name",
+    "descId": "skill.anubis_scale_judgment.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "anubis_scale_apply"
+      },
+      {
+        "actionId": "anubis_judgment_hit"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "anubis_soul_guidance",
+    "displayNameId": "skill.anubis_soul_guidance.name",
+    "descId": "skill.anubis_soul_guidance.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "anubis_soul_apply_watch"
+      },
+      {
+        "actionId": "anubis_soul_apply_skill_up"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "anubis_tomb_officiant",
+    "displayNameId": "skill.anubis_tomb_officiant.name",
+    "descId": "skill.anubis_tomb_officiant.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "anubis_active_cannon"
+      },
+      {
+        "actionId": "anubis_active_atk_act"
+      },
+      {
+        "actionId": "anubis_active_balls"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All"
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "anubis_tomb_rite",
+    "displayNameId": "skill.anubis_tomb_rite.name",
+    "descId": "skill.anubis_tomb_rite.desc",
+    "effectRefs": [
+      {
+        "effectId": "anubis_rite_self"
+      },
+      {
+        "effectId": "anubis_rite_allies"
+      },
+      {
+        "effectId": "anubis_rite_apply_draw"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "anubis_underworld_fang",
+    "displayNameId": "skill.anubis_underworld_fang.name",
+    "descId": "skill.anubis_underworld_fang.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "anubis_fang_hit"
+      },
+      {
+        "actionId": "anubis_fang_ball"
+      },
+      {
+        "actionId": "anubis_fang_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "bach_c_skill",
+    "displayNameId": "skill.bach_c_skill.name",
+    "descId": "skill.bach_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "bach_c_dmg"
+      },
+      {
+        "effectId": "bach_c_dmg_bonus"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "bach_cantata",
+    "displayNameId": "card.bach_cantata.name",
+    "descId": "skill.bach_cantata.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bach_cantata_dmg"
+      },
+      {
+        "actionId": "bach_cantata_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "bach_charge_two",
+    "displayNameId": "skill.bach_charge_two.name",
+    "descId": "skill.bach_charge_two.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bach_t2_dmg"
+      },
+      {
+        "actionId": "bach_t2_ally_buff"
+      },
+      {
+        "actionId": "bach_t2_cost_down"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bach_fugue",
+    "displayNameId": "card.bach_fugue.name",
+    "descId": "skill.bach_fugue.desc",
+    "effectRefs": [
+      {
+        "effectId": "bach_fugue_dmg"
+      },
+      {
+        "effectId": "bach_fugue_cond_charge"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "bach_heavenly_revelation",
+    "displayNameId": "skill.bach_heavenly_revelation.name",
+    "descId": "skill.bach_heavenly_revelation.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bach_t1_dmg"
+      },
+      {
+        "actionId": "bach_t1_card_buff"
+      },
+      {
+        "actionId": "bach_t1_energy"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bach_hymn",
+    "displayNameId": "card.bach_hymn.name",
+    "descId": "skill.bach_hymn.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bach_hymn_buff"
+      },
+      {
+        "actionId": "bach_hymn_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "bach_trio",
+    "displayNameId": "card.bach_trio.name",
+    "descId": "skill.bach_trio.desc",
+    "effectRefs": [
+      {
+        "effectId": "bach_trio_base_hits"
+      },
+      {
+        "effectId": "bach_trio_bonus_hit"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "bear_double_roar",
+    "displayNameId": "skill.bear_double_roar.name",
+    "descId": "skill.bear_double_roar.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_leader_roar",
+        "paramsJson": "{\"stackMultiplier\":2}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_double_strike",
+    "enemyRandomTargetRepeats": 2,
+    "displayNameId": "skill.bear_double_strike.name",
+    "descId": "skill.bear_double_strike.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_fixed_damage",
+        "paramsJson": "{\"Amount\":65}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_elite_fury",
+    "displayNameId": "skill.bear_elite_fury.name",
+    "descId": "skill.bear_elite_fury.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_elite_damage",
+        "paramsJson": "{\"Amount\":45}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_elite_roar",
+    "displayNameId": "skill.bear_elite_roar.name",
+    "descId": "skill.bear_elite_roar.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_roar",
+        "paramsJson": "{\"stacks\":2}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_elite_sweep",
+    "displayNameId": "skill.bear_elite_sweep.name",
+    "descId": "skill.bear_elite_sweep.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_fixed_damage",
+        "paramsJson": "{\"Amount\":42}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_entry_energy",
+    "displayNameId": "skill.bear_entry_energy.name",
+    "descId": "skill.bear_entry_energy.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_entry_energy"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_entry_storm",
+    "displayNameId": "skill.bear_entry_storm.name",
+    "descId": "skill.bear_entry_storm.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_entry_storm"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_leader_double",
+    "enemyRandomTargetRepeats": 2,
+    "displayNameId": "skill.bear_leader_double.name",
+    "descId": "skill.bear_leader_double.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_fixed_damage",
+        "paramsJson": "{\"Amount\":75}"
+      },
+      {
+        "actionId": "bear_armor_break"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_leader_fury",
+    "displayNameId": "skill.bear_leader_fury.name",
+    "descId": "skill.bear_leader_fury.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_leader_damage",
+        "paramsJson": "{\"Amount\":48}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_leader_roar",
+    "displayNameId": "skill.bear_leader_roar.name",
+    "descId": "skill.bear_leader_roar.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_leader_roar",
+        "paramsJson": "{\"stacks\":2}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_leader_sweep",
+    "displayNameId": "skill.bear_leader_sweep.name",
+    "descId": "skill.bear_leader_sweep.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_fixed_damage",
+        "paramsJson": "{\"Amount\":42}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_leader_triple",
+    "enemyRandomTargetRepeats": 3,
+    "displayNameId": "skill.bear_leader_triple.name",
+    "descId": "skill.bear_leader_triple.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_fixed_damage",
+        "paramsJson": "{\"Amount\":55}"
+      },
+      {
+        "actionId": "bear_armor_break"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_rally",
+    "displayNameId": "skill.bear_rally.name",
+    "descId": "skill.bear_rally.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_roar",
+        "paramsJson": "{\"stacks\":2,\"hookTargets\":\"allEnemies\",\"requiredEnemyTag\":\"bear.pack\"}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_roar",
+    "displayNameId": "skill.bear_roar.name",
+    "descId": "skill.bear_roar.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_roar"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "bear_support",
+    "displayNameId": "skill.bear_support.name",
+    "descId": "skill.bear_support.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bear_roar",
+        "paramsJson": "{\"stacks\":2,\"requiredEnemyTag\":\"bear.ordinary\"}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_c_skill",
+    "displayNameId": "skill.betelgeuse_c_skill.name",
+    "descId": "skill.betelgeuse_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bg_c_dmg"
+      },
+      {
+        "actionId": "bg_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "betelgeuse_charge_three",
+    "displayNameId": "skill.betelgeuse_charge_three.name",
+    "descId": "skill.betelgeuse_charge_three.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bg_t3_draw"
+      },
+      {
+        "actionId": "bg_t3_ally_aura"
+      },
+      {
+        "actionId": "bg_t3_shield"
+      },
+      {
+        "actionId": "bg_t3_fill_orbs"
+      },
+      {
+        "actionId": "bg_t3_refund"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_charge_two",
+    "displayNameId": "skill.betelgeuse_charge_two.name",
+    "descId": "skill.betelgeuse_charge_two.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bg_t2_draw"
+      },
+      {
+        "actionId": "bg_t2_ally_def"
+      },
+      {
+        "actionId": "bg_t2_shield"
+      },
+      {
+        "actionId": "bg_t2_orbs"
+      },
+      {
+        "actionId": "bg_t2_spawn_pegs"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_crimson_matrix",
+    "displayNameId": "card.betelgeuse_crimson_matrix.name",
+    "descId": "skill.betelgeuse_crimson_matrix.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bg_cm_def"
+      },
+      {
+        "actionId": "bg_cm_draw"
+      },
+      {
+        "actionId": "bg_cm_pegs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_devour_the_heavens",
+    "displayNameId": "card.betelgeuse_devour_the_heavens.name",
+    "descId": "skill.betelgeuse_devour_the_heavens.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bg_dth_stance"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_key_closure",
+    "displayNameId": "card.betelgeuse_key_closure.name",
+    "descId": "skill.betelgeuse_key_closure.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bg_kc_ally_def"
+      },
+      {
+        "actionId": "bg_kc_watch"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_occulation",
+    "displayNameId": "card.betelgeuse_occulation.name",
+    "descId": "skill.betelgeuse_occulation.desc",
+    "effectRefs": [
+      {
+        "effectId": "bg_occ_shield"
+      },
+      {
+        "effectId": "bg_occ_draw"
+      },
+      {
+        "effectId": "bg_occ_orb"
+      },
+      {
+        "effectId": "bg_occ_bonus_orb"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_orion_alpha",
+    "displayNameId": "skill.betelgeuse_orion_alpha.name",
+    "descId": "skill.betelgeuse_orion_alpha.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "bg_t1_draw"
+      },
+      {
+        "actionId": "bg_t1_stance"
+      },
+      {
+        "actionId": "bg_t1_orbs"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "carter_aishi_rescue",
+    "displayNameId": "skill.carter_aishi_rescue.name",
+    "descId": "skill.carter_aishi_rescue.desc",
+    "effectRefs": [
+      {
+        "effectId": "carter_aishi_guard_eff"
+      },
+      {
+        "effectId": "carter_aishi_shield_eff"
+      },
+      {
+        "effectId": "carter_aishi_balls_eff"
+      },
+      {
+        "effectId": "carter_aishi_energy_c3"
+      },
+      {
+        "effectId": "carter_aishi_draw_c3"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "carter_blood_ladder",
+    "displayNameId": "skill.carter_blood_ladder.name",
+    "descId": "skill.carter_blood_ladder.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "carter_blood_ladder_shield"
+      },
+      {
+        "actionId": "carter_blood_ladder_draw"
+      },
+      {
+        "actionId": "carter_blood_ladder_apply_res"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "carter_c_skill",
+    "displayNameId": "skill.carter_c_skill.name",
+    "descId": "skill.carter_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "carter_c_dmg"
+      },
+      {
+        "actionId": "carter_c_shield"
+      },
+      {
+        "actionId": "carter_c_def"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "carter_frenzied_strings",
+    "displayNameId": "skill.carter_frenzied_strings.name",
+    "descId": "skill.carter_frenzied_strings.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "carter_frenzied_taunt"
+      },
+      {
+        "actionId": "carter_open_frenzied_domain"
+      },
+      {
+        "actionId": "carter_frenzied_draw"
+      },
+      {
+        "actionId": "carter_crescendo_plus_1"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self"
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "carter_heaven_gate_knock",
+    "displayNameId": "skill.carter_heaven_gate_knock.name",
+    "descId": "skill.carter_heaven_gate_knock.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "carter_heaven_gate_shield"
+      },
+      {
+        "actionId": "carter_heaven_gate_apply_mending"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "carter_radio_crackle",
+    "displayNameId": "skill.carter_radio_crackle.name",
+    "descId": "skill.carter_radio_crackle.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "carter_radio_guard"
+      },
+      {
+        "actionId": "carter_radio_apply_counter"
+      },
+      {
+        "actionId": "carter_radio_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "chalux_absolute_resolve",
+    "displayNameId": "skill.chalux_resolve.name",
+    "descId": "skill.chalux_resolve.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "chalux_resolve_watch_act"
+      },
+      {
+        "actionId": "chalux_resolve_fu_act"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "chalux_brilliant_sword",
+    "displayNameId": "skill.chalux_sword.name",
+    "descId": "skill.chalux_sword.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "chalux_sword_apply"
+      },
+      {
+        "actionId": "chalux_sword_might"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "chalux_c_skill",
+    "displayNameId": "skill.chalux_c_skill.name",
+    "descId": "skill.chalux_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "chalux_c_dmg"
+      },
+      {
+        "actionId": "chalux_c_stack_might"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "chalux_glacial_overflow",
+    "displayNameId": "skill.chalux_glacial.name",
+    "descId": "skill.chalux_glacial.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "chalux_active_might"
+      },
+      {
+        "actionId": "chalux_active_def_zero"
+      },
+      {
+        "actionId": "chalux_active_blue_expand"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self"
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "chalux_orca_ice_rush",
+    "displayNameId": "skill.chalux_orca.name",
+    "descId": "skill.chalux_orca.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "chalux_orca_hit"
+      },
+      {
+        "actionId": "chalux_orca_might"
+      },
+      {
+        "actionId": "chalux_orca_ball"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "chalux_resplendent_path",
+    "displayNameId": "skill.chalux_path.name",
+    "descId": "skill.chalux_path.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "chalux_path_hit"
+      },
+      {
+        "actionId": "chalux_path_atk"
+      },
+      {
+        "actionId": "chalux_path_balls"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "cupid_c_skill",
+    "displayNameId": "skill.cupid_c_skill.name",
+    "descId": "skill.cupid_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "cupid_c_dmg"
+      },
+      {
+        "effectId": "cupid_c_heal_eff",
+        "paramsJson": "{\"hookTargets\":\"team\"}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "cupid_discerning_love",
+    "displayNameId": "skill.cupid_discerning_love.name",
+    "descId": "skill.cupid_discerning_love.desc",
+    "effectRefs": [
+      {
+        "effectId": "cupid_act_heal",
+        "paramsJson": "{\"hookTargets\":\"team\"}"
+      },
+      {
+        "effectId": "cupid_act_energy"
+      },
+      {
+        "effectId": "cupid_act_cp_buff"
+      },
+      {
+        "effectId": "cupid_act_aura"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "Team",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "cupid_golden_blessing",
+    "displayNameId": "card.cupid_golden_blessing.name",
+    "descId": "skill.cupid_golden_blessing.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "cupid_gb_energy"
+      },
+      {
+        "actionId": "cupid_gb_charge"
+      },
+      {
+        "actionId": "cupid_gb_inflate_card"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "cupid_leaden_peace",
+    "displayNameId": "card.cupid_leaden_peace.name",
+    "descId": "skill.cupid_leaden_peace.desc",
+    "effectRefs": [
+      {
+        "effectId": "cupid_lp_weaken"
+      },
+      {
+        "effectId": "cupid_lp_shield_2"
+      },
+      {
+        "effectId": "cupid_lp_shield_3"
+      },
+      {
+        "effectId": "cupid_lp_ball_2"
+      },
+      {
+        "effectId": "cupid_lp_ball_3"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "cupid_love_nectar",
+    "displayNameId": "card.cupid_love_nectar.name",
+    "descId": "skill.cupid_love_nectar.desc",
+    "effectRefs": [
+      {
+        "effectId": "cupid_ln_heal"
+      },
+      {
+        "effectId": "cupid_ln_discount"
+      },
+      {
+        "effectId": "cupid_ln_extra_shield"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "cupid_united_guard",
+    "displayNameId": "card.cupid_united_guard.name",
+    "descId": "skill.cupid_united_guard.desc",
+    "effectRefs": [
+      {
+        "effectId": "cupid_ug_shield"
+      },
+      {
+        "effectId": "cupid_ug_heal"
+      },
+      {
+        "effectId": "cupid_ug_extra_cc"
+      },
+      {
+        "effectId": "cupid_ug_extra_charge"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "einstein_c_skill",
+    "displayNameId": "skill.einstein_c_skill.name",
+    "descId": "skill.einstein_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "einstein_c_dmg"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "einstein_charge_one",
+    "cardPhaseOnly": true,
+    "displayNameId": "skill.einstein_charge_one.name",
+    "descId": "skill.einstein_charge_one.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "einstein_discard_three"
+      },
+      {
+        "actionId": "einstein_draw_by_discard"
+      },
+      {
+        "actionId": "einstein_charge_one_hit"
+      },
+      {
+        "actionId": "einstein_charge_one_pegs"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "einstein_condensate",
+    "displayNameId": "card.einstein_condensate.name",
+    "descId": "skill.einstein_condensate.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "einstein_condensate_pegs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "einstein_mass_energy",
+    "displayNameId": "card.einstein_mass_energy.name",
+    "descId": "skill.einstein_mass_energy.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "einstein_me_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "einstein_myriad_grace",
+    "cardPhaseOnly": true,
+    "displayNameId": "skill.einstein_myriad_grace.name",
+    "descId": "skill.einstein_myriad_grace.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "einstein_discard_two"
+      },
+      {
+        "actionId": "einstein_draw_by_discard"
+      },
+      {
+        "actionId": "einstein_myriad_grace_hit"
+      },
+      {
+        "actionId": "einstein_myriad_grace_ball"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "einstein_photoelectric",
+    "displayNameId": "card.einstein_photoelectric.name",
+    "descId": "skill.einstein_photoelectric.desc",
+    "effectRefs": [
+      {
+        "effectId": "einstein_pe_dmg"
+      },
+      {
+        "effectId": "einstein_pe_cond_draw"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "einstein_relativity",
+    "displayNameId": "card.einstein_relativity.name",
+    "descId": "skill.einstein_relativity.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "einstein_rel_buff"
+      },
+      {
+        "actionId": "einstein_rel_balls"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "eta_carinae_bipolar_jet",
+    "displayNameId": "card.eta_carinae_bipolar_jet.name",
+    "descId": "skill.eta_carinae_bipolar_jet.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "eta_bj_orbs"
+      },
+      {
+        "actionId": "eta_bj_erosion"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "eta_carinae_c_skill",
+    "displayNameId": "skill.eta_carinae_c_skill.name",
+    "descId": "skill.eta_carinae_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "eta_c_dmg"
+      },
+      {
+        "actionId": "eta_c_erosion"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "eta_carinae_carina_eta",
+    "displayNameId": "skill.eta_carinae_carina_eta.name",
+    "descId": "skill.eta_carinae_carina_eta.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "eta_ce_omen"
+      },
+      {
+        "actionId": "eta_ce_pegs"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "eta_carinae_carina_nova",
+    "displayNameId": "card.eta_carinae_carina_nova.name",
+    "descId": "skill.eta_carinae_carina_nova.desc",
+    "effectRefs": [
+      {
+        "effectId": "eta_cn_base"
+      },
+      {
+        "effectId": "eta_cn_bonus"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "eta_carinae_cataclysm_ring",
+    "displayNameId": "card.eta_carinae_cataclysm_ring.name",
+    "descId": "skill.eta_carinae_cataclysm_ring.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "eta_cr_shield"
+      },
+      {
+        "actionId": "eta_cr_charge"
+      },
+      {
+        "actionId": "eta_cr_pegs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "eta_carinae_nebula_afterglow",
+    "displayNameId": "card.eta_carinae_nebula_afterglow.name",
+    "descId": "skill.eta_carinae_nebula_afterglow.desc",
+    "effectRefs": [
+      {
+        "effectId": "eta_na_orb"
+      },
+      {
+        "effectId": "eta_na_detonate"
+      },
+      {
+        "effectId": "eta_na_heal"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "evil_thought_double",
+    "enemyRandomTargetRepeats": 2,
+    "displayNameId": "skill.evil_thought_double.name",
+    "descId": "skill.evil_thought_double.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ghost_magical_damage",
+        "paramsJson": "{\"Amount\":145}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "evil_thought_entry_2",
+    "displayNameId": "skill.evil_thought_entry_2.name",
+    "descId": "skill.evil_thought_entry_2.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ghost_summon",
+        "paramsJson": "{\"count\":3,\"maxAlive\":3,\"trackLifeBarSummons\":false}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "evil_thought_entry_3",
+    "displayNameId": "skill.evil_thought_entry_3.name",
+    "descId": "skill.evil_thought_entry_3.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ghost_summon",
+        "paramsJson": "{\"count\":4,\"maxAlive\":4,\"trackLifeBarSummons\":false}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "evil_thought_summon_1",
+    "displayNameId": "skill.evil_thought_summon_1.name",
+    "descId": "skill.evil_thought_summon_1.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ghost_summon",
+        "paramsJson": "{\"count\":1,\"maxAlive\":2,\"maxSummons\":4}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "evil_thought_summon_2",
+    "displayNameId": "skill.evil_thought_summon_2.name",
+    "descId": "skill.evil_thought_summon_2.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ghost_summon",
+        "paramsJson": "{\"count\":2,\"maxAlive\":3,\"maxSummons\":5}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "evil_thought_summon_3",
+    "displayNameId": "skill.evil_thought_summon_3.name",
+    "descId": "skill.evil_thought_summon_3.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ghost_summon",
+        "paramsJson": "{\"count\":2,\"maxAlive\":4,\"maxSummons\":8}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "evil_thought_sweep",
+    "displayNameId": "skill.evil_thought_sweep.name",
+    "descId": "skill.evil_thought_sweep.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ghost_magical_damage",
+        "paramsJson": "{\"Amount\":75}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "evil_thought_weaken",
+    "displayNameId": "skill.evil_thought_weaken.name",
+    "descId": "skill.evil_thought_weaken.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "evil_thought_attack_down"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "fomalhaut_c_skill",
+    "displayNameId": "skill.fomalhaut_c_skill.name",
+    "descId": "skill.fomalhaut_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "fh_c_dmg"
+      },
+      {
+        "actionId": "fh_c_orb"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "fomalhaut_dust_ring",
+    "displayNameId": "card.fomalhaut_dust_ring.name",
+    "descId": "skill.fomalhaut_dust_ring.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "fh_dr_atk"
+      },
+      {
+        "actionId": "fh_dr_balls"
+      },
+      {
+        "actionId": "fh_dr_pegs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "fomalhaut_lone_star_echo",
+    "displayNameId": "card.fomalhaut_lone_star_echo.name",
+    "descId": "skill.fomalhaut_lone_star_echo.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "fh_lse_buff"
+      },
+      {
+        "actionId": "fh_lse_conv"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "fomalhaut_southern_fish_alpha",
+    "displayNameId": "skill.fomalhaut_southern_fish_alpha.name",
+    "descId": "skill.fomalhaut_southern_fish_alpha.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "fh_act_buff"
+      },
+      {
+        "actionId": "fh_act_orbs"
+      },
+      {
+        "actionId": "fh_act_recolor"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "fomalhaut_southern_fish_light",
+    "displayNameId": "card.fomalhaut_southern_fish_light.name",
+    "descId": "skill.fomalhaut_southern_fish_light.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "fh_sfl_dmg"
+      },
+      {
+        "actionId": "fh_sfl_orbs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "fomalhaut_stellar_tide",
+    "displayNameId": "card.fomalhaut_stellar_tide.name",
+    "descId": "skill.fomalhaut_stellar_tide.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "fh_st_dmg"
+      },
+      {
+        "actionId": "fh_st_orbs"
+      },
+      {
+        "actionId": "fh_st_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "george_chant",
+    "displayNameId": "skill.george_chant.name",
+    "descId": "skill.george_chant.desc",
+    "effectRefs": [
+      {
+        "effectId": "george_chant"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Single"
+    },
+    "tags": []
+  },
+  {
+    "id": "george_chant_impact",
+    "displayNameId": "skill.george_chant_impact.name",
+    "descId": "skill.george_chant_impact.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "brothers_chant_damage",
+        "paramsJson": "{\"Amount\":30}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All"
+    },
+    "tags": []
+  },
+  {
+    "id": "george_single_spell",
+    "displayNameId": "skill.george_single_spell.name",
+    "descId": "skill.george_single_spell.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "brothers_magical_damage",
+        "paramsJson": "{\"Amount\":95}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "george_spell_sweep",
+    "displayNameId": "skill.george_spell_sweep.name",
+    "descId": "skill.george_spell_sweep.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "brothers_magical_damage",
+        "paramsJson": "{\"Amount\":28}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All"
+    },
+    "tags": []
+  },
+  {
+    "id": "george_weaken",
+    "displayNameId": "skill.george_weaken.name",
+    "descId": "skill.george_weaken.desc",
+    "effectRefs": [
+      {
+        "effectId": "brothers_magic_attack_down"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All"
+    },
+    "tags": []
+  },
+  {
+    "id": "ghost_seal_twice",
+    "enemyRandomTargetRepeats": 2,
+    "displayNameId": "skill.ghost_seal_twice.name",
+    "descId": "skill.ghost_seal_twice.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ghost_slot_seal"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "ghost_strike",
+    "displayNameId": "skill.ghost_strike.name",
+    "descId": "skill.ghost_strike.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "ghost_magical_damage",
+        "paramsJson": "{\"Amount\":140}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "hualing_c_skill",
+    "displayNameId": "skill.hualing_c_skill.name",
+    "descId": "skill.hualing_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hualing_c_dmg"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "hualing_final_freeze",
+    "displayNameId": "card.hualing_final_freeze.name",
+    "descId": "skill.hualing_final_freeze.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hualing_ff_dmg"
+      },
+      {
+        "actionId": "hualing_ff_debuff"
+      },
+      {
+        "actionId": "hualing_ff_delay"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "hualing_holographic_dance",
+    "displayNameId": "skill.hualing_holographic_dance.name",
+    "descId": "skill.hualing_holographic_dance.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hualing_hd_debuff"
+      },
+      {
+        "actionId": "hualing_hd_dmg"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "hualing_light_curtain",
+    "displayNameId": "card.hualing_light_curtain.name",
+    "descId": "skill.hualing_light_curtain.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hualing_lc_shield"
+      },
+      {
+        "actionId": "hualing_lc_counter"
+      },
+      {
+        "actionId": "hualing_lc_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "hualing_prism_dance",
+    "displayNameId": "card.hualing_prism_dance.name",
+    "descId": "skill.hualing_prism_dance.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hualing_pd_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "hualing_silent_prelude",
+    "displayNameId": "card.hualing_silent_prelude.name",
+    "descId": "skill.hualing_silent_prelude.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hualing_sp_debuff"
+      },
+      {
+        "actionId": "hualing_sp_cost"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "kagi_ambush_preparation",
+    "displayNameId": "skill.kagi_ambush_preparation.name",
+    "descId": "skill.kagi_ambush_preparation.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "kagi_ambush_buff_act"
+      },
+      {
+        "actionId": "kagi_ambush_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "kagi_c_skill",
+    "displayNameId": "skill.kagi_c_skill.name",
+    "descId": "skill.kagi_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "kagi_c_dmg"
+      },
+      {
+        "effectId": "kagi_c_shred"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "kagi_hunters_mark",
+    "displayNameId": "skill.kagi_hunters_mark.name",
+    "descId": "skill.kagi_hunters_mark.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "kagi_apply_hunters_mark"
+      },
+      {
+        "actionId": "kagi_apply_hunters_atk"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "kagi_intimidating_roar",
+    "displayNameId": "skill.kagi_intimidating_roar.name",
+    "descId": "skill.kagi_intimidating_roar.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "kagi_apply_roar"
+      },
+      {
+        "actionId": "kagi_roar_laser"
+      },
+      {
+        "actionId": "kagi_roar_delay"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "kagi_lockon_pursuit",
+    "displayNameId": "skill.kagi_lockon_pursuit.name",
+    "descId": "skill.kagi_lockon_pursuit.desc",
+    "effectRefs": [
+      {
+        "effectId": "kagi_pursuit_hit"
+      },
+      {
+        "effectId": "kagi_pursuit_destr_base"
+      },
+      {
+        "effectId": "kagi_pursuit_destr_marked"
+      },
+      {
+        "effectId": "kagi_pursuit_ball_marked"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "kagi_target_lock",
+    "displayNameId": "skill.kagi_target_lock.name",
+    "descId": "skill.kagi_target_lock.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "kagi_apply_target_mark"
+      },
+      {
+        "actionId": "kagi_active_destr"
+      },
+      {
+        "actionId": "kagi_active_laser"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "kyle_entry_brand",
+    "displayNameId": "skill.kyle_entry_brand.name",
+    "descId": "skill.kyle_entry_brand.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "kyle_entry_brand"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All"
+    },
+    "tags": []
+  },
+  {
+    "id": "kyle_heavy_sweep",
+    "displayNameId": "skill.kyle_heavy_sweep.name",
+    "descId": "skill.kyle_heavy_sweep.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "brothers_physical_damage",
+        "paramsJson": "{\"Amount\":38}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All"
+    },
+    "tags": []
+  },
+  {
+    "id": "kyle_single_strike",
+    "displayNameId": "skill.kyle_single_strike.name",
+    "descId": "skill.kyle_single_strike.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "brothers_physical_damage",
+        "paramsJson": "{\"Amount\":95}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "kyle_sweep",
+    "displayNameId": "skill.kyle_sweep.name",
+    "descId": "skill.kyle_sweep.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "brothers_physical_damage",
+        "paramsJson": "{\"Amount\":28}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All"
+    },
+    "tags": []
+  },
+  {
+    "id": "kyle_weaken",
+    "displayNameId": "skill.kyle_weaken.name",
+    "descId": "skill.kyle_weaken.desc",
+    "effectRefs": [
+      {
+        "effectId": "brothers_physical_attack_down"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All"
+    },
+    "tags": []
+  },
+  {
+    "id": "mother_machine_c_skill",
+    "displayNameId": "skill.mother_machine_c_skill.name",
+    "descId": "skill.mother_machine_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "mm_c_dmg"
+      },
+      {
+        "effectId": "mm_c_heal"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "mother_machine_cache_repair",
+    "displayNameId": "card.mother_machine_cache_repair.name",
+    "descId": "skill.mother_machine_cache_repair.desc",
+    "effectRefs": [
+      {
+        "effectId": "mm_cr_heal"
+      },
+      {
+        "effectId": "mm_cr_cond_shield"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "mother_machine_compute_preload",
+    "displayNameId": "card.mother_machine_compute_preload.name",
+    "descId": "skill.mother_machine_compute_preload.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "mm_cp_buff"
+      },
+      {
+        "actionId": "mm_cp_charge"
+      },
+      {
+        "actionId": "mm_cp_pegs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "mother_machine_parallel_schedule",
+    "displayNameId": "card.mother_machine_parallel_schedule.name",
+    "descId": "skill.mother_machine_parallel_schedule.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "mm_ps_draw"
+      },
+      {
+        "actionId": "mm_ps_energy"
+      },
+      {
+        "actionId": "mm_ps_ball"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "mother_machine_redundant_backup",
+    "displayNameId": "card.mother_machine_redundant_backup.name",
+    "descId": "skill.mother_machine_redundant_backup.desc",
+    "effectRefs": [
+      {
+        "effectId": "mm_rb_shield"
+      },
+      {
+        "effectId": "mm_rb_def"
+      },
+      {
+        "effectId": "mm_rb_heal"
+      },
+      {
+        "effectId": "mm_rb_counter_heal"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "mother_machine_super_operator",
+    "displayNameId": "skill.mother_machine_super_operator.name",
+    "descId": "skill.mother_machine_super_operator.desc",
+    "effectRefs": [
+      {
+        "effectId": "mm_so_heal"
+      },
+      {
+        "effectId": "mm_so_shield"
+      },
+      {
+        "effectId": "mm_so_pegs"
+      },
+      {
+        "effectId": "mm_so_balls"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "Team",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "perseus_c_skill",
+    "displayNameId": "skill.perseus_c_skill.name",
+    "descId": "skill.perseus_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "perseus_c_dmg"
+      },
+      {
+        "effectId": "perseus_c_pierce"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "perseus_hero_blade",
+    "displayNameId": "card.perseus_hero_blade.name",
+    "descId": "skill.perseus_hero_blade.desc",
+    "effectRefs": [
+      {
+        "effectId": "perseus_hb_dmg"
+      },
+      {
+        "effectId": "perseus_hb_refund"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "perseus_heroic_valor",
+    "displayNameId": "skill.perseus_heroic_valor.name",
+    "descId": "skill.perseus_heroic_valor.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "perseus_hv_dmg"
+      },
+      {
+        "actionId": "perseus_hv_debuff"
+      },
+      {
+        "actionId": "perseus_hv_charge"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "perseus_mirror_gaze",
+    "displayNameId": "card.perseus_mirror_gaze.name",
+    "descId": "skill.perseus_mirror_gaze.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "perseus_mg_debuff"
+      },
+      {
+        "actionId": "perseus_mg_delay"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "perseus_serpent_slayer",
+    "displayNameId": "card.perseus_serpent_slayer.name",
+    "descId": "skill.perseus_serpent_slayer.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "perseus_ss_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "perseus_winged_hunt",
+    "displayNameId": "card.perseus_winged_hunt.name",
+    "descId": "skill.perseus_winged_hunt.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "perseus_wh_charge"
+      },
+      {
+        "actionId": "perseus_wh_draw"
+      },
+      {
+        "actionId": "perseus_wh_atk"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "potion_use",
+    "displayNameId": "skill.potion_use.name",
+    "descId": "skill.potion_use.desc",
+    "effectRefs": [
+      {
+        "effectId": "potion_heal"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "Team"
+    },
+    "tags": []
+  },
+  {
+    "id": "reinhardt_azure_voyage",
+    "displayNameId": "skill.reinhardt_voyage.name",
+    "descId": "skill.reinhardt_voyage.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "reinhardt_grant_follow_up"
+      },
+      {
+        "actionId": "reinhardt_voyage_atk_act"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "reinhardt_black_ship_treasure",
+    "displayNameId": "skill.reinhardt_treasure.name",
+    "descId": "skill.reinhardt_treasure.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "reinhardt_grant_extra_attack"
+      },
+      {
+        "actionId": "reinhardt_treasure_pegs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "reinhardt_c_skill",
+    "displayNameId": "skill.reinhardt_c_skill.name",
+    "descId": "skill.reinhardt_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "reinhardt_c_dmg"
+      },
+      {
+        "effectId": "reinhardt_c_grant_fu"
+      },
+      {
+        "effectId": "reinhardt_c_grant_atk"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "reinhardt_howling_onslaught",
+    "displayNameId": "skill.reinhardt_howling.name",
+    "descId": "skill.reinhardt_howling.desc",
+    "effectRefs": [
+      {
+        "effectId": "reinhardt_howling_vuln"
+      },
+      {
+        "effectId": "reinhardt_howling_shred"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "reinhardt_radiant_blade",
+    "displayNameId": "skill.reinhardt_blade.name",
+    "descId": "skill.reinhardt_blade.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "reinhardt_blade_dmg"
+      },
+      {
+        "actionId": "reinhardt_blade_fu"
+      },
+      {
+        "actionId": "reinhardt_blade_ball"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "reinhardt_yellow_tide_command",
+    "displayNameId": "skill.reinhardt_command.name",
+    "descId": "skill.reinhardt_command.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "reinhardt_command_attack_up"
+      },
+      {
+        "actionId": "reinhardt_command_follow_up"
+      },
+      {
+        "actionId": "reinhardt_command_ball"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self"
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "reno_c_skill",
+    "displayNameId": "skill.reno_c_skill.name",
+    "descId": "skill.reno_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "reno_c_heal"
+      },
+      {
+        "effectId": "reno_c_atk_buff"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "Team",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "reno_dragon_blessing",
+    "displayNameId": "card.reno_dragon_blessing.name",
+    "descId": "skill.reno_dragon_blessing.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "reno_blessing_ally"
+      },
+      {
+        "actionId": "reno_blessing_blood"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "reno_dragon_boon",
+    "displayNameId": "skill.reno_dragon_boon.name",
+    "descId": "skill.reno_dragon_boon.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "reno_boon_blood"
+      },
+      {
+        "actionId": "reno_boon_shield"
+      },
+      {
+        "actionId": "reno_boon_regen_apply"
+      },
+      {
+        "actionId": "reno_boon_hp_apply"
+      }
+    ],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "Team",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "reno_dragon_breath",
+    "displayNameId": "card.reno_dragon_breath.name",
+    "descId": "skill.reno_dragon_breath.desc",
+    "effectRefs": [
+      {
+        "effectId": "reno_breath_heal"
+      },
+      {
+        "effectId": "reno_breath_atk_apply"
+      },
+      {
+        "effectId": "reno_breath_shield"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "reno_dragon_hoard",
+    "displayNameId": "card.reno_dragon_hoard.name",
+    "descId": "skill.reno_dragon_hoard.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "reno_hoard_hp"
+      },
+      {
+        "actionId": "reno_hoard_regen_apply"
+      },
+      {
+        "actionId": "reno_hoard_blood"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "reno_dragon_roar",
+    "displayNameId": "card.reno_dragon_roar.name",
+    "descId": "skill.reno_dragon_roar.desc",
+    "effectRefs": [
+      {
+        "effectId": "reno_roar_allies"
+      },
+      {
+        "effectId": "reno_roar_balls"
+      },
+      {
+        "effectId": "reno_roar_cond_shield"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "sagittarius_a_accretion_boost",
+    "displayNameId": "card.sagittarius_a_accretion_boost.name",
+    "descId": "skill.sagittarius_a_accretion_boost.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "sagittarius_ab_orb"
+      },
+      {
+        "actionId": "sagittarius_ab_charge"
+      },
+      {
+        "actionId": "sagittarius_ab_inflate"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "sagittarius_a_active_t1",
+    "displayNameId": "skill.sagittarius_a_active_t1.name",
+    "descId": "skill.sagittarius_a_active_t1.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "sagittarius_t1_orb"
+      },
+      {
+        "actionId": "sagittarius_t1_finale"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "sagittarius_a_active_t2",
+    "displayNameId": "skill.sagittarius_a_active_t2.name",
+    "descId": "skill.sagittarius_a_active_t2.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "sagittarius_t2_orbs"
+      },
+      {
+        "actionId": "sagittarius_t2_finale"
+      },
+      {
+        "actionId": "sagittarius_t2_glow"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "sagittarius_a_active_t3",
+    "displayNameId": "skill.sagittarius_a_active_t3.name",
+    "descId": "skill.sagittarius_a_active_t3.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "sagittarius_t3_dmg"
+      },
+      {
+        "actionId": "sagittarius_t3_finale"
+      },
+      {
+        "actionId": "sagittarius_t3_orbs"
+      },
+      {
+        "actionId": "sagittarius_t3_glow"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "sagittarius_a_active_t4",
+    "displayNameId": "skill.sagittarius_a_active_t4.name",
+    "descId": "skill.sagittarius_a_active_t4.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "sagittarius_t4_black_hole"
+      },
+      {
+        "actionId": "sagittarius_t4_dmg"
+      },
+      {
+        "actionId": "sagittarius_t4_finale"
+      },
+      {
+        "actionId": "sagittarius_t4_yellow_orb"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "sagittarius_a_c_skill",
+    "displayNameId": "skill.sagittarius_a_c_skill.name",
+    "descId": "skill.sagittarius_a_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "sagittarius_c_dmg"
+      },
+      {
+        "effectId": "sagittarius_c_bonus_orb"
+      },
+      {
+        "effectId": "sagittarius_c_bonus_finale"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "sagittarius_a_event_horizon",
+    "displayNameId": "card.sagittarius_a_event_horizon.name",
+    "descId": "skill.sagittarius_a_event_horizon.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "sagittarius_eh_finale"
+      },
+      {
+        "actionId": "sagittarius_eh_well"
+      },
+      {
+        "actionId": "sagittarius_eh_orbs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "sagittarius_a_relativistic_jet",
+    "displayNameId": "card.sagittarius_a_relativistic_jet.name",
+    "descId": "skill.sagittarius_a_relativistic_jet.desc",
+    "effectRefs": [
+      {
+        "effectId": "sagittarius_rj_dmg"
+      },
+      {
+        "effectId": "sagittarius_rj_finale"
+      },
+      {
+        "effectId": "sagittarius_rj_high_orb"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "sagittarius_a_singularity_collapse",
+    "displayNameId": "card.sagittarius_a_singularity_collapse.name",
+    "descId": "skill.sagittarius_a_singularity_collapse.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "sagittarius_sc_dmg"
+      },
+      {
+        "actionId": "sagittarius_sc_detonate"
+      },
+      {
+        "actionId": "sagittarius_sc_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "slime_tackle",
+    "displayNameId": "skill.slime_tackle.name",
+    "descId": "skill.slime_tackle.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "apply_slime_damage",
+        "paramsJson": "{\"Amount\":5}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single"
+    },
+    "tags": []
+  },
+  {
+    "id": "slot_timer_attack",
+    "displayNameId": "skill.slot_timer_attack.name",
+    "descId": "skill.slot_timer_attack.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "attach_slot_timer"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "enemy"
+    ]
+  },
+  {
+    "id": "training_dummy_fatal_strike",
+    "displayNameId": "skill.training_dummy_fatal_strike.name",
+    "descId": "skill.training_dummy_fatal_strike.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "training_dummy_strike",
+        "paramsJson": "{\"Amount\":10000}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": [
+      "attack"
+    ]
+  },
+  {
+    "id": "training_dummy_light_strike",
+    "displayNameId": "skill.training_dummy_light_strike.name",
+    "descId": "skill.training_dummy_light_strike.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "training_dummy_strike",
+        "paramsJson": "{\"Amount\":50}"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": [
+      "attack"
+    ]
+  },
+  {
+    "id": "turing_algorithm_alpha",
+    "displayNameId": "card.turing_algorithm_alpha.name",
+    "descId": "skill.turing_algorithm_alpha.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "turing_aa_pegs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "turing_c_skill",
+    "displayNameId": "skill.turing_c_skill.name",
+    "descId": "skill.turing_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "turing_c_dmg"
+      },
+      {
+        "actionId": "turing_c_vuln_apply"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "turing_limit_energy_solution",
+    "displayNameId": "card.turing_limit_energy_solution.name",
+    "descId": "skill.turing_limit_energy_solution.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "turing_les_debuff"
+      },
+      {
+        "actionId": "turing_les_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "turing_machine_shift",
+    "displayNameId": "card.turing_machine_shift.name",
+    "descId": "skill.turing_machine_shift.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "turing_ms_dmg"
+      },
+      {
+        "actionId": "turing_ms_debuff"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "turing_mechanical_origin",
+    "displayNameId": "card.turing_mechanical_origin.name",
+    "descId": "skill.turing_mechanical_origin.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "turing_mo_dmg"
+      },
+      {
+        "actionId": "turing_mo_debuff"
+      },
+      {
+        "actionId": "turing_mo_ball"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "turing_puzzle_base2",
+    "displayNameId": "skill.turing_puzzle_base2.name",
+    "descId": "skill.turing_puzzle_base2.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "turing_pb_dmg"
+      },
+      {
+        "actionId": "turing_pb_debuff"
+      },
+      {
+        "actionId": "turing_pb_charge"
+      },
+      {
+        "actionId": "turing_pb_pegs"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "von_neumann_c_skill",
+    "displayNameId": "skill.von_neumann_c_skill.name",
+    "descId": "skill.von_neumann_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "vn_c_dmg"
+      },
+      {
+        "effectId": "vn_c_heal"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "von_neumann_direct_deduction",
+    "displayNameId": "card.von_neumann_direct_deduction.name",
+    "descId": "skill.von_neumann_direct_deduction.desc",
+    "effectRefs": [
+      {
+        "effectId": "vn_dd_heal"
+      },
+      {
+        "effectId": "vn_dd_cond_shield"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "von_neumann_fate_reckoning",
+    "displayNameId": "skill.von_neumann_fate_reckoning.name",
+    "descId": "skill.von_neumann_fate_reckoning.desc",
+    "effectRefs": [
+      {
+        "effectId": "vn_deploy_domain"
+      },
+      {
+        "effectId": "vn_active_heal"
+      },
+      {
+        "effectId": "vn_active_shield"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Ally",
+      "scope": "Team",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "von_neumann_merge_fusion",
+    "displayNameId": "card.von_neumann_merge_fusion.name",
+    "descId": "skill.von_neumann_merge_fusion.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "vn_mf_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "von_neumann_merge_sort",
+    "displayNameId": "card.von_neumann_merge_sort.name",
+    "descId": "skill.von_neumann_merge_sort.desc",
+    "effectRefs": [
+      {
+        "effectId": "vn_ms_heal"
+      },
+      {
+        "effectId": "vn_ms_buff"
+      },
+      {
+        "effectId": "vn_ms_ball"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "von_neumann_probability_collapse",
+    "displayNameId": "card.von_neumann_probability_collapse.name",
+    "descId": "skill.von_neumann_probability_collapse.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "vn_pc_buff"
+      },
+      {
+        "actionId": "vn_pc_pegs"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "weilong_auxiliary_assault",
+    "displayNameId": "card.weilong_auxiliary_assault.name",
+    "descId": "skill.weilong_auxiliary_assault.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "weilong_aux_shield"
+      },
+      {
+        "actionId": "weilong_aux_counter_apply"
+      },
+      {
+        "actionId": "weilong_aux_ball"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "weilong_c_skill",
+    "displayNameId": "skill.weilong_c_skill.name",
+    "descId": "skill.weilong_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "weilong_c_dmg"
+      },
+      {
+        "actionId": "weilong_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "weilong_charged_shield",
+    "displayNameId": "skill.weilong_charged_shield.name",
+    "descId": "skill.weilong_charged_shield.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "weilong_apply_charged_stance"
+      },
+      {
+        "actionId": "weilong_t2_shield"
+      },
+      {
+        "actionId": "weilong_t2_draw"
+      },
+      {
+        "actionId": "weilong_t2_ally_counter"
+      },
+      {
+        "actionId": "weilong_t2_scales"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "weilong_core_recharge",
+    "displayNameId": "card.weilong_core_recharge.name",
+    "descId": "skill.weilong_core_recharge.desc",
+    "effectRefs": [
+      {
+        "effectId": "weilong_cr_draw"
+      },
+      {
+        "effectId": "weilong_cr_charge"
+      },
+      {
+        "effectId": "weilong_cr_cond_shield"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "weilong_dedicated_shield",
+    "displayNameId": "skill.weilong_dedicated_shield.name",
+    "descId": "skill.weilong_dedicated_shield.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "weilong_apply_shield_stance"
+      },
+      {
+        "actionId": "weilong_t1_shield"
+      },
+      {
+        "actionId": "weilong_t1_draw"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "weilong_dragon_armor",
+    "displayNameId": "card.weilong_dragon_armor.name",
+    "descId": "skill.weilong_dragon_armor.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "weilong_armor_shield"
+      },
+      {
+        "actionId": "weilong_armor_def_apply"
+      },
+      {
+        "actionId": "weilong_armor_scale_apply"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "weilong_dragon_fang",
+    "displayNameId": "card.weilong_dragon_fang.name",
+    "descId": "skill.weilong_dragon_fang.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "weilong_fang_dmg"
+      },
+      {
+        "actionId": "weilong_fang_shield"
+      },
+      {
+        "actionId": "weilong_fang_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xuanyu_aerial_patrol",
+    "displayNameId": "card.xuanyu_aerial_patrol.name",
+    "descId": "skill.xuanyu_aerial_patrol.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanyu_ap_buff"
+      },
+      {
+        "actionId": "xuanyu_ap_shield"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xuanyu_c_skill",
+    "displayNameId": "skill.xuanyu_c_skill.name",
+    "descId": "skill.xuanyu_c_skill.desc",
+    "effectRefs": [
+      {
+        "effectId": "xuanyu_c_dmg"
+      },
+      {
+        "effectId": "xuanyu_c_cond_boost"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "xuanyu_feather_shed",
+    "displayNameId": "card.xuanyu_feather_shed.name",
+    "descId": "skill.xuanyu_feather_shed.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanyu_fs_feather"
+      },
+      {
+        "actionId": "xuanyu_fs_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xuanyu_tempest_echo",
+    "displayNameId": "card.xuanyu_tempest_echo.name",
+    "descId": "skill.xuanyu_tempest_echo.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanyu_te_dmg"
+      },
+      {
+        "actionId": "xuanyu_te_debuff"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xuanyu_thunder_raid",
+    "displayNameId": "card.xuanyu_thunder_raid.name",
+    "descId": "skill.xuanyu_thunder_raid.desc",
+    "effectRefs": [
+      {
+        "effectId": "xuanyu_tr_dmg"
+      },
+      {
+        "effectId": "xuanyu_tr_ball_1"
+      },
+      {
+        "effectId": "xuanyu_tr_ball_bonus"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "xuanyu_wind_thunder",
+    "displayNameId": "skill.xuanyu_wind_thunder.name",
+    "descId": "skill.xuanyu_wind_thunder.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanyu_wt_buff"
+      },
+      {
+        "actionId": "xuanyu_wt_salvo"
+      },
+      {
+        "actionId": "xuanyu_wt_balls"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "zeus_aegis",
+    "displayNameId": "card.zeus_aegis.name",
+    "descId": "skill.zeus_aegis.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "zeus_aegis_shield"
+      },
+      {
+        "actionId": "zeus_aegis_buff"
+      },
+      {
+        "actionId": "zeus_aegis_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "zeus_c_skill",
+    "displayNameId": "skill.zeus_c_skill.name",
+    "descId": "skill.zeus_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "zeus_c_dmg"
+      },
+      {
+        "actionId": "zeus_c_charge"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "zeus_charge_one",
+    "displayNameId": "skill.zeus_charge_one.name",
+    "descId": "skill.zeus_charge_one.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "zeus_t2_aoe"
+      },
+      {
+        "actionId": "zeus_t2_apply_guard"
+      },
+      {
+        "actionId": "zeus_t2_shield"
+      },
+      {
+        "actionId": "zeus_t2_draw"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "zeus_divine_judgment",
+    "displayNameId": "card.zeus_divine_judgment.name",
+    "descId": "skill.zeus_divine_judgment.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "zeus_jdg_aoe"
+      },
+      {
+        "actionId": "zeus_jdg_self_charge"
+      },
+      {
+        "actionId": "zeus_jdg_god_buff"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "zeus_lord_of_gods",
+    "displayNameId": "skill.zeus_lord_of_gods.name",
+    "descId": "skill.zeus_lord_of_gods.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "zeus_t1_apply_guard"
+      },
+      {
+        "actionId": "zeus_t1_shield"
+      },
+      {
+        "actionId": "zeus_t1_draw"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "zeus_olympian_edict",
+    "displayNameId": "card.zeus_olympian_edict.name",
+    "descId": "skill.zeus_olympian_edict.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "zeus_edict_team"
+      },
+      {
+        "actionId": "zeus_edict_yellow"
+      },
+      {
+        "actionId": "zeus_edict_god"
+      },
+      {
+        "actionId": "zeus_edict_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "zeus_thunderbolt",
+    "displayNameId": "card.zeus_thunderbolt.name",
+    "descId": "skill.zeus_thunderbolt.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "zeus_tb_dmg"
+      },
+      {
+        "actionId": "zeus_tb_charge"
+      }
+    ],
+    "tags": []
+  }
+]

@@ -1,6 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "bg_devour_stance"
-  }
-}

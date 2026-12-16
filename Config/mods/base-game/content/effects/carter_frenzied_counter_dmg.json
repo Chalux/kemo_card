@@ -1,8 +1,0 @@
-{
-  "kind": "Damage",
-  "params": {
-    "damageGameplayEffectId": "carter_counter_def",
-    "amount": 20,
-    "category": "Counter"
-  }
-}

@@ -1,7 +1,0 @@
-{
-  "kind": "SetActionCount",
-  "params": {
-    "count": 2,
-    "cooldownTurns": 2
-  }
-}

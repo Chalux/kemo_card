@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "perseus_valor_debuff",
-    "hookTargets": "allEnemies"
-  }
-}

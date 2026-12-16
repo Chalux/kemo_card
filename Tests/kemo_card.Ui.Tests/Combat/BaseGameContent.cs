@@ -12,7 +12,7 @@ namespace KemoCard.Ui.Tests.Combat;
 /// </summary>
 internal static class BaseGameContent
 {
-    public static ModDefinitionsBundle Load()
+    public static ModDefinitionsBundle Load(ContentDataFormat format = ContentDataFormat.Json)
     {
         var modFolder = LocateFolder();
         var manifestPath = Path.Combine(modFolder, "mod.json");
@@ -23,7 +23,7 @@ internal static class BaseGameContent
             new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         Assert.That(manifest, Is.Not.Null);
 
-        return ContentModLoader.Load(new DiscoveredModEntry(modFolder, manifest!)).Definitions;
+        return ContentModLoader.Load(new DiscoveredModEntry(modFolder, manifest!), format).Definitions;
     }
 
     /// <summary>
@@ -48,7 +48,7 @@ internal static class BaseGameContent
         BuiltinCombatConditions.RegisterAll(ConditionDomains.Combat);
     }
 
-    private static string LocateFolder()
+    public static string LocateFolder()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)

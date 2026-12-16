@@ -1,9 +1,0 @@
-{
-  "kind": "GainShield",
-  "params": {
-    "hookTargets": "allies",
-    "perMarbleCountStep": 1,
-    "amountPerStep": 1,
-    "cap": 30
-  }
-}

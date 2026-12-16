@@ -1,8 +1,0 @@
-{
-  "kind": "GainShield",
-  "params": {
-    "perMarbleCountStep": 10,
-    "amountPerStep": 6,
-    "cap": 18
-  }
-}

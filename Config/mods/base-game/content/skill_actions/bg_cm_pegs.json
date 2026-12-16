@@ -1,9 +1,0 @@
-{
-  "kind": "ModifyMarbleBoard",
-  "params": {
-    "op": "spawnpeg",
-    "count": 2,
-    "color": "Red",
-    "points": 1
-  }
-}

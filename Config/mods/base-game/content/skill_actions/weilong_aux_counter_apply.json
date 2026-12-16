@@ -1,6 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "weilong_aux_counter"
-  }
-}

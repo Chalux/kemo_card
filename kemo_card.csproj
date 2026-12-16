@@ -5,7 +5,8 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**;Src\frame\mvc\Generators\**</DefaultItemExcludes>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**;Src\frame\mvc\Generators\**;Tools\**</DefaultItemExcludes>
   </PropertyGroup>
   <!-- 真实 Godot 节点回归按需编译；正常游戏构建不包含测试脚本。 -->
   <ItemGroup Condition="'$(IncludeUiHeadlessTests)' == 'true'">

@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "mm_rb_def_buff",
-    "hookTargets": "allies"
-  }
-}

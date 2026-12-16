@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/mod/run/Ui/RunDebugDlg.cs" id="1_rundebug"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxPreview.cs" id="3_attack"]
 
 [node name="RunDebugDlg" type="Control" node_paths=PackedStringArray("_tabs", "_btnClose", "_slotOption", "_panel", "_dragHandle", "_resizeGrip", "_cardFilter", "_cardList", "_btnGrantCard", "_btnCardToDeck", "_btnRevokeCard", "_charFilter", "_charList", "_btnGrantCharacter", "_btnDeployCharacter", "_btnFillParty", "_battleList", "_battleSeedInput", "_battleRandomSeedCheck", "_btnStartBattle", "_btnEndWin", "_btnEndLose", "_eventList", "_btnTriggerEvent", "_goldInput", "_btnAddGold", "_ringInput", "_btnSetRing", "_phaseOption", "_btnSetPhase", "_statusLabel", "_log", "_btnInspectBattle", "_orbOption", "_orbCountInput", "_btnGrantOrb", "_btnTriggerOrbs", "_bombSizeOption", "_btnTriggerBomb", "_laserDirectionOption", "_laserWidthOption", "_laserColorOption", "_btnTriggerLaser", "_btnTriggerChain", "_btnSpawnChargePeg", "_btnTriggerChargePeg", "_ccountSlotOption", "_ccountAmountInput", "_btnAddCCount", "_btnSettleCSkills", "_crescendoInput", "_btnSetCrescendo", "_cornCountInput", "_btnAddCornNextBall")]
 texture_filter = 1
@@ -401,6 +402,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 10
+
+[node name="AttackVfxPreview" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent" node_paths=PackedStringArray("_panel", "_scrim")]
+layout_mode = 2
+script = ExtResource("3_attack")
+_panel = NodePath("../../../../../..")
+_scrim = NodePath("../../../../../../../Scrim")
+
+[node name="AttackSeparator" type="HSeparator" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
+layout_mode = 2
 
 [node name="BombRow" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
 layout_mode = 2

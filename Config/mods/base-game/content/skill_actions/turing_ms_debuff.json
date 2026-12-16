@@ -1,6 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "turing_ms_def_down"
-  }
-}

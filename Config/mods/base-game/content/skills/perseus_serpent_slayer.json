@@ -1,9 +1,0 @@
-{
-  "displayNameId": "card.perseus_serpent_slayer.name",
-  "descId": "skill.perseus_serpent_slayer.desc",
-  "actionRefs": [
-    {
-      "actionId": "perseus_ss_dmg"
-    }
-  ]
-}

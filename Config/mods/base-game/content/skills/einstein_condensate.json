@@ -1,9 +1,0 @@
-{
-  "displayNameId": "card.einstein_condensate.name",
-  "descId": "skill.einstein_condensate.desc",
-  "actionRefs": [
-    {
-      "actionId": "einstein_condensate_pegs"
-    }
-  ]
-}

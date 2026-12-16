@@ -1,8 +1,0 @@
-{
-  "kind": "GainShield",
-  "params": {
-    "amount": 0,
-    "teamMaxHealthRatio": 0.04,
-    "hookTargets": "allies"
-  }
-}

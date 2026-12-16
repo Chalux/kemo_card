@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "sagittarius_gravity_well",
-    "hookTargets": "allEnemies"
-  }
-}

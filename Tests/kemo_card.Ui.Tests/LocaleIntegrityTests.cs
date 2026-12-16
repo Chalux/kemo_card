@@ -152,9 +152,8 @@ public sealed class LocaleIntegrityTests
     public void Base_game_content_locale_ids_exist_in_mod_csv()
     {
         var keys = ReadCsvKeys(ModCsvPath());
-        var contentRoot = LocateRepoFile(Path.Combine(
-            "Config", "mods", "base-game", "content", "attributes", "Health.json"))
-            .Replace(Path.Combine("attributes", "Health.json"), "");
+        var contentRoot = Path.GetDirectoryName(LocateRepoFile(Path.Combine(
+            "Config", "mods", "base-game", "content", "tables", "json", "tbattribute.json")))!;
 
         var missing = new List<string>();
         foreach (var file in Directory.EnumerateFiles(contentRoot, "*.json", SearchOption.AllDirectories))

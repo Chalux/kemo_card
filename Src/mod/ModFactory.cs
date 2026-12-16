@@ -27,6 +27,12 @@ public sealed class ModStartupContext
     /// 开发期新增内容不抬版本号也能在游戏里看到。
     /// </summary>
     public bool ForceContentModRefresh { get; init; }
+
+    /// <summary>
+    /// 开发构建读 Luban 导出的 JSON 表（方便 debug），打包构建读二进制表。
+    /// 由组合根根据引擎构建类型注入，逻辑层测试默认 JSON。
+    /// </summary>
+    public ContentDataFormat ContentDataFormat { get; init; } = ContentDataFormat.Json;
 }
 
 public sealed class ModStartupResult : IUiFacadeProvider
@@ -183,7 +189,8 @@ public sealed class ModFactory
             scriptRuntime,
             catalog,
             new GodotContentModTranslationLoader(),
-            prewarmer);
+            prewarmer,
+            context.ContentDataFormat);
 
         var enabledModIds = globalMod.Current.EnabledModIds ?? GlobalSaveDto.CreateDefault().EnabledModIds!;
 

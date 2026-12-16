@@ -1,0 +1,639 @@
+[
+  {
+    "id": "black_bear",
+    "displayNameId": "enemy.black_bear.name",
+    "descId": "enemy.black_bear.desc",
+    "maxHp": 800,
+    "baseAttributes": "{\"MaxHealth\":800,\"Attack\":0,\"Defense\":0}",
+    "element": "Yellow",
+    "role": "None",
+    "race": "Animal",
+    "skillRefs": [
+      {
+        "skillId": "bear_double_strike"
+      },
+      {
+        "skillId": "bear_roar"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [],
+        "maxHp": 800,
+        "actionSequence": [
+          {
+            "skillId": "bear_double_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "bear_roar",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [
+      {
+        "skillId": "bear_entry_storm"
+      }
+    ],
+    "tags": [
+      "bear.ordinary",
+      "bear.pack"
+    ]
+  },
+  {
+    "id": "black_bear_leader",
+    "displayNameId": "enemy.black_bear_leader.name",
+    "descId": "enemy.black_bear_leader.desc",
+    "maxHp": 1100,
+    "baseAttributes": "{\"MaxHealth\":1100,\"Attack\":0,\"Defense\":0}",
+    "element": "Yellow",
+    "role": "None",
+    "race": "Animal",
+    "skillRefs": [
+      {
+        "skillId": "bear_leader_double"
+      },
+      {
+        "skillId": "bear_leader_fury"
+      },
+      {
+        "skillId": "bear_leader_roar"
+      },
+      {
+        "skillId": "bear_leader_sweep"
+      },
+      {
+        "skillId": "bear_leader_triple"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "bear_entry_energy"
+          }
+        ],
+        "maxHp": 1100,
+        "actionSequence": [
+          {
+            "skillId": "bear_leader_double",
+            "actionCount": 1
+          },
+          {
+            "skillId": "bear_leader_roar",
+            "actionCount": 1
+          },
+          {
+            "skillId": "bear_leader_sweep",
+            "actionCount": 2
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "bear_double_roar"
+          }
+        ],
+        "maxHp": 1300,
+        "actionSequence": [
+          {
+            "skillId": "bear_leader_fury",
+            "actionCount": 1
+          },
+          {
+            "skillId": "bear_leader_triple",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "boss"
+    ]
+  },
+  {
+    "id": "elite_black_bear",
+    "displayNameId": "enemy.elite_black_bear.name",
+    "descId": "enemy.elite_black_bear.desc",
+    "maxHp": 800,
+    "baseAttributes": "{\"MaxHealth\":800,\"Attack\":0,\"Defense\":0}",
+    "element": "Yellow",
+    "role": "None",
+    "race": "Animal",
+    "skillRefs": [
+      {
+        "skillId": "bear_elite_fury"
+      },
+      {
+        "skillId": "bear_elite_roar"
+      },
+      {
+        "skillId": "bear_elite_sweep"
+      },
+      {
+        "skillId": "bear_rally"
+      },
+      {
+        "skillId": "bear_support"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [],
+        "maxHp": 800,
+        "actionSequence": [
+          {
+            "skillId": "bear_elite_sweep",
+            "actionCount": 2
+          },
+          {
+            "skillId": "bear_rally",
+            "actionCount": 1
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [],
+        "prioritySkillId": "bear_support",
+        "requiredAliveEnemyTag": "bear.ordinary",
+        "maxHp": 1000,
+        "actionSequence": [
+          {
+            "skillId": "bear_elite_fury",
+            "actionCount": 1
+          },
+          {
+            "skillId": "bear_elite_roar",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "bear.pack",
+      "boss"
+    ]
+  },
+  {
+    "id": "evil_thought",
+    "displayNameId": "enemy.evil_thought.name",
+    "descId": "enemy.evil_thought.desc",
+    "maxHp": 1600,
+    "baseAttributes": "{\"MaxHealth\":1600,\"Attack\":40,\"Defense\":0}",
+    "element": "Blue",
+    "role": "None",
+    "race": "Undead, Unknown",
+    "skillRefs": [
+      {
+        "skillId": "evil_thought_double"
+      },
+      {
+        "skillId": "evil_thought_summon_1"
+      },
+      {
+        "skillId": "evil_thought_summon_2"
+      },
+      {
+        "skillId": "evil_thought_summon_3"
+      },
+      {
+        "skillId": "evil_thought_sweep"
+      },
+      {
+        "skillId": "evil_thought_weaken"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "prioritySummonCondition": {
+          "enemyId": "undead_ghost",
+          "maxAlive": 2,
+          "maxSummons": 4
+        },
+        "entrySkillRefs": [],
+        "prioritySkillId": "evil_thought_summon_1",
+        "maxHp": 1600,
+        "actionSequence": [
+          {
+            "skillId": "evil_thought_double",
+            "actionCount": 1
+          },
+          {
+            "skillId": "evil_thought_weaken",
+            "actionCount": 1
+          },
+          {
+            "skillId": "evil_thought_sweep",
+            "actionCount": 1
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [],
+        "prioritySummonCondition": {
+          "enemyId": "undead_ghost",
+          "maxAlive": 3,
+          "maxSummons": 5
+        },
+        "entrySkillRefs": [
+          {
+            "skillId": "evil_thought_entry_2"
+          }
+        ],
+        "prioritySkillId": "evil_thought_summon_2",
+        "maxHp": 2000,
+        "actionSequence": [
+          {
+            "skillId": "evil_thought_double",
+            "actionCount": 1
+          },
+          {
+            "skillId": "evil_thought_weaken",
+            "actionCount": 1
+          },
+          {
+            "skillId": "evil_thought_sweep",
+            "actionCount": 1
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [
+          {
+            "id": "evil_thought_deadline",
+            "maxHpDamagePercent": 9999,
+            "turn": 10
+          }
+        ],
+        "prioritySummonCondition": {
+          "enemyId": "undead_ghost",
+          "maxAlive": 4,
+          "maxSummons": 8
+        },
+        "entrySkillRefs": [
+          {
+            "skillId": "evil_thought_entry_3"
+          }
+        ],
+        "prioritySkillId": "evil_thought_summon_3",
+        "maxHp": 2400,
+        "actionSequence": [
+          {
+            "skillId": "evil_thought_double",
+            "actionCount": 1
+          },
+          {
+            "skillId": "evil_thought_weaken",
+            "actionCount": 1
+          },
+          {
+            "skillId": "evil_thought_sweep",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "boss"
+    ]
+  },
+  {
+    "id": "george",
+    "displayNameId": "enemy.george.name",
+    "descId": "enemy.george.desc",
+    "maxHp": 400,
+    "baseAttributes": "{\"MaxHealth\":400,\"Attack\":10,\"Defense\":0}",
+    "element": "Green",
+    "role": "None",
+    "race": "Human",
+    "skillRefs": [
+      {
+        "skillId": "george_chant"
+      },
+      {
+        "skillId": "george_chant_impact"
+      },
+      {
+        "skillId": "george_single_spell"
+      },
+      {
+        "skillId": "george_spell_sweep"
+      },
+      {
+        "skillId": "george_weaken"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [],
+        "maxHp": 400,
+        "actionSequence": [
+          {
+            "skillId": "george_single_spell",
+            "actionCount": 1
+          },
+          {
+            "skillId": "george_single_spell",
+            "actionCount": 1
+          },
+          {
+            "skillId": "george_spell_sweep",
+            "actionCount": 1
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [],
+        "maxHp": 500,
+        "actionSequence": [
+          {
+            "skillId": "george_chant_impact",
+            "actionCount": 1
+          },
+          {
+            "skillId": "george_weaken",
+            "actionCount": 1
+          },
+          {
+            "skillId": "george_chant",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "boss"
+    ]
+  },
+  {
+    "id": "kyle",
+    "displayNameId": "enemy.kyle.name",
+    "descId": "enemy.kyle.desc",
+    "maxHp": 400,
+    "baseAttributes": "{\"MaxHealth\":400,\"Attack\":5,\"Defense\":0}",
+    "element": "Red",
+    "role": "None",
+    "race": "Human",
+    "skillRefs": [
+      {
+        "skillId": "kyle_heavy_sweep"
+      },
+      {
+        "skillId": "kyle_single_strike"
+      },
+      {
+        "skillId": "kyle_sweep"
+      },
+      {
+        "skillId": "kyle_weaken"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [],
+        "maxHp": 400,
+        "actionSequence": [
+          {
+            "skillId": "kyle_single_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "kyle_single_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "kyle_sweep",
+            "actionCount": 1
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [],
+        "maxHp": 400,
+        "actionSequence": [
+          {
+            "skillId": "kyle_single_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "kyle_weaken",
+            "actionCount": 1
+          },
+          {
+            "skillId": "kyle_heavy_sweep",
+            "actionCount": 2
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [
+      {
+        "skillId": "kyle_entry_brand"
+      }
+    ],
+    "tags": [
+      "boss"
+    ]
+  },
+  {
+    "id": "slime",
+    "displayNameId": "enemy.slime.name",
+    "descId": "enemy.slime.desc",
+    "maxHp": 30,
+    "baseAttributes": "{\"MaxHealth\":30,\"Attack\":5,\"Defense\":1}",
+    "element": "None",
+    "role": "None",
+    "skillRefs": [
+      {
+        "skillId": "slime_tackle"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [],
+    "entrySkillRefs": [],
+    "artPath": "enemies/slime.png",
+    "tags": [
+      "beast"
+    ]
+  },
+  {
+    "id": "slime_elite",
+    "displayNameId": "enemy.slime_elite.name",
+    "descId": "enemy.slime_elite.desc",
+    "maxHp": 45,
+    "element": "None",
+    "role": "Defense",
+    "skillRefs": [
+      {
+        "skillId": "slime_tackle"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [],
+    "entrySkillRefs": [],
+    "artPath": "enemies/slime_elite.png",
+    "tags": [
+      "beast",
+      "elite"
+    ]
+  },
+  {
+    "id": "training_dummy",
+    "displayNameId": "enemy.training_dummy.name",
+    "descId": "enemy.training_dummy.desc",
+    "maxHp": 100000000,
+    "baseAttributes": "{\"Defense\":0}",
+    "element": "None",
+    "role": "Defense",
+    "skillRefs": [],
+    "buffRefs": [
+      {
+        "buffId": "training_dummy_regeneration"
+      }
+    ],
+    "lifeBars": [],
+    "entrySkillRefs": [],
+    "tags": [
+      "training",
+      "dummy"
+    ]
+  },
+  {
+    "id": "training_dummy_fatal",
+    "displayNameId": "enemy.training_dummy_fatal.name",
+    "descId": "enemy.training_dummy_fatal.desc",
+    "maxHp": 10000,
+    "baseAttributes": "{\"Defense\":0}",
+    "element": "None",
+    "role": "Defense",
+    "skillRefs": [
+      {
+        "skillId": "training_dummy_fatal_strike"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [],
+    "entrySkillRefs": [],
+    "tags": [
+      "training",
+      "dummy"
+    ]
+  },
+  {
+    "id": "training_dummy_light",
+    "displayNameId": "enemy.training_dummy_light.name",
+    "descId": "enemy.training_dummy_light.desc",
+    "maxHp": 100,
+    "baseAttributes": "{\"Defense\":0}",
+    "element": "None",
+    "role": "Defense",
+    "skillRefs": [
+      {
+        "skillId": "training_dummy_light_strike"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [],
+    "entrySkillRefs": [],
+    "tags": [
+      "training",
+      "dummy"
+    ]
+  },
+  {
+    "id": "tutorial_sparring_dummy",
+    "displayNameId": "enemy.tutorial_sparring_dummy.name",
+    "descId": "enemy.tutorial_sparring_dummy.desc",
+    "maxHp": 260,
+    "baseAttributes": "{\"MaxHealth\":260,\"Attack\":0,\"Defense\":0}",
+    "element": "None",
+    "role": "Defense",
+    "skillRefs": [
+      {
+        "skillId": "training_dummy_light_strike"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [],
+        "maxHp": 260,
+        "actionSequence": [
+          {
+            "skillId": "training_dummy_light_strike",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "training",
+      "tutorial"
+    ]
+  },
+  {
+    "id": "undead_ghost",
+    "displayNameId": "enemy.undead_ghost.name",
+    "descId": "enemy.undead_ghost.desc",
+    "maxHp": 1200,
+    "baseAttributes": "{\"MaxHealth\":1200,\"Attack\":20,\"Defense\":0}",
+    "element": "Blue",
+    "role": "None",
+    "race": "Undead, Unknown",
+    "skillRefs": [
+      {
+        "skillId": "ghost_seal_twice"
+      },
+      {
+        "skillId": "ghost_strike"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [],
+        "maxHp": 1200,
+        "actionSequence": [
+          {
+            "skillId": "ghost_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "ghost_seal_twice",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "undead.ghost"
+    ]
+  }
+]

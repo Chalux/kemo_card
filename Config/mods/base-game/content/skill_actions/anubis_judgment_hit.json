@@ -1,8 +1,0 @@
-{
-  "kind": "ApplyGameplayEffect",
-  "params": {
-    "gameplayEffectId": "red_damage",
-    "Amount": 30,
-    "AttackScale": 1.5
-  }
-}

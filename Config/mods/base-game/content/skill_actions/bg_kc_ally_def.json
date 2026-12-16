@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "bg_kc_def_aura",
-    "hookTargets": "allies"
-  }
-}

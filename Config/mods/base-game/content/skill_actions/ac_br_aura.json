@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "ac_br_buff",
-    "hookTargets": "allies"
-  }
-}

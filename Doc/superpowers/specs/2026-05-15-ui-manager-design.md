@@ -1,4 +1,4 @@
-# UI 与运行时规格（框架域基础：UI 框架 / 订阅生命周期 / 事件分发 / 条件引擎 / 脚本宿主）
+﻿# UI 与运行时规格（框架域基础：UI 框架 / 订阅生命周期 / 事件分发 / 条件引擎 / 脚本宿主）
 
 **（原「UI 管理器与 BaseUI」规格；2026-09-21 并入界面归属/订阅生命周期、事件分发器、条件系统、Mod 脚本运行时规格）**
 
@@ -1599,7 +1599,7 @@ Combat 域：v1 建立空注册表与 Context 接口占位，**不注册**业务
 
 **首个接入（2026-07-31）**：`StoryDto.unlock`（Persistent 域，见[内容规格](./2026-05-17-content-mod-manager-design.md) §3.2）。
 
-- 校验：`ContentDefinitionValidator.ValidateStories` 解析；失败带 `content/stories/<id>.json:unlock` 来源路径，定义移除。
+- 校验：`ContentDefinitionValidator.ValidateStories` 解析；失败带 `content/tables/json/tbstory.json:<id>:unlock` 来源路径，定义移除。
 - 运行期：选故事 UI 用 `ConditionEvaluator` 求值，Context 为 `GlobalPersistentCondContext`（`Src/mod/global/Condition/`）——`HasFlag` 映射到全局存档 `Unlocks`（与 `IsContentUnlocked` 同表）；`GetItemCount` 暂恒 0（商店/道具规格未落地）。
 - 加载与校验的 Bootstrap 顺序约束由 `ModFactory.Bootstrap` 保证：先 `RegisterBuiltinConditions()`，再 `ContentModPipeline.Rebuild()`。
 

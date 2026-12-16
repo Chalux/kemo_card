@@ -1,9 +1,0 @@
-{
-  "displayNameId": "card.einstein_mass_energy.name",
-  "descId": "skill.einstein_mass_energy.desc",
-  "actionRefs": [
-    {
-      "actionId": "einstein_me_dmg"
-    }
-  ]
-}

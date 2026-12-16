@@ -1,0 +1,60 @@
+[
+  {
+    "id": "black_hole",
+    "displayNameId": "orb.black_hole.name",
+    "descId": "orb.black_hole.desc",
+    "isEternal": true,
+    "dealsDamage": false,
+    "triggerEffects": [
+      {
+        "effectId": "black_hole_apply_finale",
+        "paramsJson": "{\"hookTargets\":\"allEnemies\"}"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "blue",
+    "displayNameId": "orb.blue.name",
+    "dealsDamage": true,
+    "damageKind": "Elemental",
+    "element": "Blue",
+    "perOrbAmount": 9,
+    "attackBonusScale": 1,
+    "triggerEffects": [],
+    "tags": []
+  },
+  {
+    "id": "green",
+    "displayNameId": "orb.green.name",
+    "dealsDamage": true,
+    "damageKind": "Elemental",
+    "element": "Green",
+    "perOrbAmount": 9,
+    "attackBonusScale": 1,
+    "triggerEffects": [],
+    "tags": []
+  },
+  {
+    "id": "red",
+    "displayNameId": "orb.red.name",
+    "dealsDamage": true,
+    "damageKind": "Elemental",
+    "element": "Red",
+    "perOrbAmount": 9,
+    "attackBonusScale": 1,
+    "triggerEffects": [],
+    "tags": []
+  },
+  {
+    "id": "yellow",
+    "displayNameId": "orb.yellow.name",
+    "dealsDamage": true,
+    "damageKind": "Elemental",
+    "element": "Yellow",
+    "perOrbAmount": 9,
+    "attackBonusScale": 1,
+    "triggerEffects": [],
+    "tags": []
+  }
+]

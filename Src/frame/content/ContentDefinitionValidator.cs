@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Condition;
 using KemoCard.Frame.Gas;
@@ -135,7 +135,7 @@ public sealed class ContentDefinitionValidator
                 continue;
             }
 
-            var sourcePath = $"content/stories/{story.Id}.json:unlock";
+            var sourcePath = $"content/tables/json/tbstory.json:{story.Id}:unlock";
             if (!ConditionParser.TryParse<IPersistentCondContext>(
                     unlock,
                     ConditionDomains.Persistent,

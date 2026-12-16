@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "zeus_aegis_stance",
-    "hookTargets": "self"
-  }
-}

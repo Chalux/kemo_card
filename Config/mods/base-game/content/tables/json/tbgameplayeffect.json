@@ -1,0 +1,1143 @@
+[
+  {
+    "id": "anubis_magic_damage",
+    "displayNameId": "ge.anubis_magic_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "anubis_physical_damage",
+    "displayNameId": "ge.anubis_physical_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "bach_trio_damage",
+    "displayNameId": "ge.bach_trio.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "bear_elite_damage",
+    "displayNameId": "ge.bear_elite_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "attackScale": 1.25
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "bear_fixed_damage",
+    "displayNameId": "ge.bear_fixed_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "bear_leader_damage",
+    "displayNameId": "ge.bear_leader_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "attackScale": 1.5
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "blue_c_damage",
+    "displayNameId": "ge.blue_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "blue_c_hp_damage",
+    "displayNameId": "ge.blue_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue",
+        "attackScale": 0,
+        "attackAttribute": "HealPower"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "blue_damage",
+    "displayNameId": "ge.blue_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "blue_hp_damage",
+    "displayNameId": "ge.blue_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue",
+        "attackAttribute": "HealPower"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "brothers_chant_damage",
+    "displayNameId": "ge.brothers_chant_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "attackScale": 1
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "brothers_magical_damage",
+    "displayNameId": "ge.brothers_magical_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "brothers_physical_damage",
+    "displayNameId": "ge.brothers_physical_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "carter_counter_def",
+    "displayNameId": "ge.carter_counter_def.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackScale": 2.2,
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "carter_frenzied_domain",
+    "displayNameId": "ge.carter_frenzied_domain.name",
+    "durationPolicy": "Instant",
+    "modifiers": [
+      {
+        "attributeId": "MaxHealth",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 120,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "carter_radio_counter_def",
+    "displayNameId": "ge.carter_counter_def.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackScale": 1.8,
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "chalux_charge_damage",
+    "displayNameId": "ge.chalux_charge_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "einstein_magic_damage",
+    "displayNameId": "ge.einstein_magic_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "fomalhaut_magic_damage",
+    "displayNameId": "ge.fomalhaut_magic_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "ghost_magical_damage",
+    "displayNameId": "ge.ghost_magical_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "green_c_damage",
+    "displayNameId": "ge.green_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Green",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "green_c_def_damage",
+    "displayNameId": "ge.green_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Green",
+        "attackScale": 0,
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "green_damage",
+    "displayNameId": "ge.green_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Green"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "green_def_damage",
+    "displayNameId": "ge.green_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Green",
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "hualing_illusory_world",
+    "displayNameId": "ge.hualing_illusory_world.name",
+    "durationPolicy": "Infinite",
+    "modifiers": [],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": [
+      {
+        "buffId": "hualing_illusory_protection"
+      }
+    ]
+  },
+  {
+    "id": "hualing_magic_damage",
+    "displayNameId": "ge.hualing_magic_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "hualing_virtual_world",
+    "displayNameId": "ge.hualing_virtual_world.name",
+    "durationPolicy": "HasDuration",
+    "durationTurns": 2,
+    "modifiers": [],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": [
+      {
+        "buffId": "hualing_virtual_world_ally_aura"
+      }
+    ]
+  },
+  {
+    "id": "kagi_physical_damage",
+    "displayNameId": "ge.kagi_physical_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackScale": 1.5
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "perseus_physical_damage",
+    "displayNameId": "ge.perseus_physical_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Green"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "potion_heal",
+    "displayNameId": "ge.potion_heal.name",
+    "durationPolicy": "Instant",
+    "modifiers": [
+      {
+        "attributeId": "Healing",
+        "operation": "Override",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "Amount",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "red_c_damage",
+    "displayNameId": "ge.red_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "red_c_def_damage",
+    "displayNameId": "ge.red_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackScale": 0,
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "red_c_heal_damage",
+    "displayNameId": "ge.red_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackScale": 0,
+        "attackAttribute": "HealPower"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "red_damage",
+    "displayNameId": "ge.red_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "red_def_damage",
+    "displayNameId": "ge.red_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "red_heal_damage_lifesteal",
+    "displayNameId": "ge.red_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackScale": 2.5,
+        "attackAttribute": "HealPower"
+      }
+    ],
+    "lifestealScale": 0.3,
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "reinhardt_blade_damage",
+    "displayNameId": "ge.reinhardt_blade.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "attackScale": 0.25
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "slime_damage",
+    "displayNameId": "ge.slime_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [
+      {
+        "attributeId": "Damage",
+        "operation": "Override",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "Amount",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "training_dummy_strike_damage",
+    "displayNameId": "ge.training_dummy_strike_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "turing_machine_shift_damage",
+    "displayNameId": "ge.turing_machine_shift_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "von_neumann_fate_domain",
+    "displayNameId": "ge.von_neumann_fate_domain.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "von_neumann_merge_fusion_damage",
+    "displayNameId": "ge.von_neumann_merge_fusion.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackAttribute": "HealPower"
+      }
+    ],
+    "lifestealScale": 0.1,
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "von_neumann_reckoning_domain",
+    "displayNameId": "ge.vn_domain.name",
+    "durationPolicy": "HasDuration",
+    "durationTurns": 2,
+    "modifiers": [],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": [
+      {
+        "buffId": "vn_domain_aura"
+      }
+    ]
+  },
+  {
+    "id": "weak",
+    "displayNameId": "ge.weak.name",
+    "durationPolicy": "HasDuration",
+    "durationTurns": 2,
+    "stackingPolicy": "AggregateByTarget",
+    "maxStacks": 3,
+    "modifiers": [
+      {
+        "attributeId": "DamageTakenScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "executions": [],
+    "grantedTags": [
+      "debuff.weak"
+    ],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "hooks": {
+      "onApply": [
+        {
+          "actionId": "weak_apply_marker"
+        }
+      ],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": []
+    },
+    "domainBuffRefs": []
+  },
+  {
+    "id": "weilong_physical_damage",
+    "displayNameId": "ge.weilong_physical_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Green"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "xuanyu_magic_damage",
+    "displayNameId": "ge.xuanyu_magic_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "yellow_c_damage",
+    "displayNameId": "ge.yellow_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "yellow_c_def_damage",
+    "displayNameId": "ge.yellow_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow",
+        "attackScale": 0,
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "yellow_c_heal_damage",
+    "displayNameId": "ge.yellow_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow",
+        "attackScale": 0,
+        "attackAttribute": "HealPower"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "yellow_damage",
+    "displayNameId": "ge.yellow_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "yellow_def_damage",
+    "displayNameId": "ge.yellow_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow",
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "yellow_heal_damage",
+    "displayNameId": "ge.yellow_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow",
+        "attackAttribute": "HealPower"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "yellow_skill_damage",
+    "displayNameId": "ge.yellow_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "zeus_magic_damage",
+    "displayNameId": "ge.zeus_magic_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  }
+]

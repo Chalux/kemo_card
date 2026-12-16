@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "chalux_def_zero",
-    "hookTargets": "allEnemies"
-  }
-}

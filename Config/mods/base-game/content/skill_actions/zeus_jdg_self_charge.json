@@ -1,8 +1,0 @@
-{
-  "kind": "GainResource",
-  "params": {
-    "resource": "skillcounter",
-    "amount": 2,
-    "hookTargets": "self"
-  }
-}

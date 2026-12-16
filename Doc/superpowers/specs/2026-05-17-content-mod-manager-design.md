@@ -1,4 +1,4 @@
-# 内容与数据规格
+﻿# 内容与数据规格
 
 （原「内容 Mod 管道」规格；2026-09-21 并入两份内容 DTO 与角色/战斗实例规格）
 
@@ -65,6 +65,8 @@ Src/frame/content/
   ContentModDiscovery.cs
   ContentModActivationPlanner.cs
   ContentModLoader.cs
+  ContentDataFormat.cs
+  LubanTableConverter.cs
   ContentRegistryMerger.cs
   ContentRegistryMergeResult.cs
   GameDefinitionRegistry.cs      # 版本、owner、Contains 门面
@@ -98,14 +100,15 @@ user://content_mods/
   base-game/
     mod.json
     content/
-      cards/*.json
-      skills/*.json
-      stories/*.json
+      tables/
+        json/*.json   # Luban 导出（开发/调试构建读取）
+        bin/*.bytes   # Luban 导出（发布/打包构建读取）
+      translations/
       ...
     scripts/          # 可选，脚本宿主消费
 ```
 
-类别文件夹名由 `ContentCategoryPaths.Folder(category)` 约定（如 `tags` → `GameplayTag`、`stories` → `Story`）。
+内容定义不再按类别散落 JSON，而是由 Luban 表格（`Config/Luban/Data/*.xlsx`，schema 在 `Config/Luban/Defines/schema.xml`）导出为每类别一张表（`tbcharacter` / `tbcard` / ...）。开发构建读 `content/tables/json/*.json`，打包构建读 `content/tables/bin/*.bytes`（`ContentDataFormat` 由组合根按 `OS.IsDebugBuild()` 注入）。
 
 ### 3.1 `mod.json`（`ContentModManifestDto`）
 
@@ -133,13 +136,13 @@ user://content_mods/
 
 ### 3.2 故事（Story）类别
 
-目录：`content/stories/*.json`；`EContentCategory.Story` → `ContentCategoryPaths.Folder` = `"stories"`。
+来源：Luban 表 `TbStory`（`Config/Luban/Data/stories.xlsx` → `content/tables/{json,bin}/tbstory.*`）。
 
 `StoryDto` 字段：
 
 | 字段 | JSON | 说明 |
 |------|------|------|
-| `Id` | `id`（注入） | 文件名推导；固化进 Run（`RunMod.StoryId`） |
+| `Id` | `id` | 表行主键；固化进 Run（`RunMod.StoryId`） |
 | `DisplayNameId` | `displayNameId` | 故事名翻译键 |
 | `DescId` | `descId` | 描述翻译键 |
 | `Author` | `author` | 作者署名，**明文**（非翻译键） |
@@ -149,7 +152,7 @@ user://content_mods/
 | `SinglePlayerOnly` | `singlePlayerOnly` | 缺省 `true`；仅允许单人游玩 |
 
 - **所属 Mod**：由 `GameDefinitionRegistry.TryGetOwnerModId(Story, id)` 读取，不写入 DTO。
-- **校验**：`unlock` 存在且非 JSON null 时，用 `ConditionParser.TryParse<IPersistentCondContext>` 在 Persistent 域解析；失败 → `ContentDefinitionValidationError(Category=Story)`，错误带 `content/stories/<id>.json:unlock` 来源路径，该定义从 Store / owner 映射移除。
+- **校验**：`unlock` 存在且非 JSON null 时，用 `ConditionParser.TryParse<IPersistentCondContext>` 在 Persistent 域解析；失败 → `ContentDefinitionValidationError(Category=Story)`，错误带 `content/tables/json/tbstory.json:<id>:unlock` 来源路径，该定义从 Store / owner 映射移除。
 - **运行期求值**：选故事 UI 用 `ConditionEvaluator` + `GlobalPersistentCondContext`（`HasFlag` → 全局存档 `Unlocks`）判定可玩性。
 - **样例**（出货故事含肉鸽模式 `base-rogue` 与新手教程 `combat-tutorial`；`unlock` 目前无出货用例，下面第二例仅示意格式）：
 
@@ -212,8 +215,9 @@ ContentModPipeline.Rebuild(enabledModIds)
 
 ### 4.3 `ContentModLoader`
 
-- 按 `OrderedActiveMods` 顺序读取各 Mod 的 `content/<folder>/*.json`，反序列化为对应 DTO，组装 `ModDefinitionsBundle`（含 `StoryDto`）。
-- 内容 id 由文件名（无扩展名）推导，并写入 DTO 的 `id`。
+- 按 `OrderedActiveMods` 顺序读取各 Mod 的 Luban 导出表：开发构建读 `content/tables/json/*.json`，打包构建读 `content/tables/bin/*.bytes`；缺失的表视为空表。
+- 通过 Luban 生成的强类型 `Tables` 读取表记录，再转换为运行时 DTO 组装 `ModDefinitionsBundle`（含 `StoryDto`）。
+- 内容 id 由表行的 `id` 主键提供（不再由文件名推导）；`params` 等自由参数字典在表格/二进制中以 JSON 文本保存，转换回 DTO 的字典。
 - 单 Mod 加载失败 → 该 Mod **整包跳过**（`LoadFailed`），不中断其他 Mod。
 
 ### 4.4 `ContentRegistryMerger` + `GameDefinitionStore` + `GameDefinitionRegistry`
@@ -241,6 +245,7 @@ ContentModPipeline.Rebuild(enabledModIds)
 **随包 Mod 的暂存（`ContentModBootstrap.EnsureDefaultModsCopied`）**：
 
 - 启动时把 `res://Config/mods/*` 拷贝到 `user://content_mods/*`（经 `.staging` 目录原子替换，不留残目录），游戏实际加载的是用户目录那份。
+- 修改表格后运行 `Config/Luban/gen.ps1` 重新导出 JSON + 二进制表与 C# 读取代码。
 - **版本号相同即跳过**（发布语义：不必每次启动都重拷）。因此**改动随包内容必须抬 `mod.json` 的 `version`**，否则游戏里看不到。
 - **调试构建强制刷新**：`MainRoot` 用 `OS.IsDebugBuild()` 填充 `ModStartupContext.ForceContentModRefresh`，为 true 时忽略版本号每次启动重新拷贝，开发期改内容无需抬版本号。该开关由调用方注入，`ContentModBootstrap` 本身不读引擎标记（保持逻辑层可被 NUnit 直接覆盖）。
 
@@ -414,13 +419,11 @@ Skill DTO **不含** `ESkillTrigger` / `IsInstant`。
 ### 12.5 Mod 目录（原 §5）
 
 ```
-content/cards/*.json
-content/skills/*.json
-content/buffs/*.json
-content/effects/*.json
+content/tables/json/tbcard.json / tbskill.json / tbbuff.json / tbeffect.json  （开发）
+content/tables/bin/tbcard.bytes / tbskill.bytes / tbbuff.bytes / tbeffect.bytes （打包）
 ```
 
-`id` = 文件名（无扩展名）；加载时注入 DTO `Id`。
+`id` 来自表行主键；从 `Config/Luban/Data/*.xlsx` 经 Luban 导出。
 
 ---
 
@@ -447,7 +450,7 @@ content/effects/*.json
 | 决策点 | 结论 |
 |--------|------|
 | CharacterDto | 仅可操控友方角色（单机三人队，`CombatConstants.SlotCount = 3`） |
-| 敌人 | 独立 `EnemyDto`（`content/enemies/*.json`），`BattleDto` 引用 |
+| 敌人 | 独立 `EnemyDto`（`TbEnemy` 表），`BattleDto` 引用 |
 | ItemDto | 消耗品（使用后消失）与遗物（整局持有）；`EItemKind { Consumable, Relic }` 仍在，**遗物投放已随单机重构停用**（见 Run 规格 §15 与总规格 2026-11-24 修订） |
 | EventDto | 混合：`eventKind` 区分数据驱动 vs 脚本驱动 |
 | Battle | 多波次 + 可选 `scriptPath` + 战后奖励 |
@@ -467,14 +470,11 @@ content/effects/*.json
 ### 13.3 Mod 目录与加载（原 §3）
 
 ```
-content/characters/*.json
-content/enemies/*.json
-content/battles/*.json
-content/events/*.json
-content/items/*.json
+content/tables/json/tbcharacter.json / tbenemy.json / tbbattle.json / tbevent.json / tbitem.json
+content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.bytes / tbitem.bytes
 ```
 
-- `id` = 文件名（无扩展名）；`ContentModLoader.LoadDefinitions<T>()` 加载时注入 DTO `Id`
+- `id` = 表行主键；`ContentModLoader` 读取 Luban 导出表并转换为 DTO
 - `EContentCategory` 新增 `Enemy`，与 Character / Battle / Event / Item 并列
 - 合并后由 `GameDefinitionRegistry.Rebuild()` 调用 `ContentDefinitionValidator`，非法定义从 `GameDefinitionStore` 剔除
 
@@ -521,7 +521,7 @@ content/items/*.json
 | `activeSkillChain` | ActiveSkillChainEntryDto[] | 主动技蓄力链（战斗主动按钮只读本字段） |
 | `passives` | PassiveRefDto[] | 星级门槛被动：角色局内星级达 `requiredStars`（0–2）即开战挂对应 buff（**角色唯一的"常驻增益"通道**，取代已移除的 `buffRefs`；原潜能门槛 `requiredPotential` 已于 2026-12-07 移除） |
 | `cards` | string[] | 角色专属构筑池（非 Run 初始牌库） |
-| `cSkillId` | string? | 2026-12-07 新增：角色专属 C 技能引用（在 `skills/*.json` 注册，`c_skill` 标签） |
+| `cSkillId` | string? | 2026-12-07 新增：角色专属 C 技能引用（在 `TbSkill` 注册，`c_skill` 标签） |
 | `maxEnergy` | int | 能量上限 |
 | `initialEnergy` | int | 初始能量 |
 | `artPath` | string | 立绘路径 |
@@ -653,15 +653,15 @@ content/items/*.json
 
 ---
 
-### 13.7 示例内容（`Config/mods/base-game/content/`）（原 §7）
+### 13.7 示例内容（`Config/Luban/Data/*.xlsx`）（原 §7）
 
-| 文件 | 说明 |
+| 来源表 | 说明 |
 |------|------|
-| `characters/chalux.json` | 角色 + 卡牌池 + 技能/Buff + `passives[].requiredStars`（原 `kemo.json` 已不存在） |
-| `enemies/slime.json`, `slime_elite.json` | 敌人定义 |
-| `battles/forest_ambush.json` | 两波战斗 + Gold/CardChoice 奖励 |
-| `events/shrine.json` | Data 事件 + 选项效果 |
-| `items/health_potion.json` | 消耗品 + targetSpec |
+| `characters.xlsx` / `cards.xlsx` / `skills.xlsx` / `buffs.xlsx` | 角色 + 专属卡牌池 + 技能/Buff + `passives[].requiredStars`（原 `kemo.json` 已移除） |
+| `enemies.xlsx` | 敌人定义 |
+| `battles.xlsx` | 波次战斗 + 奖励 |
+| `events.xlsx` | Data 事件 + 选项效果 |
+| `items.xlsx` | 消耗品 + targetSpec |
 
 ---
 

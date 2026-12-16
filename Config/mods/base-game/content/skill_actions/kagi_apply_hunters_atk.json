@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "kagi_hunters_atk",
-    "hookTargets": "self"
-  }
-}

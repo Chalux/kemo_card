@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "turing_puzzle_debuff",
-    "hookTargets": "allEnemies"
-  }
-}

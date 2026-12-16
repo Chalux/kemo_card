@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "anubis_active_atk",
-    "hookTargets": "self"
-  }
-}

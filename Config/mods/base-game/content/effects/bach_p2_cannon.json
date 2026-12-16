@@ -1,9 +1,0 @@
-{
-  "kind": "Damage",
-  "params": {
-    "damageGameplayEffectId": "green_damage",
-    "amount": 55,
-    "attackScale": 2.0,
-    "category": "Skill"
-  }
-}

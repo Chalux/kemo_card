@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "bach_t1_card_boost",
-    "hookTargets": "self"
-  }
-}

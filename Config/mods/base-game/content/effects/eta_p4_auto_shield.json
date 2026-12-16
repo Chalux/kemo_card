@@ -1,7 +1,0 @@
-{
-  "kind": "GainShield",
-  "params": {
-    "hookTargets": "self",
-    "amount": 20
-  }
-}

@@ -1,0 +1,61 @@
+[
+  {
+    "id": "base-rogue",
+    "displayNameId": "story.base_rogue.name",
+    "descId": "story.base_rogue.desc",
+    "author": "Chalux",
+    "scriptPath": "stories/base_rogue.js",
+    "singlePlayerOnly": true,
+    "ringBattlePools": [
+      {
+        "ring": 1,
+        "battles": [
+          {
+            "battleId": "awakening_brothers",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "ring": 2,
+        "battles": [
+          {
+            "battleId": "forest_black_bears",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "ring": 3,
+        "battles": [
+          {
+            "battleId": "undead_discovery",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "ringEventPools": [],
+    "shopItemIds": []
+  },
+  {
+    "id": "combat-tutorial",
+    "displayNameId": "story.combat_tutorial.name",
+    "descId": "story.combat_tutorial.desc",
+    "author": "kemo_card",
+    "singlePlayerOnly": true,
+    "ringBattlePools": [
+      {
+        "ring": 1,
+        "battles": [
+          {
+            "battleId": "tutorial_combat_basics",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "ringEventPools": [],
+    "shopItemIds": []
+  }
+]

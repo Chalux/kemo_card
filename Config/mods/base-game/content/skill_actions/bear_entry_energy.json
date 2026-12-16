@@ -1,7 +1,0 @@
-{
-  "kind": "GainResource",
-  "params": {
-    "resource": "CurrentEnergy",
-    "amount": -2
-  }
-}

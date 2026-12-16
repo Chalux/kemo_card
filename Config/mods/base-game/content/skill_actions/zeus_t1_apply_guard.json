@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "zeus_lord_guard",
-    "hookTargets": "self"
-  }
-}

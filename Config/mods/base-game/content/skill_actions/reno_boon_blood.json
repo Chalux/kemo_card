@@ -1,8 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "reno_ancient_dragon_blood",
-    "stacks": 2,
-    "hookTargets": "allies"
-  }
-}

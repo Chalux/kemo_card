@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using KemoCard.Frame.Gas;
 
 namespace KemoCard.Frame.Content.Definitions;
@@ -167,7 +167,7 @@ public sealed class ExecutionDefDto
     /// <summary>
     /// 攻击力来源属性覆盖（2026-09-24 新增）：非空时用它作为"源攻击力"，而不是使用统一的 <c>Attack</c>
     /// ——「6 + 100% 回复量的伤害」即 <c>attackAttribute: "HealPower"</c>；
-    /// 防御侧仍取统一 <c>Defense</c>，元素维度不变。属性 id 取自 <c>content/attributes/</c>。
+    /// 防御侧仍取统一 <c>Defense</c>，元素维度不变。属性 id 取自 Luban 表 <c>TbAttribute</c>。
     /// </summary>
     [JsonPropertyName("attackAttribute")]
     public string AttackAttribute { get; init; } = "";

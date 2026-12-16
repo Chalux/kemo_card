@@ -1,0 +1,290 @@
+[
+  {
+    "id": "awakening_brothers",
+    "displayNameId": "battle.awakening_brothers.name",
+    "descId": "battle.awakening_brothers.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "kyle",
+            "count": 1,
+            "skillOverrides": []
+          }
+        ]
+      },
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "george",
+            "count": 1,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "boss"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "forest_ambush",
+    "displayNameId": "battle.forest_ambush.name",
+    "descId": "battle.forest_ambush.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "slime",
+            "count": 2,
+            "skillOverrides": []
+          }
+        ]
+      },
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "slime_elite",
+            "count": 1,
+            "hpScale": 1.5,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": [
+        {
+          "kind": "Gold",
+          "paramsJson": "{\"min\":15,\"max\":25}"
+        },
+        {
+          "kind": "CardChoice",
+          "paramsJson": "{\"count\":3,\"pool\":\"common_attack\"}"
+        }
+      ]
+    },
+    "backgroundPath": "battles/forest.png",
+    "tags": [
+      "forest",
+      "ambush"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "forest_black_bears",
+    "displayNameId": "battle.forest_black_bears.name",
+    "descId": "battle.forest_black_bears.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "black_bear",
+            "skillOverrides": []
+          },
+          {
+            "initialActionIndex": 1,
+            "enemyId": "black_bear",
+            "skillOverrides": []
+          }
+        ]
+      },
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "black_bear",
+            "skillOverrides": []
+          },
+          {
+            "enemyId": "elite_black_bear",
+            "skillOverrides": []
+          },
+          {
+            "enemyId": "black_bear",
+            "skillOverrides": []
+          }
+        ]
+      },
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "black_bear_leader",
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "boss"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "training_dummy",
+    "displayNameId": "battle.training_dummy.name",
+    "descId": "battle.training_dummy.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "training_dummy",
+            "count": 2,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "training",
+      "test"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "training_dummy_fatal",
+    "displayNameId": "battle.training_dummy_fatal.name",
+    "descId": "battle.training_dummy_fatal.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "training_dummy_fatal",
+            "count": 1,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "training",
+      "test"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "training_dummy_light",
+    "displayNameId": "battle.training_dummy_light.name",
+    "descId": "battle.training_dummy_light.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "training_dummy_light",
+            "count": 1,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "training",
+      "test"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "tutorial_combat_basics",
+    "displayNameId": "battle.tutorial_combat_basics.name",
+    "descId": "battle.tutorial_combat_basics.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "tutorial_sparring_dummy",
+            "count": 1,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "tutorial"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "undead_discovery",
+    "displayNameId": "battle.undead_discovery.name",
+    "descId": "battle.undead_discovery.desc",
+    "waves": [
+      {
+        "entryMechanisms": [
+          {
+            "id": "undead_wave_1",
+            "maxHpDamagePercent": 25
+          }
+        ],
+        "enemySpawns": [
+          {
+            "enemyId": "undead_ghost",
+            "skillOverrides": []
+          },
+          {
+            "initialActionIndex": 1,
+            "enemyId": "undead_ghost",
+            "skillOverrides": []
+          }
+        ]
+      },
+      {
+        "entryMechanisms": [
+          {
+            "id": "undead_wave_2",
+            "maxHpDamagePercent": 80
+          }
+        ],
+        "enemySpawns": [
+          {
+            "enemyId": "undead_ghost",
+            "skillOverrides": []
+          },
+          {
+            "enemyId": "evil_thought",
+            "skillOverrides": []
+          },
+          {
+            "enemyId": "undead_ghost",
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "boss"
+    ],
+    "combatRuleIds": []
+  }
+]

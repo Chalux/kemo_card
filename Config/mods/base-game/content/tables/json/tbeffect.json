@@ -1,0 +1,2785 @@
+[
+  {
+    "id": "ac_active_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"ac_centaur_aura\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_active_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":45,\"healPowerScale\":1.5}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_active_orbs",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"yellow\",\"count\":3}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_c_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"ac_c_starlight\",\"hookTargets\":\"allies\",\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_c_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.06}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_p1_orb_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"hookTargets\":\"team\",\"amount\":0,\"perOrbTriggered\":4,\"healPowerScale\":0.2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_p2_perm_peg",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":1,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"ac_peg_perm_binary\",\"maxTriggersPerTurn\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_p4_burst_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"ac_p4_burst_buff\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_p4_grant_energy",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"energy\",\"amount\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_p4_next_energy",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"ac_p4_energy_marker\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_peg_binary",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "ac_peg_yellow_orb"
+      },
+      {
+        "effectId": "ac_peg_heal"
+      }
+    ]
+  },
+  {
+    "id": "ac_peg_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":8,\"healPowerScale\":0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_peg_perm_binary",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "ac_peg_yellow_orb"
+      },
+      {
+        "effectId": "ac_peg_shield"
+      }
+    ]
+  },
+  {
+    "id": "ac_peg_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":6}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_peg_yellow_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"yellow\",\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_sg_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":20,\"healPowerScale\":0.8}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_sg_pegs",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":2,\"pegEffectKind\":\"Charge\",\"remainingTurns\":2,\"combatEffectId\":\"ac_peg_binary\",\"maxTriggersPerTurn\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_sg_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":15}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_sl_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":22,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_sl_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"yellow\",\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_c_dmg_10",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1,\"category\":\"Skill\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_c_dmg_bonus3",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.03,\"category\":\"Skill\"}",
+    "conditions": [
+      {
+        "kind": "ActiveSkillCastThisTurn",
+        "paramsJson": "{\"selfOnly\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_p1_apply_na",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"anubis_p1_na\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_p2_cannon",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":60,\"attackScale\":2.5,\"category\":\"Skill\",\"hookTargets\":\"randomEnemyPreferFocused\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_p4_wave_cannon",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":50,\"attackScale\":2.0,\"category\":\"Skill\",\"hookTargets\":\"allEnemies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_rite_allies",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"God\",\"Animal\"]}}}}",
+    "conditions": [
+      {
+        "kind": "IdentityMatch",
+        "paramsJson": "{\"partyRaceAny\":[\"God\",\"Animal\"],\"partyMinCount\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_rite_apply_draw",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"anubis_rite_next_draw\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_rite_draw_mod",
+    "kind": "ModifyDrawCount",
+    "paramsJson": "{\"amount\":1,\"additive\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_rite_self",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_soul_refund",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"perMarbleCountStep\":10,\"amountPerStep\":1,\"cap\":4}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bach_c_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.08,\"hookTargets\":\"allEnemies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bach_c_dmg_bonus",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.024,\"ignoreDefenseRatio\":1.0,\"hookTargets\":\"allEnemies\"}",
+    "conditions": [
+      {
+        "kind": "CardPlayedThisTurn",
+        "paramsJson": "{\"count\":3,\"teamWide\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bach_fugue_cond_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":2,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Human\",\"God\"]}}}}",
+    "conditions": [
+      {
+        "kind": "CardPlayedThisTurn",
+        "paramsJson": "{\"count\":3,\"teamWide\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bach_fugue_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_damage\",\"amount\":85,\"attackScale\":3.0,\"category\":\"Card\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bach_p1_card_stack",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"bach_p1_chord_stack\"}",
+    "conditions": [
+      {
+        "kind": "SettledCardMatches",
+        "paramsJson": "{\"elementAny\":[\"Green\"],\"raceAny\":[\"Human\"]}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bach_p2_cannon",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_damage\",\"amount\":55,\"attackScale\":2.0,\"category\":\"Skill\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bach_p2_cannon_card",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_damage\",\"amount\":55,\"attackScale\":2.0,\"category\":\"Skill\"}",
+    "conditions": [
+      {
+        "kind": "CardPlayedThisTurn",
+        "paramsJson": "{\"count\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bach_trio_base_hits",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_damage\",\"amount\":18,\"attackScale\":0.8,\"AttackCount\":3,\"category\":\"Card\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bach_trio_bonus_hit",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_damage\",\"amount\":18,\"attackScale\":0.8,\"AttackCount\":1,\"category\":\"Card\"}",
+    "conditions": [
+      {
+        "kind": "ActiveSkillCastThisTurn",
+        "paramsJson": "{\"selfOnly\":false}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bear_storm_discard",
+    "kind": "DiscardSlot",
+    "paramsJson": "{\"adjacentSlots\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_dth_counter",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_def_damage\",\"amount\":20,\"attackScale\":2.0,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_dth_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"red\",\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_kc_orb_draw",
+    "kind": "ModifyDrawCount",
+    "paramsJson": "{\"amount\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_kc_orb_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"self\",\"amount\":0,\"perOrbTriggered\":4,\"cap\":28}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_occ_bonus_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"red\",\"count\":1}",
+    "conditions": [
+      {
+        "kind": "HasShieldOrTaunt"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_occ_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_occ_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"red\",\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_occ_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":25}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_p3_counter",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_def_damage\",\"amount\":15,\"attackScale\":1.8,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_p3_first_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"red\",\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "bg_p3_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"hookTargets\":\"team\",\"amount\":12,\"healPowerScale\":0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "black_hole_apply_finale",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"sagittarius_finale\",\"stacks\":1,\"hookTargets\":\"allEnemies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "brothers_magic_attack_down",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"brothers_magic_attack_down\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "brothers_physical_attack_down",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"brothers_physical_attack_down\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "brothers_slot_damage",
+    "kind": "Damage",
+    "paramsJson": "{\"amount\":5}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_aishi_balls_eff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_aishi_balls\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_aishi_draw_c3",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"team\"}",
+    "conditions": [
+      {
+        "kind": "CrescendoAtLeast",
+        "paramsJson": "{\"level\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_aishi_energy_c3",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"energy\",\"amount\":2}",
+    "conditions": [
+      {
+        "kind": "CrescendoAtLeast",
+        "paramsJson": "{\"level\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_aishi_guard_eff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_aishi_guard\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_aishi_shield_eff",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":18,\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_blood_resonance_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"perMarbleCountStep\":10,\"amountPerStep\":6,\"cap\":18}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_frenzied_counter_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"carter_counter_def\",\"amount\":20,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_heaven_gate_destruct",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":4}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_heaven_gate_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":15,\"healPowerScale\":0,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p1_c2",
+    "kind": "ChainEffects",
+    "conditions": [
+      {
+        "kind": "CrescendoAtLeast",
+        "paramsJson": "{\"level\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "carter_p1_c2_shield"
+      },
+      {
+        "effectId": "carter_p1_c2_destruct"
+      }
+    ]
+  },
+  {
+    "id": "carter_p1_c2_destruct",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":6}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p1_c2_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":15}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p1_c3",
+    "kind": "ChainEffects",
+    "conditions": [
+      {
+        "kind": "CrescendoAtLeast",
+        "paramsJson": "{\"level\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "carter_p1_c3_shield"
+      },
+      {
+        "effectId": "carter_p1_c3_draw"
+      },
+      {
+        "effectId": "carter_p1_c3_counter"
+      }
+    ]
+  },
+  {
+    "id": "carter_p1_c3_counter",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_p1_counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p1_c3_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p1_c3_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":15,\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_apply_cnt_1",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_p3_t1_cnt\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":1}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_apply_cnt_2",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_p3_t2_cnt\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_apply_cnt_3",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_p3_t3_cnt\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_apply_cnt_4",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_p3_t4_cnt\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":0}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_apply_def_1",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_p3_t1_def\",\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":1}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_apply_def_2",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_p3_t2_def\",\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_apply_def_3",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_p3_t3_def\",\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_apply_def_4",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_p3_t4_def\",\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":0}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_t4_draw",
+    "kind": "ModifyDrawCount",
+    "paramsJson": "{\"amount\":1,\"additive\":true,\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":0}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p3_t4_pegs",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"spawnPeg\",\"count\":2,\"color\":\"Red\"}",
+    "conditions": [
+      {
+        "kind": "TurnInCycle",
+        "paramsJson": "{\"cycle\":4,\"match\":0}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_p4_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"perMarbleCountStep\":1,\"amountPerStep\":1,\"cap\":30}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "carter_radio_counter_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"carter_radio_counter_def\",\"amount\":15,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "chalux_p1_stack_might",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"chalux_dragon_might\",\"stacks\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "chalux_resolve_ball_step",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"nextTurnFirstBallPointsBonus\",\"perMarbleCountStep\":15,\"deltaPoints\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "chalux_resolve_might_step",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"chalux_dragon_might\",\"perMarbleCountStep\":15,\"minStacks\":0,\"maxStacks\":20}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_act_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"cupid_love_aura\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_act_cp_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"cupid_cp_threshold_down\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_act_energy",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"energy\",\"amount\":1,\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_act_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":55,\"healPowerScale\":1.5}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_c_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"blue_c_hp_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_c_heal_eff",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.05,\"cap\":45,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_ln_discount",
+    "kind": "ModifyCardCost",
+    "paramsJson": "{\"scope\":\"handrandom\",\"delta\":-1,\"expiresTurnEnd\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_ln_extra_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perExtraCostAbove\":10,\"perExtraCostAboveThreshold\":1}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_ln_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":22,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_lp_ball_2",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"count\":1,\"color\":\"Blue\",\"points\":1}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostExact",
+        "paramsJson": "{\"cost\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_lp_ball_3",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"count\":1,\"color\":\"Blue\",\"points\":1}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostExact",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_lp_shield_2",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":15}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostExact",
+        "paramsJson": "{\"cost\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_lp_shield_3",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":15}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostExact",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_lp_weaken",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"cupid_peace\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_p1_high_cp",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"cupid_p1_cp_reduce\"}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_p1_high_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":12,\"healPowerScale\":0.5}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_p1_zero_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostExact",
+        "paramsJson": "{\"cost\":0}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_p2_bolt",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"blue_hp_damage\",\"amount\":40,\"attackScale\":2.2,\"category\":\"Skill\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_p2_discount",
+    "kind": "ModifyCardCost",
+    "paramsJson": "{\"scope\":\"handrandom\",\"delta\":-1,\"expiresTurnEnd\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_p4_apply_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"cupid_p4_aura\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_p4_c_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":12,\"healPowerScale\":0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_ug_extra_cc",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"ccount\",\"amount\":0,\"perExtraCostAbove\":4,\"perExtraCostAboveThreshold\":3,\"hookTargets\":\"self\"}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_ug_extra_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":0,\"perExtraCostAbove\":1,\"perExtraCostAboveThreshold\":3,\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_ug_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":28,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_ug_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":18}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_p1_draw_on_hit",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "conditions": [
+      {
+        "kind": "TookDamageLastTurn"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_p2_perm_peg",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":1,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"einstein_peg_perm_photoelectric\",\"maxTriggersPerTurn\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_p4_apply_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"einstein_p4_ally_aura\",\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Yellow\"],\"raceAny\":[\"Human\",\"Academic\"]}}}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_p4_discard_atk",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"einstein_p4_atk_stack\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_pe_cond_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"self\"}",
+    "conditions": [
+      {
+        "kind": "ChargePegTriggeredLastTurn"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_pe_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_damage\",\"amount\":55,\"attackScale\":2.2,\"category\":\"Card\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_peg_apply_card",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"einstein_peg_card_buff\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_peg_apply_energy",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"einstein_next_turn_energy\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_peg_perm_photoelectric",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"einstein_perm_peg_next\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_peg_photoelectric",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "einstein_peg_apply_energy"
+      },
+      {
+        "effectId": "einstein_peg_apply_card"
+      }
+    ]
+  },
+  {
+    "id": "einstein_turn_draw_grant",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_turn_energy_grant",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"energy\",\"amount\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_cn_base",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_cn_bonus",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":1}",
+    "conditions": [
+      {
+        "kind": "OrbQueueCount",
+        "paramsJson": "{\"min\":4}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_copy_green_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_erosion_dot",
+    "kind": "DetonateBuff",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"damagePerStack\":10,\"attackScalePerStack\":0,\"damageKind\":\"Elemental\",\"element\":\"Green\",\"consume\":false}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_na_detonate",
+    "kind": "DetonateBuff",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"damagePerStack\":10,\"attackScalePerStack\":0.4,\"damageKind\":\"Elemental\",\"element\":\"Green\",\"consume\":false,\"hookTargets\":\"allEnemies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_na_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":20,\"healPowerScale\":0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_na_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_p1_green_erosion",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"stacks\":1}",
+    "conditions": [
+      {
+        "kind": "OrbTriggered",
+        "paramsJson": "{\"elementAny\":[\"Green\"]}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_p2_apply_in",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_p2_in_faction\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_p2_apply_out",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_p2_out_faction\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_p2_drain_progress",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":-1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_p4_auto_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"self\",\"amount\":20}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_p4_depleted_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_p4_surge\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_p4_depleted_orbs",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_peg_burning",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"stacks\":1,\"hookTargets\":\"randomEnemy\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fantasy_arcana_burn_dot",
+    "kind": "DetonateBuff",
+    "paramsJson": "{\"buffId\":\"fantasy_arcana_burn\",\"damagePerStack\":12,\"attackScalePerStack\":0,\"damageKind\":\"Elemental\",\"element\":\"Blue\",\"category\":\"Dot\",\"consume\":false}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fantasy_detonate_dot",
+    "kind": "DetonateBuff",
+    "paramsJson": "{\"buffTag\":\"debuff.dot\",\"damagePerStack\":12,\"attackScalePerStack\":0,\"damageKind\":\"Elemental\",\"element\":\"Blue\",\"category\":\"Dot\",\"consume\":false}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fantasy_high_cost_dot",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"fantasy_arcana_burn\",\"stacks\":2,\"costThreshold\":3,\"perExcessCostStacks\":1,\"hookTargets\":\"randomEnemy\"}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fh_count_to_blue_orbs",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"blue\",\"perMarbleCountStep\":12,\"maxCount\":4}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fh_p1_atk_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"fh_p1_atk\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fh_p2_followup_stack",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"fh_p2_followup\",\"percent\":25}",
+    "conditions": [
+      {
+        "kind": "OrbTriggered",
+        "paramsJson": "{\"elementAny\":[\"Blue\"]}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fh_p2_recolor_pegs",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":2,\"color\":\"Blue\",\"bonusPoints\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fh_p4_boost_high",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"fh_p4_orb_surge\"}",
+    "conditions": [
+      {
+        "kind": "OrbQueueCount",
+        "paramsJson": "{\"min\":4}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fh_p4_refill_low",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"blue\",\"count\":1}",
+    "conditions": [
+      {
+        "kind": "OrbQueueCount",
+        "paramsJson": "{\"max\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "gain_skill_counter",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "george_chant",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"george_chant\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hualing_apply_entry_suppression",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hualing_entrance_suppression\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hualing_curtain_counter_hit",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"blue_damage\",\"amount\":15,\"attackScale\":1.0,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hualing_deploy_virtual_world",
+    "kind": "SetDomain",
+    "paramsJson": "{\"gameplayEffectId\":\"hualing_virtual_world\",\"turns\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hualing_p4_weak_boost",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hualing_p4_card_boost\"}",
+    "conditions": [
+      {
+        "kind": "SettledCardMatches",
+        "paramsJson": "{\"cardTypeAny\":[\"Weak\"]}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hualing_vw_counter",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"blue_damage\",\"amount\":25,\"attackScale\":1.2,\"category\":\"Card\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_apply_hunting",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"kagi_hunting\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_apply_p2_pierce",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"kagi_p2_pierce\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_apply_vigilance",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"kagi_vigilance\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_c_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.12,\"bonusDamageScaleIfMarked\":0.3}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_c_shred",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"kagi_c_def_shred\",\"setByCallerPerCCount\":-0.5}",
+    "conditions": [
+      {
+        "kind": "TargetHasBuffTag",
+        "paramsJson": "{\"tag\":\"debuff.marked\"}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_p2_kill_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":4}",
+    "conditions": [
+      {
+        "kind": "EnemyHasBuffTag",
+        "paramsJson": "{\"tag\":\"debuff.marked\"}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_p4_destruct",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":12}",
+    "conditions": [
+      {
+        "kind": "EnemyHasBuffTag",
+        "paramsJson": "{\"tag\":\"debuff.marked\"}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_p4_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorPegs\",\"count\":2,\"color\":\"Red\",\"bonusPoints\":1}",
+    "conditions": [
+      {
+        "kind": "EnemyHasBuffTag",
+        "paramsJson": "{\"tag\":\"debuff.marked\"}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_pursuit_ball_marked",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"count\":1,\"color\":\"Red\",\"points\":1}",
+    "conditions": [
+      {
+        "kind": "EnemyHasBuffTag",
+        "paramsJson": "{\"tag\":\"debuff.marked\",\"exists\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_pursuit_destr_base",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":10}",
+    "conditions": [
+      {
+        "kind": "EnemyHasBuffTag",
+        "paramsJson": "{\"tag\":\"debuff.marked\",\"exists\":false}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_pursuit_destr_marked",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":20}",
+    "conditions": [
+      {
+        "kind": "EnemyHasBuffTag",
+        "paramsJson": "{\"tag\":\"debuff.marked\",\"exists\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_pursuit_hit",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"kagi_physical_damage\",\"amount\":25}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_c_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_c_heal_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.06}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_c_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.05}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_cr_cond_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":10}",
+    "conditions": [
+      {
+        "kind": "ChargePegPresent"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_cr_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":25,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_p1_convert_pegs",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":2,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"mm_peg_perm_maint\",\"maxTriggersPerTurn\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_p2_energy_if_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"energy\",\"amount\":1,\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "ChargePegTriggeredLastTurn"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_p3_on_charge_proc",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mother_machine_p3_heal_stack\",\"hookTargets\":\"self\"}",
+    "conditions": [
+      {
+        "kind": "BuffStacksAtLeast",
+        "paramsJson": "{\"buffId\":\"mother_machine_passive_p3\",\"stacks\":1}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_p4_apply_shield_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_p4_shield_buff\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_peg_maint_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_maint_peg_buff\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_peg_maint_charge",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "mm_peg_maint_shield",
+        "paramsJson": "{\"hookTargets\":\"allies\"}"
+      },
+      {
+        "effectId": "mm_peg_maint_buff",
+        "paramsJson": "{\"hookTargets\":\"allies\"}"
+      },
+      {
+        "effectId": "mm_p3_on_charge_proc"
+      }
+    ]
+  },
+  {
+    "id": "mm_peg_maint_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":8}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_peg_op_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_operator_peg_buff\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_peg_op_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":12,\"healPowerScale\":0.5}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_peg_operator_charge",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "mm_peg_op_heal"
+      },
+      {
+        "effectId": "mm_peg_op_buff",
+        "paramsJson": "{\"hookTargets\":\"allies\"}"
+      },
+      {
+        "effectId": "mm_p3_on_charge_proc"
+      }
+    ]
+  },
+  {
+    "id": "mm_peg_perm_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_perm_peg_buff\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_peg_perm_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":10,\"healPowerScale\":0.4}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_peg_perm_maint",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "mm_peg_perm_heal"
+      },
+      {
+        "effectId": "mm_peg_perm_buff",
+        "paramsJson": "{\"hookTargets\":\"allies\"}"
+      },
+      {
+        "effectId": "mm_p3_on_charge_proc"
+      }
+    ]
+  },
+  {
+    "id": "mm_rb_counter_heal",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_rb_counter_watch\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_rb_def",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_rb_def_buff\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_rb_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":25,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_rb_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":18}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_rb_watch_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":8,\"healPowerScale\":0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_so_balls",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"count\":2,\"color\":\"Yellow\",\"points\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_so_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":55,\"healPowerScale\":1.5}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_so_pegs",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":3,\"pegEffectKind\":\"Charge\",\"remainingTurns\":3,\"combatEffectId\":\"mm_peg_operator_charge\",\"maxTriggersPerTurn\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_so_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":20}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "perseus_c_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.11}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "perseus_c_pierce",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCount\":0.5,\"ignoreDefenseRatio\":1.0}",
+    "conditions": [
+      {
+        "kind": "TargetDebuffCountAtLeast",
+        "paramsJson": "{\"count\":1}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "perseus_hb_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_damage\",\"amount\":32,\"attackScale\":1.4,\"category\":\"Card\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "perseus_hb_refund",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"energy\",\"amount\":1,\"hookTargets\":\"self\"}",
+    "conditions": [
+      {
+        "kind": "EnemyDebuffCountAtLeast",
+        "paramsJson": "{\"count\":1}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "perseus_p1_atk_down",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"perseus_p1_suppression\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "perseus_p2_wave_cannon",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_damage\",\"amount\":80,\"attackScale\":3.0,\"category\":\"Skill\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "perseus_p2_wave_shatter",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"perseus_p2_shatter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "perseus_p4_next_draw",
+    "kind": "ModifyDrawCount",
+    "paramsJson": "{\"amount\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "perseus_p4_team_card",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"perseus_p4_card_aura\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "potion_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":20,\"healPowerScale\":0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reinhardt_c_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reinhardt_c_grant_atk",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reinhardt_c_atk\",\"hookTargets\":\"self\",\"setByCallerPerCCount\":0.4}",
+    "conditions": [
+      {
+        "kind": "HasFollowUp",
+        "paramsJson": "{\"expected\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reinhardt_c_grant_fu",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reinhardt_c_followup\",\"hookTargets\":\"self\"}",
+    "conditions": [
+      {
+        "kind": "HasFollowUp",
+        "paramsJson": "{\"expected\":false}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reinhardt_howling_shred",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reinhardt_def_down_8\"}",
+    "conditions": [
+      {
+        "kind": "CardPlayedThisTurn",
+        "paramsJson": "{\"count\":2,\"raceAny\":[\"Animal\"],\"teamWide\":true,\"distinctActors\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reinhardt_howling_vuln",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reinhardt_normal_attack_vulnerable\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reinhardt_p1_apply_fu_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reinhardt_p1_fu_aura\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reinhardt_p2_atk",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reinhardt_p2_attack_up\"}",
+    "conditions": [
+      {
+        "kind": "CardPlayedThisTurn",
+        "paramsJson": "{\"count\":2,\"elementAny\":[\"Yellow\"],\"raceAny\":[\"Animal\"],\"matchAll\":false}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reinhardt_p2_ball",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"count\":1,\"color\":\"Yellow\",\"points\":1}",
+    "conditions": [
+      {
+        "kind": "CardPlayedThisTurn",
+        "paramsJson": "{\"count\":2,\"elementAny\":[\"Yellow\"],\"raceAny\":[\"Animal\"],\"matchAll\":false}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_boon_regen_tick",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":15,\"healPowerScale\":0.8}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_breath_atk_apply",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reno_breath_atk\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_breath_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":25,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_breath_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":0,\"teamMaxHealthRatio\":0.04,\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_c_atk_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reno_c_dragon_might\",\"hookTargets\":\"allies\",\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_c_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.06}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_hoard_regen_tick",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":12,\"healPowerScale\":0.8}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_p1_blood",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reno_ancient_dragon_blood\",\"stacks\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_p1_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":12,\"healPowerScale\":0.8}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_p2_apply_base",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reno_p2_base_aura\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_p2_apply_dragon",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reno_p2_dragon_aura\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_p4_apply_dragon",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reno_p4_dragon_heal\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_roar_allies",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reno_roar\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_roar_balls",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"reno_roar_ball_bonus\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "reno_roar_cond_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":18}",
+    "conditions": [
+      {
+        "kind": "BuffStacksAtLeast",
+        "paramsJson": "{\"buffId\":\"reno_ancient_dragon_blood\",\"stacks\":6,\"teamWide\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_c_bonus_finale",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"sagittarius_finale\",\"stacks\":1,\"hookTargets\":\"allEnemies\"}",
+    "conditions": [
+      {
+        "kind": "CCountAtLeast",
+        "paramsJson": "{\"count\":12}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_c_bonus_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"yellow\",\"count\":1}",
+    "conditions": [
+      {
+        "kind": "CCountAtLeast",
+        "paramsJson": "{\"count\":12}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_c_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_finale_dot",
+    "kind": "DetonateBuff",
+    "paramsJson": "{\"buffId\":\"sagittarius_finale\",\"flatDamage\":15,\"baseAttackScale\":1.0,\"damagePerStack\":0,\"attackScalePerStack\":0.5,\"damageKind\":\"Elemental\",\"element\":\"Yellow\",\"category\":\"Dot\",\"consume\":false}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_p1_high_cost_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"hookTargets\":\"self\"}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_p1_high_cost_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"yellow\",\"count\":1}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_p2_bh_detonate",
+    "kind": "DetonateBuff",
+    "paramsJson": "{\"buffId\":\"sagittarius_finale\",\"flatDamage\":15,\"baseAttackScale\":1.0,\"damagePerStack\":0,\"attackScalePerStack\":0.5,\"damageKind\":\"Elemental\",\"element\":\"Yellow\",\"category\":\"Dot\",\"consume\":false,\"hookTargets\":\"randomEnemy\"}",
+    "conditions": [
+      {
+        "kind": "OrbTriggered",
+        "paramsJson": "{\"orbTypeId\":\"black_hole\"}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_p2_orb_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_rj_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_damage\",\"amount\":28,\"attackScale\":1.5,\"costThreshold\":2,\"perExcessCostDamageScale\":0.25,\"category\":\"Card\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_rj_finale",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"sagittarius_finale\",\"stacks\":1,\"costThreshold\":2,\"perExcessCostStacks\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "sagittarius_rj_high_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"yellow\",\"count\":1}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "script_demo",
+    "kind": "ExecuteScript",
+    "conditions": [],
+    "scriptPath": "effects/script_demo.js",
+    "scriptEntry": "execute",
+    "tags": [
+      "script",
+      "demo"
+    ],
+    "effectRefs": []
+  },
+  {
+    "id": "shrine_gold",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"Gold\",\"amount\":50}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "training_dummy_regeneration_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":100000000}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "turing_p1_delay",
+    "kind": "SetActionCount",
+    "paramsJson": "{\"count\":2,\"cooldownTurns\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "turing_p2_time_stop",
+    "kind": "SetActionCount",
+    "paramsJson": "{\"count\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "turing_p4_card_stack",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"turing_p4_boost\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "turing_peg_charge_allies",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Human\",\"Academic\"]}}}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "turing_peg_solution",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "turing_peg_charge_allies"
+      },
+      {
+        "effectId": "turing_peg_vuln_enemy"
+      }
+    ]
+  },
+  {
+    "id": "turing_peg_vuln_enemy",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"turing_peg_vuln\",\"hookTargets\":\"randomEnemy\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "turing_radix_advance_boost",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_active_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":50,\"healPowerScale\":1.5}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_active_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":15}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_c_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_c_heal_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.08}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_c_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.06}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_dd_cond_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":12}",
+    "conditions": [
+      {
+        "kind": "CardPlayedThisTurn",
+        "paramsJson": "{\"count\":2,\"teamWide\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_dd_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":25,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_deploy_domain",
+    "kind": "SetDomain",
+    "paramsJson": "{\"gameplayEffectId\":\"von_neumann_reckoning_domain\",\"turns\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_ms_ball",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"count\":1,\"color\":\"Pink\",\"points\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_ms_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_merge_sort_aura\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_ms_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":35,\"healPowerScale\":1.2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_p1_second_card_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":18,\"healPowerScale\":0.8}",
+    "conditions": [
+      {
+        "kind": "CardPlayedThisTurn",
+        "paramsJson": "{\"count\":2,\"teamWide\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_p2_perm_peg",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":1,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"vn_peg_perm_merge\",\"maxTriggersPerTurn\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_p4_apply_base",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_p4_base_aura\",\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"],\"raceAny\":[\"Human\",\"Academic\"]}}}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_p4_apply_mech",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_p4_mech_aura\",\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"],\"raceAny\":[\"Human\",\"Academic\"]}}}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_peg_card_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_merge_card_buff\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_peg_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":12,\"healPowerScale\":0.5}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_peg_merge",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "vn_peg_heal"
+      },
+      {
+        "effectId": "vn_peg_card_buff",
+        "paramsJson": "{\"hookTargets\":\"allies\"}"
+      }
+    ]
+  },
+  {
+    "id": "vn_peg_perm_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_peg_perm_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":10,\"healPowerScale\":0.4}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_peg_perm_merge",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "vn_peg_perm_heal"
+      },
+      {
+        "effectId": "vn_peg_perm_draw"
+      }
+    ]
+  },
+  {
+    "id": "weak_apply_marker",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [
+      "weak"
+    ],
+    "effectRefs": []
+  },
+  {
+    "id": "weilong_aux_counter_hit",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_def_damage\",\"amount\":25,\"attackScale\":2.5,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "weilong_cr_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "weilong_cr_cond_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":15}",
+    "conditions": [
+      {
+        "kind": "HasShieldOrTaunt"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "weilong_cr_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "weilong_p1_counter",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"green_def_damage\",\"amount\":15,\"attackScale\":2.0,\"teamMaxHealthScale\":0.05,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "weilong_p2_next_draw",
+    "kind": "ModifyDrawCount",
+    "paramsJson": "{\"amount\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "weilong_p2_stack_scale",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"weilong_dragon_scale_armor\",\"stacks\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "weilong_p4_apply_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"weilong_p4_ally_aura\",\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Machine\",\"Dragon\"]}}}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_apply_perm_feather",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanyu_crow_feather\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_c_cond_boost",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanyu_c_barrage_boost\",\"hookTargets\":\"self\"}",
+    "conditions": [
+      {
+        "kind": "CCountAtLeast",
+        "paramsJson": "{\"count\":10}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_c_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_c_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.08,\"hookTargets\":\"allEnemies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_feather_barrage",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":15,\"attackScale\":0.8,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_p1_counter",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":15,\"attackScale\":1.5,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_p2_milestone_salvo",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":25,\"attackScale\":1.0,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_p4_ball_pt",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"nextturnfirstballpointsbonus\",\"deltaPoints\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_p4_na_boost",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanyu_p4_na_buff\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_tr_ball_1",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"count\":1,\"color\":\"Red\",\"points\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_tr_ball_bonus",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"count\":1,\"color\":\"Red\",\"points\":2}",
+    "conditions": [
+      {
+        "kind": "CounteredLastTurn"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanyu_tr_dmg",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":25,\"attackScale\":1.5}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "zeus_p1_apply_wrath",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"zeus_p1_wrath\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "zeus_p1_counter_gain",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "zeus_p2_grant_immortal",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"zeus_p2_immortal\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "zeus_p2_thunder_counter",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_skill_damage\",\"amount\":80,\"attackScale\":3.0,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "zeus_p4_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":10}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "zeus_p4_zap",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_def_damage\",\"amount\":40,\"attackScale\":2.0,\"category\":\"Skill\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "zeus_t1_counter",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_def_damage\",\"amount\":20,\"attackScale\":2.0,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "zeus_t2_counter",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_def_damage\",\"amount\":30,\"attackScale\":2.5,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  }
+]

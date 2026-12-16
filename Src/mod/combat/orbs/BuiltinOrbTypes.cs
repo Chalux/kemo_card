@@ -1,9 +1,9 @@
-using KemoCard.Frame.Content.Definitions;
+﻿using KemoCard.Frame.Content.Definitions;
 
 namespace KemoCard.Mod.Combat.Orbs;
 
 /// <summary>
-/// 内建充能球类型 id（内容侧由 base-game 的 <c>content/orbs/*.json</c> 声明）。
+/// 内建充能球类型 id（内容侧由 base-game 的 Luban 表 <c>TbOrbType</c> 声明）。
 /// 回合结束统计<b>只</b>产出红/蓝/绿/黄四色元素球；Mod 注册的特殊球必须由角色/卡牌/效果授予。
 /// </summary>
 public static class BuiltinOrbTypes

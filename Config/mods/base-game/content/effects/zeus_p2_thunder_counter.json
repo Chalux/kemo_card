@@ -1,9 +1,0 @@
-{
-  "kind": "Damage",
-  "params": {
-    "damageGameplayEffectId": "yellow_skill_damage",
-    "amount": 80,
-    "attackScale": 3.0,
-    "category": "Counter"
-  }
-}

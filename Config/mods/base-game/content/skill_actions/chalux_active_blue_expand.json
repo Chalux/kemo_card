@@ -1,7 +1,0 @@
-{
-  "kind": "ModifyMarbleBoard",
-  "params": {
-    "op": "expandOnBlueHit",
-    "enabled": true
-  }
-}

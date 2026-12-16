@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "reno_breath_atk",
-    "hookTargets": "allies"
-  }
-}

@@ -1,8 +1,0 @@
-{
-  "kind": "ModifyMarbleBoard",
-  "params": {
-    "op": "nextTurnFirstBallPointsBonus",
-    "perMarbleCountStep": 15,
-    "deltaPoints": 1
-  }
-}

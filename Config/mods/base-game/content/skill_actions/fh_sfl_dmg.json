@@ -1,9 +1,0 @@
-{
-  "kind": "ApplyGameplayEffect",
-  "params": {
-    "gameplayEffectId": "blue_damage",
-    "Amount": 22,
-    "attackScale": 1.1,
-    "category": "Card"
-  }
-}

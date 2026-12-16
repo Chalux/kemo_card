@@ -1,9 +1,0 @@
-{
-  "displayNameId": "card.hualing_prism_dance.name",
-  "descId": "skill.hualing_prism_dance.desc",
-  "actionRefs": [
-    {
-      "actionId": "hualing_pd_dmg"
-    }
-  ]
-}

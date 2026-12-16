@@ -1,7 +1,0 @@
-{
-  "kind": "ApplyBuff",
-  "params": {
-    "buffId": "sagittarius_accretion_glow",
-    "hookTargets": "self"
-  }
-}

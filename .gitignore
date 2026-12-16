@@ -7,6 +7,7 @@
 
 # .NET / xUnit
 **/bin/
+!/addons/effekseer/bin/
 **/obj/
 *.user
 *.suo
@@ -27,3 +28,10 @@
 
 # zcode
 .zcode/
+
+# Luban 配置表工具（本地 git clone，不随项目提交）
+/Tools/luban/
+
+# Python 缓存
+__pycache__/
+*.pyc
