@@ -72,7 +72,7 @@ public static class CharacterSummaryBuilder
     {
         var sb = new StringBuilder();
 
-        // 主动技（2026-09-26）：名称 + 蓄力门槛 + 描述；与角色详情 / 卡组编辑同一口径。
+        // 主动技（2026-09-26）：名称 + 蓄力门槛 + 描述；与角色详情 / 只读卡组界面同一口径。
         foreach (var entry in ActiveSkillTextBuilder.Entries(character, resolveSkill, translate))
         {
             AppendLine(sb, CardSummaryBuilder.StripRichText(entry));

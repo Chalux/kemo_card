@@ -6,7 +6,7 @@ namespace KemoCard.Ui.Tests;
 
 /// <summary>
 /// 角色主动技的展示文案口径：名称 + 蓄力门槛（技能 N，按各档 <c>cooldown</c> 累计）+ 描述；
-/// 角色详情、卡组编辑左栏与角色悬停摘要共用同一拼接口径。
+/// 角色详情、只读卡组界面左栏与角色悬停摘要共用同一拼接口径。
 /// </summary>
 [TestFixture]
 public sealed class ActiveSkillTextBuilderTests

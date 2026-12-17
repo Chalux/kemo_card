@@ -49,15 +49,18 @@ public sealed partial class CombatAuditRegressionTests
     };
 
     [Test]
-    public void Obtained_generic_card_should_be_accepted_at_battle_creation()
+    public void Role_pool_cards_are_merged_into_battle_deck_at_creation()
     {
         var registry = CombatTestHelper.CreateRegistry(new() { Id = "exclusive", Stats = new() { HpCap = 25 } },
-            new() { Id = "obtained", Stats = new() { HpCap = 25 } });
-        var source = new CharacterInstance(new CharacterDto { Id = "hero", Cards = ["exclusive"] });
-        source.GetCurrentDeck()!.TryAddCard("obtained", source.GetBuildableCardIds(new HashSet<string> { "obtained" }));
-        Assert.That(source.ValidateCurrentDeck(new HashSet<string> { "obtained" }).IsValid, Is.True);
-        var result = CharacterBattleInstance.TryCreate(source, registry, new HostRng(1, "audit"), out var error, new HashSet<string> { "obtained" });
+            new() { Id = "obtained", Role = ERole.Attack, Stats = new() { HpCap = 25 } });
+        var source = new CharacterInstance(new CharacterDto { Id = "hero", Role = ERole.Attack, Cards = ["exclusive"] });
+        var pools = new Dictionary<ERole, IReadOnlyList<string>>
+        {
+            [ERole.Attack] = ["obtained"],
+        };
+        var result = CharacterBattleInstance.TryCreate(source, registry, new HostRng(1, "audit"), out var error, pools);
         Assert.That(result, Is.Not.Null, error);
+        Assert.That(result!.OwnedCardIds, Does.Contain("obtained"));
     }
 
     [Test]

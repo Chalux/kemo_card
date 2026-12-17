@@ -31,7 +31,6 @@ public partial class RunDebugDlg : BaseDlg
     [Export] private LineEdit? _cardFilter;
     [Export] private ItemList? _cardList;
     [Export] private Button? _btnGrantCard;
-    [Export] private Button? _btnCardToDeck;
     [Export] private Button? _btnRevokeCard;
 
     [Export] private LineEdit? _charFilter;
@@ -156,11 +155,6 @@ public partial class RunDebugDlg : BaseDlg
         if (_btnGrantCard != null)
         {
             OnClicks(_btnGrantCard, OnGrantCard);
-        }
-
-        if (_btnCardToDeck != null)
-        {
-            OnClicks(_btnCardToDeck, OnCardToDeck);
         }
 
         if (_btnRevokeCard != null)
@@ -614,14 +608,6 @@ public partial class RunDebugDlg : BaseDlg
         }
     }
 
-    private void OnCardToDeck()
-    {
-        if (TryGetSelected(_cardView, _selectedCard, out var id))
-        {
-            Run(service => service.AddCardToDeck(Slot, id));
-        }
-    }
-
     private void OnRevokeCard()
     {
         if (TryGetSelected(_cardView, _selectedCard, out var id))
@@ -922,7 +908,6 @@ public partial class RunDebugDlg : BaseDlg
     private IEnumerable<Button?> ActionButtons()
     {
         yield return _btnGrantCard;
-        yield return _btnCardToDeck;
         yield return _btnRevokeCard;
         yield return _btnGrantCharacter;
         yield return _btnDeployCharacter;

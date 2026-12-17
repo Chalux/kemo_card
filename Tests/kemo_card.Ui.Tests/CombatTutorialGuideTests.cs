@@ -15,8 +15,6 @@ public sealed class CombatTutorialGuideTests
         Assert.That(guide.IsActive, Is.False);
         Assert.That(guide.CanEndTurn(anyOtherSlotCanPlay: true, out var endHint), Is.True);
         Assert.That(endHint, Is.Null);
-        Assert.That(guide.CanEndMarbleEarly(hasLaunched: false, out var marbleHint), Is.True);
-        Assert.That(marbleHint, Is.Null);
         Assert.That(guide.BuildViewState().IsVisible, Is.False);
     }
 

@@ -27,7 +27,7 @@
 
 ## 1. 本文定位与 Global 功能边界
 
-Global 功能 Mod 是**启动期常驻、跨越所有 Run 会话**的那一半：主菜单、图鉴、卡牌/角色详情、设置、通用 Alert、词典、Toast、词条提示，以及被所有界面复用的**主题资源与按钮基类**。Run 侧的界面（选故事、Run 主界面、队伍编辑、卡组编辑、ESC 系统菜单）与调试面板**语义层**不在本文的界面上，归 [Run 规格](./2026-06-22-run-mod-design.md)。
+Global 功能 Mod 是**启动期常驻、跨越所有 Run 会话**的那一半：主菜单、图鉴、卡牌/角色详情、设置、通用 Alert、词典、Toast、词条提示，以及被所有界面复用的**主题资源与按钮基类**。Run 侧的界面（选故事、Run 主界面、队伍编辑、只读卡组界面、ESC 系统菜单）与调试面板**语义层**不在本文的界面上，归 [Run 规格](./2026-06-22-run-mod-design.md)。
 
 ### 1.1 代码归属
 
@@ -360,7 +360,7 @@ ToastService.Show("UI_COMBAT_COMMAND_FAILED", reason);   // 格式化占位符 {
 ### 12.5 角色被动展示（2026-12-11 现行）
 
 角色被动（`CharacterDto.passives`）在三处展示，**只显示 buff 的 `descId` 描述**（被动没有名字）；`requiredStars > 0` 时在描述前加星级门槛前缀。
-是否显示**解锁状态**取决于有没有 Run 实例：图鉴 / 角色详情没有实例，队伍编辑 / 卡组编辑有。
+是否显示**解锁状态**取决于有没有 Run 实例：图鉴 / 角色详情没有实例，队伍编辑 / 只读卡组界面有。
 
 | 场景 | 现行口径 | 依据 |
 |---|---|---|
@@ -375,7 +375,7 @@ ToastService.Show("UI_COMBAT_COMMAND_FAILED", reason);   // 格式化占位符 {
 ### 12.6 角色主动技展示（2026-09-26 新增）
 
 角色主动技（`CharacterDto.activeSkillChain`，战斗规格 §5.1）在三处展示，**文案口径唯一**：
-角色详情的主动技 RichText（`CharacterDetailsDlg.RTSkills`）、卡组编辑左栏的「主动技」区
+角色详情的主动技 RichText（`CharacterDetailsDlg.RTSkills`）、只读卡组界面左栏的「主动技」区
 （见 Run 规格 §12.4）、角色悬停摘要（`CharacterSummaryBuilder`）。每条格式为
 `[font_size=16]名称[/font_size]`（技能 N）换行后接描述（名称 / 描述取技能的 `displayNameId` / `descId`；技能名只用字号强调、不加粗）。
 
@@ -383,9 +383,9 @@ ToastService.Show("UI_COMBAT_COMMAND_FAILED", reason);   // 格式化占位符 {
 |---|---|---|
 | 唯一拼接口径 | `ActiveSkillTextBuilder.Entry` / `Entries` / `Block` 与 `TitleKey` | `Src/mod/global/Ui/ActiveSkillTextBuilder.cs` |
 | 门槛 | `UI_CHARACTER_ACTIVE_SKILL_THRESHOLD` = `（技能 {0}）`（zh）/ ` (Skill {0})`（en）；**各档门槛 = `cooldown` 累计值**（第 k 档 = ΣC0..Ck，与 `Cap = sum(cooldown)` 同口径） | `Resource/Locale/strings.csv` |
-| 区标题 | `UI_CHARACTER_ACTIVE_SKILL_TITLE` = 「主动技」；角色详情内联在正文首行，卡组编辑用 Caption 标题 | 同上 |
+| 区标题 | `UI_CHARACTER_ACTIVE_SKILL_TITLE` = 「主动技」；角色详情内联在正文首行，只读卡组界面用 Caption 标题 | 同上 |
 | 角色详情绑定 | `BindActiveSkills`：`Block(...)`（含标题）；无主动技时整块隐藏 | `Src/mod/global/Ui/CharacterDetailsDlg.cs` |
-| 卡组编辑绑定 | `RefreshActiveSkill`：左栏 `ActiveSkillBox`（SunkenContainer，内部滚动，在 `PassiveBox` 之上），条目之间空行分隔；无主动技时整块隐藏 | `Src/mod/run/Ui/RunCharacterDeckDlg.cs`、`.tscn` |
+| 只读卡组界面绑定 | `RefreshActiveSkill`：左栏 `ActiveSkillBox`（SunkenContainer，内部滚动，在 `PassiveBox` 之上），条目之间空行分隔；无主动技时整块隐藏 | `Src/mod/run/Ui/RunCharacterDeckDlg.cs`、`.tscn` |
 | 悬停摘要 | `CharacterSummaryBuilder.BuildSkillText` 先列主动技（`StripRichText` 去 BBCode），再保留扁平 `skillRefs` 的旧行为 | `Src/mod/global/Ui/CharacterSummaryBuilder.cs` |
 | 单测 | 名称/门槛/描述、逐档累计、解析不到的档位、空链、整块标题 | `Tests/kemo_card.Ui.Tests/ActiveSkillTextBuilderTests.cs`、`CharacterSummaryBuilderTests.cs` |
 

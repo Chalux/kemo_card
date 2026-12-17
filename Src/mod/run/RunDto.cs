@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using KemoCard.Frame.Content.Definitions;
 using KemoCard.Mod.Run.Adventure;
 
 namespace KemoCard.Mod.Run;
@@ -15,13 +16,13 @@ public sealed record CharacterPoolEntryDto
     public string DefinitionId { get; init; } = "";
     public string InstanceId { get; init; } = "";
     public List<string> DefinitionCardIds { get; init; } = [];
-    public List<DeckSnapshotDto> Decks { get; init; } = [];
-    public int CurrentDeckIndex { get; init; }
     public int Stars { get; init; }
 }
 
-public sealed record DeckSnapshotDto
+/// <summary>按角色定位（<see cref="ERole"/>）存放的已获得卡牌；进入战斗时合并进对应定位角色的卡组。</summary>
+public sealed record RoleCardPoolDto
 {
+    public ERole Role { get; init; }
     public List<string> CardIds { get; init; } = [];
 }
 
@@ -58,7 +59,7 @@ public sealed record RunDto
     /// <summary>
     /// 单机三人队的 Run 存档版本。读档时拒绝版本不匹配的存档。
     /// </summary>
-    public const int CurrentSchemaVersion = 5;
+    public const int CurrentSchemaVersion = 6;
 
     public string RunId { get; init; } = "";
     public string StoryId { get; init; } = "";
@@ -76,10 +77,10 @@ public sealed record RunDto
     public bool MarbleEndPromptSuppressed { get; init; }
 
     public List<CharacterPoolEntryDto> CharacterPool { get; init; } = [];
-    public List<string> CardCollection { get; init; } = [];
+    public List<RoleCardPoolDto> CardPools { get; init; } = [];
     public int SharedGold { get; init; }
     public List<string> Relics { get; init; } = [];
-    [JsonPropertyName("potions")] // v5 存档沿用原字段名。
+    [JsonPropertyName("potions")] // v6 存档沿用原字段名。
     public List<string?> Consumables { get; init; } = [];
     public Adventure.RunMapState? Map { get; init; }
     public List<string> ReservedEventIds { get; init; } = [];
@@ -105,8 +106,11 @@ public sealed record RunDto
         if (CharacterPool.Any(character =>
             character is null || string.IsNullOrWhiteSpace(character.InstanceId) ||
             string.IsNullOrWhiteSpace(character.DefinitionId) || character.DefinitionCardIds is null ||
-            character.Decks is null || character.Decks.Any(deck => deck?.CardIds is null) ||
             character.Stars is < Combat.CharacterInstance.MinStars or > Combat.CharacterInstance.MaxStars))
+            return false;
+
+        if (CardPools is null || CardPools.Any(pool =>
+            pool is null || pool.CardIds is null || pool.CardIds.Any(string.IsNullOrWhiteSpace)))
             return false;
 
         if (PlayerStates.Any(state => state is null || state.Modifiers is null || state.EventFlags is null ||
@@ -184,7 +188,7 @@ public sealed record RunDto
 
         return this with
         {
-            CardCollection = CardCollection ?? [],
+            CardPools = CardPools ?? [],
             BattleHistory = BattleHistory ?? [],
             Relics = Relics ?? [],
             Consumables = Consumables ?? [],

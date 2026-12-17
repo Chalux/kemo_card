@@ -1,6 +1,5 @@
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
-using KemoCard.Mod.Combat;
 
 namespace KemoCard.Mod.Run.Adventure;
 
@@ -30,19 +29,9 @@ public sealed class RunCardPackRewards(RunController run, GameDefinitionStore st
         store.Cards.Values.Where(candidate => candidate.CardGroupId == card.CardGroupId && candidate.Role == card.Role && IsPackCard(candidate))
             .OrderBy(candidate => candidate.UpgradeTier).ThenBy(candidate => candidate.Id, StringComparer.Ordinal).ToArray();
 
-    public HashSet<string> BuildableCards(CharacterInstance character)
-    {
-        var buildable = character.GetBuildableCardIds(run.State.CardCollection);
-        var highest = store.Cards.Values.Where(card => !string.IsNullOrWhiteSpace(card.CardGroupId) && run.State.CardCollection.Contains(card.Id))
-            .GroupBy(card => card.CardGroupId!, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Max(card => card.UpgradeTier), StringComparer.Ordinal);
-        buildable.RemoveWhere(id => store.TryGetCard(id, out var card) && card.CardGroupId is { } group &&
-            highest.TryGetValue(group, out var tier) && card.UpgradeTier < tier);
-        return buildable;
-    }
-
     public bool CanGrant(IReadOnlyList<string> rootIds) => !run.State.Phase.IsCombatPhase() &&
         rootIds.Distinct(StringComparer.Ordinal).Count() == rootIds.Count &&
-        rootIds.All(id => ResolveGrant(id) is not null) && !run.State.CharacterPool.Any(character => character.IsDeckLocked);
+        rootIds.All(id => ResolveGrant(id) is not null);
 
     public bool Grant(IReadOnlyList<string> rootIds)
     {
@@ -53,15 +42,10 @@ public sealed class RunCardPackRewards(RunController run, GameDefinitionStore st
         {
             var oldIds = Chain(grant).Where(card => card.UpgradeTier < grant.UpgradeTier).Select(card => card.Id).ToHashSet(StringComparer.Ordinal);
             foreach (var id in oldIds) run.RemoveCard(id);
-            run.AddCard(grant.Id);
-            foreach (var character in run.State.CharacterPool)
-                for (var deckIndex = 0; deckIndex < character.Decks.Count; deckIndex++)
-                {
-                    if (!character.Decks[deckIndex].CardIds.Any(oldIds.Contains)) continue;
-                    character.TryEditDeck(deckIndex, deck => deck.TryReplaceCards(oldIds, grant.Id));
-                    run.NotifyDeckChanged(character.InstanceId, deckIndex);
-                }
+            run.AddCard(grant.Id, grant.Role);
         }
+        foreach (var role in grants.Select(grant => grant.Role).Distinct())
+            run.NotifyDeckChanged(role);
         return true;
     }
 

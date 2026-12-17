@@ -1,0 +1,6 @@
+Pixel art outlined number fonts
+Vircon32 (Carra)
+https://opengameart.org/content/pixel-art-outlined-number-fonts
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+The original PNG is unchanged. The game displays selected regions for card costs.

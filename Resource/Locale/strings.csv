@@ -158,6 +158,9 @@ UI_RUN_QUICK_LOAD,快速读取存档,Quick Load
 UI_RUN_SAVED,已保存,Saved
 UI_RUN_LOAD_FAILED,没有可读取的存档,No save to load
 UI_RUN_TEAM_EDIT,队伍,Team
+UI_RUN_DECK_OVERVIEW,卡组总览,Deck Overview
+UI_RUN_DECK_OWNER,{0}专属,{0} only
+UI_RUN_DECK_EMPTY,本局尚未获得卡牌,No cards yet
 UI_TEAM_EDIT_TITLE,队伍编辑,Team
 UI_TEAM_CLOSE,关闭,Close
 UI_TEAM_SLOT_FORMAT,槽位 {0},Slot {0}
@@ -167,14 +170,14 @@ UI_TEAM_POOL_EMPTY,角色池为空（可先用调试面板授予角色）,Charac
 UI_TEAM_DECK_CAPTION,卡组,Deck
 UI_TEAM_DECK_TITLE_FORMAT,{0} 的卡组,{0} Deck
 UI_TEAM_DECK_TAB_FORMAT,卡组 {0},Deck {0}
-UI_TEAM_DECK_COUNT_FORMAT,{0}/{1} 张,{0}/{1} cards
+UI_TEAM_DECK_COUNT_FORMAT,{0} 张,{0} cards
 UI_TEAM_CARD_POOL_CAPTION,可加入卡牌,Available Cards
 UI_TEAM_ASSIGNED_SLOT_FORMAT,已在槽位 {0},Slot {0}
 UI_TEAM_DEPLOY,上阵,Deploy
 UI_TEAM_DEPLOY_TO_SLOT_FORMAT,上阵到槽位 {0},Deploy to Slot {0}
 UI_TEAM_UNASSIGN,下阵,Remove
 UI_TEAM_NEW_DECK,新建卡组,New Deck
-UI_TEAM_HINT_CLICK_OR_HOLD,点击增删 · 长按查看卡牌详情,Tap to edit · Hold for card details
+UI_TEAM_HINT_CLICK_OR_HOLD,点击查看卡牌详情,Click for card details
 UI_TEAM_NO_CHARACTER,未选择角色,No character selected
 UI_TEAM_NO_RUN,当前没有进行中的 Run,No run in progress
 UI_TEAM_EDIT_BLOCKED,战斗中不可编辑队伍,Team editing is disabled during battle
@@ -273,9 +276,8 @@ UI_DEBUG_NO_COMBAT_CHARACTERS,当前没有可用的战斗角色,No combat charac
 UI_DEBUG_NO_RUN,当前没有进行中的 Run,No active run
 UI_DEBUG_INVALID_NUMBER,请输入正整数,Enter a positive integer
 UI_DEBUG_STATUS_FORMAT,阶段 {0} · 环 {1}/{2} · 金币 {3} · 收藏 {4} 张 · 角色池 {5} · 上阵 [{6}],Phase {0} · Ring {1}/{2} · Gold {3} · Cards {4} · Pool {5} · Party [{6}]
-UI_DEBUG_GRANT_CARD,加入收藏,Add to Collection
-UI_DEBUG_CARD_TO_DECK,写入槽位卡组,Add to Slot Deck
-UI_DEBUG_REVOKE_CARD,移出收藏,Remove from Collection
+UI_DEBUG_GRANT_CARD,加入定位卡池,Add to Role Pool
+UI_DEBUG_REVOKE_CARD,移出定位卡池,Remove from Role Pool
 UI_DEBUG_GRANT_CHARACTER,加入角色池,Add to Pool
 UI_DEBUG_DEPLOY_CHARACTER,上阵到槽位,Deploy to Slot
 UI_DEBUG_FILL_PARTY,自动补满上阵,Auto-fill Party
@@ -1005,7 +1007,7 @@ UI_VISIBLE_ROLE_PACK,{0}卡包 · {1} 张,{0} pack · {1} cards
 UI_VISIBLE_ALL_PACK,全职业卡包 · {0} 张,All-role pack · {0} cards
 UI_VISIBLE_RELIC,选取一个遗物,Choose a relic
 UI_VISIBLE_GOLD_HINT,领取 150 金币，奖励由全队共享。,Receive 150 gold for the team.
-UI_VISIBLE_PACK_HINT,领取下列全部非专属卡牌，包内不重复；新卡加入共享收藏，已持有且可升级的卡升一阶。,Receive all the non-exclusive cards below without pack duplicates. New cards enter the shared collection; owned upgradeable cards advance one tier.
+UI_VISIBLE_PACK_HINT,领取下列全部非专属卡牌，包内不重复；新卡按定位进入卡牌池，进入战斗时自动合并进对应定位角色的卡组，已持有且可升级的卡升一阶。,Receive all the non-exclusive cards below without pack duplicates. New cards enter their role’s card pool and merge into matching-role decks at battle start; owned upgradeable cards advance one tier.
 UI_VISIBLE_RELIC_HINT,从下列随机候选中选择一个未持有遗物。候选不足 3 个时展示全部可用遗物。,"Choose one unowned relic from these random candidates. If fewer than 3 are available, all are shown."
 UI_VISIBLE_UNAVAILABLE,当前奖励池不足或奖励无法领取，可以跳过此明文事件。,This reward pool is insufficient or the reward is unavailable. You can skip this visible event.
 UI_VISIBLE_SKIP,跳过此奖励,Skip this reward

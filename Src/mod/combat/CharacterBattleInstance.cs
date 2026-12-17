@@ -276,31 +276,31 @@ public sealed class CharacterBattleInstance
         GameDefinitionRegistry definitions,
         HostRng rng,
         out string? error,
-        IReadOnlySet<string>? obtainedCardIds = null)
+        IReadOnlyDictionary<ERole, IReadOnlyList<string>>? roleCardPools = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(definitions);
         ArgumentNullException.ThrowIfNull(rng);
 
-        var character = FromLoadout(source, definitions, out error, obtainedCardIds);
+        var character = FromLoadout(source, definitions, out error, roleCardPools);
         character?._piles.ShuffleDrawPile(rng);
         return character;
     }
 
     internal static CharacterBattleInstance? FromLoadout(
-        CharacterInstance source, GameDefinitionRegistry definitions, out string? error, IReadOnlySet<string>? obtainedCardIds)
+        CharacterInstance source,
+        GameDefinitionRegistry definitions,
+        out string? error,
+        IReadOnlyDictionary<ERole, IReadOnlyList<string>>? roleCardPools)
     {
-        var deck = source.GetCurrentDeck();
-        if (deck is null)
+        IReadOnlyList<string> roleCards = roleCardPools is not null &&
+            roleCardPools.TryGetValue(source.Role, out var pool) && pool is not null
+            ? pool
+            : [];
+        var deckCardIds = source.BuildDeckCardIds(roleCards);
+        if (deckCardIds.Count == 0)
         {
             error = "当前角色没有可用卡组。";
-            return null;
-        }
-
-        var validation = deck.Validate(source.GetBuildableCardIds(obtainedCardIds ?? new HashSet<string>(StringComparer.Ordinal)));
-        if (!validation.IsValid)
-        {
-            error = "当前卡组构筑非法。";
             return null;
         }
 
@@ -311,10 +311,10 @@ public sealed class CharacterBattleInstance
             return null;
         }
 
-        var baseAttributes = source.ComputeAttributeMap(definitions);
+        var baseAttributes = source.ComputeAttributeMap(definitions, roleCards);
         var ascFactory = new CombatAscFactory();
         var asc = ascFactory.CreateCharacterAsc(definitions.Store.Attributes, baseAttributes);
-        var drawPile = deck.CardIds
+        var drawPile = deckCardIds
             .Select((cardId, index) => new CardRuntimeEntry(cardId, $"{source.InstanceId}:card:{index}"))
             .ToList();
 

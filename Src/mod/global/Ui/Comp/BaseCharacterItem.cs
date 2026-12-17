@@ -16,6 +16,8 @@ public partial class BaseCharacterItem : Control
     [Export] private CharacterPresenter? _presenter;
     [Export] private Label? _txtName;
     [Export] private ColorRect? _crAttr;
+    [Export] private PanelContainer? _slotBadge;
+    [Export] private Label? _txtBadge;
     [Export] public ECharacterClickAction ClickAction { get; set; } = ECharacterClickAction.OpenDetails;
     [Export] public bool EnableHoverTip { get; set; }
     [Export] public float TipDelaySec { get; set; } = 0.15f;
@@ -186,18 +188,32 @@ public partial class BaseCharacterItem : Control
         }
 
         RefreshNameLabel();
+        RefreshBadge();
 
         SetElement((int)character.Element);
     }
 
     /// <summary>
-    /// 名称后缀标记（如"已在槽位 2"）：<c>null</c> 时只显示名字。
-    /// 列表项复用同一节点时会重新 <see cref="SetData"/>，因此标记需要独立设置。
+    /// 右上角角标文本（如"已在槽位 2"）：<c>null</c>/空白时隐藏角标，不再拼到名字后面。
+    /// 列表项复用同一节点时会重新 <see cref="SetData"/>，因此角标需要独立设置。
     /// </summary>
     public void SetBadge(string? badge)
     {
         _badge = badge;
-        RefreshNameLabel();
+        RefreshBadge();
+    }
+
+    private void RefreshBadge()
+    {
+        if (_txtBadge != null)
+        {
+            _txtBadge.Text = _badge ?? "";
+        }
+
+        if (_slotBadge != null)
+        {
+            _slotBadge.Visible = _character is not null && !string.IsNullOrWhiteSpace(_badge);
+        }
     }
 
     private void RefreshNameLabel()
@@ -214,10 +230,9 @@ public partial class BaseCharacterItem : Control
             return;
         }
 
-        var name = string.IsNullOrWhiteSpace(_character.DisplayNameId)
+        _txtName.Text = string.IsNullOrWhiteSpace(_character.DisplayNameId)
             ? ""
             : Localization.Tr(_character.DisplayNameId);
-        _txtName.Text = string.IsNullOrWhiteSpace(_badge) ? name : $"{name} · {_badge}";
         _txtName.Visible = true;
     }
 
@@ -382,6 +397,16 @@ public partial class BaseCharacterItem : Control
         {
             _txtName.Text = "";
             _txtName.Visible = false;
+        }
+
+        if (_slotBadge != null)
+        {
+            _slotBadge.Visible = false;
+        }
+
+        if (_txtBadge != null)
+        {
+            _txtBadge.Text = "";
         }
 
         ApplyElementShader([ColorDefinitions.NoneElement]);

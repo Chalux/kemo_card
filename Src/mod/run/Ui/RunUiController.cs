@@ -48,6 +48,10 @@ public static class RunUiController
         UIManager.Instance?.GetWin<CombatWin>(RunUiIds.Combat)?.OnSimulationReplaced(isBattleRestart);
     }
 
+    public static Task<UIVo?> OpenDeckOverviewAsync() =>
+        UIManager.Instance?.OpenAsync<RunDeckOverviewDlg>(new UiId<RunDeckOverviewDlg>(RunUiIds.DeckOverview), default, null)
+        ?? Task.FromResult<UIVo?>(null);
+
     /// <summary>打开队伍编辑（槽位 / 角色池 / 详情预览）。</summary>
     public static async Task<UIVo?> OpenTeamEditAsync()
     {
@@ -55,7 +59,7 @@ public static class RunUiController
             ?? Task.FromResult<UIVo?>(null));
     }
 
-    /// <summary>打开队伍编辑的二级界面：该角色的卡组编辑 + 上阵到指定槽位。</summary>
+    /// <summary>打开队伍编辑的二级界面：查看该角色只读卡组并上阵到指定槽位。</summary>
     public static async Task<UIVo?> OpenCharacterDeckAsync(string instanceId, int slotIndex)
     {
         return await (UIManager.Instance?.OpenAsync(

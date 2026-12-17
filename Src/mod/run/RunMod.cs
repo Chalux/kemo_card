@@ -18,6 +18,7 @@ public sealed partial class RunMod : BaseMod
     public const string FeatureId = "run";
 
     private readonly List<CharacterInstance> _characterPool = [];
+    private readonly Dictionary<ERole, List<string>> _roleCardPools = new();
     private readonly HashSet<string> _cardCollection = new(StringComparer.Ordinal);
     private readonly List<BattleRecordDto> _battleHistory = [];
     private readonly List<RunSharedModifierDto> _sharedModifiers = [];
@@ -76,6 +77,7 @@ public sealed partial class RunMod : BaseMod
     public bool MarbleEndPromptSuppressed { get; set; }
 
     public IReadOnlyList<CharacterInstance> CharacterPool => _characterPool;
+    /// <summary>已获得卡牌总集（升级链判定/调试展示用）；按定位的实际存放见 <see cref="GetRoleCardPool"/>。</summary>
     public IReadOnlySet<string> CardCollection => _cardCollection;
     public int SharedGold { get; set; }
     public CombatItemInventory Items { get; } = new();
@@ -117,24 +119,44 @@ public sealed partial class RunMod : BaseMod
         return _cardCollection.Contains(cardId);
     }
 
-    public void AddCard(string cardId)
+    /// <summary>按定位读取已获得卡牌（不含角色自带初始卡）；进入战斗时合并进同定位角色卡组。</summary>
+    public IReadOnlyList<string> GetRoleCardPool(ERole role) =>
+        _roleCardPools.TryGetValue(role, out var cards) ? cards : [];
+
+    /// <summary>战斗构建用的角色卡池快照。</summary>
+    public IReadOnlyDictionary<ERole, IReadOnlyList<string>> SnapshotRoleCardPools() =>
+        _roleCardPools.ToDictionary(
+            pair => pair.Key,
+            pair => (IReadOnlyList<string>)pair.Value.ToArray(),
+            EqualityComparer<ERole>.Default);
+
+    public void AddCard(string cardId, ERole role)
     {
-        _cardCollection.Add(cardId);
+        if (string.IsNullOrWhiteSpace(cardId) || !_cardCollection.Add(cardId))
+            return;
+
+        if (!_roleCardPools.TryGetValue(role, out var cards))
+        {
+            cards = [];
+            _roleCardPools[role] = cards;
+        }
+        cards.Add(cardId);
     }
 
     public bool RemoveCard(string cardId)
     {
-        return _cardCollection.Remove(cardId);
+        if (!_cardCollection.Remove(cardId))
+            return false;
+
+        foreach (var cards in _roleCardPools.Values)
+            cards.Remove(cardId);
+        return true;
     }
 
+    /// <summary>至少上阵一名角色即可进入战斗（允许其余槽位为空）。</summary>
     public bool ValidateParty()
     {
-        for (var i = 0; i < RunConstants.SlotCount; i++)
-        {
-            if (PlayerStates[i].ActiveCharacter == null)
-                return false;
-        }
-        return true;
+        return PlayerStates.Any(state => state.ActiveCharacter is not null);
     }
 
     public void AddBattleRecord(BattleRecordDto record)
@@ -206,6 +228,8 @@ public sealed partial class RunMod : BaseMod
         yield return UIRegistration.Dialog(FeatureId, RunUiIds.TeamEdit, "Src/mod/run/Ui")
             with
         { OpenOpt = new UIOpenOpt { CacheTime = 0 } };
+        yield return UIRegistration.Dialog(FeatureId, RunUiIds.DeckOverview, "Src/mod/run/Ui")
+            with { OpenOpt = new UIOpenOpt { CacheTime = 0 } };
         yield return UIRegistration.Dialog(FeatureId, RunUiIds.CharacterDeck, "Src/mod/run/Ui")
             with
         { OpenOpt = new UIOpenOpt { CacheTime = 0 } };
@@ -228,8 +252,6 @@ public sealed partial class RunMod : BaseMod
             DefinitionId = c.DefinitionId,
             InstanceId = c.InstanceId,
             DefinitionCardIds = c.Definition?.Cards.ToList() ?? [],
-            Decks = c.Decks.Select(d => new DeckSnapshotDto { CardIds = d.CardIds.ToList() }).ToList(),
-            CurrentDeckIndex = c.CurrentDeckIndex,
             Stars = c.Stars,
         }).ToList();
 
@@ -259,7 +281,11 @@ public sealed partial class RunMod : BaseMod
             RunSeed = RunSeed,
             MarbleEndPromptSuppressed = MarbleEndPromptSuppressed,
             CharacterPool = characterPoolDtos,
-            CardCollection = _cardCollection.ToList(),
+            CardPools = _roleCardPools
+                .Where(pair => pair.Value.Count > 0)
+                .OrderBy(pair => pair.Key)
+                .Select(pair => new RoleCardPoolDto { Role = pair.Key, CardIds = pair.Value.ToList() })
+                .ToList(),
             SharedGold = SharedGold,
             Relics = Items.Relics.ToList(),
             Consumables = Items.Consumables.ToList(),
@@ -297,8 +323,23 @@ public sealed partial class RunMod : BaseMod
             _sharedModifiers.Add(CloneSharedModifier(modifier));
 
         _cardCollection.Clear();
-        foreach (var cardId in dto.CardCollection)
-            _cardCollection.Add(cardId);
+        _roleCardPools.Clear();
+        foreach (var pool in dto.CardPools ?? [])
+        {
+            if (pool?.CardIds is null)
+                continue;
+            foreach (var cardId in pool.CardIds)
+            {
+                if (string.IsNullOrWhiteSpace(cardId) || !_cardCollection.Add(cardId))
+                    continue;
+                if (!_roleCardPools.TryGetValue(pool.Role, out var cards))
+                {
+                    cards = [];
+                    _roleCardPools[pool.Role] = cards;
+                }
+                cards.Add(cardId);
+            }
+        }
 
         _characterPool.Clear();
         instanceLookup ??= new Dictionary<string, CharacterInstance>(StringComparer.Ordinal);
@@ -318,12 +359,6 @@ public sealed partial class RunMod : BaseMod
                 ?? new CharacterDto { Id = entry.DefinitionId, Cards = entry.DefinitionCardIds };
             var instance = new CharacterInstance(definition, entry.InstanceId);
             instance.RestoreStars(entry.Stars);
-            if (entry.Decks.Count > 0)
-            {
-                instance.ApplyDeckSnapshots(
-                    entry.Decks.Select(d => (IReadOnlyList<string>)d.CardIds).ToList(),
-                    entry.CurrentDeckIndex);
-            }
             _characterPool.Add(instance);
         }
 

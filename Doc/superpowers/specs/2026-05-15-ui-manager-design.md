@@ -1800,7 +1800,7 @@ PuerTS 3.0 无法在 JS 全局彻底移除 `CS.*`。工程级隔离策略：仅�
   - 消耗品槽位读 `inventory.Consumables.Count`，不写死 `CombatItemInventory.ConsumableCapacity`。
   - 充能球容量与阈值读 `queue.MaxCapacity` / `queue.TriggerThreshold`，不写死 `7` / `3`。
   - 冒险地图按 `map.Nodes` 实际 `Branch` 与 `Step` 分组动态构建分支和步骤按钮，`RunMapLinesCmp` 按注入的分支组件列表计算连线与边框，不硬编码 `Branch0/1` 或 `Node0..2` 路径。
-  - 图鉴筛选值（如费用上限、标签列表）、设置页选项（`WindowModeRegistry`、`ResolutionRegistry`、`MaxFpsRegistry`、`LocaleRegistry`）、业务规则禁用态（如 `RunTeamEditService.CanCreateDeck`）一律从内容库、服务或注册表获取，禁止在 UI 脚本里写死枚举选项表或复制业务上限判断。
+  - 图鉴筛选值（如费用上限、标签列表）、设置页选项（`WindowModeRegistry`、`ResolutionRegistry`、`MaxFpsRegistry`、`LocaleRegistry`）、业务规则禁用态（如 `RunTeamEditService.CanEdit`）一律从内容库、服务或注册表获取，禁止在 UI 脚本里写死枚举选项表或复制业务上限判断。
 - **页签与下拉框抗重排**：
   - `TabContainer` 本地化标题一律调用 `Src/frame/ui/TabContainerLocalization.cs`（`TabContainerLocalization.ApplyTitles`），读取页签节点的 `metadata/tab_title_key` 或节点名；判断当前页签或隐藏页签使用控件引用与 `GetTabIdxFromControl(control)`，禁止维护与场景顺序强耦合的 `string[]` 数组或整数索引枚举强转。
   - `OptionButton` 映射枚举值时必须通过 `AddItem(label, (int)value)` + `GetItemIndex` / `GetSelectedId()`（或 `SetItemMetadata`），禁止假设枚举值与下拉索引 1:1 对应。
@@ -1809,6 +1809,7 @@ PuerTS 3.0 无法在 JS 全局彻底移除 `CS.*`。工程级隔离策略：仅�
 ### 18.3 存盘预制体与主题优先（禁止纯代码生成 UI 与散落样式覆盖）
 
 - **场景存盘优先**：除 `Src/frame/ui/` 内部通用层管理基础设施（如 `UIManager` / `UILayerManager` / `VirtualList`）外，业务 UI（含顶层提示层如 `ToastLayer.tscn`、`KeywordTipLayer.tscn`、单项预制体如 `OrbSlotCmp.tscn`、`RunMapBranchCmp.tscn`）必须以 `.tscn` 存盘并通过 `[Export] PackedScene` 引用，**禁止**在业务 C# 中用 `new VBoxContainer()` / `new Label()` / `new Button()` 手动构建节点树，也避免在 C# 中硬编码 `res://...tscn` 字符串路径（导致场景改名/移动时脱离 Godot UID 依赖追踪）。
+- **全游戏只允许一个卡牌预制体**。唯一卡面为 `res://Src/mod/global/Ui/Comp/BaseCardItem.tscn`，由 `BaseCardItem.cs` 管理。战斗、卡组总览、队伍、图鉴、详情、奖励和菜单装饰等所有卡牌展示均须复用它。禁止复制、继承或另建包装场景作为第二个卡牌预制体，也禁止用代码另拼一套卡面。新增效果正文、专属角标、数值显隐等需求统一扩展该组件的公开接口。列表、手牌槽等宿主负责排列和交互编排，不得自行定义卡面。所有真实卡牌均由 `BaseCardItem.SetData` 统一绑定费用、卡名、插画、专属角标、效果正文和类型，不单独显示底部数值。卡片固定为 160 × 208，宿主只允许通过 `Scale` 等比缩放，不得改写 `Size`、设计尺寸或单独切换卡面布局。
 - **禁止破坏预制体封装**：父场景不得使用 `[editable path]` + `index="N"` 覆写子预制体内部节点；子预制体应通过脚本 `[Export]` 属性或公开方法（如 `BaseCardItem.SetData` / `SetCost`）暴露配置点。
 - **主题变体与色板收口**：
   - 动态切换提示/错误/高亮文字样式一律切换 `ThemeTypeVariation`（`KemoTheme.CaptionVariation` / `KemoTheme.DangerTextVariation` / `KemoTheme.SelectedVariation` 等）或使用 `SelfModulate`，禁止在业务 C# 中调用 `AddThemeColorOverride` / `AddThemeConstantOverride` 覆写场景与全局主题 `kemo_theme.tres`。

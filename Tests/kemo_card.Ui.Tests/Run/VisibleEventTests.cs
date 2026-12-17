@@ -43,6 +43,11 @@ public sealed class VisibleEventTests
             Assert.That(cards.All(id => service.Store.Cards[id].Role == ERole.Attack), Is.True);
         Assert.That(service.ClaimVisibleReward(), Is.True);
         Assert.That(service.State.CardCollection, Is.EquivalentTo(cards));
+        foreach (var role in Enum.GetValues<ERole>())
+        {
+            var expected = cards.Where(id => service.Store.Cards[id].Role == role).ToArray();
+            Assert.That(service.State.GetRoleCardPool(role), Is.EquivalentTo(expected), $"role pool {role}");
+        }
         Assert.That(service.ClaimVisibleReward(), Is.False);
     }
 
@@ -71,44 +76,28 @@ public sealed class VisibleEventTests
     }
 
     [Test]
-    public void Open_legacy_relic_reward_becomes_gold_and_can_only_be_claimed_once()
-    {
-        var service = Service(EVisibleEventKind.RelicChoice);
-        service.State.Items.TryAdd(service.Store.Items["relic0"]);
-        var map = service.State.Map!;
-        map.NodeOpen = true;
-        map.Position = 2;
-        var gold = service.State.SharedGold;
-        service.EnsureMap();
-        Assert.That(service.CurrentVisibleReward!.Kind, Is.EqualTo(EVisibleEventKind.Gold));
-        Assert.That(service.ClaimVisibleReward(), Is.True);
-        service.EnsureMap();
-        Assert.That(service.OpenNode(0, 2), Is.False);
-        Assert.That(service.ClaimVisibleReward(), Is.False);
-        Assert.That(service.State.SharedGold, Is.EqualTo(gold + 150));
-        Assert.That(service.State.Items.Relics, Is.EqualTo(new[] { "relic0" }));
-    }
-
-    [Test]
-    public void Owned_upgradeable_cards_remain_in_pool_and_upgrade_every_deck_in_place()
+    public void Owned_upgradeable_cards_remain_in_pool_and_upgrade_role_pool_in_place()
     {
         var service = Service(EVisibleEventKind.RolePack);
-        foreach (var id in new[] { "Attack_0", "Attack_1", "Attack_2" }) service.State.AddCard(id);
+        foreach (var id in new[] { "Attack_0", "Attack_1", "Attack_2" })
+            service.State.AddCard(id, ERole.Attack);
         var characters = Enumerable.Range(0, 2).Select(index => new CharacterInstance(new CharacterDto
-        { Id = $"hero{index}", Role = ERole.Attack, Cards = ["Attack_1", "Attack_0", "Attack_2"] })).ToArray();
+        { Id = $"hero{index}", Role = ERole.Attack, Cards = ["exclusive"] })).ToArray();
         foreach (var character in characters) service.State.AddToCharacterPool(character);
         service.OpenNode(0, 2);
         Assert.That(service.CurrentVisibleReward!.CardIds, Does.Contain("Attack_0"));
         Assert.That(service.CurrentVisibleReward.CardIds, Does.Not.Contain("Attack_1").And.Not.Contain("Attack_2"));
         Assert.That(service.ClaimVisibleReward(), Is.True);
         Assert.That(service.State.CardCollection, Does.Contain("warrior_upgrade").And.Not.Contain("Attack_0"));
+        var rolePool = service.State.GetRoleCardPool(ERole.Attack);
+        Assert.That(rolePool, Does.Contain("warrior_upgrade").And.Not.Contain("Attack_0"));
         foreach (var character in characters)
         {
-            Assert.That(character.GetCurrentDeck()!.CardIds, Is.EqualTo(new[] { "Attack_1", "warrior_upgrade", "Attack_2" }));
-            var rewards = new RunCardPackRewards(new RunController(service.State), service.Store);
-            Assert.That(rewards.BuildableCards(character), Does.Not.Contain("Attack_0"));
-            Assert.That(rewards.EligibleCards().Select(card => card.Id), Does.Not.Contain("Attack_0"));
+            Assert.That(character.BuildDeckCardIds(rolePool), Is.EquivalentTo(new[] { "exclusive" }.Concat(rolePool)),
+                "进入战斗时按定位卡池合并进角色卡组");
         }
+        var rewards = new RunCardPackRewards(new RunController(service.State), service.Store);
+        Assert.That(rewards.EligibleCards().Select(card => card.Id), Does.Not.Contain("Attack_0"));
     }
 
     [Test]
@@ -117,7 +106,7 @@ public sealed class VisibleEventTests
         var service = Service(EVisibleEventKind.RolePack);
         service.OpenNode(0, 2);
         var blocked = service.CurrentVisibleReward!.CardIds.First(id => id != "Attack_0");
-        service.State.AddCard(blocked);
+        service.State.AddCard(blocked, ERole.Attack);
         Assert.That(service.ClaimVisibleReward(), Is.False);
         Assert.That(service.State.CardCollection, Is.EquivalentTo(new[] { blocked }));
         Assert.That(service.State.Map!.NodeOpen, Is.True);
@@ -181,24 +170,6 @@ public sealed class VisibleEventTests
         Assert.That(service.State.ReservedEventIds, Is.Empty, "visible rewards are not subject to random event deduplication");
     }
 
-    [Test]
-    public void Old_pending_and_completed_events_are_preserved_but_unstarted_second_slots_upgrade()
-    {
-        var service = Service(EVisibleEventKind.Gold);
-        var map = service.State.Map!;
-        map.Nodes[2] = new RunMapNode { Branch = 0, Step = 2, Kind = ERunNodeKind.Event, EventId = "legacy" };
-        map.NodeOpen = true; map.Position = 2;
-        service.EnsureMap();
-        Assert.That(map.Nodes[2].EventId, Is.EqualTo("legacy"));
-        map.NodeOpen = false; map.Nodes[2].Completed = true;
-        service.EnsureMap();
-        Assert.That(map.Nodes[2].Kind, Is.EqualTo(ERunNodeKind.Event));
-        map.Nodes[2].Completed = false;
-        service.EnsureMap();
-        Assert.That(map.Nodes[2].Kind, Is.EqualTo(ERunNodeKind.VisibleEvent));
-        Assert.That(map.Nodes[2].EventId, Is.Null);
-    }
-
     #endregion
 
     private static RunAdventureService Service(
@@ -232,8 +203,6 @@ public sealed class VisibleEventTests
         var registry = new GameDefinitionRegistry();
         registry.Rebuild([new ModContentBundle("test.mod", ModDefinitionsBundle.Empty with {
             Cards = cards,
-            Items = completePools ? Enumerable.Range(0, 5).ToDictionary(i => $"relic{i}", i =>
-                new ItemDto { Id = $"relic{i}", Kind = EItemKind.Relic }) : [],
         })], out var report);
         Assert.That(report.RemovedValidationErrors, Is.Empty);
         return registry;

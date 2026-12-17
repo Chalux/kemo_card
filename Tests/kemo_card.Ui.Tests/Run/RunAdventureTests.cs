@@ -20,16 +20,6 @@ public sealed class RunAdventureTests
 {
     #region 库存与指令
 
-    [TestCase("Potion")]
-    [TestCase("Consumable")]
-    public void Old_and_current_item_kinds_load_as_consumables(string kind)
-    {
-        var json = JsonSerializer.Serialize(new { kind });
-        var item = JsonSerializer.Deserialize<ItemDto>(json, ContentDefinitionJson.Options)!;
-        Assert.That(item.Kind, Is.EqualTo(EItemKind.Consumable));
-        Assert.That(JsonSerializer.Serialize(item, ContentDefinitionJson.Options), Does.Contain("\"Consumable\""));
-    }
-
     [Test]
     public void Inventory_has_five_nonstacking_slots_unique_relics_and_checked_replacement()
     {
@@ -244,27 +234,6 @@ public sealed class RunAdventureTests
     }
 
     [Test]
-    public void Legacy_event_with_only_relic_options_can_be_left_without_granting_a_reward()
-    {
-        var controller = new RunController(new RunMod { StoryId = "story" });
-        var service = new RunAdventureService(controller, Definitions());
-        service.EnsureMap();
-        service.SelectBranch(0);
-        service.OpenNode(0, 0);
-        var options = service.CurrentEvent!.Options;
-        options.Clear();
-        options.Add(new() { OptionId = "claim", ItemRewards = ["relic"] });
-        options.Add(new() { OptionId = "show", Conditions = [new() { Kind = "HasItem", Params = new() { ["itemId"] = "relic" } }] });
-
-        Assert.That(options.Any(service.IsVisibleOption), Is.False);
-        Assert.That(service.ChooseOption("claim"), Is.False);
-        Assert.That(service.GrantItem("relic"), Is.False);
-        Assert.That(service.State.Items.Relics, Is.Empty);
-        Assert.That(service.LeaveNode(), Is.True);
-        Assert.That(service.OpenNode(0, 0), Is.False);
-    }
-
-    [Test]
     public void Event_with_only_unexecutable_options_can_be_left()
     {
         var controller = new RunController(new RunMod { StoryId = "story", SharedGold = 50 });
@@ -400,7 +369,7 @@ public sealed class RunAdventureTests
     }
 
     [Test]
-    public void Snapshots_are_independent_and_old_saves_default_to_empty_items()
+    public void Snapshots_are_independent()
     {
         var controller = new RunController(new RunMod { StoryId = "story" });
         var service = new RunAdventureService(controller, Definitions()); service.EnsureMap();
@@ -409,11 +378,6 @@ public sealed class RunAdventureTests
         service.SelectBranch(1); service.OpenNode(1, 0); controller.State.Items.RemoveConsumable(0);
         Assert.That(snapshot.Map!.SelectedBranch, Is.EqualTo(-1));
         Assert.That(snapshot.Consumables[0], Is.EqualTo("potion"));
-        var normalized = new RunDto { SchemaVersion = 2 }.Normalize();
-        Assert.That(normalized.SchemaVersion, Is.EqualTo(2));
-        var old = new RunMod(); old.RestoreFrom(normalized);
-        Assert.That(old.Items.Consumables, Is.EqualTo(new string?[5]));
-        Assert.That(old.Items.Relics, Is.Empty);
     }
 
     [Test]

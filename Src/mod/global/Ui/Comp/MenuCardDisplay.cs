@@ -12,7 +12,7 @@ public partial class MenuCardDisplay : Control
 {
     [Export] private PackedScene? _cardScene;
     [Export] private Texture2D[] _emblems = [];
-    [Export] private Vector2 _cardSize = new(148f, 202f);
+    [Export] private float _cardScale = 0.925f;
     [Export] private float _spreadX = 108f;
     [Export] private float _maxAngleRad = 0.26f;
     [Export] private float _arcDropY = 28f;
@@ -68,8 +68,8 @@ public partial class MenuCardDisplay : Control
             card.EnableLongPress = false;
             card.SetData(null);
             card.SetArt(texture, TextureFilterEnum.Nearest);
-            card.Size = _cardSize;
-            card.PivotOffset = _cardSize * 0.5f;
+            card.Scale = Vector2.One * _cardScale;
+            card.PivotOffset = BaseCardItem.DesignSize * 0.5f;
         });
         LayoutProps();
     }
@@ -87,7 +87,7 @@ public partial class MenuCardDisplay : Control
         {
             var card = _pool.Items[i];
             var normalized = half > 0f ? (i - half) / half : 0f;
-            var x = (width - _cardSize.X) * 0.5f + normalized * _spreadX;
+            var x = (width - BaseCardItem.DesignSize.X) * 0.5f + normalized * _spreadX;
             var y = _topOffset + normalized * normalized * _arcDropY;
             card.Position = new Vector2(x, y);
             card.Rotation = normalized * _maxAngleRad;

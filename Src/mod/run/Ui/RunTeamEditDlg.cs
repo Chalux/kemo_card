@@ -19,10 +19,10 @@ namespace KemoCard.Mod.Run.Ui;
 /// （立绘 + 身份行 + 属性 / 技能两栏各占半行宽、各自滚动 + 底部卡组缩略）。
 /// </summary>
 /// <remarks>
-/// <para>本类只做「取值 + 显示 + 把用户操作转成服务调用」；槽位/上阵/下阵/卡组的全部语义在
+/// <para>本类只做「取值 + 显示 + 把用户操作转成服务调用」；槽位/上阵/下阵的全部语义在
 /// <see cref="RunTeamEditService"/>（不依赖 Godot，可单测）。</para>
 /// <para>悬停角色头像刷新右侧预览；单击角色头像进入二级界面（<see cref="RunCharacterDeckDlg"/>）
-/// 编辑该角色卡组或上阵。关闭时若有改动则统一保存（<c>RunRuntime.SaveCurrent</c>）。</para>
+/// 查看只读卡组或上阵。关闭时若有改动则统一保存（<c>RunRuntime.SaveCurrent</c>）。</para>
 /// </remarks>
 public partial class RunTeamEditDlg : BaseDlg
 {
@@ -379,8 +379,9 @@ public partial class RunTeamEditDlg : BaseDlg
             _lblInfo.Text = $"{ElementLabel(character.Element)} / {RaceLabel(character.Race)} / {RoleLabel(character.Role)}";
         }
 
-        var attributes = instance?.ComputeAttributeMap(AppRoot.Services.ContentModPipeline.Registry)
-            ?? new Dictionary<string, float>(StringComparer.Ordinal);
+        var attributes = instanceId is null
+            ? new Dictionary<string, float>(StringComparer.Ordinal)
+            : _service.ComputeAttributeMap(instanceId);
         if (_lblAttrs != null)
         {
             _lblAttrs.Text = attributes.Count == 0
@@ -404,8 +405,7 @@ public partial class RunTeamEditDlg : BaseDlg
             return;
         }
 
-        var deck = instance?.GetCurrentDeck();
-        var cardIds = deck?.CardIds ?? [];
+        var cardIds = instance is null ? [] : _service.GetDeckCardIds(instance.InstanceId);
         _deckStrip.SetData(cardIds.Count, (index, item) =>
         {
             if (item is not BaseCardItem cardItem || index < 0 || index >= cardIds.Count)
@@ -416,7 +416,7 @@ public partial class RunTeamEditDlg : BaseDlg
             cardItem.SetData(_service.GetCard(cardIds[index]));
             cardItem.ClickAction = ECardClickAction.OpenDetails;
             // 悬停摘要（CardSummaryBuilder：费用/属性/定位/技能描述）——预览卡也要能看信息，
-            // 与卡组编辑、角色详情的卡面同一交互；条目是对象池复用的，每次渲染显式打开。
+            // 与角色详情、只读卡组界面的卡面同一交互；条目是对象池复用的，每次渲染显式打开。
             cardItem.EnableHoverTip = true;
         });
     }

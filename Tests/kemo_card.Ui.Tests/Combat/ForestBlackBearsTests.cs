@@ -42,12 +42,9 @@ public sealed class ForestBlackBearsTests
     }
 
     [Test]
-    public void Ordinary_bears_skip_legacy_slot_storm_and_first_wave_actions_are_offset()
+    public void Ordinary_bears_first_wave_actions_are_offset()
     {
         using var sim = Start();
-        var entries = sim.Presentation.Drain().OfType<BuffAppliedEvent>()
-            .Where(evt => evt.BuffId == "bear_slot_storm").ToArray();
-        Assert.That(entries, Is.Empty);
         var hp = sim.PlayerTeam.SharedHp;
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "bear_double_strike", "bear_roar" }));
         Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 130));

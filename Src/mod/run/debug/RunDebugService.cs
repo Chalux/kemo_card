@@ -95,7 +95,7 @@ public sealed partial class RunDebugService
 
     #region 卡牌
 
-    /// <summary>把卡牌加入本局的可用卡池（<c>RunMod.CardCollection</c>）。</summary>
+    /// <summary>把卡牌按定位加入本局的角色卡池（进入战斗时合并进同定位角色卡组）。</summary>
     public RunDebugResult GrantCard(string cardId)
     {
         if (string.IsNullOrWhiteSpace(cardId))
@@ -103,19 +103,21 @@ public sealed partial class RunDebugService
             return RunDebugResult.Failure("未选择卡牌。");
         }
 
-        if (!Store.TryGetCard(cardId, out _))
+        if (!Store.TryGetCard(cardId, out var card))
         {
             return RunDebugResult.Failure($"内容中不存在卡牌 '{cardId}'。");
         }
 
-        if (!_run.AddCard(cardId))
+        var alreadyOwned = State.CanUseCard(cardId);
+        _run.AddCard(cardId, card.Role);
+        _run.NotifyDeckChanged(card.Role);
+        if (alreadyOwned)
         {
-            return RunDebugResult.Failure($"卡牌 '{cardId}' 加入失败。");
+            return RunDebugResult.Success($"卡牌 '{cardId}' 已在{card.Role}定位卡池中。");
         }
 
-        return RunDebugResult.Success(State.CanUseCard(cardId)
-            ? $"已加入卡牌收藏：{cardId}（收藏共 {State.CardCollection.Count} 张）"
-            : $"卡牌 '{cardId}' 未能进入收藏。");
+        return RunDebugResult.Success(
+            $"已加入 {card.Role} 定位卡池：{cardId}（卡池共 {State.GetRoleCardPool(card.Role).Count} 张）");
     }
 
     public RunDebugResult RevokeCard(string cardId)
@@ -125,58 +127,15 @@ public sealed partial class RunDebugService
             return RunDebugResult.Failure("未选择卡牌。");
         }
 
-        return _run.RemoveCard(cardId)
-            ? RunDebugResult.Success($"已移出卡牌收藏：{cardId}（收藏共 {State.CardCollection.Count} 张）")
-            : RunDebugResult.Failure($"卡牌 '{cardId}' 不在收藏中。");
-    }
-
-    /// <summary>
-    /// 把卡牌写进指定槽位角色的当前卡组。
-    /// </summary>
-    /// <remarks>
-    /// 只进收藏是打不出来的：战斗抽牌读的是角色卡组（<c>CharacterInstance.Decks[CurrentDeckIndex]</c>），
-    /// 所以这里会先确保收藏里有这张牌，再写卡组——这正是「调试要用某张牌打一场」的最小闭环。
-    /// </remarks>
-    public RunDebugResult AddCardToDeck(int slotIndex, string cardId)
-    {
-        if (string.IsNullOrWhiteSpace(cardId))
+        Store.TryGetCard(cardId, out var card);
+        if (!_run.RemoveCard(cardId))
         {
-            return RunDebugResult.Failure("未选择卡牌。");
+            return RunDebugResult.Failure($"卡牌 '{cardId}' 不在任何定位卡池中。");
         }
 
-        if (!TryGetSlotCharacter(slotIndex, out var character, out var error))
-        {
-            return RunDebugResult.Failure(error);
-        }
-
-        var grant = GrantCard(cardId);
-        if (!grant.Ok)
-        {
-            return grant;
-        }
-
-        if (character!.Decks.Count == 0)
-        {
-            return RunDebugResult.Failure($"槽位 {slotIndex + 1} 的角色没有卡组。");
-        }
-
-        var deck = character.Decks[character.CurrentDeckIndex];
-        if (deck.CardIds.Contains(cardId, StringComparer.Ordinal))
-        {
-            return RunDebugResult.Success($"槽位 {slotIndex + 1} 的卡组里已有 '{cardId}'。");
-        }
-
-        if (!character.TryEditDeck(character.CurrentDeckIndex, d => d.TryAddCard(cardId, State.CardCollection)))
-        {
-            return RunDebugResult.Failure($"槽位 {slotIndex + 1} 的卡组不可编辑（可能已锁定）。");
-        }
-
-        _run.NotifyDeckChanged(character.InstanceId, character.CurrentDeckIndex);
-        return deck.CardIds.Contains(cardId, StringComparer.Ordinal)
-            ? RunDebugResult.Success(
-                $"槽位 {slotIndex + 1} 卡组已加入 '{cardId}'（{deck.CardIds.Count} 张）。")
-            : RunDebugResult.Failure(
-                $"'{cardId}' 未能写入槽位 {slotIndex + 1} 的卡组（可能已达卡组上限 {CombatConstants.MaxCardsPerDeck}）。");
+        if (card is not null)
+            _run.NotifyDeckChanged(card.Role);
+        return RunDebugResult.Success($"已移出定位卡池：{cardId}（卡池共 {State.CardCollection.Count} 张）");
     }
 
     #endregion
@@ -272,7 +231,7 @@ public sealed partial class RunDebugService
     }
 
     /// <summary>
-    /// 用角色池里的空闲角色补满空槽位，让 <see cref="StartBattle"/> 的队伍前置条件成立。
+    /// 用角色池里的空闲角色补满空槽位（可选便利操作；开战只要求至少 1 名角色上阵）。
     /// </summary>
     public RunDebugResult FillPartyFromPool()
     {
@@ -319,9 +278,11 @@ public sealed partial class RunDebugService
 
         if (assigned == 0)
         {
-            return State.ValidateParty()
-                ? RunDebugResult.Success("全部槽位已上阵，无需补位。")
-                : RunDebugResult.Failure("角色池里没有空闲角色可补位，请先添加角色。");
+            if (!State.ValidateParty())
+                return RunDebugResult.Failure("角色池里没有空闲角色可补位，请先添加角色。");
+            return RunDebugResult.Success(State.ActiveParty.All(character => character is not null)
+                ? "全部槽位已上阵，无需补位。"
+                : "没有空闲角色可补位，使用当前已上阵角色。");
         }
 
         return RunDebugResult.Success($"已自动补位 {assigned} 个槽位（角色池 {State.CharacterPool.Count} 个）。");
@@ -365,7 +326,7 @@ public sealed partial class RunDebugService
         var party = FillPartyFromPool();
         if (!State.ValidateParty())
         {
-            return RunDebugResult.Failure($"队伍未齐，无法开战：{party.Message}");
+            return RunDebugResult.Failure($"队伍为空，无法开战：{party.Message}");
         }
 
         // 调试面板可以无视地图/奖励前置直接从任意阶段开战：先把阶段强制拨到探索。
@@ -687,23 +648,4 @@ public sealed partial class RunDebugService
 
     #endregion
 
-    private bool TryGetSlotCharacter(int slotIndex, out CharacterInstance? character, out string error)
-    {
-        character = null;
-        if (slotIndex < 0 || slotIndex >= RunConstants.SlotCount)
-        {
-            error = $"槽位 {slotIndex} 越界（0..{RunConstants.SlotCount - 1}）。";
-            return false;
-        }
-
-        character = State.ActiveParty[slotIndex];
-        if (character == null)
-        {
-            error = $"槽位 {slotIndex + 1} 没有上阵角色。";
-            return false;
-        }
-
-        error = "";
-        return true;
-    }
 }

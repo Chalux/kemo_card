@@ -25,24 +25,22 @@ public sealed class RunSaveServiceTests
     }
 
     [Test]
-    public void V5_three_slot_save_preserves_positions_and_round_trips_fifth_slot()
+    public void Potions_and_relics_round_trip_preserving_slot_positions()
     {
         var service = new RunSaveService(_tempDir);
-        var path = Path.Combine(_tempDir, "legacy.json");
-        File.WriteAllText(path, """
-            {"runId":"legacy","schemaVersion":5,"potions":["a",null,"b"],"teamPotentialPool":20,
-             "playerStates":[{"allocatedPotential":10}],"relics":["old-relic"]}
-            """);
         var state = new RunMod();
-        state.RestoreFrom(service.LoadOrDefault());
-        Assert.That(state.Items.Consumables, Is.EqualTo(new string?[] { "a", null, "b", null, null }));
-        Assert.That(state.Items.TryAdd(new() { Id = "new-item" }, 4), Is.True);
-        service.Save(state.ToDto());
+        state.RestoreFrom(new RunDto
+        {
+            RunId = "r-items",
+            Consumables = ["a", null, "b"],
+            Relics = ["old-relic"],
+        });
+        state.Items.TryAdd(new() { Id = "new-item" }, 4);
+        Assert.That(service.Save(state.ToDto()), Is.True);
 
         var saved = service.LoadOrDefault();
         Assert.That(saved.Consumables, Is.EqualTo(new string?[] { "a", null, "b", null, "new-item" }));
         Assert.That(saved.Relics, Is.EqualTo(new[] { "old-relic" }));
-        Assert.That(File.ReadAllText(path), Does.Not.Contain("Potential"));
     }
 
     [Test]
@@ -401,15 +399,15 @@ public sealed class RunSaveServiceTests
     }
 
     [TestCase("""{"runId":"r"}""")]
-    [TestCase("""{"runId":"r","schemaVersion":5,"characterPool":null}""")]
-    [TestCase("""{"runId":"r","schemaVersion":5,"map":{"nodes":[null]}}""")]
+    [TestCase("""{"runId":"r","schemaVersion":6,"characterPool":null}""")]
+    [TestCase("""{"runId":"r","schemaVersion":6,"map":{"nodes":[null]}}""")]
     public void Unrestorable_primary_yields_to_backup_without_mutating_files_during_preview(string json)
     {
         var service = new RunSaveService(_tempDir);
         var primary = Path.Combine(_tempDir, "r.json");
         File.WriteAllText(primary, json);
         Assert.That(service.Exists, Is.False);
-        File.WriteAllText(Path.Combine(_tempDir, "r.bak.json"), """{"runId":"r","schemaVersion":5,"runSeed":123}""");
+        File.WriteAllText(Path.Combine(_tempDir, "r.bak.json"), """{"runId":"r","schemaVersion":6,"runSeed":123}""");
         Assert.That(service.Exists, Is.True);
         Assert.That(File.ReadAllText(primary), Is.EqualTo(json));
         var restored = service.LoadOrDefault();

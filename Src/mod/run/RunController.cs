@@ -165,16 +165,6 @@ public sealed class RunController : BaseController<RunMod>
         return Model.RemoveFromCharacterPool(instanceId);
     }
 
-    /// <summary>
-    /// 战斗期间锁定/解锁全部角色卡组（总规格 §4.5.5 换人门闩的卡组侧）：
-    /// 战斗内不允许改卡组，避免"战斗中临时换构筑"绕过开战快照。
-    /// </summary>
-    private void SetDecksLocked(bool locked)
-    {
-        foreach (var character in Model.CharacterPool)
-            character.SetDeckLocked(locked);
-    }
-
     public bool SetActiveCharacter(int slotIndex, int poolIndex)
     {
         if (slotIndex < 0 || slotIndex >= RunConstants.SlotCount)
@@ -210,19 +200,9 @@ public sealed class RunController : BaseController<RunMod>
         return true;
     }
 
-    /// <summary>
-    /// 广播「某角色的卡组发生变更」。
-    /// </summary>
-    /// <remarks>
-    /// 卡组编辑入口不在本类（<c>CharacterInstance.TryEditDeck</c> 等由队伍编辑与调试面板直接调用），
-    /// 因此由写入方在写入成功后显式广播，保证各视图只依赖总线、不互相引用。
-    /// </remarks>
-    public void NotifyDeckChanged(string? instanceId, int deckIndex) =>
-        Model.NotifyRunDeckChanged(new RunDeckChangedPayload
-        {
-            InstanceId = instanceId,
-            DeckIndex = deckIndex,
-        });
+    /// <summary>广播「某定位的已获得卡牌池发生变更」。写入方在写入成功后显式广播。</summary>
+    public void NotifyDeckChanged(ERole role) =>
+        Model.NotifyRunDeckChanged(new RunDeckChangedPayload { Role = role });
 
     private void NotifyCharacterAssigned(int slotIndex, string? previousInstanceId, string? currentInstanceId) =>
         Model.NotifyRunCharacterAssigned(new RunCharacterAssignedPayload
@@ -237,9 +217,9 @@ public sealed class RunController : BaseController<RunMod>
         return Model.ValidateParty();
     }
 
-    public bool AddCard(string cardId)
+    public bool AddCard(string cardId, ERole role)
     {
-        Model.AddCard(cardId);
+        Model.AddCard(cardId, role);
         return true;
     }
 
@@ -350,7 +330,7 @@ public sealed class RunController : BaseController<RunMod>
             (record.Ring == 0 && record.BattleId == $"battle_r{Model.CurrentRing}"))))
             throw new InvalidOperationException("本环战斗已经完成，请进入下一环。");
         if (!ValidateParty())
-            throw new InvalidOperationException("所有槽位必须上阵角色才能进入战斗。");
+            throw new InvalidOperationException("至少需要一名上阵角色才能进入战斗。");
 
         var battle = ResolveBattle(definitions, battleId, runSeed);
         var modId = ResolveOwnerModId(definitions, battle);
@@ -364,9 +344,10 @@ public sealed class RunController : BaseController<RunMod>
         CombatSimulation? simulation = null;
         try
         {
+            var party = BuildParty();
             simulation = CombatSimulationFactory.TryCreate(
                 battle,
-                BuildParty(),
+                party,
                 definitions,
                 rng,
                 runSeed,
@@ -376,8 +357,8 @@ public sealed class RunController : BaseController<RunMod>
                 _ruleCatalog,
                 out var error,
                 battleStartSkills: BuildSharedModifierSkills(),
-                initialBuffs: BuildPassiveBuffs(),
-                obtainedCardIds: Model.CardCollection);
+                initialBuffs: BuildPassiveBuffs(party),
+                roleCardPools: Model.SnapshotRoleCardPools());
             if (simulation is null)
                 throw new InvalidOperationException(error ?? $"战斗 '{battle.Id}' 创建失败。");
 
@@ -397,7 +378,6 @@ public sealed class RunController : BaseController<RunMod>
         _simulation = simulation;
         _battleStartContext = new BattleStartContext(definitions, battle.Id, runSeed, rng.RunSeed, rng.StreamKey);
         Model.Phase = ERunPhase.Battle;
-        SetDecksLocked(true);
         return simulation;
     }
 
@@ -432,9 +412,10 @@ public sealed class RunController : BaseController<RunMod>
         {
             var battle = ResolveBattle(ctx.Definitions, ctx.BattleId, ctx.RunSeed);
             var modId = ResolveOwnerModId(ctx.Definitions, battle);
+            var party = BuildParty();
             simulation = CombatSimulationFactory.TryCreate(
                 battle,
-                BuildParty(),
+                party,
                 ctx.Definitions,
                 new HostRng(ctx.RngSeed, ctx.RngStreamKey),
                 ctx.RunSeed,
@@ -444,8 +425,8 @@ public sealed class RunController : BaseController<RunMod>
                 _ruleCatalog,
                 out var error,
                 battleStartSkills: BuildSharedModifierSkills(),
-                initialBuffs: BuildPassiveBuffs(),
-                obtainedCardIds: Model.CardCollection);
+                initialBuffs: BuildPassiveBuffs(party),
+                roleCardPools: Model.SnapshotRoleCardPools());
             if (simulation is null)
                 throw new InvalidOperationException(error ?? $"战斗 '{battle.Id}' 创建失败。");
 
@@ -467,7 +448,6 @@ public sealed class RunController : BaseController<RunMod>
         _simulation?.Dispose();
         _simulation = simulation;
         Model.Phase = ERunPhase.Battle;
-        SetDecksLocked(true);
         return simulation;
     }
 
@@ -509,15 +489,14 @@ public sealed class RunController : BaseController<RunMod>
         throw new InvalidOperationException($"无法确定战斗 '{battle.Id}' 的归属 mod，脚本效果无法解析。");
     }
 
-    private IReadOnlyList<CharacterInstance> BuildParty()
+    /// <summary>按槽位顺序收集已上阵角色，跳过空槽；战斗内索引因此是紧凑的 0..N-1。</summary>
+    private List<CharacterInstance> BuildParty()
     {
-        var activeParty = Model.ActiveParty;
-        var party = new List<CharacterInstance>(activeParty.Length);
-        foreach (var character in activeParty)
+        var party = new List<CharacterInstance>(RunConstants.SlotCount);
+        foreach (var character in Model.ActiveParty)
         {
-            if (character is null)
-                throw new InvalidOperationException("存在未上阵的槽位，无法进入战斗。");
-            party.Add(character);
+            if (character is not null)
+                party.Add(character);
         }
 
         return party;
@@ -528,14 +507,13 @@ public sealed class RunController : BaseController<RunMod>
             .Select(modifier => new BattleStartSkillEntry(modifier.SkillId, -1, modifier.Params))
             .ToList();
 
-    private List<BattleStartBuffEntry> BuildPassiveBuffs()
+    private static List<BattleStartBuffEntry> BuildPassiveBuffs(IReadOnlyList<CharacterInstance> party)
     {
         var entries = new List<BattleStartBuffEntry>();
-        var party = Model.ActiveParty;
-        for (var i = 0; i < party.Length; i++)
+        for (var i = 0; i < party.Count; i++)
         {
             var character = party[i];
-            if (character?.Definition is null)
+            if (character.Definition is null)
                 continue;
 
             foreach (var passive in character.Definition.Passives)
@@ -559,8 +537,6 @@ public sealed class RunController : BaseController<RunMod>
         if (Model.Phase != ERunPhase.Battle && Model.Phase != ERunPhase.BattleEnd)
             throw new InvalidOperationException("当前不在战斗中。");
 
-        // 战斗结束解除卡组锁（战斗内不允许改卡组，规格 §4.5.5 的换人门闩同理）。
-        SetDecksLocked(false);
 
         var completedBattleId = _simulation?.Battle?.Id ?? $"battle_r{Model.CurrentRing}";
         var turnsUsed = _simulation?.TurnNumber ?? 0;

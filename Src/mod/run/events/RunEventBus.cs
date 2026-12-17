@@ -1,3 +1,4 @@
+using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Mvc;
 
 namespace KemoCard.Mod.Run.Events;
@@ -38,16 +39,12 @@ public readonly struct RunCharacterAssignedPayload
 }
 
 /// <summary>
-/// 某角色的卡组发生变更（新建 / 切换当前卡组 / 增删卡）。
+/// 某一定位的已获得卡牌池发生变化（领取卡包 / 升级链替换 / 调试增减）。
 /// </summary>
-/// <remarks>
-/// <see cref="DeckIndex"/> 为发生变更的卡组下标；<see cref="InstanceId"/> 为角色实例 id。
-/// 卡组编辑入口不止一处（队伍编辑、调试面板），因此由写入方在写成功后广播。
-/// </remarks>
+/// <remarks>进入战斗时该定位的卡池会合并进对应定位角色的卡组。</remarks>
 public readonly struct RunDeckChangedPayload
 {
-    public string? InstanceId { get; init; }
-    public int DeckIndex { get; init; }
+    public ERole Role { get; init; }
 }
 
 public readonly struct RunGoldChangedPayload

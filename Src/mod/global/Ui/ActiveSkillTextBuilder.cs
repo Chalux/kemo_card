@@ -4,7 +4,7 @@ namespace KemoCard.Mod.Global.Ui;
 
 /// <summary>
 /// 角色主动技的展示文案口径：名称 + 蓄力门槛（技能 N）+ 描述（技能的 <c>descId</c>）。
-/// 角色详情、卡组编辑左栏与角色悬停摘要共用，避免三处各拼一套。
+/// 角色详情、只读卡组界面左栏与角色悬停摘要共用，避免三处各拼一套。
 /// </summary>
 /// <remarks>
 /// <para>门槛 = 蓄力链各档 <c>cooldown</c> 的**累计值**（战斗规格 §5.1/§5.2：第 k 档在
@@ -14,7 +14,7 @@ namespace KemoCard.Mod.Global.Ui;
 /// </remarks>
 public static class ActiveSkillTextBuilder
 {
-    /// <summary>区标题键（「主动技」）；角色详情内联在正文里，卡组编辑用作 Caption 标题。</summary>
+    /// <summary>区标题键（「主动技」）；角色详情内联在正文里，只读卡组界面用作 Caption 标题。</summary>
     public const string TitleKey = "UI_CHARACTER_ACTIVE_SKILL_TITLE";
 
     private const string ThresholdKey = "UI_CHARACTER_ACTIVE_SKILL_THRESHOLD";

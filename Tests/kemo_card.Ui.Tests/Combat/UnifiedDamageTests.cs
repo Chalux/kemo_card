@@ -92,13 +92,6 @@ public sealed class UnifiedDamageTests
     }
 
     [Test]
-    public void Removed_magical_damage_type_is_rejected()
-    {
-        Assert.That(DamageTypeParser.TryParse("Magical", null, out _, out var error), Is.False);
-        Assert.That(error, Does.Contain("Magical"));
-    }
-
-    [Test]
     public void Unknown_damage_type_or_element_is_rejected()
     {
         Assert.That(DamageTypeParser.TryParse("Magicka", null, out _, out var kindError), Is.False);

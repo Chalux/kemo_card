@@ -40,7 +40,7 @@ public sealed class RunDebugServiceTests
     }
 
     [Test]
-    public void GrantCard_adds_to_collection()
+    public void GrantCard_adds_to_collection_and_role_pool()
     {
         var (service, controller, _) = Build();
 
@@ -48,6 +48,7 @@ public sealed class RunDebugServiceTests
 
         Assert.That(result.Ok, Is.True);
         Assert.That(controller.State.CanUseCard(HpCardId), Is.True);
+        Assert.That(controller.State.GetRoleCardPool(ERole.Support), Does.Contain(HpCardId));
     }
 
     [Test]
@@ -71,7 +72,7 @@ public sealed class RunDebugServiceTests
     }
 
     [Test]
-    public void RevokeCard_removes_from_collection()
+    public void RevokeCard_removes_from_collection_and_role_pool()
     {
         var (service, controller, _) = Build();
         service.GrantCard(HpCardId);
@@ -80,49 +81,19 @@ public sealed class RunDebugServiceTests
 
         Assert.That(result.Ok, Is.True);
         Assert.That(controller.State.CanUseCard(HpCardId), Is.False);
+        Assert.That(controller.State.GetRoleCardPool(ERole.Support), Does.Not.Contain(HpCardId));
     }
 
     [Test]
-    public void AddCardToDeck_writes_card_into_slot_character_deck()
+    public void GrantCard_is_idempotent_for_existing_card()
     {
         var (service, controller, _) = Build();
-        service.GrantCharacter(HeroIds[0], deploySlot: 0);
+        service.GrantCard(ExtraCardId);
 
-        var result = service.AddCardToDeck(0, ExtraCardId);
+        var again = service.GrantCard(ExtraCardId);
 
-        var character = controller.State.ActiveParty[0];
-        Assert.That(result.Ok, Is.True, result.Message);
-        Assert.That(character, Is.Not.Null);
-        Assert.That(character!.Decks[character.CurrentDeckIndex].CardIds, Does.Contain(ExtraCardId));
-        Assert.That(controller.State.CanUseCard(ExtraCardId), Is.True, "写入卡组必须同时进收藏，否则卡组校验会失败");
-    }
-
-    [Test]
-    public void AddCardToDeck_rejects_slot_without_character()
-    {
-        var (service, _, _) = Build();
-
-        var result = service.AddCardToDeck(0, ExtraCardId);
-
-        Assert.That(result.Ok, Is.False);
-        Assert.That(result.Message, Does.Contain("没有上阵角色"));
-    }
-
-    [Test]
-    public void AddCardToDeck_is_idempotent_for_existing_card()
-    {
-        var (service, controller, _) = Build();
-        service.GrantCharacter(HeroIds[0], deploySlot: 0);
-        service.AddCardToDeck(0, ExtraCardId);
-
-        var again = service.AddCardToDeck(0, ExtraCardId);
-
-        var character = controller.State.ActiveParty[0]!;
         Assert.That(again.Ok, Is.True);
-        Assert.That(
-            character.Decks[character.CurrentDeckIndex].CardIds.Count(id => id == ExtraCardId),
-            Is.EqualTo(1),
-            "重复写入不得产生重复卡牌");
+        Assert.That(controller.State.GetRoleCardPool(ERole.Attack).Count(id => id == ExtraCardId), Is.EqualTo(1));
     }
 
     #endregion
@@ -293,15 +264,16 @@ public sealed class RunDebugServiceTests
     }
 
     [Test]
-    public void StartBattle_fails_when_there_are_not_enough_characters()
+    public void StartBattle_starts_with_a_single_deployed_character()
     {
         var (service, controller, _) = Build();
         service.GrantCharacter(HeroIds[0]);
 
         var result = service.StartBattle(BattleId);
 
-        Assert.That(result.Ok, Is.False);
-        Assert.That(controller.State.Phase, Is.Not.EqualTo(ERunPhase.Battle), "开战失败不得留下 Battle 阶段");
+        Assert.That(result.Ok, Is.True, result.Message);
+        Assert.That(controller.State.Phase, Is.EqualTo(ERunPhase.Battle));
+        Assert.That(controller.Simulation!.PlayerTeam.Characters, Has.Count.EqualTo(1));
     }
 
     [Test]
@@ -680,8 +652,8 @@ public sealed class RunDebugServiceTests
             },
             Cards = new Dictionary<string, CardDto>(StringComparer.Ordinal)
             {
-                [HpCardId] = new() { Id = HpCardId, Stats = new CardStatBlockDto { HpCap = 10 } },
-                [ExtraCardId] = new() { Id = ExtraCardId, Stats = new CardStatBlockDto { HpCap = 4 } },
+                [HpCardId] = new() { Id = HpCardId, Role = ERole.Support, Stats = new CardStatBlockDto { HpCap = 10 } },
+                [ExtraCardId] = new() { Id = ExtraCardId, Role = ERole.Attack, Stats = new CardStatBlockDto { HpCap = 4 } },
             },
             Characters = characters,
             Enemies = new Dictionary<string, EnemyDto>(StringComparer.Ordinal)

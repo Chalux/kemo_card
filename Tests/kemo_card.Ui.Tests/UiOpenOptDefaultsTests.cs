@@ -56,12 +56,9 @@ public sealed class UiOpenOptDefaultsTests
     {
         var value = DefaultUIOpenOpt.Value;
 
-        Assert.That(value.Layer, Is.Not.Null);
-        Assert.That(value.CacheTime, Is.Not.Null);
-        Assert.That(value.AnimType, Is.Not.Null);
-        Assert.That(value.HideBelow, Is.Not.Null);
-        Assert.That(value.NoCover, Is.Not.Null);
-        Assert.That(value.Align, Is.Not.Null);
+        Assert.That(
+            new object?[] { value.Layer, value.CacheTime, value.AnimType, value.HideBelow, value.NoCover, value.Align },
+            Has.None.Null);
     }
 
     #endregion

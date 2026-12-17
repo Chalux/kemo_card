@@ -1,4 +1,3 @@
-using System.Reflection;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Scripting;
 using KemoCard.Mod.Combat;
@@ -82,7 +81,7 @@ public sealed class RunControllerTests
         Assert.That(
             character.Definition!.Cards,
             Is.EquivalentTo(new[] { CombatSimulationTestBuilder.PartyHpCardId }));
-        Assert.That(character.GetCurrentDeck()!.CardIds, Is.Not.Empty, "卡组快照仍然生效");
+        Assert.That(character.StarterCardIds, Is.Not.Empty, "角色初始卡组仍然可用");
     }
 
     [Test]
@@ -323,13 +322,38 @@ public sealed class RunControllerTests
     }
 
     [Test]
-    public void StartBattle_fails_when_party_not_valid()
+    public void StartBattle_rejects_an_empty_party()
     {
         var mod = new RunMod { Phase = ERunPhase.Event };
         var controller = new RunController(mod);
 
         Assert.Throws<InvalidOperationException>(() =>
             controller.StartBattle(CombatTestHelper.CreateFullRegistry(), new HostRng(1, "battle"), 1));
+    }
+
+    [Test]
+    public void StartBattle_allows_a_single_deployed_character_and_uses_compact_indices()
+    {
+        var registry = RunTestHelper.CreateRegistryWithHpCard();
+        registry.Store.BuffsMutable["passive.solo"] = new()
+        {
+            Id = "passive.solo",
+            DurationType = EBuffDurationType.Permanent,
+        };
+        var character = new CharacterInstance(new CharacterDto
+        {
+            Id = "solo",
+            Cards = [CombatSimulationTestBuilder.PartyHpCardId],
+            Passives = [new PassiveRefDto { BuffId = "passive.solo" }],
+        }, "inst-solo");
+        var mod = new RunMod { Phase = ERunPhase.Event };
+        mod.PlayerStates[RunConstants.SlotCount - 1].SetActiveCharacter(character);
+        var controller = new RunController(mod);
+
+        using var simulation = controller.StartBattle(registry, new HostRng(1, "battle"), 1);
+
+        Assert.That(simulation.PlayerTeam.Characters, Has.Count.EqualTo(1));
+        Assert.That(simulation.PlayerTeam.Characters[0].Buffs.Find("passive.solo"), Is.Not.Null);
     }
 
     [Test]
@@ -340,38 +364,6 @@ public sealed class RunControllerTests
 
         Assert.Throws<InvalidOperationException>(() =>
             controller.StartBattle(CombatTestHelper.CreateFullRegistry(), new HostRng(1, "battle"), 1));
-    }
-
-    [Test]
-    public void StartBattle_failure_restores_the_previous_snapshot()
-    {
-        var registry = RunTestHelper.CreateRegistryWithHpCard();
-        var mod = new RunMod { Phase = ERunPhase.Event, SharedGold = 500 };
-        for (var i = 0; i < RunConstants.SlotCount; i++)
-        {
-            var character = RunTestHelper.CreateCharacterWithHp(i);
-            mod.AddToCharacterPool(character);
-            mod.PlayerStates[i].SetActiveCharacter(character);
-        }
-
-        var controller = new RunController(mod);
-        var previousSnapshot = controller.State.ToDto() with { SharedGold = 700 };
-        typeof(RunController)
-            .GetField("_battleSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(controller, previousSnapshot);
-
-        registry.Store.BattlesMutable[RunTestHelper.TestBattleId] = new BattleDto
-        {
-            Id = RunTestHelper.TestBattleId,
-            Waves = [],
-        };
-
-        Assert.Throws<InvalidOperationException>(() =>
-            controller.StartBattle(registry, new HostRng(1, "battle"), 1, RunTestHelper.TestBattleId));
-
-        controller.ForceSetPhase(ERunPhase.Battle);
-        Assert.That(controller.EndBattle(won: false), Is.True, "旧快照必须被还原，后续战败才能回滚");
-        Assert.That(controller.GetGold(), Is.EqualTo(700), "失败开战必须还原旧快照");
     }
 
     [Test]

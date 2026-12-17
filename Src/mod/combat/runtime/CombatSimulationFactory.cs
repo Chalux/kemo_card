@@ -23,7 +23,7 @@ public static class CombatSimulationFactory
         out string? error,
         IReadOnlyList<BattleStartSkillEntry>? battleStartSkills = null,
         IReadOnlyList<BattleStartBuffEntry>? initialBuffs = null,
-        IReadOnlySet<string>? obtainedCardIds = null)
+        IReadOnlyDictionary<ERole, IReadOnlyList<string>>? roleCardPools = null)
     {
         ArgumentNullException.ThrowIfNull(battle);
         ArgumentNullException.ThrowIfNull(party);
@@ -32,9 +32,9 @@ public static class CombatSimulationFactory
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentException.ThrowIfNullOrWhiteSpace(modId);
 
-        if (party.Count != CombatConstants.SlotCount)
+        if (party.Count == 0)
         {
-            error = $"队伍必须包含 {CombatConstants.SlotCount} 名角色。";
+            error = "队伍至少需要一名角色。";
             return null;
         }
 
@@ -79,7 +79,7 @@ public static class CombatSimulationFactory
         var battleCharacters = new CharacterBattleInstance[party.Count];
         for (var i = 0; i < party.Count; i++)
         {
-            var battleInstance = CharacterBattleInstance.FromLoadout(party[i], definitions, out var memberError, obtainedCardIds);
+            var battleInstance = CharacterBattleInstance.FromLoadout(party[i], definitions, out var memberError, roleCardPools);
             if (battleInstance is null)
             {
                 error = memberError ?? "角色战斗实例创建失败。";

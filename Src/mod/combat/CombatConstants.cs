@@ -2,9 +2,6 @@ namespace KemoCard.Mod.Combat;
 
 public static class CombatConstants
 {
-    public const int MaxDecksPerCharacter = 10;
-    public const int MinCardsPerDeck = 1;
-    public const int MaxCardsPerDeck = 10;
     public const int TeamHandLimit = 10;
 
     /// <summary>第 1 回合开始时在各角色基准抽牌（共 3 张）之上额外抽取的张数（3 + 7 = 10 满手）。</summary>

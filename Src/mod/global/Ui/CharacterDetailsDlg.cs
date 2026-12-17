@@ -204,7 +204,7 @@ public partial class CharacterDetailsDlg : BaseDlg
 
     /// <summary>
     /// 主动技区：蓄力链各档的名称 + 门槛 + 描述（文案口径见 <see cref="ActiveSkillTextBuilder"/>，
-    /// 与卡组编辑左栏、角色悬停摘要共用）。没有主动技时整块清空。
+    /// 与只读卡组界面左栏、角色悬停摘要共用）。没有主动技时整块清空。
     /// </summary>
     private void BindActiveSkills(CharacterDto character)
     {

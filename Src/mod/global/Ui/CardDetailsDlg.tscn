@@ -48,9 +48,10 @@ grow_vertical = 2
 layout_mode = 1
 anchors_preset = 0
 offset_left = 32.0
-offset_top = 60.0
-offset_right = 336.0
-offset_bottom = 468.0
+offset_top = 66.0
+offset_right = 192.0
+offset_bottom = 274.0
+scale = Vector2(1.9, 1.9)
 ClickAction = 0
 
 [node name="TxtCardName" type="Label" parent="BaseDlgComp"]

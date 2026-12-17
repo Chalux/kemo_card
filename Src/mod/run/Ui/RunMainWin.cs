@@ -22,6 +22,7 @@ public partial class RunMainWin : BaseWin
     [Export] private Button? _btnAbandon;
     [Export] private Button? _btnDebug;
     [Export] private Button? _btnTeam;
+    [Export] private Button? _btnDeckOverview;
 
     public override string UIId => RunUiIds.RunMain;
     public override string UIDir => "Src/mod/run/Ui";
@@ -61,6 +62,11 @@ public partial class RunMainWin : BaseWin
         if (_btnTeam != null)
         {
             OnClicks(_btnTeam, OnTeamEdit);
+        }
+
+        if (_btnDeckOverview != null)
+        {
+            OnClicks(_btnDeckOverview, () => _ = RunUiController.OpenDeckOverviewAsync());
         }
 
         BindPhaseChanges();

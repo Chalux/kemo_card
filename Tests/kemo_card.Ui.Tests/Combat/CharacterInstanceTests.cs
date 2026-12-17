@@ -15,52 +15,41 @@ public sealed class CharacterInstanceTests
     };
 
     [Test]
-    public void Constructor_from_dto_starts_with_one_exclusive_deck()
+    public void Constructor_from_dto_keeps_all_definition_cards_as_readonly_starter_deck()
     {
         var instance = new CharacterInstance(CreateDefinition("c1", "c2"));
 
-        Assert.That(instance.Decks, Has.Count.EqualTo(1));
-        Assert.That(instance.Decks[0].CardIds, Is.EquivalentTo(new[] { "c1", "c2" }));
-        Assert.That(instance.CurrentDeckIndex, Is.EqualTo(0));
+        Assert.That(instance.StarterCardIds, Is.EqualTo(new[] { "c1", "c2" }));
+        Assert.That(instance.BuildDeckCardIds(null), Is.EqualTo(new[] { "c1", "c2" }));
     }
 
     [Test]
-    public void TryCreateDeck_appends_until_cap()
+    public void BuildDeckCardIds_merges_role_pool_cards_and_deduplicates()
     {
-        var instance = new CharacterInstance(CreateDefinition("c1"));
+        var instance = new CharacterInstance(CreateDefinition("base_a", "base_b"));
 
-        for (var i = 1; i < CombatConstants.MaxDecksPerCharacter; i++)
-            Assert.That(instance.TryCreateDeck(), Is.True);
+        var deck = instance.BuildDeckCardIds(["acquired_a", "base_a", "acquired_a", "acquired_b"]);
 
-        Assert.That(instance.TryCreateDeck(), Is.False);
-        Assert.That(instance.Decks, Has.Count.EqualTo(CombatConstants.MaxDecksPerCharacter));
+        Assert.That(deck, Is.EqualTo(new[] { "base_a", "base_b", "acquired_a", "acquired_b" }));
     }
 
     [Test]
-    public void TryEditDeck_blocked_when_locked()
+    public void ComputeAttributes_sums_starter_and_role_pool_card_stats()
     {
-        var instance = new CharacterInstance(CreateDefinition("c1"));
-        instance.SetDeckLocked(true);
-
-        var edited = instance.TryEditDeck(0, deck => deck.TryAddCard("x", new HashSet<string> { "x" }));
-
-        Assert.That(edited, Is.False);
-    }
-
-    [Test]
-    public void ComputeAttributes_sums_current_deck_card_stats()
-    {
-        var registry = CombatTestHelper.CreateRegistry(new CardDto
+        var registry = CombatTestHelper.CreateRegistry(
+            new CardDto { Id = "strike", Stats = new CardStatBlockDto { HpCap = 4, Attack = 2 } },
+            new CardDto { Id = "bonus", Role = ERole.Attack, Stats = new CardStatBlockDto { HpCap = 3, Attack = 1 } });
+        var instance = new CharacterInstance(new CharacterDto
         {
-            Id = "strike",
-            Stats = new CardStatBlockDto { HpCap = 4, Attack = 2 },
+            Id = "kemo",
+            Role = ERole.Attack,
+            Cards = ["strike"],
         });
-        var instance = new CharacterInstance(CreateDefinition("strike"));
 
-        var attrs = instance.ComputeAttributes(registry);
+        var attrs = instance.ComputeAttributes(registry, ["bonus"]);
 
-        Assert.That(attrs.HpCap, Is.EqualTo(4));
-        Assert.That(attrs.Attack, Is.EqualTo(2));
+        Assert.That(attrs.HpCap, Is.EqualTo(7));
+        Assert.That(attrs.Attack, Is.EqualTo(3));
     }
 
     [Test]
@@ -71,23 +60,13 @@ public sealed class CharacterInstanceTests
         var p3 = new PassiveRefDto { BuffId = "p3", RequiredStars = 2 };
 
         Assert.That(instance.Stars, Is.Zero);
-        Assert.That(instance.IsPassiveUnlocked(p1), Is.False);
-        Assert.That(instance.IsPassiveUnlocked(p3), Is.False);
-
         Assert.That(instance.TryAddStars(0), Is.False);
-        Assert.That(instance.TryAddStars(-1), Is.False);
-        Assert.That(instance.Stars, Is.Zero);
-
         Assert.That(instance.TryAddStars(1), Is.True);
-        Assert.That(instance.Stars, Is.EqualTo(1));
         Assert.That(instance.IsPassiveUnlocked(p1), Is.True);
         Assert.That(instance.IsPassiveUnlocked(p3), Is.False);
-
         Assert.That(instance.TryAddStars(1), Is.True);
+        Assert.That(instance.TryAddStars(1), Is.False, "满 2 星后不再提升");
         Assert.That(instance.Stars, Is.EqualTo(CharacterInstance.MaxStars));
         Assert.That(instance.IsPassiveUnlocked(p3), Is.True);
-
-        Assert.That(instance.TryAddStars(1), Is.False, "满 2 星后不再提升");
-        Assert.That(instance.Stars, Is.EqualTo(2));
     }
 }

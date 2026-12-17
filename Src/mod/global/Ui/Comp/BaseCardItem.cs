@@ -15,13 +15,17 @@ namespace KemoCard.Mod.Global.Ui.Comp;
 public partial class BaseCardItem : Control
 {
     /// <summary>卡面设计尺寸：所有子节点都按这个尺寸排版，宿主只能等比缩放，不能改尺寸。</summary>
-    [Export] public Vector2 DesignSize { get; set; } = new(160f, 208f);
+    public static readonly Vector2 DesignSize = new(160f, 208f);
 
-    /// <summary>容器分配空间时使用的最小缩放（决定本控件对外声明的最小尺寸）。</summary>
-    [Export] public float MinScale { get; set; } = 1f;
 
     /// <summary>为 false 时整张卡不拦截鼠标（纯展示用，如主菜单装饰牌）。</summary>
     [Export] public bool Interactive { get; set; } = true;
+
+    /// <summary>
+    /// 临时总开关：暂时移除卡片伪 3D 效果（倾斜 / 光影 / 镭射）。
+    /// 仅断开逻辑，卡面着色器、include 与场景材质资源保留；恢复时将本常量改回 true 即可。
+    /// </summary>
+    private const bool Pseudo3DEnabled = false;
 
     /// <summary>
     /// 是否启用伪 3D 倾斜与光影（由着色器驱动，随指针移动）。
@@ -31,7 +35,7 @@ public partial class BaseCardItem : Control
     [Export]
     public bool EnableTilt
     {
-        get => _enableTilt;
+        get => Pseudo3DEnabled && _enableTilt;
         set
         {
             if (_enableTilt == value)
@@ -51,10 +55,15 @@ public partial class BaseCardItem : Control
     /// <summary>透视相机距离（以卡面高度为单位）；越大越接近正交。</summary>
     [Export] public float TiltDistance { get; set; } = 2.4f;
 
+    [Export] private Label _owner = null!;
+    [Export] private Label _effect = null!;
+
     [Export] private Control? _body;
     [Export] private TextureRect? _trArt;
     [Export] private TextureRect? _trCardFrame;
     [Export] private Label? _txtCardCost;
+    [Export] private Sprite2D _costFirst = null!;
+    [Export] private Sprite2D _costSecond = null!;
     [Export] private Label? _txtCardName;
     [Export] private Label? _txtCardType;
     [Export] private Label? _txtCardVal;
@@ -146,8 +155,8 @@ public partial class BaseCardItem : Control
             ApplyBodyFit();
     }
 
-    /// <summary>对外只声明「设计尺寸 × 最小缩放」：宿主给多大矩形，卡面就等比缩放到多大。</summary>
-    public override Vector2 _GetMinimumSize() => DesignSize * MinScale;
+    /// <summary>卡牌布局固定，宿主仅通过 Scale 等比缩放。</summary>
+    public override Vector2 _GetMinimumSize() => DesignSize;
 
     public override void _Process(double delta)
     {
@@ -349,6 +358,8 @@ public partial class BaseCardItem : Control
         // 遮罩属于"宿主给的临时状态"（如"已在卡组内"），数据一换就必须复位：
         // 列表项是对象池复用的，不清会让上一张牌的遮罩留到下一张牌上。
         SetOverlay(null);
+        _effect.Text = "";
+        _owner.Visible = false;
 
         if (card is null)
         {
@@ -358,6 +369,19 @@ public partial class BaseCardItem : Control
 
         if (_txtCardName != null)
             _txtCardName.Text = Localization.Tr(card.DisplayNameId);
+        if (AppRoot.IsInitialized)
+        {
+            var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+            _effect.Text = CardSummaryBuilder.StripRichText(CardDescBuilder.Build(
+                card, id => store.TryGetSkill(id, out var skill) ? skill : null, Localization.Tr));
+            if (card.IsExclusive && CardSummaryBuilder.ResolveExclusiveCharacterName(
+                    store, card.Id, Localization.Tr) is { } ownerName)
+            {
+                SetOwnerBadge(_owner, ownerName);
+                _owner.Visible = true;
+            }
+        }
+
         ApplyCost(card.CostType, card.Cost);
         SetCardType(card.CardType);
         RefreshValueLabel();
@@ -372,6 +396,22 @@ public partial class BaseCardItem : Control
         };
         ApplyArt(art ?? emblem, art is null ? TextureFilterEnum.Nearest : TextureFilterEnum.Linear);
         SetCardFrameFromRarity(card.Rarity);
+    }
+
+    private static void SetOwnerBadge(Label badge, string name)
+    {
+        const float maxWidth = 148f;
+        var format = Localization.Tr("UI_RUN_DECK_OWNER");
+        // 列表复用卡片，每次先恢复自然宽度，再测量本次译文。
+        badge.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        badge.Text = string.Format(format, name);
+        var separator = name.LastIndexOf('—');
+        if (separator >= 0 && badge.GetMinimumSize().X > maxWidth)
+            badge.Text = string.Format(format, name[(separator + 1)..].Trim());
+
+        var width = Math.Min(maxWidth, badge.GetMinimumSize().X);
+        badge.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        badge.OffsetLeft = badge.OffsetRight - width;
     }
 
     public void SetDisplayValue(int? value)
@@ -479,7 +519,6 @@ public partial class BaseCardItem : Control
         if (_body is null)
             return;
 
-        _body.Size = DesignSize;
         _body.PivotOffset = Vector2.Zero;
         var available = Size;
         if (available.X < 1f || available.Y < 1f)
@@ -520,7 +559,7 @@ public partial class BaseCardItem : Control
         if (_body is null)
             return;
 
-        if (_enableTilt)
+        if (EnableTilt)
         {
             if (_body.Material is null && _faceMaterial is not null)
                 _body.Material = _faceMaterial;
@@ -826,11 +865,7 @@ public partial class BaseCardItem : Control
         if (_txtCardName != null)
             _txtCardName.Text = "";
 
-        if (_txtCardCost != null)
-        {
-            _txtCardCost.Text = "";
-            _txtCardCost.Visible = false;
-        }
+        ApplyCost(ECostType.None, 0);
 
         if (_txtCardType != null)
         {
@@ -840,6 +875,7 @@ public partial class BaseCardItem : Control
         if (_txtCardVal != null)
         {
             _txtCardVal.Text = "";
+            _txtCardVal.Visible = false;
         }
 
         ApplyElementShader([ColorDefinitions.NoneElement]);
@@ -848,7 +884,6 @@ public partial class BaseCardItem : Control
         SetFoil(0f);
         SetArt(null);
         SetCardFrame(null);
-        SetOverlay(null);
     }
 
     public void SetCostOverride(ECostType costType, int cost) => ApplyCost(costType, cost);
@@ -861,15 +896,29 @@ public partial class BaseCardItem : Control
             return;
         }
 
-        if (costType == ECostType.None)
-        {
-            _txtCardCost.Text = "";
-            _txtCardCost.Visible = false;
+        // 图集第 4、7 排均从 x=4 开始，每个数字占 13 像素的步长。
+        var text = CardUiDefinitions.FormatCost(costType, cost);
+        var digits = text.Length is 1 or 2 && char.IsAsciiDigit(text[0])
+            && (text.Length == 1 || char.IsAsciiDigit(text[1]));
+        _txtCardCost.Visible = text.Length > 0;
+        _txtCardCost.Text = digits ? "" : text;
+        _costFirst.Visible = digits;
+        _costSecond.Visible = digits && text.Length == 2;
+        if (!digits)
             return;
-        }
 
-        _txtCardCost.Text = CardUiDefinitions.FormatCost(costType, cost);
-        _txtCardCost.Visible = true;
+        // 费用球中心在 TCost 局部坐标 (11, 13)，两种字形均按原像素绘制。
+        if (text.Length == 1)
+        {
+            _costFirst.Position = new Vector2(5, 4);
+            _costFirst.RegionRect = new Rect2(4 + 13 * cost, 92, 12, 19);
+        }
+        else
+        {
+            _costFirst.Position = new Vector2(1, 6);
+            _costFirst.RegionRect = new Rect2(4 + 13 * (cost / 10), 158, 10, 14);
+            _costSecond.RegionRect = new Rect2(4 + 13 * (cost % 10), 158, 10, 14);
+        }
     }
 
     private void RefreshValueLabel()
@@ -881,6 +930,7 @@ public partial class BaseCardItem : Control
 
         var value = _displayOverride ?? _baseValue;
         _txtCardVal.Text = value.ToString();
+        _txtCardVal.Visible = _displayOverride.HasValue;
     }
 
     private void ApplyElementShader(Color[] colors)

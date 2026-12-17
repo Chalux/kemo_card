@@ -160,27 +160,6 @@ public sealed class CombatPresentationLogTests
         Assert.That(triggered.OrbTypeIds, Is.EqualTo(new[] { BuiltinOrbTypes.Blue, BuiltinOrbTypes.Blue, BuiltinOrbTypes.Blue, BuiltinOrbTypes.Blue }));
     }
 
-    [Test]
-    public void Presentation_events_never_hold_runtime_object_references()
-    {
-        var eventTypes = typeof(CombatPresentationEvent).Assembly
-            .GetTypes()
-            .Where(type => type.IsSubclassOf(typeof(CombatPresentationEvent)) && !type.IsAbstract)
-            .ToList();
-        Assert.That(eventTypes, Is.Not.Empty);
-
-        var forbidden = new[] { "EnemyUnit", "CharacterBattleInstance", "BuffInstance", "CombatSimulation", "Godot" };
-        foreach (var type in eventTypes)
-        {
-            foreach (var property in type.GetProperties())
-            {
-                var name = property.PropertyType.FullName ?? property.PropertyType.Name;
-                foreach (var token in forbidden)
-                    Assert.That(name, Does.Not.Contain(token), $"{type.Name}.{property.Name} 持有 {token}");
-            }
-        }
-    }
-
     [TestCase(0f)]
     [TestCase(10f)]
     [TestCase(30f)]

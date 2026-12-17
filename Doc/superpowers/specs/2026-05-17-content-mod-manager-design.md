@@ -6,7 +6,7 @@
 **最后修订**：2026-12-11（精简：删除过程性记录、合并冗余叙述、清理已失效内容；规则与字段表不变）  
 **状态**：已定稿（对话评审合并；2026-07-30 单轨合并修订；2026-09-21 内容与数据域下级规格合并；2026-12-11 精简）  
 **关系**：服从 [总规格](2026-05-11-kemo-card-design.md)。本文是**内容与数据域**的唯一权威文档 —— **内容 Mod 管道 + 内容定义 DTO + 角色/战斗实例**。战斗运行时（阶段机 / 伤害 / GAS 结算）归 [战斗规格](2026-07-21-combat-system-design.md)；Buff 运行时与连携归 [战斗规格](2026-07-21-combat-system-design.md) §13；条件域与 CondType 归 [UI 与运行时规格](2026-05-15-ui-manager-design.md) §16；Mod 脚本宿主归 [jsenv-mod-scripting](2026-05-15-ui-manager-design.md)；普通攻击运行时归 [普通攻击规格](2026-07-21-combat-system-design.md)。  
-**范围**：① 磁盘内容包 Mod 的发现、启用、依赖排序、冲突合并、定义注册表刷新（原「内容 Mod 管道」职责）；② 卡牌 / 技能 / Buff / 效果 / 角色 / 敌人 / 战斗 / 事件 / 道具 / 故事的内容定义 DTO、枚举、加载与校验；③ `DeckPreset` / `CharacterInstance` / `HandSlot` / `CharacterBattleInstance` 及直接依赖类型；④ 内容域的收敛事实（种族 / 稀有度档名 / 字段移除）与卡组属性预算。与 C# 功能 Mod 分界；不含脚本宿主细节与 Mod 设置 UI 具体实现。  
+**范围**：① 磁盘内容包 Mod 的发现、启用、依赖排序、冲突合并、定义注册表刷新（原「内容 Mod 管道」职责）；② 卡牌 / 技能 / Buff / 效果 / 角色 / 敌人 / 战斗 / 事件 / 道具 / 故事的内容定义 DTO、枚举、加载与校验；③ `CharacterInstance` / `HandSlot` / `CharacterBattleInstance` 及直接依赖类型；④ 内容域的收敛事实（种族 / 稀有度档名 / 字段移除）与卡组属性预算。与 C# 功能 Mod 分界；不含脚本宿主细节与 Mod 设置 UI 具体实现。  
 **非范围**：Mod 压缩包 / Workshop / Run 内热切换；主菜单 Mod 列表面板的具体 UI；Buff 结算管线（`BuffInstance`）与局内存档（`RunSaveDto` / `RunSaveService` / `ToSaveDto` / `FromSaveDto`）；队伍共用 HP（`PlayerTeamState`）与战斗阶段机（`CombatStateMachine`）；战斗数值公式与伤害包管线；内容包 UI（角色详细界面 / 横向卡牌列表等展示形态）。
 
 **本文承载的下级规格（2026-09-21 合并并归档）**：
@@ -681,7 +681,7 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 
 ## 14. 角色实例 / 战斗实例 / 卡组预设 / 手牌槽（原 2026-06-18 角色实例设计规格 §1–§4）
 
-> **来源**：`2026-06-18-character-instance-design.md`（范围 `DeckPreset`、`CharacterInstance`、`HandSlot`、`CharacterBattleInstance` 及直接依赖的类型 `CharacterAttributes` / `CardStatBlockDto`）。归档路径见文首下级规格表；角色 DTO 见本文 §13.5.1；卡牌 DTO 见本文 §12.3。
+> **来源**：`2026-06-18-character-instance-design.md`（范围 `CharacterInstance`、`HandSlot`、`CharacterBattleInstance` 及直接依赖的类型 `CharacterAttributes` / `CardStatBlockDto`）。归档路径见文首下级规格表；角色 DTO 见本文 §13.5.1；卡牌 DTO 见本文 §12.3。
 
 ### 14.1 首期实现边界（原 §1）
 
@@ -689,7 +689,6 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 
 | 类型 | 路径 |
 |------|------|
-| `DeckPreset` | `Src/mod/combat/DeckPreset.cs` |
 | `CharacterInstance` | `Src/mod/combat/CharacterInstance.cs` |
 | `HandSlot` | `Src/mod/combat/HandSlot.cs` |
 | `CharacterBattleInstance` | `Src/mod/combat/CharacterBattleInstance.cs` |
@@ -707,15 +706,13 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 | 决策 | 结论 |
 |------|------|
 | `CharacterDto` | 无战斗属性；`cards` 为角色专属构筑池 |
-| 角色属性 | 当前卡组内卡牌 `stats` 字段 **逐项求和** |
-| 卡组数量 | 初始 **1 套**；`TryCreateDeck()` 最多 **10 套**；**不可删除** |
-| 新建卡组默认 | 填入专属卡；超过 10 张取 `CharacterDto.Cards` **前 10 张** |
-| 每套卡组 | 最多 10 张、不可重复 |
-| 构筑卡来源 | 已获得卡 id 集合（调用方传入）∪ 角色专属卡 |
-| 构筑时机 | 战斗外；`IsDeckLocked == true` 时禁止编辑 |
+| 角色属性 | 角色初始卡 + 同定位已获得卡池内卡牌 `stats` 字段 **逐项求和** |
+| 卡组 | 每个角色只有一份只读卡组：定义 `cards`（初始专属卡）+ 进入战斗时合并的同 `ERole` 定位卡池；玩家不可编辑 |
+| 卡组尺寸 | 不再限制 10 张上限与重复校验；合并时按 id 去重 |
+| 构筑时机 | 无（玩家不手动构筑；卡包领取自动进入按定位卡池） |
 | 手牌 | **队伍共享 10 槽**（`CombatConstants.TeamHandLimit`，任一角色可占用全部空位）；原「每角色固定 5 槽」已随单机三人队重构移除 |
 | 槽位效果 | **已停用**：固定手牌槽与 `HandSlotEffectRef` 均已移除（`AttachSlotBuff` / `DiscardSlot` 空过，见战斗规格 §13.2） |
-| 战斗实例 | 不参与存档；由 `CharacterInstance` 当前卡组生成牌库并洗牌 |
+| 战斗实例 | 不参与存档；开战时由初始卡 + 对应定位卡池生成牌库并洗牌 |
 
 卡组内卡牌 `stats` 的属性预算口径见本文 §15.3。
 
@@ -723,21 +720,15 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 
 ### 14.3 类型职责（原 §3）
 
-#### `DeckPreset`
-
-- `DeckId`、`DisplayName?`、`CardIds`（≤10，无重复）
-- `CreateWithExclusiveCards(CharacterDto)`
-- `TryAddCard` / `TryRemoveCard`
-- `Validate(IReadOnlySet<string> buildableCardIds)`
-
 #### `CharacterInstance`
 
 - 构造：`CharacterInstance(CharacterDto)` 与无参 `CharacterInstance()`
-- `TryCreateDeck()`、`TryEditDeck`、`TrySetCurrentDeck`
-- `GetBuildableCardIds(IReadOnlySet<string> obtainedCardIds)`
-- `ComputeAttributes(GameDefinitionRegistry)` — 基于当前卡组
-- `SetDeckLocked(bool)` — 由上层战斗流程调用
+- `StarterCardIds` — 只读角色初始卡（来自 `CharacterDto.Cards`，不截断、不可编辑）
+- `Role` — 角色定位，用于开战时读取同定位卡池
+- `BuildDeckCardIds(roleCardIds)` — 初始卡 + 定位卡池去重合并
+- `ComputeAttributeMap(GameDefinitionRegistry, roleCardIds?)` / `ComputeAttributes(...)` — 基于合并后的卡组
 - 局内星级 `Stars`（0–2，只增不减）与 `IsPassiveUnlocked(PassiveRefDto)`
+- 已移除多套卡组、当前卡组下标、卡组锁与卡组编辑 API
 
 #### `HandSlot`
 

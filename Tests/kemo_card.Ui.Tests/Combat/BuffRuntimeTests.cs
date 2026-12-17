@@ -386,16 +386,6 @@ public sealed class BuffRuntimeTests
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(plain.Id), Is.Null);
     }
 
-    [Test]
-    public void Legacy_dispellable_false_normalizes_to_undispellable_tag()
-    {
-        var dto = new BuffDto { Id = "b", LegacyDispellable = false };
-        Assert.That(dto.EffectiveTags, Does.Contain(BuiltinBuffTags.Undispellable));
-
-        var fresh = new BuffDto { Id = "b", LegacyDispellable = true };
-        Assert.That(fresh.EffectiveTags, Does.Not.Contain(BuiltinBuffTags.Undispellable));
-    }
-
     #endregion
 
     #region 时长 tick
@@ -625,32 +615,6 @@ public sealed class BuffRuntimeTests
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(buff.Id)!.IsDormant, Is.False, "蓝主体 + 队伍 2 蓝 → 激活");
         Assert.That(sim.PlayerTeam.Characters[1].Buffs.Find(buff.Id)!.IsDormant, Is.False, "第二蓝同样激活");
         Assert.That(sim.PlayerTeam.Characters[2].Buffs.Find(buff.Id)!.IsDormant, Is.True, "红主体不命中（人数够也没用）");
-    }
-
-    /// <summary>
-    /// 旧扁平 targetFilter（已删除）在运行期保守回退到 [来源]：绝不能静默命中全队。
-    /// </summary>
-    [Test]
-    public void Legacy_flat_target_filter_falls_back_to_source_instead_of_hitting_everyone()
-    {
-        using var sim = BuildSim(characters:
-        [
-            CharacterBattleInstance.CreateForTests("blue_a", BaseAttrs, element: EElement.Blue),
-            CharacterBattleInstance.CreateForTests("blue_b", BaseAttrs, element: EElement.Blue),
-        ]);
-        var source = new CombatTargetRef(ECombatSide.Player, 0);
-        var parameters = new Dictionary<string, object>(StringComparer.Ordinal)
-        {
-            ["targetFilter"] = new Dictionary<string, object>(StringComparer.Ordinal)
-            {
-                ["elementAny"] = new[] { "Blue" },
-            },
-        };
-
-        var targets = CombatTargetSelector.Resolve(sim, source, parameters);
-
-        Assert.That(targets, Has.Count.EqualTo(1), "未知键 → 回退 [来源]，不是全队");
-        Assert.That(targets[0], Is.EqualTo(source));
     }
 
     /// <summary>

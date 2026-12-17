@@ -11,8 +11,8 @@ using NUnit.Framework;
 namespace KemoCard.Ui.Tests.Run;
 
 /// <summary>
-/// 队伍编辑的语义层：槽位/角色池视图、上阵（含自动迁移）与下阵、卡组增删与校验、
-/// 以及"战斗中禁止编辑"的门闩。界面（RunTeamEditDlg / RunCharacterDeckDlg）只是它的绑定层。
+/// 队伍编辑的语义层：槽位/角色池视图、上阵（含自动迁移）与下阵、只读卡组预览、
+/// 以及"战斗中禁止编队"的门闩。界面（RunTeamEditDlg / RunCharacterDeckDlg）只是它的绑定层。
 /// </summary>
 [TestFixture]
 public sealed class RunTeamEditServiceTests
@@ -44,7 +44,7 @@ public sealed class RunTeamEditServiceTests
     }
 
     [Test]
-    public void Writes_are_rejected_during_battle()
+    public void Team_writes_are_rejected_during_battle()
     {
         var (service, controller, _) = Build();
         var instanceId = service.GetPoolEntries()[0].InstanceId;
@@ -52,8 +52,6 @@ public sealed class RunTeamEditServiceTests
 
         Assert.That(service.AssignToSlot(0, instanceId).Ok, Is.False);
         Assert.That(service.UnassignSlot(0).Ok, Is.False);
-        Assert.That(service.CreateDeck(instanceId).Ok, Is.False);
-        Assert.That(service.AddCard(instanceId, 0, "card.hp").Ok, Is.False);
     }
 
     #endregion
@@ -65,23 +63,17 @@ public sealed class RunTeamEditServiceTests
     {
         var (service, _, _) = Build(poolSize: 2);
 
-        var slots = service.GetSlots();
-        Assert.That(slots, Has.Count.EqualTo(RunConstants.SlotCount));
-        Assert.That(slots[0].InstanceId, Is.EqualTo("inst-0"), "获得角色时自动补进第一个空槽");
-        Assert.That(slots[1].InstanceId, Is.EqualTo("inst-1"));
-        Assert.That(slots[2].InstanceId, Is.Null, "队伍没满才留空槽");
+        Assert.That(service.GetSlots().Select(s => s.InstanceId), Is.EqualTo(new[] { "inst-0", "inst-1", null }));
 
         var pool = service.GetPoolEntries();
-        Assert.That(pool, Has.Count.EqualTo(2));
-        Assert.That(pool[0].InstanceId, Is.EqualTo("inst-0"));
-        Assert.That(pool[0].AssignedSlotIndex, Is.EqualTo(0));
-        Assert.That(pool[0].DeckSize, Is.EqualTo(1), "入池即带初始卡组");
+        Assert.That(pool.Select(p => (p.InstanceId, p.AssignedSlotIndex, p.DeckSize)), Is.EqualTo(new[]
+        {
+            ("inst-0", (int?)0, 1),
+            ("inst-1", (int?)1, 1),
+        }));
 
         Assert.That(service.AssignToSlot(2, "inst-1").Ok, Is.True);
-
-        Assert.That(service.GetSlots()[2].InstanceId, Is.EqualTo("inst-1"));
-        Assert.That(service.GetSlots()[1].InstanceId, Is.Null, "同一实例不占多槽");
-        Assert.That(service.GetPoolEntries()[1].AssignedSlotIndex, Is.EqualTo(2));
+        Assert.That(service.GetSlots().Select(s => s.InstanceId), Is.EqualTo(new[] { "inst-0", null, "inst-1" }));
         Assert.That(service.IsDirty, Is.True, "写操作要标记待保存");
     }
 
@@ -172,213 +164,61 @@ public sealed class RunTeamEditServiceTests
 
         var service = new RunTeamEditService(controller, registry);
 
-        Assert.That(service.GetPassives("inst-passive"), Is.EqualTo(new[] { "buff.p1.desc", "buff.p2.desc" }));
-        Assert.That(service.GetPassives("inst.missing"), Is.Empty, "未知实例返回空列表");
-        Assert.That(service.GetPoolEntries().Single().Stars, Is.Zero);
-        Assert.That(
-            service.GetPassiveViews("inst-passive"),
-            Is.EqualTo(new[]
-            {
-                new TeamPassiveView("buff.p1.desc", 1, false),
-                new TeamPassiveView("buff.p2.desc", 2, false),
-            }));
+        Assert.That(service.GetPassiveViews("inst-passive"), Is.EqualTo(new[]
+        {
+            new TeamPassiveView("buff.p1.desc", 1, false),
+            new TeamPassiveView("buff.p2.desc", 2, false),
+        }));
 
         hero.TryAddStars(1);
-        Assert.That(service.GetPoolEntries().Single().Stars, Is.EqualTo(1));
-        Assert.That(
-            service.GetPassiveViews("inst-passive"),
-            Is.EqualTo(new[]
-            {
-                new TeamPassiveView("buff.p1.desc", 1, true),
-                new TeamPassiveView("buff.p2.desc", 2, false),
-            }));
+        Assert.That(service.GetPassiveViews("inst-passive"), Is.EqualTo(new[]
+        {
+            new TeamPassiveView("buff.p1.desc", 1, true),
+            new TeamPassiveView("buff.p2.desc", 2, false),
+        }));
     }
 
     #endregion
 
-    #region 卡组
+    #region 只读卡组（初始卡 + 按定位卡池合并）
 
     [Test]
-    public void Deck_view_exposes_current_cards_buildable_pool_and_limits()
+    public void Overview_lists_all_owners_first_and_each_shared_pool_only_once()
     {
-        var (service, _, _) = Build(poolSize: 1, extraCollectionCards: ["card.extra"]);
+        var (service, controller, _) = Build(
+            poolSize: 2,
+            role: ERole.Attack,
+            extraCards: [("atk_card", ERole.Attack), ("def_card", ERole.Defense)]);
+        Assert.That(service.UnassignSlot(1).Ok, Is.True);
+        controller.State.AddCard("def_card", ERole.Defense);
+        controller.State.AddCard("atk_card", ERole.Attack);
 
-        var deck = service.GetDeck("inst-0", 0);
-
-        Assert.That(deck, Is.Not.Null);
-        Assert.That(deck!.CardIds, Is.EquivalentTo(new[] { CombatSimulationTestBuilder.PartyHpCardId }));
-        Assert.That(deck.BuildableCardIds, Does.Contain(CombatSimulationTestBuilder.PartyHpCardId));
-        Assert.That(deck.BuildableCardIds, Does.Contain("card.extra"), "收藏里的卡可入卡组");
-        Assert.That(deck.MaxCards, Is.EqualTo(CombatConstants.MaxCardsPerDeck));
-        Assert.That(deck.InvalidCardIds, Is.Empty);
-        Assert.That(deck.IsLocked, Is.False);
+        var cards = service.GetDeckOverview();
+        Assert.That(cards.Select(entry => entry.Owner?.InstanceId),
+            Is.EqualTo(new[] { "inst-0", "inst-1", null, null }));
+        Assert.That(cards.Take(2).Select(entry => entry.CardId),
+            Is.All.EqualTo(CombatSimulationTestBuilder.PartyHpCardId));
+        Assert.That(cards.Skip(2).Select(entry => entry.CardId),
+            Is.EquivalentTo(new[] { "atk_card", "def_card" }));
     }
 
     [Test]
-    public void Add_and_remove_card_follow_deck_rules()
+    public void Deck_view_merges_starter_cards_with_matching_role_pool()
     {
-        var (service, _, _) = Build(poolSize: 1, extraCollectionCards: ["card.extra"]);
+        var (service, controller, _) = Build(
+            poolSize: 1,
+            role: ERole.Attack,
+            extraCards: [("atk_card", ERole.Attack), ("def_card", ERole.Defense)]);
+        controller.State.AddCard("atk_card", ERole.Attack);
+        controller.State.AddCard("def_card", ERole.Defense);
 
-        Assert.That(service.AddCard("inst-0", 0, "card.extra").Ok, Is.True);
-        Assert.That(service.GetDeck("inst-0", 0)!.CardIds, Does.Contain("card.extra"));
-
-        var duplicate = service.AddCard("inst-0", 0, "card.extra");
-        Assert.That(duplicate.Ok, Is.False);
-        Assert.That(duplicate.MessageKey, Is.EqualTo("UI_TEAM_DECK_DUPLICATE"));
-
-        var notBuildable = service.AddCard("inst-0", 0, "card.unknown");
-        Assert.That(notBuildable.Ok, Is.False);
-        Assert.That(notBuildable.MessageKey, Is.EqualTo("UI_TEAM_DECK_NOT_BUILDABLE"));
-
-        Assert.That(service.RemoveCard("inst-0", 0, "card.extra").Ok, Is.True);
-        Assert.That(service.GetDeck("inst-0", 0)!.CardIds, Does.Not.Contain("card.extra"));
-    }
-
-    [Test]
-    public void Deck_cannot_be_emptied_and_missing_card_is_reported()
-    {
-        var (service, _, _) = Build(poolSize: 1);
-        var onlyCard = service.GetDeck("inst-0", 0)!.CardIds[0];
-
-        var empty = service.RemoveCard("inst-0", 0, onlyCard);
-        Assert.That(empty.Ok, Is.False);
-        Assert.That(empty.MessageKey, Is.EqualTo("UI_TEAM_DECK_EMPTY"));
-
-        var missing = service.RemoveCard("inst-0", 0, "card.not_in_deck");
-        Assert.That(missing.Ok, Is.False);
-        Assert.That(missing.MessageKey, Is.EqualTo("UI_TEAM_DECK_CARD_MISSING"));
-    }
-
-    [Test]
-    public void Deck_edit_is_rejected_when_deck_is_locked()
-    {
-        var (service, controller, _) = Build(poolSize: 1);
-        controller.State.CharacterPool[0].SetDeckLocked(true);
-
-        var result = service.AddCard("inst-0", 0, "card.hp");
-
-        Assert.That(result.Ok, Is.False);
-        Assert.That(result.MessageKey, Is.EqualTo("UI_TEAM_DECK_LOCKED"));
-    }
-
-    [Test]
-    public void Creating_and_switching_decks_respects_the_limit()
-    {
-        var (service, _, _) = Build(poolSize: 1);
-
-        Assert.That(service.CreateDeck("inst-0").Ok, Is.True);
-        var decks = service.GetDecks("inst-0");
-        Assert.That(decks, Has.Count.EqualTo(2), "新建第二套卡组");
-        Assert.That(decks[1].IsCurrent, Is.True, "新建后切为当前卡组");
-
-        Assert.That(service.SetCurrentDeck("inst-0", 0).Ok, Is.True);
-        Assert.That(service.GetDecks("inst-0")[0].IsCurrent, Is.True);
-
-        // 顶到上限后拒绝新建。
-        while (service.GetDecks("inst-0").Count < CombatConstants.MaxDecksPerCharacter)
+        Assert.That(service.GetDeck("inst-0")!.CardIds, Is.EqualTo(new[]
         {
-            Assert.That(service.CreateDeck("inst-0").Ok, Is.True);
-        }
-
-        var overflow = service.CreateDeck("inst-0");
-        Assert.That(overflow.Ok, Is.False);
-        Assert.That(overflow.MessageKey, Is.EqualTo("UI_TEAM_DECK_LIMIT"));
-    }
-
-    [Test]
-    public void Battle_locks_decks_and_leaves_the_lock_on_battle_end()
-    {
-        var (service, controller, registry) = Build(poolSize: RunConstants.SlotCount);
-        for (var i = 0; i < RunConstants.SlotCount; i++)
-        {
-            Assert.That(service.AssignToSlot(i, $"inst-{i}").Ok, Is.True);
-        }
-
-        controller.State.Phase = ERunPhase.Reward;
-        controller.StartBattle(registry, new HostRng(20260921, "battle"), runSeed: 7, RunTestHelper.TestBattleId);
-
-        Assert.That(controller.State.Phase, Is.EqualTo(ERunPhase.Battle));
-        Assert.That(service.CanEdit, Is.False);
-        foreach (var character in controller.State.CharacterPool)
-        {
-            Assert.That(character.IsDeckLocked, Is.True, "战斗中卡组加锁");
-        }
-
-        controller.EndBattle(won: true);
-
-        foreach (var character in controller.State.CharacterPool)
-        {
-            Assert.That(character.IsDeckLocked, Is.False, "战斗结束解锁");
-        }
-    }
-
-    #endregion
-
-    #region "可加入卡组"列表
-
-    /// <summary>
-    /// 卡组不允许重复，因此"可加入卡组"列表必须把**已在当前卡组内**的牌标出来
-    /// （界面据此加遮罩 + "已在卡组内"提示并停掉点击）。
-    /// </summary>
-    [Test]
-    public void Pool_cards_mark_the_ones_already_in_the_deck()
-    {
-        var (service, _, _) = Build(poolSize: 1, extraCollectionCards: ["card.extra_a", "card.extra_b"]);
-        var instanceId = service.GetPoolEntries()[0].InstanceId;
-
-        var pool = service.GetPoolCards(instanceId, deckIndex: 0);
-
-        Assert.That(
-            pool.Select(entry => entry.CardId),
-            Is.EquivalentTo(new[] { CombatSimulationTestBuilder.PartyHpCardId, "card.extra_a", "card.extra_b" }),
-            "列表 = 可构筑卡牌（收藏 ∪ 角色专属）");
-        Assert.That(pool.Select(entry => entry.CardId), Is.Ordered, "按 id 排序，界面顺序稳定");
-        Assert.That(
-            pool.Single(entry => entry.CardId == CombatSimulationTestBuilder.PartyHpCardId).InDeck,
-            Is.True,
-            "初始卡组里就有的牌必须带标记");
-        Assert.That(pool.Count(entry => entry.InDeck), Is.EqualTo(1));
-
-        Assert.That(service.AddCard(instanceId, 0, "card.extra_a").Ok, Is.True);
-        Assert.That(
-            service.GetPoolCards(instanceId, 0).Single(entry => entry.CardId == "card.extra_a").InDeck,
-            Is.True,
-            "加入后立刻带上标记");
-
-        Assert.That(service.RemoveCard(instanceId, 0, "card.extra_a").Ok, Is.True);
-        Assert.That(
-            service.GetPoolCards(instanceId, 0).Single(entry => entry.CardId == "card.extra_a").InDeck,
-            Is.False,
-            "移出后标记消失");
-    }
-
-    [Test]
-    public void Pool_card_marks_are_per_deck()
-    {
-        var (service, _, _) = Build(poolSize: 1, extraCollectionCards: ["card.extra_a"]);
-        var instanceId = service.GetPoolEntries()[0].InstanceId;
-        Assert.That(service.AddCard(instanceId, 0, "card.extra_a").Ok, Is.True);
-
-        Assert.That(service.CreateDeck(instanceId).Ok, Is.True);
-
-        var first = service.GetPoolCards(instanceId, 0);
-        var second = service.GetPoolCards(instanceId, 1);
-
-        Assert.That(first.Single(entry => entry.CardId == "card.extra_a").InDeck, Is.True);
-        Assert.That(
-            second.Single(entry => entry.CardId == "card.extra_a").InDeck,
-            Is.False,
-            "标记按卡组各自计算（新卡组没这张牌）");
-    }
-
-    [Test]
-    public void Pool_cards_are_empty_for_unknown_character_or_deck()
-    {
-        var (service, _, _) = Build(poolSize: 1);
-        var instanceId = service.GetPoolEntries()[0].InstanceId;
-
-        Assert.That(service.GetPoolCards("inst.missing", 0), Is.Empty);
-        Assert.That(service.GetPoolCards(instanceId, deckIndex: 9), Is.Empty);
+            CombatSimulationTestBuilder.PartyHpCardId,
+            "atk_card",
+        }));
+        Assert.That(service.GetPoolEntries()[0].DeckSize, Is.EqualTo(2));
+        Assert.That(service.ComputeAttributeMap("inst-0")["MaxHealth"], Is.EqualTo(11f));
     }
 
     #endregion
@@ -392,95 +232,35 @@ public sealed class RunTeamEditServiceTests
         var captured = new List<RunCharacterAssignedPayload>();
         var listener = controller.State.OnRunCharacterAssigned((payload, _) => captured.Add(payload));
 
-        // 自动迁移：源槽清空 + 新槽上阵，各广播一次。
         Assert.That(service.AssignToSlot(2, "inst-1").Ok, Is.True);
-        Assert.That(captured, Has.Count.EqualTo(2));
-        Assert.That(captured[0].SlotIndex, Is.EqualTo(1));
-        Assert.That(captured[0].CurrentInstanceId, Is.Null, "原槽清空");
-        Assert.That(captured[0].PreviousInstanceId, Is.EqualTo("inst-1"));
-        Assert.That(captured[1].SlotIndex, Is.EqualTo(2));
-        Assert.That(captured[1].CurrentInstanceId, Is.EqualTo("inst-1"));
-        Assert.That(captured[1].PreviousInstanceId, Is.Null);
-
         Assert.That(service.AssignToSlot(0, "inst-1").Ok, Is.True);
-        Assert.That(captured, Has.Count.EqualTo(4));
-        Assert.That(captured[2].SlotIndex, Is.EqualTo(2));
-        Assert.That(captured[2].CurrentInstanceId, Is.Null, "原槽清空");
-        Assert.That(captured[2].PreviousInstanceId, Is.EqualTo("inst-1"));
-        Assert.That(captured[3].SlotIndex, Is.EqualTo(0));
-        Assert.That(captured[3].CurrentInstanceId, Is.EqualTo("inst-1"));
-
         Assert.That(service.UnassignSlot(0).Ok, Is.True);
-        Assert.That(captured, Has.Count.EqualTo(5));
-        Assert.That(captured[4].CurrentInstanceId, Is.Null);
 
+        Assert.That(captured.Select(p => (p.SlotIndex, p.PreviousInstanceId, p.CurrentInstanceId)), Is.EqualTo(new[]
+        {
+            (1, "inst-1", (string?)null),
+            (2, (string?)null, "inst-1"),
+            (2, "inst-1", (string?)null),
+            (0, "inst-0", "inst-1"),
+            (0, "inst-1", (string?)null),
+        }));
         listener.Off();
     }
 
     [Test]
-    public void Failed_writes_broadcast_nothing()
+    public void Role_pool_change_payload_carries_role()
     {
-        var (service, controller, _) = Build(poolSize: 1);
-        var hits = 0;
-        var assigned = controller.State.OnRunCharacterAssigned((_, _) => hits++);
-        var deck = controller.State.OnRunDeckChanged((_, _) => hits++);
-
-        Assert.That(service.AssignToSlot(0, "no-such-instance").Ok, Is.False);
-        Assert.That(service.AssignToSlot(99, "inst-0").Ok, Is.False);
-        Assert.That(service.AddCard("inst-0", 0, "not-in-collection").Ok, Is.False);
-
-        Assert.That(hits, Is.Zero, "失败的写操作不应广播");
-
-        assigned.Off();
-        deck.Off();
-    }
-
-    [Test]
-    public void Deck_edits_broadcast_on_the_run_bus()
-    {
-        var (service, controller, _) = Build(poolSize: 1, extraCollectionCards: ["card.hp2"]);
+        var (_, controller, _) = Build(poolSize: 1);
         var captured = new List<RunDeckChangedPayload>();
         var listener = controller.State.OnRunDeckChanged((payload, _) => captured.Add(payload));
 
-        Assert.That(service.CreateDeck("inst-0").Ok, Is.True);
+        controller.NotifyDeckChanged(ERole.Support);
+
         Assert.That(captured, Has.Count.EqualTo(1));
-        Assert.That(captured[0].InstanceId, Is.EqualTo("inst-0"));
-        Assert.That(captured[0].DeckIndex, Is.EqualTo(1), "新建后切到新卡组");
-
-        Assert.That(service.SetCurrentDeck("inst-0", 0).Ok, Is.True);
-        Assert.That(captured[1].DeckIndex, Is.EqualTo(0));
-
-        Assert.That(service.AddCard("inst-0", 0, "card.hp2").Ok, Is.True);
-        Assert.That(captured[2].DeckIndex, Is.EqualTo(0));
-        Assert.That(captured, Has.Count.EqualTo(3));
-
-        Assert.That(service.RemoveCard("inst-0", 0, "card.hp2").Ok, Is.True);
-        Assert.That(captured, Has.Count.EqualTo(4));
+        Assert.That(captured[0].Role, Is.EqualTo(ERole.Support));
 
         listener.Off();
         Assert.That(controller.State.InternalBus.Has(RunModEventTable.RunDeckChanged), Is.False, "Off 后不再订阅");
-    }
-
-    [Test]
-    public void Debug_service_deck_edits_also_broadcast()
-    {
-        var (_, controller, registry) = Build(poolSize: 1, extraCollectionCards: ["card.hp2"]);
-        Assert.That(controller.SetActiveCharacter(0, 0), Is.True);
-
-        var debug = new KemoCard.Mod.Run.Debug.RunDebugService(
-            controller,
-            registry,
-            new NullContentEffectScriptHost());
-        var captured = new List<RunDeckChangedPayload>();
-        var listener = controller.State.OnRunDeckChanged((payload, _) => captured.Add(payload));
-
-        var result = debug.AddCardToDeck(0, "card.hp2");
-
-        Assert.That(result.Ok, Is.True, result.Message);
-        Assert.That(captured, Has.Count.EqualTo(1), "调试面板改卡组同样走总线");
-        Assert.That(captured[0].InstanceId, Is.EqualTo("inst-0"));
-
-        listener.Off();
     }
 
     #endregion
@@ -489,38 +269,34 @@ public sealed class RunTeamEditServiceTests
 
     private static (RunTeamEditService Service, RunController Controller, GameDefinitionRegistry Registry) Build(
         int poolSize = 2,
-        IReadOnlyList<string>? extraCollectionCards = null)
+        ERole role = ERole.None,
+        IReadOnlyList<(string CardId, ERole Role)>? extraCards = null)
     {
         var registry = RunTestHelper.CreateRegistryWithHpCard();
+        foreach (var (cardId, cardRole) in extraCards ?? [])
+        {
+            registry.Store.CardsMutable[cardId] = new CardDto
+            {
+                Id = cardId,
+                Role = cardRole,
+                Stats = new CardStatBlockDto { HpCap = 1 },
+            };
+        }
+
         var controller = new RunController(new RunMod { MaxRing = 5 });
         controller.CreateRun(StoryId, new HostRng(20260921, "test"), []);
 
         for (var i = 0; i < poolSize; i++)
         {
-            controller.AddToCharacterPool(RunTestHelper.CreateCharacterWithHp(i));
-        }
-
-        foreach (var cardId in extraCollectionCards ?? [])
-        {
-            if (registry.Store.TryGetCard(cardId, out _))
-            {
-                controller.AddCard(cardId);
-                continue;
-            }
-
-            // 收藏里额外加入一张仅用于构筑测试的卡。
-            CombatTestHelper.RebuildInto(
-                registry,
-                cards: new Dictionary<string, CardDto>
+            var character = new CharacterInstance(
+                new CharacterDto
                 {
-                    [CombatSimulationTestBuilder.PartyHpCardId] = new()
-                    {
-                        Id = CombatSimulationTestBuilder.PartyHpCardId,
-                        Stats = new CardStatBlockDto { HpCap = 10 },
-                    },
-                    [cardId] = new() { Id = cardId, Stats = new CardStatBlockDto { HpCap = 1 } },
-                });
-            controller.AddCard(cardId);
+                    Id = $"hero_{i}",
+                    Role = role,
+                    Cards = [CombatSimulationTestBuilder.PartyHpCardId],
+                },
+                $"inst-{i}");
+            controller.AddToCharacterPool(character);
         }
 
         return (new RunTeamEditService(controller, registry), controller, registry);

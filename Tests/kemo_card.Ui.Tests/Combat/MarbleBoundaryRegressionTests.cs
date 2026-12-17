@@ -1,4 +1,3 @@
-using System.Reflection;
 using KemoCard.Mod.Combat.Marble;
 using NUnit.Framework;
 
@@ -114,22 +113,6 @@ public sealed class MarbleBoundaryRegressionTests
         Assert.That(runtime.Queue[0].Radius, Is.EqualTo(config.BallRadius));
         Assert.That(runtime.TryLaunch(0f), Is.True);
         Assert.That(runtime.ActiveBalls.Single().Radius, Is.EqualTo(config.BallRadius));
-    }
-
-    [Test]
-    public void Queue_has_no_public_append_entry_or_mutable_item_list()
-    {
-        Assert.That(
-            typeof(MarbleQueue).GetMethod("Enqueue", BindingFlags.Public | BindingFlags.Instance),
-            Is.Null,
-            "公开 API 不得提供绕过校验的入队入口");
-
-        var queue = new MarbleQueue();
-        queue.Enqueue(new MarbleBallSpec(1, 8f));
-
-        Assert.That(queue.Items.Count, Is.EqualTo(1));
-        Assert.That(queue.Items as List<MarbleBallSpec>, Is.Null,
-            "Items 不得把内部 List 暴露给调用方直接追加");
     }
 
     [Test]

@@ -94,7 +94,7 @@ public sealed class RunIntegrationTests
 
         controller.AddGold(300);
         var goldBefore = controller.GetGold();
-        controller.AddCard("card.test");
+        controller.AddCard("card.test", ERole.Attack);
 
         controller.StartBattle(registry, rng, 1);
         controller.SpendGold(100);

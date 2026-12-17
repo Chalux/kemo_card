@@ -18,7 +18,7 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 /// <remarks>
 /// <para><see cref="ResolveProgressSuffix"/> / <see cref="BuildTip"/> 是纯函数（可单测）；
 /// <see cref="TryShow"/> 是宿主组件（队友卡 / 操控角色面板）的展示入口，负责查注册表与出提示。</para>
-/// <para>档位文案与角色详情 / 卡组编辑共用 <see cref="ActiveSkillTextBuilder"/>（名称 + 门槛 + 描述）；
+/// <para>档位文案与角色详情 / 只读卡组界面共用 <see cref="ActiveSkillTextBuilder"/>（名称 + 门槛 + 描述）；
 /// 进度行复用战斗面板的技能计数键 <c>UI_COMBAT_SKILL_COUNTER</c>。</para>
 /// </remarks>
 public static class CombatActiveSkillTips

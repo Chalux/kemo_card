@@ -85,26 +85,6 @@ public sealed class RunPhaseChangeNotificationTests
         Assert.That(phases[^1], Is.EqualTo(controller.State.Phase), "最后一次广播必须与最终阶段一致");
     }
 
-    [Test]
-    public void Defeat_from_legacy_reward_snapshot_rolls_back_to_event_only()
-    {
-        var (controller, registry, rng) = BuildReadyRun(ERunPhase.Reward);
-        var phases = new List<ERunPhase>();
-        controller.State.OnRunPhaseChanged((payload, _) => phases.Add(payload.CurrentPhase), caller: this);
-
-        using (controller.StartBattle(registry, rng, runSeed: 1))
-        {
-            controller.EndBattle(won: false);
-        }
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(phases, Does.Contain(ERunPhase.Battle));
-            Assert.That(phases, Has.No.Member(ERunPhase.Reward), "旧 Reward 快照回滚不得广播从未停留的 Reward");
-            Assert.That(phases[^1], Is.EqualTo(ERunPhase.Event));
-        });
-    }
-
     /// <summary>
     /// 界面经 <c>Binder.Add(listener.Off)</c> 登记解绑动作，因此 <c>Off()</c> 必须真的停止派发。
     /// </summary>
@@ -125,11 +105,10 @@ public sealed class RunPhaseChangeNotificationTests
         Assert.That(listener.IsActive, Is.False);
     }
 
-    private static (RunController Controller, GameDefinitionRegistry Registry, HostRng Rng) BuildReadyRun(
-        ERunPhase phase = ERunPhase.Event)
+    private static (RunController Controller, GameDefinitionRegistry Registry, HostRng Rng) BuildReadyRun()
     {
         var registry = RunTestHelper.CreateRegistryWithHpCard();
-        var mod = new RunMod { Phase = phase };
+        var mod = new RunMod { Phase = ERunPhase.Event };
         for (var i = 0; i < RunConstants.SlotCount; i++)
         {
             var character = RunTestHelper.CreateCharacterWithHp(i);

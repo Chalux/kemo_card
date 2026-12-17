@@ -916,11 +916,11 @@ UI_MAP_ROUTE_SELECTED,已选路线 {0},Route {0} selected
 UI_MAP_RETURN,返回地图,Return to map
 UI_MAP_VISIBLE_EVENT,明文事件,Visible event
 UI_VISIBLE_GOLD,150 金币,150 gold
-UI_VISIBLE_ROLE_PACK,{0}卡包 · 5 张,{0} pack · 5 cards
+UI_VISIBLE_ROLE_PACK,{0}卡包 · {1} 张,{0} pack · {1} cards
 UI_VISIBLE_ALL_PACK,卡包 · 每定位各 1 张,Pack · 1 card per role
 UI_VISIBLE_RELIC,选取一个遗物,Choose a relic
 UI_VISIBLE_GOLD_HINT,领取 150 金币，奖励由全队共享。,Receive 150 gold for the team.
-UI_VISIBLE_PACK_HINT,领取下列全部非专属卡牌，包内不重复；新卡加入共享收藏，已持有且可升级的卡升一阶。,Receive all the non-exclusive cards below without pack duplicates. New cards enter the shared collection; owned upgradeable cards advance one tier.
+UI_VISIBLE_PACK_HINT,领取下列全部非专属卡牌，包内不重复；新卡按定位进入卡牌池，进入战斗时自动合并进对应定位角色的卡组，已持有且可升级的卡升一阶。,Receive all the non-exclusive cards below without pack duplicates. New cards enter their role’s card pool and merge into matching-role decks at battle start; owned upgradeable cards advance one tier.
 UI_VISIBLE_RELIC_HINT,从下列随机候选中选择一个未持有遗物。候选不足 3 个时展示全部可用遗物。,"Choose one unowned relic from these random candidates. If fewer than 3 are available, all are shown."
 UI_VISIBLE_UNAVAILABLE,当前奖励池不足或奖励无法领取，可以跳过此明文事件。,This reward pool is insufficient or the reward is unavailable. You can skip this visible event.
 UI_VISIBLE_SKIP,跳过此奖励,Skip this reward

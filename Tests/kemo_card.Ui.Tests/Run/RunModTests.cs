@@ -25,14 +25,10 @@ public sealed class RunModTests
     {
         var mod = new RunMod { SharedGold = 999 };
         var character = new CharacterInstance(new CharacterDto { Id = "hero", Cards = ["c1", "c2"] }, "inst-1");
-        var buildable = new HashSet<string>(StringComparer.Ordinal) { "c1", "c2", "card.x" };
-        character.TryEditDeck(0, deck => deck.TryAddCard("card.x", buildable));
-        character.TryCreateDeck();
-        character.TrySetCurrentDeck(1);
         character.TryAddStars(1);
         mod.AddToCharacterPool(character);
-        mod.AddCard("card.a");
-        mod.AddCard("card.b");
+        mod.AddCard("card.a", ERole.Attack);
+        mod.AddCard("card.b", ERole.Support);
         mod.PlayerStates[0].AddModifier(new RunModifierDto { ModifierId = "atk_up", Value = 5f, Source = "event.1" });
 
         var dto = mod.ToDto();
@@ -43,10 +39,9 @@ public sealed class RunModTests
         var restoredCharacter = restored.CharacterPool[0];
         Assert.That(restoredCharacter.Stars, Is.EqualTo(1));
         Assert.That(restoredCharacter.InstanceId, Is.EqualTo("inst-1"));
-        Assert.That(restoredCharacter.Decks, Has.Count.EqualTo(2));
-        Assert.That(restoredCharacter.Decks[0].CardIds, Is.EquivalentTo(new[] { "c1", "c2", "card.x" }));
-        Assert.That(restoredCharacter.Decks[1].CardIds, Is.EquivalentTo(new[] { "c1", "c2" }));
-        Assert.That(restoredCharacter.CurrentDeckIndex, Is.EqualTo(1));
+        Assert.That(restoredCharacter.StarterCardIds, Is.EqualTo(new[] { "c1", "c2" }));
+        Assert.That(restored.GetRoleCardPool(ERole.Attack), Is.EqualTo(new[] { "card.a" }));
+        Assert.That(restored.GetRoleCardPool(ERole.Support), Is.EqualTo(new[] { "card.b" }));
         Assert.That(restored.CardCollection, Is.EquivalentTo(new[] { "card.a", "card.b" }));
         Assert.That(restored.PlayerStates[0].Modifiers, Has.Count.EqualTo(1));
         Assert.That(restored.PlayerStates[0].Modifiers[0].ModifierId, Is.EqualTo("atk_up"));
@@ -77,17 +72,13 @@ public sealed class RunModTests
     }
 
     [Test]
-    public void ValidateParty_fails_when_any_slot_is_null()
+    public void ValidateParty_requires_at_least_one_deployed_character()
     {
         var mod = new RunMod();
         Assert.That(mod.ValidateParty(), Is.False);
 
-        mod.PlayerStates[0].SetActiveCharacter(new CharacterInstance());
         mod.PlayerStates[1].SetActiveCharacter(new CharacterInstance());
 
-        Assert.That(mod.ValidateParty(), Is.False);
-
-        mod.PlayerStates[RunConstants.SlotCount - 1].SetActiveCharacter(new CharacterInstance());
         Assert.That(mod.ValidateParty(), Is.True);
     }
 
@@ -95,8 +86,8 @@ public sealed class RunModTests
     public void CanUseCard_uses_card_collection()
     {
         var mod = new RunMod();
-        mod.AddCard("card.x");
-        mod.AddCard("card.y");
+        mod.AddCard("card.x", ERole.Attack);
+        mod.AddCard("card.y", ERole.Support);
 
         Assert.That(mod.CanUseCard("card.x"), Is.True);
         Assert.That(mod.CanUseCard("card.y"), Is.True);

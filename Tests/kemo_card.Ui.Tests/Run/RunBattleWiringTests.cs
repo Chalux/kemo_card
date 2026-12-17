@@ -65,20 +65,17 @@ public sealed class RunBattleWiringTests
 
     [TestCase(true)]
     [TestCase(false)]
-    public void StartBattle_uses_the_run_owned_card_ledger(bool owned)
+    public void StartBattle_merges_role_card_pool_into_matching_role_character(bool owned)
     {
-        var (controller, registry, rng) = BuildReadyRun();
-        registry.Store.CardsMutable["reward"] = new() { Id = "reward", Stats = new() { HpCap = 10 } };
-        var character = controller.State.ActiveParty[0]!;
-        character.GetCurrentDeck()!.TryAddCard("reward", new HashSet<string> { "reward" });
+        var (controller, registry, rng) = BuildReadyRun(firstRole: ERole.Attack);
+        registry.Store.CardsMutable["reward"] = new() { Id = "reward", Role = ERole.Attack, Stats = new() { HpCap = 10 } };
         if (owned)
-        {
-            controller.State.AddCard("reward");
-            using var sim = controller.StartBattle(registry, rng, runSeed: 1);
-            Assert.That(sim.PlayerTeam.Characters[0].OwnedCardIds, Contains.Item("reward"));
-        }
-        else
-            Assert.Throws<InvalidOperationException>(() => controller.StartBattle(registry, rng, runSeed: 1));
+            controller.State.AddCard("reward", ERole.Attack);
+
+        using var sim = controller.StartBattle(registry, rng, runSeed: 1);
+
+        Assert.That(sim.PlayerTeam.Characters[0].OwnedCardIds,
+            owned ? Does.Contain("reward") : Does.Not.Contain("reward"));
     }
 
     [Test]
@@ -147,13 +144,21 @@ public sealed class RunBattleWiringTests
         Assert.That(ex!.Message, Does.Contain("battle.nope"));
     }
 
-    private static (RunController Controller, GameDefinitionRegistry Registry, HostRng Rng) BuildReadyRun()
+    private static (RunController Controller, GameDefinitionRegistry Registry, HostRng Rng) BuildReadyRun(
+        ERole firstRole = ERole.None)
     {
         var registry = RunTestHelper.CreateRegistryWithHpCard();
         var mod = new RunMod { Phase = ERunPhase.Event };
         for (var i = 0; i < RunConstants.SlotCount; i++)
         {
-            var character = RunTestHelper.CreateCharacterWithHp(i);
+            var character = new CharacterInstance(
+                new CharacterDto
+                {
+                    Id = $"hero_{i}",
+                    Role = i == 0 ? firstRole : ERole.None,
+                    Cards = [CombatSimulationTestBuilder.PartyHpCardId],
+                },
+                $"inst-{i}");
             mod.AddToCharacterPool(character);
             mod.PlayerStates[i].SetActiveCharacter(character);
         }

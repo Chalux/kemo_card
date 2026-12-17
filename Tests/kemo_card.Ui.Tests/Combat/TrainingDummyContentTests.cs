@@ -122,38 +122,25 @@ public sealed class TrainingDummyContentTests
         var definitions = BaseGameContent.Load();
 
         Assert.That(definitions.Battles.TryGetValue(battleId, out var battle), Is.True, $"缺少战斗 {battleId}");
-        Assert.That(battle!.Waves, Has.Count.EqualTo(1), "只有一波");
-        Assert.That(battle.Waves[0].EnemySpawns, Has.Count.EqualTo(1));
-        Assert.That(battle.Waves[0].EnemySpawns[0].EnemyId, Is.EqualTo(battleId));
-        Assert.That(battle.Waves[0].EnemySpawns[0].Count, Is.EqualTo(1), "单只");
+        Assert.That(battle!.Waves, Has.Count.EqualTo(1));
+        var spawn = battle.Waves[0].EnemySpawns.Single();
+        Assert.That((spawn.EnemyId, spawn.Count), Is.EqualTo((battleId, 1)));
 
         Assert.That(definitions.Enemies.TryGetValue(battleId, out var dummy), Is.True, "缺少木桩敌人定义");
         Assert.That(dummy!.MaxHp, Is.EqualTo(maxHp));
-        Assert.That(dummy.SkillRefs, Is.Not.Empty, "会还手：必须有技能");
-
-        var skillRef = dummy.SkillRefs.Single();
-        Assert.That(definitions.Skills.TryGetValue(skillRef.SkillId, out var skill), Is.True);
-        var spec = skill!.TargetOverride;
-        Assert.That(spec, Is.Not.Null, "必须声明目标，否则只会打队伍账本");
-        Assert.That(spec!.Side, Is.EqualTo(ETargetSide.Enemy), "敌方视角的 Enemy = 玩家侧");
-        Assert.That(spec.Scope, Is.EqualTo(ETargetScope.RandomN), "随机");
-        Assert.That(spec.TargetCount, Is.EqualTo(1), "单体");
+        var skill = definitions.Skills[dummy.SkillRefs.Single().SkillId];
+        var spec = skill.TargetOverride!;
+        Assert.That((spec.Side, spec.Scope, spec.TargetCount),
+            Is.EqualTo((ETargetSide.Enemy, ETargetScope.RandomN, 1)));
 
         var actionRef = skill.ActionRefs.Single();
-        Assert.That(
-            actionRef.Params?["Amount"]?.ToString(),
-            Is.EqualTo(amount.ToString()),
-            "固定伤害值");
-        Assert.That(definitions.SkillActions.TryGetValue(actionRef.ActionId, out var action), Is.True);
-        Assert.That(action!.Kind, Is.EqualTo(ESkillActionKind.ApplyGameplayEffect));
-        Assert.That(
-            action.Params?["gameplayEffectId"]?.ToString(),
-            Is.EqualTo("training_dummy_strike_damage"));
+        Assert.That(actionRef.Params?["Amount"]?.ToString(), Is.EqualTo(amount.ToString()));
+        var action = definitions.SkillActions[actionRef.ActionId];
+        Assert.That((action.Kind, action.Params?["gameplayEffectId"]?.ToString()),
+            Is.EqualTo((ESkillActionKind.ApplyGameplayEffect, "training_dummy_strike_damage")));
 
-        var gameplayEffect = definitions.GameplayEffects["training_dummy_strike_damage"];
-        Assert.That(gameplayEffect.Executions, Has.Count.EqualTo(1));
-        Assert.That(gameplayEffect.Executions[0].DamageType, Is.EqualTo("Physical"));
-        Assert.That(gameplayEffect.Executions[0].AttackScale, Is.Zero, "固定伤害：不吃自身攻击力");
+        var execution = definitions.GameplayEffects["training_dummy_strike_damage"].Executions.Single();
+        Assert.That((execution.DamageType, execution.AttackScale), Is.EqualTo(("Physical", 0f)));
     }
 
     [Test]

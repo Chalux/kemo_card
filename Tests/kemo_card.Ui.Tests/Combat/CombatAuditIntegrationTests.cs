@@ -317,18 +317,6 @@ public sealed partial class CombatAuditRegressionTests
     }
 
     [Test]
-    public void Captured_deck_reference_and_snapshot_restore_cannot_bypass_battle_lock()
-    {
-        var instance = new CharacterInstance(new CharacterDto { Id = "hero", Cards = ["exclusive"] });
-        var deck = instance.GetCurrentDeck()!;
-        instance.SetDeckLocked(true);
-        Assert.That(deck.TryAddCard("owned", new HashSet<string> { "owned" }), Is.False);
-        Assert.That(deck.TryRemoveCard("exclusive"), Is.False);
-        Assert.Throws<InvalidOperationException>(() => instance.ApplyDeckSnapshots([["owned"]], 0));
-        Assert.That(deck.CardIds, Is.EqualTo(new[] { "exclusive" }));
-    }
-
-    [Test]
     public void Runtime_numeric_parameters_are_invariant_finite_and_range_checked()
     {
         var previous = CultureInfo.CurrentCulture;

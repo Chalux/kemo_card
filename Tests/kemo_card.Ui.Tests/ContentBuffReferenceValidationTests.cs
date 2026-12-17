@@ -55,14 +55,13 @@ public sealed class ContentBuffReferenceValidationTests
         Assert.That(errors, Is.Empty);
     }
 
-    [TestCase("ApplyBuff")]
-    [TestCase("AttachSlotBuff")]
-    public void Validator_reports_buff_actions_without_buffId(string kind)
+    [Test]
+    public void Validator_reports_buff_actions_without_buffId()
     {
         var action = new SkillActionDto
         {
-            Id = "action." + kind.ToLowerInvariant(),
-            Kind = Enum.Parse<ESkillActionKind>(kind),
+            Id = "action.apply_buff",
+            Kind = ESkillActionKind.ApplyBuff,
             Params = new(),
         };
 
@@ -73,72 +72,25 @@ public sealed class ContentBuffReferenceValidationTests
         Assert.That(
             errors.Any(e => e.Message.Contains("requires params.buffId")),
             Is.True,
-            $"{kind} 缺 buffId 必须报错");
+            "缺 buffId 必须报错");
     }
 
-    [TestCase("ApplyBuff")]
-    [TestCase("AttachSlotBuff")]
-    public void Validator_reports_buff_actions_with_unknown_buffId(string kind)
+    [Test]
+    public void Validator_reports_buff_actions_with_unknown_buffId()
     {
         var action = new SkillActionDto
         {
-            Id = "action." + kind.ToLowerInvariant(),
-            Kind = Enum.Parse<ESkillActionKind>(kind),
+            Id = "action.apply_buff",
+            Kind = ESkillActionKind.ApplyBuff,
             Params = new Dictionary<string, object> { ["buffId"] = "buff.missing" },
         };
-        if (kind == "AttachSlotBuff")
-            action.Params["slotIndex"] = 2;
 
         var errors = new ContentDefinitionValidator().Validate(StoreWith(skillActions: Actions(action)));
 
         Assert.That(
             errors.Any(e => e.Message.Contains("Unknown buffId 'buff.missing'")),
             Is.True,
-            $"{kind} 的悬空 buffId 必须报错");
-    }
-
-    [Test]
-    public void Validator_reports_attach_slot_buff_with_missing_or_negative_slot_index()
-    {
-        foreach (var slotIndex in new object?[] { null, -1 })
-        {
-            var parameters = new Dictionary<string, object> { ["buffId"] = "buff.real" };
-            if (slotIndex is not null)
-                parameters["slotIndex"] = slotIndex;
-
-            var action = new SkillActionDto
-            {
-                Id = "action.attach",
-                Kind = ESkillActionKind.AttachSlotBuff,
-                Params = parameters,
-            };
-
-            var errors = new ContentDefinitionValidator().Validate(StoreWith(
-                skillActions: Actions(action),
-                buffs: Buffs(Buff("buff.real"))));
-
-            Assert.That(
-                errors.Any(e => e.Message.Contains("params.slotIndex")),
-                Is.True,
-                $"slotIndex={slotIndex ?? "缺失"} 必须报错");
-        }
-    }
-
-    [Test]
-    public void Validator_accepts_well_formed_attach_slot_buff_action()
-    {
-        var action = new SkillActionDto
-        {
-            Id = "action.attach",
-            Kind = ESkillActionKind.AttachSlotBuff,
-            Params = new Dictionary<string, object> { ["buffId"] = "buff.real", ["slotIndex"] = 2 },
-        };
-
-        var errors = new ContentDefinitionValidator().Validate(StoreWith(
-            skillActions: Actions(action),
-            buffs: Buffs(Buff("buff.real"))));
-
-        Assert.That(errors, Is.Empty);
+            "悬空 buffId 必须报错");
     }
 
     [TestCase("SkillAction")]
@@ -185,49 +137,7 @@ public sealed class ContentBuffReferenceValidationTests
 
     #region 战斗条件与 targetFilter（2026-09-26 统一）
 
-    /// <summary>
-    /// 旧扁平 targetFilter（elementAny / raceAny / raceAll / matchAll）已删除：运行期会保守回退到
-    /// [来源]，准入阶段必须直接报错——否则"筛选子集"会静默失效。
-    /// </summary>
-    [TestCase("Effect")]
-    [TestCase("SkillAction")]
-    public void Validator_reports_legacy_flat_target_filter_keys(string category)
-    {
-        var legacyFilter = new Dictionary<string, object>(StringComparer.Ordinal)
-        {
-            ["elementAny"] = new[] { "Green" },
-            ["matchAll"] = true,
-        };
 
-        var errors = category switch
-        {
-            "SkillAction" => new ContentDefinitionValidator().Validate(StoreWith(
-                buffs: Buffs(Buff("buff.real")),
-                skillActions: Actions(new SkillActionDto
-                {
-                    Id = "action.filtered",
-                    Kind = ESkillActionKind.ApplyBuff,
-                    Params = new Dictionary<string, object>
-                    {
-                        ["buffId"] = "buff.real",
-                        ["targetFilter"] = legacyFilter,
-                    },
-                }))),
-            _ => new ContentDefinitionValidator().Validate(StoreWith(effects: Effects(new EffectDto
-            {
-                Id = "effect.filtered",
-                Kind = EEffectKind.Damage,
-                Params = new Dictionary<string, object>
-                {
-                    ["amount"] = 1,
-                    ["targetFilter"] = legacyFilter,
-                },
-            }))),
-        };
-
-        Assert.That(errors.Any(e => e.Message.Contains("未知参数 'elementAny'")), Is.True, $"{category} 的旧扁平键必须报错");
-        Assert.That(errors.Any(e => e.Message.Contains("未知参数 'matchAll'")), Is.True, $"{category} 的旧扁平键必须报错");
-    }
 
     /// <summary>
     /// <c>targetFilter.condition</c> 的 kind 写错 / 留空：运行期会让候选全部落选（静默空放），准入阶段必须报错。
