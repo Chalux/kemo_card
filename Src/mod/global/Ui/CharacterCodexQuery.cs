@@ -10,7 +10,6 @@ public enum ECharFilterField
     Element,
     Role,
     Race,
-    Tag,
 }
 
 public readonly record struct CharFilterCondition(
@@ -26,7 +25,7 @@ public static class CharacterCodexQuery
     public static IReadOnlyList<ECardFilterOp> OpsForField(ECharFilterField field) => field switch
     {
         ECharFilterField.Role => [ECardFilterOp.Equal, ECardFilterOp.NotEqual],
-        ECharFilterField.Element or ECharFilterField.Race or ECharFilterField.Tag =>
+        ECharFilterField.Element or ECharFilterField.Race =>
             [ECardFilterOp.Contains, ECardFilterOp.Exact],
         _ => [ECardFilterOp.Equal],
     };
@@ -38,7 +37,6 @@ public static class CharacterCodexQuery
             ECharFilterField.Element => MatchFlags((int)character.Element, condition, EElement.None),
             ECharFilterField.Race => MatchFlags((int)character.Race, condition, ERace.None),
             ECharFilterField.Role => MatchEnum(character.Role, condition),
-            ECharFilterField.Tag => MatchTag(character.Tags, condition),
             _ => false,
         };
     }
@@ -121,14 +119,6 @@ public static class CharacterCodexQuery
         return (itemCount + pageSize - 1) / pageSize;
     }
 
-    public static IReadOnlyList<string> CollectTags(IEnumerable<CharacterDto> characters) =>
-        characters
-            .SelectMany(c => c.Tags)
-            .Where(t => !string.IsNullOrWhiteSpace(t))
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(t => t, StringComparer.Ordinal)
-            .ToList();
-
     private static bool MatchEnum<T>(T actual, CharFilterCondition condition) where T : struct, Enum
     {
         if (!Enum.TryParse<T>(condition.ValueId, ignoreCase: false, out var expected))
@@ -156,17 +146,6 @@ public static class CharacterCodexQuery
         {
             ECardFilterOp.Contains => (flags & bit) != 0,
             ECardFilterOp.Exact => flags == bit,
-            _ => false,
-        };
-    }
-
-    private static bool MatchTag(IReadOnlyList<string> tags, CharFilterCondition condition)
-    {
-        var value = condition.ValueId;
-        return condition.Op switch
-        {
-            ECardFilterOp.Contains => tags.Any(t => string.Equals(t, value, StringComparison.Ordinal)),
-            ECardFilterOp.Exact => tags.Count == 1 && string.Equals(tags[0], value, StringComparison.Ordinal),
             _ => false,
         };
     }

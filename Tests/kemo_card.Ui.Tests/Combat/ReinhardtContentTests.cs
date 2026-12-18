@@ -37,8 +37,8 @@ public sealed class ReinhardtContentTests
         var defs = BaseGameContent.Load();
         var reinhardt = defs.Characters["reinhardt"];
         Assert.That(reinhardt.Element, Is.EqualTo(EElement.Yellow));
-        Assert.That(reinhardt.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(reinhardt.Race, Is.EqualTo(ERace.Animal));
+        Assert.That(reinhardt.Role, Is.EqualTo(ERole.Defense));
+        Assert.That(reinhardt.Race, Is.EqualTo(ERace.Animal | ERace.Hero));
         Assert.That(reinhardt.CSkillId, Is.EqualTo("reinhardt_c_skill"));
         Assert.That(reinhardt.ActiveSkillChain.Single().Cooldown, Is.EqualTo(8));
         Assert.That(reinhardt.Passives, Has.Count.EqualTo(4));

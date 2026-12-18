@@ -648,14 +648,6 @@ public partial class CodexDlg : BaseDlg
                     _obCharVal.SetItemMetadata(_obCharVal.ItemCount - 1, v.ToString());
                 }
                 break;
-            case ECharFilterField.Tag:
-                var store = ContentStore;
-                foreach (var tag in CharacterCodexQuery.CollectTags(store.Characters.Values))
-                {
-                    _obCharVal.AddItem(tag);
-                    _obCharVal.SetItemMetadata(_obCharVal.ItemCount - 1, tag);
-                }
-                break;
         }
 
         _obCharVal.Selected = _obCharVal.ItemCount > 0 ? 0 : -1;

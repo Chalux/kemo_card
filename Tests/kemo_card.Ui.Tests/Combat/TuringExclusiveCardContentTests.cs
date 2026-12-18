@@ -16,7 +16,7 @@ public sealed class TuringExclusiveCardContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Content_validates_blue_attack_human_academic_and_four_budget_cards()
+    public void Content_validates_blue_defense_human_academic_and_four_budget_cards()
     {
         var registry = BaseGameContent.BuildRegistry(out var report);
         var errors = report.RemovedValidationErrors.Where(e => e.DefinitionId.StartsWith("turing", StringComparison.Ordinal)).Select(e => e.ToString()).ToArray();
@@ -24,7 +24,7 @@ public sealed class TuringExclusiveCardContentTests
 
         var def = BaseGameContent.Load().Characters["turing"];
         Assert.That(def.Element, Is.EqualTo(EElement.Blue));
-        Assert.That(def.Role, Is.EqualTo(ERole.Attack));
+        Assert.That(def.Role, Is.EqualTo(ERole.Defense));
         Assert.That(def.Race, Is.EqualTo(ERace.Human | ERace.Academic));
         Assert.That(def.CSkillId, Is.EqualTo("turing_c_skill"));
         Assert.That(def.ActiveSkillChain.Single().Cooldown, Is.EqualTo(7));

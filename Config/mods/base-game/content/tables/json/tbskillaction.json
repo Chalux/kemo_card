@@ -1708,5 +1708,587 @@
     "kind": "ApplyGameplayEffect",
     "paramsJson": "{\"gameplayEffectId\":\"yellow_skill_damage\",\"Amount\":35,\"attackScale\":1.5,\"category\":\"Skill\"}",
     "actionRefs": []
+  },
+  {
+    "id": "xihe_sun_chariot_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":12,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xihe_solar_flare_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":20,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xihe_dawn_light_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":10,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xihe_dawn_light_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "xihe_radiant_bulwark_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xihe_solar_guard_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":25,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xihe_solar_guard_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "xihe_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_c_def_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "xihe_c_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_cipher_blade_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":20,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_red_override_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":28,\"attackScale\":1.2,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_signal_burst_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_signal_burst_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_execution_code_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":40,\"attackScale\":1.5,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_active_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":80,\"attackScale\":2.5,\"category\":\"Skill\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "salamander_flame_script_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":20,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "salamander_cinder_scale_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":26,\"attackScale\":1.2,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "salamander_alchemy_note_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "salamander_alchemy_note_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "salamander_pyre_verse_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":42,\"attackScale\":1.6,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "salamander_active_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":80,\"attackScale\":2.5,\"category\":\"Skill\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "salamander_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_caprice_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_caprice_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_devil_sonata_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":18,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_blue_encore_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_blue_encore_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_active_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_active_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"team\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_active_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_c_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_poison_scale_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":12,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_swamp_maw_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"green_def_damage\",\"Amount\":16,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_serpent_guard_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":15,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_serpent_guard_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_plague_breath_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"green_def_damage\",\"Amount\":30,\"attackScale\":1.4,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_active_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":25,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_active_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"green_c_def_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_c_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_blood_lance_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":18,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_bat_swarm_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_bat_swarm_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_night_sovereign_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_night_sovereign_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_active_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_active_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"team\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_active_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "dracula_c_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_ward_script_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":12,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_frost_theorem_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":16,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_arcane_lattice_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":15,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_arcane_lattice_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_abyssal_proof_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":30,\"attackScale\":1.4,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_active_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":25,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_active_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_c_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_golden_petal_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":18,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_sanctuary_bloom_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_sanctuary_bloom_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_heavenly_harvest_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_heavenly_harvest_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_active_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_active_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"team\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_active_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_c_heal_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "raphael_c_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_sea_verse_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":18,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_tidal_chorus_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_tidal_chorus_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_heroic_anthem_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_heroic_anthem_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_active_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_active_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"team\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_active_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_c_hp_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_c_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "yinglong_golden_claw_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":20,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "yinglong_storm_wing_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":26,\"attackScale\":1.2,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "yinglong_heroic_roar_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "yinglong_heroic_roar_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "yinglong_heaven_rain_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":42,\"attackScale\":1.6,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "yinglong_active_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_skill_damage\",\"Amount\":80,\"attackScale\":2.5,\"category\":\"Skill\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "yinglong_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_dream_veil_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":12,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_sleep_spindle_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":16,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_illusion_shell_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":15,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_illusion_shell_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_nightmare_ward_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":30,\"attackScale\":1.4,\"category\":\"Card\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_active_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":25,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_active_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_c_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "actionRefs": []
   }
 ]

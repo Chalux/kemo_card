@@ -16,7 +16,7 @@ public sealed class PerseusContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Content_validates_green_attack_human_god_and_four_budget_cards()
+    public void Content_validates_green_support_human_god_and_four_budget_cards()
     {
         var registry = BaseGameContent.BuildRegistry(out var report);
         var errors = report.RemovedValidationErrors.Where(e => e.DefinitionId.StartsWith("perseus", StringComparison.Ordinal)).Select(e => e.ToString()).ToArray();
@@ -24,7 +24,7 @@ public sealed class PerseusContentTests
 
         var def = BaseGameContent.Load().Characters["perseus"];
         Assert.That(def.Element, Is.EqualTo(EElement.Green));
-        Assert.That(def.Role, Is.EqualTo(ERole.Attack));
+        Assert.That(def.Role, Is.EqualTo(ERole.Support));
         Assert.That(def.Race, Is.EqualTo(ERace.Human | ERace.God));
         Assert.That(def.CSkillId, Is.EqualTo("perseus_c_skill"));
         Assert.That(def.ActiveSkillChain.Single().Cooldown, Is.EqualTo(8));

@@ -3428,5 +3428,1056 @@
       }
     ],
     "tags": []
+  },
+  {
+    "id": "xihe_sun_chariot",
+    "displayNameId": "card.xihe_sun_chariot.name",
+    "descId": "skill.xihe_sun_chariot.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xihe_sun_chariot_shield"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xihe_solar_flare",
+    "displayNameId": "card.xihe_solar_flare.name",
+    "descId": "skill.xihe_solar_flare.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xihe_solar_flare_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xihe_dawn_light",
+    "displayNameId": "card.xihe_dawn_light.name",
+    "descId": "skill.xihe_dawn_light.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xihe_dawn_light_shield"
+      },
+      {
+        "actionId": "xihe_dawn_light_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xihe_radiant_bulwark",
+    "displayNameId": "card.xihe_radiant_bulwark.name",
+    "descId": "skill.xihe_radiant_bulwark.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xihe_radiant_bulwark_shield"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xihe_solar_guard",
+    "displayNameId": "skill.xihe_solar_guard.name",
+    "descId": "skill.xihe_solar_guard.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xihe_solar_guard_shield"
+      },
+      {
+        "actionId": "xihe_solar_guard_draw"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "xihe_c_skill",
+    "displayNameId": "skill.xihe_c_skill.name",
+    "descId": "skill.xihe_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xihe_c_dmg"
+      },
+      {
+        "actionId": "xihe_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "enigma_cipher_blade",
+    "displayNameId": "card.enigma_cipher_blade.name",
+    "descId": "skill.enigma_cipher_blade.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "enigma_cipher_blade_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "enigma_red_override",
+    "displayNameId": "card.enigma_red_override.name",
+    "descId": "skill.enigma_red_override.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "enigma_red_override_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "enigma_signal_burst",
+    "displayNameId": "card.enigma_signal_burst.name",
+    "descId": "skill.enigma_signal_burst.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "enigma_signal_burst_draw"
+      },
+      {
+        "actionId": "enigma_signal_burst_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "enigma_execution_code",
+    "displayNameId": "card.enigma_execution_code.name",
+    "descId": "skill.enigma_execution_code.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "enigma_execution_code_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "enigma_cipher_strike",
+    "displayNameId": "skill.enigma_cipher_strike.name",
+    "descId": "skill.enigma_cipher_strike.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "enigma_active_dmg"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "enigma_c_skill",
+    "displayNameId": "skill.enigma_c_skill.name",
+    "descId": "skill.enigma_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "enigma_c_dmg"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "salamander_flame_script",
+    "displayNameId": "card.salamander_flame_script.name",
+    "descId": "skill.salamander_flame_script.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "salamander_flame_script_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "salamander_cinder_scale",
+    "displayNameId": "card.salamander_cinder_scale.name",
+    "descId": "skill.salamander_cinder_scale.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "salamander_cinder_scale_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "salamander_alchemy_note",
+    "displayNameId": "card.salamander_alchemy_note.name",
+    "descId": "skill.salamander_alchemy_note.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "salamander_alchemy_note_draw"
+      },
+      {
+        "actionId": "salamander_alchemy_note_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "salamander_pyre_verse",
+    "displayNameId": "card.salamander_pyre_verse.name",
+    "descId": "skill.salamander_pyre_verse.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "salamander_pyre_verse_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "salamander_ember_tome",
+    "displayNameId": "skill.salamander_ember_tome.name",
+    "descId": "skill.salamander_ember_tome.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "salamander_active_dmg"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "salamander_c_skill",
+    "displayNameId": "skill.salamander_c_skill.name",
+    "descId": "skill.salamander_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "salamander_c_dmg"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "paganini_caprice_no24",
+    "displayNameId": "card.paganini_caprice_no24.name",
+    "descId": "skill.paganini_caprice_no24.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "paganini_caprice_draw"
+      },
+      {
+        "actionId": "paganini_caprice_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "paganini_devil_sonata",
+    "displayNameId": "card.paganini_devil_sonata.name",
+    "descId": "skill.paganini_devil_sonata.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "paganini_devil_sonata_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "paganini_string_aria",
+    "displayNameId": "card.paganini_string_aria.name",
+    "descId": "skill.paganini_string_aria.desc",
+    "effectRefs": [
+      {
+        "effectId": "paganini_aria_heal"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "paganini_blue_encore",
+    "displayNameId": "card.paganini_blue_encore.name",
+    "descId": "skill.paganini_blue_encore.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "paganini_blue_encore_shield"
+      },
+      {
+        "actionId": "paganini_blue_encore_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "paganini_devil_trill",
+    "displayNameId": "skill.paganini_devil_trill.name",
+    "descId": "skill.paganini_devil_trill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "paganini_active_shield"
+      },
+      {
+        "actionId": "paganini_active_draw"
+      },
+      {
+        "actionId": "paganini_active_charge"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "paganini_c_skill",
+    "displayNameId": "skill.paganini_c_skill.name",
+    "descId": "skill.paganini_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "paganini_c_dmg"
+      },
+      {
+        "actionId": "paganini_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "hydra_poison_scale",
+    "displayNameId": "card.hydra_poison_scale.name",
+    "descId": "skill.hydra_poison_scale.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hydra_poison_scale_shield"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "hydra_swamp_maw",
+    "displayNameId": "card.hydra_swamp_maw.name",
+    "descId": "skill.hydra_swamp_maw.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hydra_swamp_maw_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "hydra_serpent_guard",
+    "displayNameId": "card.hydra_serpent_guard.name",
+    "descId": "skill.hydra_serpent_guard.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hydra_serpent_guard_shield"
+      },
+      {
+        "actionId": "hydra_serpent_guard_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "hydra_plague_breath",
+    "displayNameId": "card.hydra_plague_breath.name",
+    "descId": "skill.hydra_plague_breath.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hydra_plague_breath_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "hydra_venom_maw",
+    "displayNameId": "skill.hydra_venom_maw.name",
+    "descId": "skill.hydra_venom_maw.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hydra_active_shield"
+      },
+      {
+        "actionId": "hydra_active_draw"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "hydra_c_skill",
+    "displayNameId": "skill.hydra_c_skill.name",
+    "descId": "skill.hydra_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "hydra_c_dmg"
+      },
+      {
+        "actionId": "hydra_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "dracula_blood_lance",
+    "displayNameId": "card.dracula_blood_lance.name",
+    "descId": "skill.dracula_blood_lance.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "dracula_blood_lance_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "dracula_crimson_feast",
+    "displayNameId": "card.dracula_crimson_feast.name",
+    "descId": "skill.dracula_crimson_feast.desc",
+    "effectRefs": [
+      {
+        "effectId": "dracula_feast_heal"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "dracula_bat_swarm",
+    "displayNameId": "card.dracula_bat_swarm.name",
+    "descId": "skill.dracula_bat_swarm.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "dracula_bat_swarm_draw"
+      },
+      {
+        "actionId": "dracula_bat_swarm_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "dracula_night_sovereign",
+    "displayNameId": "card.dracula_night_sovereign.name",
+    "descId": "skill.dracula_night_sovereign.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "dracula_night_sovereign_shield"
+      },
+      {
+        "actionId": "dracula_night_sovereign_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "dracula_blood_pact",
+    "displayNameId": "skill.dracula_blood_pact.name",
+    "descId": "skill.dracula_blood_pact.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "dracula_active_shield"
+      },
+      {
+        "actionId": "dracula_active_draw"
+      },
+      {
+        "actionId": "dracula_active_charge"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "dracula_c_skill",
+    "displayNameId": "skill.dracula_c_skill.name",
+    "descId": "skill.dracula_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "dracula_c_dmg"
+      },
+      {
+        "actionId": "dracula_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "crocell_ward_script",
+    "displayNameId": "card.crocell_ward_script.name",
+    "descId": "skill.crocell_ward_script.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "crocell_ward_script_shield"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "crocell_frost_theorem",
+    "displayNameId": "card.crocell_frost_theorem.name",
+    "descId": "skill.crocell_frost_theorem.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "crocell_frost_theorem_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "crocell_arcane_lattice",
+    "displayNameId": "card.crocell_arcane_lattice.name",
+    "descId": "skill.crocell_arcane_lattice.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "crocell_arcane_lattice_shield"
+      },
+      {
+        "actionId": "crocell_arcane_lattice_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "crocell_abyssal_proof",
+    "displayNameId": "card.crocell_abyssal_proof.name",
+    "descId": "skill.crocell_abyssal_proof.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "crocell_abyssal_proof_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "crocell_geometric_ward",
+    "displayNameId": "skill.crocell_geometric_ward.name",
+    "descId": "skill.crocell_geometric_ward.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "crocell_active_shield"
+      },
+      {
+        "actionId": "crocell_active_draw"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "crocell_c_skill",
+    "displayNameId": "skill.crocell_c_skill.name",
+    "descId": "skill.crocell_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "crocell_c_dmg"
+      },
+      {
+        "actionId": "crocell_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "raphael_golden_petal",
+    "displayNameId": "card.raphael_golden_petal.name",
+    "descId": "skill.raphael_golden_petal.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "raphael_golden_petal_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "raphael_sunlit_herb",
+    "displayNameId": "card.raphael_sunlit_herb.name",
+    "descId": "skill.raphael_sunlit_herb.desc",
+    "effectRefs": [
+      {
+        "effectId": "raphael_herb_heal"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "raphael_sanctuary_bloom",
+    "displayNameId": "card.raphael_sanctuary_bloom.name",
+    "descId": "skill.raphael_sanctuary_bloom.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "raphael_sanctuary_bloom_draw"
+      },
+      {
+        "actionId": "raphael_sanctuary_bloom_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "raphael_heavenly_harvest",
+    "displayNameId": "card.raphael_heavenly_harvest.name",
+    "descId": "skill.raphael_heavenly_harvest.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "raphael_heavenly_harvest_shield"
+      },
+      {
+        "actionId": "raphael_heavenly_harvest_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "raphael_radiant_blessing",
+    "displayNameId": "skill.raphael_radiant_blessing.name",
+    "descId": "skill.raphael_radiant_blessing.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "raphael_active_shield"
+      },
+      {
+        "actionId": "raphael_active_draw"
+      },
+      {
+        "actionId": "raphael_active_charge"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "raphael_c_skill",
+    "displayNameId": "skill.raphael_c_skill.name",
+    "descId": "skill.raphael_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "raphael_c_dmg"
+      },
+      {
+        "actionId": "raphael_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "arion_sea_verse",
+    "displayNameId": "card.arion_sea_verse.name",
+    "descId": "skill.arion_sea_verse.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "arion_sea_verse_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "arion_dolphin_aria",
+    "displayNameId": "card.arion_dolphin_aria.name",
+    "descId": "skill.arion_dolphin_aria.desc",
+    "effectRefs": [
+      {
+        "effectId": "arion_aria_heal"
+      }
+    ],
+    "actionRefs": [],
+    "tags": []
+  },
+  {
+    "id": "arion_tidal_chorus",
+    "displayNameId": "card.arion_tidal_chorus.name",
+    "descId": "skill.arion_tidal_chorus.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "arion_tidal_chorus_draw"
+      },
+      {
+        "actionId": "arion_tidal_chorus_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "arion_heroic_anthem",
+    "displayNameId": "card.arion_heroic_anthem.name",
+    "descId": "skill.arion_heroic_anthem.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "arion_heroic_anthem_shield"
+      },
+      {
+        "actionId": "arion_heroic_anthem_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "arion_dolphin_song",
+    "displayNameId": "skill.arion_dolphin_song.name",
+    "descId": "skill.arion_dolphin_song.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "arion_active_shield"
+      },
+      {
+        "actionId": "arion_active_draw"
+      },
+      {
+        "actionId": "arion_active_charge"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "arion_c_skill",
+    "displayNameId": "skill.arion_c_skill.name",
+    "descId": "skill.arion_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "arion_c_dmg"
+      },
+      {
+        "actionId": "arion_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "yinglong_golden_claw",
+    "displayNameId": "card.yinglong_golden_claw.name",
+    "descId": "skill.yinglong_golden_claw.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "yinglong_golden_claw_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "yinglong_storm_wing",
+    "displayNameId": "card.yinglong_storm_wing.name",
+    "descId": "skill.yinglong_storm_wing.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "yinglong_storm_wing_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "yinglong_heroic_roar",
+    "displayNameId": "card.yinglong_heroic_roar.name",
+    "descId": "skill.yinglong_heroic_roar.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "yinglong_heroic_roar_draw"
+      },
+      {
+        "actionId": "yinglong_heroic_roar_charge"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "yinglong_heaven_rain",
+    "displayNameId": "card.yinglong_heaven_rain.name",
+    "descId": "skill.yinglong_heaven_rain.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "yinglong_heaven_rain_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "yinglong_winged_tide",
+    "displayNameId": "skill.yinglong_winged_tide.name",
+    "descId": "skill.yinglong_winged_tide.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "yinglong_active_dmg"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "yinglong_c_skill",
+    "displayNameId": "skill.yinglong_c_skill.name",
+    "descId": "skill.yinglong_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "yinglong_c_dmg"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "morpheus_dream_veil",
+    "displayNameId": "card.morpheus_dream_veil.name",
+    "descId": "skill.morpheus_dream_veil.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "morpheus_dream_veil_shield"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "morpheus_sleep_spindle",
+    "displayNameId": "card.morpheus_sleep_spindle.name",
+    "descId": "skill.morpheus_sleep_spindle.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "morpheus_sleep_spindle_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "morpheus_illusion_shell",
+    "displayNameId": "card.morpheus_illusion_shell.name",
+    "descId": "skill.morpheus_illusion_shell.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "morpheus_illusion_shell_shield"
+      },
+      {
+        "actionId": "morpheus_illusion_shell_draw"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "morpheus_nightmare_ward",
+    "displayNameId": "card.morpheus_nightmare_ward.name",
+    "descId": "skill.morpheus_nightmare_ward.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "morpheus_nightmare_ward_dmg"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "morpheus_dream_barrier",
+    "displayNameId": "skill.morpheus_dream_barrier.name",
+    "descId": "skill.morpheus_dream_barrier.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "morpheus_active_shield"
+      },
+      {
+        "actionId": "morpheus_active_draw"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "morpheus_c_skill",
+    "displayNameId": "skill.morpheus_c_skill.name",
+    "descId": "skill.morpheus_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "morpheus_c_dmg"
+      },
+      {
+        "actionId": "morpheus_c_shield"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
   }
 ]

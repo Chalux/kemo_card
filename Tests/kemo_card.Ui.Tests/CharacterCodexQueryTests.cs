@@ -12,7 +12,6 @@ public sealed class CharacterCodexQueryTests
         EElement element = EElement.Red,
         ERole role = ERole.Attack,
         ERace race = ERace.Human,
-        IEnumerable<string>? tags = null,
         string displayNameId = "char.ch1.name",
         IEnumerable<string>? skillIds = null) => new()
         {
@@ -21,7 +20,6 @@ public sealed class CharacterCodexQueryTests
             Element = element,
             Role = role,
             Race = race,
-            Tags = tags?.ToList() ?? [],
             SkillRefs = (skillIds ?? []).Select(s => new SkillRefDto { SkillId = s }).ToList(),
         };
 
@@ -52,16 +50,6 @@ public sealed class CharacterCodexQueryTests
         Assert.That(CharacterCodexQuery.MatchesCondition(character, new(ECharFilterField.Role, ECardFilterOp.Equal, nameof(ERole.Support), "")), Is.True);
         Assert.That(CharacterCodexQuery.MatchesCondition(character, new(ECharFilterField.Role, ECardFilterOp.Equal, nameof(ERole.Attack), "")), Is.False);
         Assert.That(CharacterCodexQuery.MatchesCondition(character, new(ECharFilterField.Role, ECardFilterOp.NotEqual, nameof(ERole.Attack), "")), Is.True);
-    }
-
-    [Test]
-    public void MatchesCondition_tag_contains_and_exact()
-    {
-        var character = Character(tags: ["hero", "starter"]);
-        Assert.That(CharacterCodexQuery.MatchesCondition(character, new(ECharFilterField.Tag, ECardFilterOp.Contains, "hero", "")), Is.True);
-        Assert.That(CharacterCodexQuery.MatchesCondition(character, new(ECharFilterField.Tag, ECardFilterOp.Exact, "hero", "")), Is.False);
-        var only = Character(tags: ["hero"]);
-        Assert.That(CharacterCodexQuery.MatchesCondition(only, new(ECharFilterField.Tag, ECardFilterOp.Exact, "hero", "")), Is.True);
     }
 
     [Test]
@@ -122,10 +110,10 @@ public sealed class CharacterCodexQueryTests
     }
 
     [Test]
-    public void SlicePage_and_collect_tags()
+    public void SlicePage()
     {
         var characters = Enumerable.Range(0, 10)
-            .Select(i => Character(id: $"ch{i:D2}", tags: i % 2 == 0 ? ["even", "shared"] : ["odd"]))
+            .Select(i => Character(id: $"ch{i:D2}"))
             .ToList();
 
         var page0 = CharacterCodexQuery.SlicePage(characters, page: 0, pageSize: 8);
@@ -137,9 +125,6 @@ public sealed class CharacterCodexQueryTests
 
         Assert.That(CharacterCodexQuery.TotalPages(10, 8), Is.EqualTo(2));
         Assert.That(CharacterCodexQuery.TotalPages(0, 8), Is.EqualTo(0));
-
-        var tags = CharacterCodexQuery.CollectTags(characters);
-        Assert.That(tags, Is.EqualTo(new[] { "even", "odd", "shared" }));
     }
 
     [Test]
@@ -151,8 +136,6 @@ public sealed class CharacterCodexQueryTests
             Is.EqualTo(new[] { ECardFilterOp.Contains, ECardFilterOp.Exact }));
         Assert.That(CharacterCodexQuery.OpsForField(ECharFilterField.Role),
             Is.EqualTo(new[] { ECardFilterOp.Equal, ECardFilterOp.NotEqual }));
-        Assert.That(CharacterCodexQuery.OpsForField(ECharFilterField.Tag),
-            Is.EqualTo(new[] { ECardFilterOp.Contains, ECardFilterOp.Exact }));
         Assert.That(CharacterCodexQuery.PageSize, Is.EqualTo(8));
     }
 }

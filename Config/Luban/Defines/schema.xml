@@ -235,7 +235,6 @@
         <var name="passives" type="(list#sep=|),PassiveRef" comment="被动列表"/>
         <var name="cards" type="(list#sep=|),string" comment="专属卡牌"/>
         <var name="artPath" type="string?" comment="立绘路径"/>
-        <var name="tags" type="(list#sep=|),string" comment="标签"/>
         <var name="race" type="string?" comment="种族（逗号分隔的 flags）"/>
         <var name="maxEnergy" type="int?" comment="最大能量"/>
         <var name="initialEnergy" type="int?" comment="初始能量"/>

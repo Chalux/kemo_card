@@ -36,9 +36,6 @@
       "kagi_intimidating_roar",
       "kagi_ambush_preparation"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "Animal, Demon",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -80,9 +77,6 @@
       "alpha_centauri_centaur_guidance",
       "alpha_centauri_stellar_guard"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "Astronomy, Academic",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -123,9 +117,6 @@
       "anubis_tomb_rite",
       "anubis_scale_judgment",
       "anubis_soul_guidance"
-    ],
-    "tags": [
-      "starter"
     ],
     "race": "God, Animal",
     "maxEnergy": 8,
@@ -171,9 +162,6 @@
       "bach_hymn",
       "bach_trio",
       "bach_fugue"
-    ],
-    "tags": [
-      "starter"
     ],
     "race": "Human, God",
     "maxEnergy": 8,
@@ -224,7 +212,6 @@
       "betelgeuse_devour_the_heavens",
       "betelgeuse_key_closure"
     ],
-    "tags": [],
     "race": "Astronomy, Unknown",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -266,7 +253,6 @@
       "carter_radio_crackle",
       "carter_heaven_gate_knock"
     ],
-    "tags": [],
     "race": "Animal, Melody",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -308,9 +294,6 @@
       "chalux_brilliant_sword",
       "chalux_absolute_resolve"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "Animal, Dragon",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -351,9 +334,6 @@
       "cupid_golden_blessing",
       "cupid_leaden_peace",
       "cupid_united_guard"
-    ],
-    "tags": [
-      "starter"
     ],
     "race": "God, Angel",
     "maxEnergy": 8,
@@ -400,9 +380,6 @@
       "einstein_photoelectric",
       "einstein_condensate"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "Human, Academic",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -443,9 +420,6 @@
       "eta_carinae_bipolar_jet",
       "eta_carinae_cataclysm_ring",
       "eta_carinae_nebula_afterglow"
-    ],
-    "tags": [
-      "starter"
     ],
     "race": "Astronomy, Calamity",
     "maxEnergy": 8,
@@ -488,9 +462,6 @@
       "fomalhaut_lone_star_echo",
       "fomalhaut_stellar_tide"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "Astronomy, Unknown",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -531,9 +502,6 @@
       "hualing_prism_dance",
       "hualing_light_curtain",
       "hualing_final_freeze"
-    ],
-    "tags": [
-      "starter"
     ],
     "race": "Machine, Human",
     "maxEnergy": 8,
@@ -576,9 +544,6 @@
       "mother_machine_parallel_schedule",
       "mother_machine_compute_preload"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "Machine, Academic",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -587,7 +552,7 @@
     "id": "perseus",
     "displayNameId": "char.perseus.name",
     "element": "Green",
-    "role": "Attack",
+    "role": "Support",
     "skillRefs": [],
     "activeSkillChain": [
       {
@@ -620,9 +585,6 @@
       "perseus_winged_hunt",
       "perseus_serpent_slayer"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "Human, God",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -631,7 +593,7 @@
     "id": "reinhardt",
     "displayNameId": "char.reinhardt.name",
     "element": "Yellow",
-    "role": "Attack",
+    "role": "Defense",
     "skillRefs": [],
     "activeSkillChain": [
       {
@@ -664,10 +626,7 @@
       "reinhardt_azure_voyage",
       "reinhardt_radiant_blade"
     ],
-    "tags": [
-      "starter"
-    ],
-    "race": "Animal",
+    "race": "Animal, Hero",
     "maxEnergy": 8,
     "initialEnergy": 3
   },
@@ -707,9 +666,6 @@
       "reno_dragon_blessing",
       "reno_dragon_breath",
       "reno_dragon_roar"
-    ],
-    "tags": [
-      "starter"
     ],
     "race": "Dragon",
     "maxEnergy": 8,
@@ -764,9 +720,6 @@
       "sagittarius_a_event_horizon",
       "sagittarius_a_singularity_collapse"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "Astronomy, Fantasy",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -775,7 +728,7 @@
     "id": "turing",
     "displayNameId": "char.turing.name",
     "element": "Blue",
-    "role": "Attack",
+    "role": "Defense",
     "skillRefs": [],
     "activeSkillChain": [
       {
@@ -808,7 +761,6 @@
       "turing_machine_shift",
       "turing_algorithm_alpha"
     ],
-    "tags": [],
     "race": "Human, Academic",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -850,7 +802,6 @@
       "von_neumann_merge_sort",
       "von_neumann_merge_fusion"
     ],
-    "tags": [],
     "race": "Human, Academic",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -896,9 +847,6 @@
       "weilong_auxiliary_assault",
       "weilong_core_recharge"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "Machine, Dragon",
     "maxEnergy": 8,
     "initialEnergy": 3
@@ -906,8 +854,8 @@
   {
     "id": "xuanyu",
     "displayNameId": "char.xuanyu.name",
-    "element": "Red",
-    "role": "Attack",
+    "element": "Green",
+    "role": "Support",
     "skillRefs": [],
     "activeSkillChain": [
       {
@@ -939,9 +887,6 @@
       "xuanyu_thunder_raid",
       "xuanyu_aerial_patrol",
       "xuanyu_tempest_echo"
-    ],
-    "tags": [
-      "starter"
     ],
     "race": "Machine, Animal",
     "maxEnergy": 8,
@@ -988,10 +933,458 @@
       "zeus_divine_judgment",
       "zeus_olympian_edict"
     ],
-    "tags": [
-      "starter"
-    ],
     "race": "God",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "xihe",
+    "displayNameId": "char.xihe.name",
+    "element": "Red",
+    "role": "Defense",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "xihe_solar_guard",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "xihe_c_skill",
+    "passives": [
+      {
+        "buffId": "xihe_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "xihe_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "xihe_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "xihe_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "xihe_sun_chariot",
+      "xihe_solar_flare",
+      "xihe_dawn_light",
+      "xihe_radiant_bulwark"
+    ],
+    "race": "Astronomy, God",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "enigma",
+    "displayNameId": "char.enigma.name",
+    "element": "Red",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "enigma_cipher_strike",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "enigma_c_skill",
+    "passives": [
+      {
+        "buffId": "enigma_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "enigma_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "enigma_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "enigma_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "enigma_cipher_blade",
+      "enigma_red_override",
+      "enigma_signal_burst",
+      "enigma_execution_code"
+    ],
+    "race": "Machine, Unknown",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "salamander",
+    "displayNameId": "char.salamander.name",
+    "element": "Red",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "salamander_ember_tome",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "salamander_c_skill",
+    "passives": [
+      {
+        "buffId": "salamander_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "salamander_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "salamander_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "salamander_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "salamander_flame_script",
+      "salamander_cinder_scale",
+      "salamander_alchemy_note",
+      "salamander_pyre_verse"
+    ],
+    "race": "Academic, Dragon",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "paganini",
+    "displayNameId": "char.paganini.name",
+    "element": "Blue",
+    "role": "Support",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "paganini_devil_trill",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "paganini_c_skill",
+    "passives": [
+      {
+        "buffId": "paganini_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "paganini_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "paganini_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "paganini_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "paganini_caprice_no24",
+      "paganini_devil_sonata",
+      "paganini_string_aria",
+      "paganini_blue_encore"
+    ],
+    "race": "Melody, Demon",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "hydra",
+    "displayNameId": "char.hydra.name",
+    "element": "Green",
+    "role": "Defense",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "hydra_venom_maw",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "hydra_c_skill",
+    "passives": [
+      {
+        "buffId": "hydra_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "hydra_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "hydra_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "hydra_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "hydra_poison_scale",
+      "hydra_swamp_maw",
+      "hydra_serpent_guard",
+      "hydra_plague_breath"
+    ],
+    "race": "Dragon, Calamity",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "dracula",
+    "displayNameId": "char.dracula.name",
+    "element": "Red",
+    "role": "Support",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "dracula_blood_pact",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "dracula_c_skill",
+    "passives": [
+      {
+        "buffId": "dracula_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "dracula_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "dracula_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "dracula_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "dracula_blood_lance",
+      "dracula_crimson_feast",
+      "dracula_bat_swarm",
+      "dracula_night_sovereign"
+    ],
+    "race": "Dragon, Demon",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "crocell",
+    "displayNameId": "char.crocell.name",
+    "element": "Blue",
+    "role": "Defense",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "crocell_geometric_ward",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "crocell_c_skill",
+    "passives": [
+      {
+        "buffId": "crocell_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "crocell_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "crocell_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "crocell_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "crocell_ward_script",
+      "crocell_frost_theorem",
+      "crocell_arcane_lattice",
+      "crocell_abyssal_proof"
+    ],
+    "race": "Academic, Demon",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "raphael",
+    "displayNameId": "char.raphael.name",
+    "element": "Yellow",
+    "role": "Support",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "raphael_radiant_blessing",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "raphael_c_skill",
+    "passives": [
+      {
+        "buffId": "raphael_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "raphael_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "raphael_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "raphael_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "raphael_golden_petal",
+      "raphael_sunlit_herb",
+      "raphael_sanctuary_bloom",
+      "raphael_heavenly_harvest"
+    ],
+    "race": "Angel, Plant",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "arion",
+    "displayNameId": "char.arion.name",
+    "element": "Blue",
+    "role": "Support",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "arion_dolphin_song",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "arion_c_skill",
+    "passives": [
+      {
+        "buffId": "arion_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "arion_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "arion_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "arion_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "arion_sea_verse",
+      "arion_dolphin_aria",
+      "arion_tidal_chorus",
+      "arion_heroic_anthem"
+    ],
+    "race": "Melody, Hero",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "yinglong",
+    "displayNameId": "char.yinglong.name",
+    "element": "Yellow",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "yinglong_winged_tide",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "yinglong_c_skill",
+    "passives": [
+      {
+        "buffId": "yinglong_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "yinglong_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "yinglong_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "yinglong_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "yinglong_golden_claw",
+      "yinglong_storm_wing",
+      "yinglong_heroic_roar",
+      "yinglong_heaven_rain"
+    ],
+    "race": "Dragon, Hero",
+    "maxEnergy": 8,
+    "initialEnergy": 3
+  },
+  {
+    "id": "morpheus",
+    "displayNameId": "char.morpheus.name",
+    "element": "Blue",
+    "role": "Defense",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "morpheus_dream_barrier",
+        "cooldown": 8
+      }
+    ],
+    "cSkillId": "morpheus_c_skill",
+    "passives": [
+      {
+        "buffId": "morpheus_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "morpheus_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "morpheus_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "morpheus_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "morpheus_dream_veil",
+      "morpheus_sleep_spindle",
+      "morpheus_illusion_shell",
+      "morpheus_nightmare_ward"
+    ],
+    "race": "Fantasy, God",
     "maxEnergy": 8,
     "initialEnergy": 3
   }

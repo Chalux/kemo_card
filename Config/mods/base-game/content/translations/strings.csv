@@ -1354,3 +1354,234 @@ skill.sagittarius_a_event_horizon.desc,敌方全体施加 2 层【终结】（�
 skill.sagittarius_a_singularity_collapse.desc,对敌方全体造成 60 + 220% 攻击力的黄属性伤害（超出 3 费每多 1 费伤害 +25%）；立即额外结算 1 次敌方全体身上的【终结】伤害（不消耗层数），自身技能进度 +2。,"Deal 60 + 220% Attack Yellow damage to all enemies (+25% per cost above 3); immediately trigger Finale damage on all enemies without consuming stacks, and gain +2 skill progress."
 
 
+char.xihe.name,羲和,Xihe
+skill.xihe_solar_guard.name,曦光守护,Solar Guard
+skill.xihe_solar_guard.desc,占位主动技：为自身提供 25 点护盾并抽 1 张牌。,Placeholder active: gain 25 Shield and draw 1 card.
+skill.xihe_c_skill.name,日御·御光,Solar Chariot
+skill.xihe_c_skill.desc,占位 C 技能：对敌方单体造成基于防御的红色 C 技能伤害，并为己方全体提供少量护盾。,Placeholder C-skill: deal Defense-scaling Red C-Skill damage to one enemy and grant all allies a small Shield.
+card.xihe_sun_chariot.name,曦阳战车,Sun Chariot
+skill.xihe_sun_chariot.desc,占位卡牌：获得 12 点护盾。,Placeholder card: gain 12 Shield.
+card.xihe_solar_flare.name,日曜闪光,Solar Flare
+skill.xihe_solar_flare.desc,占位卡牌：对敌方单体造成 20 + 100% 攻击的红色伤害。,Placeholder card: deal 20 + 100% Attack Red damage to one enemy.
+card.xihe_dawn_light.name,晨曦庇护,Dawn Light
+skill.xihe_dawn_light.desc,占位卡牌：获得 10 点护盾并抽 1 张牌。,Placeholder card: gain 10 Shield and draw 1 card.
+card.xihe_radiant_bulwark.name,曜日壁垒,Radiant Bulwark
+skill.xihe_radiant_bulwark.desc,占位卡牌：获得 20 点护盾。,Placeholder card: gain 20 Shield.
+buff.xihe_passive_p1.name,日御之佑,Solar Blessing
+buff.xihe_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.xihe_passive_p2.name,曦光余辉,Afterglow
+buff.xihe_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.xihe_passive_p3.name,天象司辰,Celestial Custodian
+buff.xihe_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.xihe_passive_p4.name,羲和驭日,Xihe Drives the Sun
+buff.xihe_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.enigma.name,恩尼格玛,Enigma
+skill.enigma_cipher_strike.name,密文打击,Cipher Strike
+skill.enigma_cipher_strike.desc,占位主动技：对敌方单体造成 80 + 250% 攻击的红色技能伤害。,Placeholder active: deal 80 + 250% Attack Red Skill damage to one enemy.
+skill.enigma_c_skill.name,破译终局,Decode Finale
+skill.enigma_c_skill.desc,占位 C 技能：对敌方单体造成 10% 攻击 × C-Count 的红色 C 技能伤害。,Placeholder C-skill: deal 10% Attack x C-Count Red C-Skill damage to one enemy.
+card.enigma_cipher_blade.name,密文之刃,Cipher Blade
+skill.enigma_cipher_blade.desc,占位卡牌：对敌方单体造成 20 + 100% 攻击的红色伤害。,Placeholder card: deal 20 + 100% Attack Red damage to one enemy.
+card.enigma_red_override.name,赤色覆写,Crimson Override
+skill.enigma_red_override.desc,占位卡牌：对敌方单体造成 28 + 120% 攻击的红色伤害。,Placeholder card: deal 28 + 120% Attack Red damage to one enemy.
+card.enigma_signal_burst.name,信号爆发,Signal Burst
+skill.enigma_signal_burst.desc,占位卡牌：抽 1 张牌并获得 1 点技能进度。,Placeholder card: draw 1 card and gain 1 Skill Progress.
+card.enigma_execution_code.name,处决指令,Execution Code
+skill.enigma_execution_code.desc,占位卡牌：对敌方单体造成 40 + 150% 攻击的红色伤害。,Placeholder card: deal 40 + 150% Attack Red damage to one enemy.
+buff.enigma_passive_p1.name,未知核心,Unknown Core
+buff.enigma_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.enigma_passive_p2.name,机械归档,Machine Archive
+buff.enigma_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.enigma_passive_p3.name,暗码回响,Cipher Echo
+buff.enigma_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.enigma_passive_p4.name,赤色协议,Crimson Protocol
+buff.enigma_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.salamander.name,沙罗曼达,Salamander
+skill.salamander_ember_tome.name,余烬典籍,Ember Tome
+skill.salamander_ember_tome.desc,占位主动技：对敌方单体造成 80 + 250% 攻击的红色技能伤害。,Placeholder active: deal 80 + 250% Attack Red Skill damage to one enemy.
+skill.salamander_c_skill.name,焚典终章,Pyre Finale
+skill.salamander_c_skill.desc,占位 C 技能：对敌方单体造成 10% 攻击 × C-Count 的红色 C 技能伤害。,Placeholder C-skill: deal 10% Attack x C-Count Red C-Skill damage to one enemy.
+card.salamander_flame_script.name,炎文之刃,Flame Script
+skill.salamander_flame_script.desc,占位卡牌：对敌方单体造成 20 + 100% 攻击的红色伤害。,Placeholder card: deal 20 + 100% Attack Red damage to one enemy.
+card.salamander_cinder_scale.name,赤鳞刻痕,Cinder Scale
+skill.salamander_cinder_scale.desc,占位卡牌：对敌方单体造成 26 + 120% 攻击的红色伤害。,Placeholder card: deal 26 + 120% Attack Red damage to one enemy.
+card.salamander_alchemy_note.name,炼金札记,Alchemy Note
+skill.salamander_alchemy_note.desc,占位卡牌：抽 1 张牌并获得 1 点技能进度。,Placeholder card: draw 1 card and gain 1 Skill Progress.
+card.salamander_pyre_verse.name,焚典长诗,Pyre Verse
+skill.salamander_pyre_verse.desc,占位卡牌：对敌方单体造成 42 + 160% 攻击的红色伤害。,Placeholder card: deal 42 + 160% Attack Red damage to one enemy.
+buff.salamander_passive_p1.name,炼金手稿,Alchemical Manuscript
+buff.salamander_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.salamander_passive_p2.name,赤鳞笔记,Cinder Scale Notes
+buff.salamander_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.salamander_passive_p3.name,炉火演算,Pyre Calculus
+buff.salamander_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.salamander_passive_p4.name,龙焰论证,Dragonfire Thesis
+buff.salamander_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.paganini.name,帕格尼尼,Paganini
+skill.paganini_devil_trill.name,魔鬼颤音,Devil's Trill
+skill.paganini_devil_trill.desc,占位主动技：为全体友方提供 20 点护盾、抽 1 张牌，并自身获得 1 点技能进度。,"Placeholder active: grant all allies 20 Shield, draw 1 card, and gain 1 Skill Progress."
+skill.paganini_c_skill.name,蓝魔协奏曲,Blue Demon Concerto
+skill.paganini_c_skill.desc,占位 C 技能：对敌方单体造成 10% 攻击 × C-Count 的蓝色 C 技能伤害，并为全体友方提供少量护盾。,Placeholder C-skill: deal 10% Attack x C-Count Blue C-Skill damage to one enemy and grant all allies a small Shield.
+card.paganini_caprice_no24.name,第二十四号随想,Caprice No. 24
+skill.paganini_caprice_no24.desc,占位卡牌：抽 1 张牌并获得 1 点技能进度。,Placeholder card: draw 1 card and gain 1 Skill Progress.
+card.paganini_devil_sonata.name,魔鬼奏鸣曲,Devil's Sonata
+skill.paganini_devil_sonata.desc,占位卡牌：对敌方单体造成 18 + 100% 攻击的蓝色伤害。,Placeholder card: deal 18 + 100% Attack Blue damage to one enemy.
+card.paganini_string_aria.name,弦上咏叹,String Aria
+skill.paganini_string_aria.desc,占位卡牌：为全体友方回复 20 + 100% 治疗强度的生命。,Placeholder card: heal all allies for 20 + 100% Heal Power.
+card.paganini_blue_encore.name,蓝色安可,Blue Encore
+skill.paganini_blue_encore.desc,占位卡牌：获得 20 点护盾并抽 1 张牌。,Placeholder card: gain 20 Shield and draw 1 card.
+buff.paganini_passive_p1.name,恶魔琴弦,Devil's Strings
+buff.paganini_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.paganini_passive_p2.name,蓝色颤音,Blue Trill
+buff.paganini_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.paganini_passive_p3.name,魅惑琶音,Charming Arpeggio
+buff.paganini_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.paganini_passive_p4.name,终曲回响,Finale Echo
+buff.paganini_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.hydra.name,海德拉,Hydra
+skill.hydra_venom_maw.name,毒沼巨口,Venom Maw
+skill.hydra_venom_maw.desc,占位主动技：为自身提供 25 点护盾并抽 1 张牌。,Placeholder active: gain 25 Shield and draw 1 card.
+skill.hydra_c_skill.name,海德拉·灾厄吐息,Hydra Calamity
+skill.hydra_c_skill.desc,占位 C 技能：对敌方单体造成基于防御的绿色 C 技能伤害，并为全体友方提供少量护盾。,Placeholder C-skill: deal Defense-scaling Green C-Skill damage to one enemy and grant all allies a small Shield.
+card.hydra_poison_scale.name,毒鳞护甲,Venom Scale
+skill.hydra_poison_scale.desc,占位卡牌：获得 12 点护盾。,Placeholder card: gain 12 Shield.
+card.hydra_swamp_maw.name,沼泽噬咬,Swamp Maw
+skill.hydra_swamp_maw.desc,占位卡牌：对敌方单体造成 16 + 100% 防御的绿色伤害。,Placeholder card: deal 16 + 100% Defense Green damage to one enemy.
+card.hydra_serpent_guard.name,蛇蟠壁垒,Serpent Bulwark
+skill.hydra_serpent_guard.desc,占位卡牌：获得 15 点护盾并抽 1 张牌。,Placeholder card: gain 15 Shield and draw 1 card.
+card.hydra_plague_breath.name,灾疫吐息,Plague Breath
+skill.hydra_plague_breath.desc,占位卡牌：对敌方单体造成 30 + 140% 防御的绿色伤害。,Placeholder card: deal 30 + 140% Defense Green damage to one enemy.
+buff.hydra_passive_p1.name,毒鳞甲,Venom Scales
+buff.hydra_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.hydra_passive_p2.name,沼泽再生,Swamp Regeneration
+buff.hydra_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.hydra_passive_p3.name,灾厄之血,Blood of Calamity
+buff.hydra_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.hydra_passive_p4.name,深渊盘踞,Abyssal Coil
+buff.hydra_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.dracula.name,德古拉,Dracula
+skill.dracula_blood_pact.name,血之契约,Blood Pact
+skill.dracula_blood_pact.desc,占位主动技：为全体友方提供 20 点护盾、抽 1 张牌，并自身获得 1 点技能进度。,"Placeholder active: grant all allies 20 Shield, draw 1 card, and gain 1 Skill Progress."
+skill.dracula_c_skill.name,德古拉·猩红盛宴,Dracula's Crimson Feast
+skill.dracula_c_skill.desc,占位 C 技能：对敌方单体造成 10% 攻击 × C-Count 的红色 C 技能伤害，并为全体友方提供少量护盾。,Placeholder C-skill: deal 10% Attack x C-Count Red C-Skill damage to one enemy and grant all allies a small Shield.
+card.dracula_blood_lance.name,血之枪,Blood Lance
+skill.dracula_blood_lance.desc,占位卡牌：对敌方单体造成 18 + 100% 攻击的红色伤害。,Placeholder card: deal 18 + 100% Attack Red damage to one enemy.
+card.dracula_crimson_feast.name,猩红血宴,Crimson Feast
+skill.dracula_crimson_feast.desc,占位卡牌：为全体友方回复 20 + 100% 治疗强度的生命。,Placeholder card: heal all allies for 20 + 100% Heal Power.
+card.dracula_bat_swarm.name,蝠群夜袭,Bat Swarm
+skill.dracula_bat_swarm.desc,占位卡牌：抽 1 张牌并获得 1 点技能进度。,Placeholder card: draw 1 card and gain 1 Skill Progress.
+card.dracula_night_sovereign.name,暗夜君王,Night Sovereign
+skill.dracula_night_sovereign.desc,占位卡牌：获得 20 点护盾并抽 1 张牌。,Placeholder card: gain 20 Shield and draw 1 card.
+buff.dracula_passive_p1.name,血之契约,Blood Pact
+buff.dracula_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.dracula_passive_p2.name,暗夜威仪,Night Majesty
+buff.dracula_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.dracula_passive_p3.name,龙魔血统,Dragon-Demon Bloodline
+buff.dracula_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.dracula_passive_p4.name,猩红眷属,Crimson Kin
+buff.dracula_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.crocell.name,克罗塞尔,Crocell
+skill.crocell_geometric_ward.name,几何法阵,Geometric Ward
+skill.crocell_geometric_ward.desc,占位主动技：为自身提供 25 点护盾并抽 1 张牌。,Placeholder active: gain 25 Shield and draw 1 card.
+skill.crocell_c_skill.name,克罗塞尔·寒水壁垒,Crocell's Barrier
+skill.crocell_c_skill.desc,占位 C 技能：对敌方单体造成 10% 攻击 × C-Count 的蓝色 C 技能伤害，并为全体友方提供少量护盾。,Placeholder C-skill: deal 10% Attack x C-Count Blue C-Skill damage to one enemy and grant all allies a small Shield.
+card.crocell_ward_script.name,护阵手稿,Ward Script
+skill.crocell_ward_script.desc,占位卡牌：获得 12 点护盾。,Placeholder card: gain 12 Shield.
+card.crocell_frost_theorem.name,寒霜定理,Frost Theorem
+skill.crocell_frost_theorem.desc,占位卡牌：对敌方单体造成 16 + 100% 攻击的蓝色伤害。,Placeholder card: deal 16 + 100% Attack Blue damage to one enemy.
+card.crocell_arcane_lattice.name,秘法晶格,Arcane Lattice
+skill.crocell_arcane_lattice.desc,占位卡牌：获得 15 点护盾并抽 1 张牌。,Placeholder card: gain 15 Shield and draw 1 card.
+card.crocell_abyssal_proof.name,深渊证论,Abyssal Proof
+skill.crocell_abyssal_proof.desc,占位卡牌：对敌方单体造成 30 + 140% 攻击的蓝色伤害。,Placeholder card: deal 30 + 140% Attack Blue damage to one enemy.
+buff.crocell_passive_p1.name,几何法阵,Geometric Array
+buff.crocell_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.crocell_passive_p2.name,寒水隐匿,Coldwater Veil
+buff.crocell_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.crocell_passive_p3.name,博雅秘典,Liberal Codex
+buff.crocell_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.crocell_passive_p4.name,深渊定理,Abyssal Theorem
+buff.crocell_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.raphael.name,拉斐尔,Raphael
+skill.raphael_radiant_blessing.name,圣光祝福,Radiant Blessing
+skill.raphael_radiant_blessing.desc,占位主动技：为全体友方提供 20 点护盾、抽 1 张牌，并自身获得 1 点技能进度。,"Placeholder active: grant all allies 20 Shield, draw 1 card, and gain 1 Skill Progress."
+skill.raphael_c_skill.name,拉斐尔·圣园恩泽,Raphael's Garden Grace
+skill.raphael_c_skill.desc,占位 C 技能：对敌方单体造成基于治疗强度的黄色 C 技能伤害，并为全体友方提供少量护盾。,Placeholder C-skill: deal Heal Power-scaling Yellow C-Skill damage to one enemy and grant all allies a small Shield.
+card.raphael_golden_petal.name,金瓣圣刃,Golden Petal
+skill.raphael_golden_petal.desc,占位卡牌：对敌方单体造成 18 + 100% 攻击的黄色伤害。,Placeholder card: deal 18 + 100% Attack Yellow damage to one enemy.
+card.raphael_sunlit_herb.name,沐光灵草,Sunlit Herb
+skill.raphael_sunlit_herb.desc,占位卡牌：为全体友方回复 20 + 100% 治疗强度的生命。,Placeholder card: heal all allies for 20 + 100% Heal Power.
+card.raphael_sanctuary_bloom.name,圣园绽放,Sanctuary Bloom
+skill.raphael_sanctuary_bloom.desc,占位卡牌：抽 1 张牌并获得 1 点技能进度。,Placeholder card: draw 1 card and gain 1 Skill Progress.
+card.raphael_heavenly_harvest.name,天赐丰穗,Heavenly Harvest
+skill.raphael_heavenly_harvest.desc,占位卡牌：获得 20 点护盾并抽 1 张牌。,Placeholder card: gain 20 Shield and draw 1 card.
+buff.raphael_passive_p1.name,圣光花蕊,Radiant Blossom
+buff.raphael_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.raphael_passive_p2.name,治愈藤蔓,Healing Vine
+buff.raphael_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.raphael_passive_p3.name,伊甸恩惠,Eden Grace
+buff.raphael_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.raphael_passive_p4.name,丰饶誓约,Covenant of Abundance
+buff.raphael_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.arion.name,阿里翁,Arion
+skill.arion_dolphin_song.name,海豚之歌,Dolphin Song
+skill.arion_dolphin_song.desc,占位主动技：为全体友方提供 20 点护盾、抽 1 张牌，并自身获得 1 点技能进度。,"Placeholder active: grant all allies 20 Shield, draw 1 card, and gain 1 Skill Progress."
+skill.arion_c_skill.name,阿里翁·潮汐合唱,Arion's Chorus
+skill.arion_c_skill.desc,占位 C 技能：对敌方单体造成基于治疗强度的蓝色 C 技能伤害，并为全体友方提供少量护盾。,Placeholder C-skill: deal Heal Power-scaling Blue C-Skill damage to one enemy and grant all allies a small Shield.
+card.arion_sea_verse.name,海韵诗篇,Sea Verse
+skill.arion_sea_verse.desc,占位卡牌：对敌方单体造成 18 + 100% 攻击的蓝色伤害。,Placeholder card: deal 18 + 100% Attack Blue damage to one enemy.
+card.arion_dolphin_aria.name,海豚咏叹,Dolphin Aria
+skill.arion_dolphin_aria.desc,占位卡牌：为全体友方回复 20 + 100% 治疗强度的生命。,Placeholder card: heal all allies for 20 + 100% Heal Power.
+card.arion_tidal_chorus.name,潮汐合唱,Tidal Chorus
+skill.arion_tidal_chorus.desc,占位卡牌：抽 1 张牌并获得 1 点技能进度。,Placeholder card: draw 1 card and gain 1 Skill Progress.
+card.arion_heroic_anthem.name,英雄赞歌,Heroic Anthem
+skill.arion_heroic_anthem.desc,占位卡牌：获得 20 点护盾并抽 1 张牌。,Placeholder card: gain 20 Shield and draw 1 card.
+buff.arion_passive_p1.name,海豚之歌,Dolphin Song
+buff.arion_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.arion_passive_p2.name,潮汐和声,Tidal Harmony
+buff.arion_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.arion_passive_p3.name,英雄乐章,Heroic Movement
+buff.arion_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.arion_passive_p4.name,蔚蓝回响,Azure Echo
+buff.arion_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.yinglong.name,应龙,Yinglong
+skill.yinglong_winged_tide.name,翼展潮雷,Winged Tempest
+skill.yinglong_winged_tide.desc,占位主动技：对敌方单体造成 80 + 250% 攻击的黄色技能伤害。,Placeholder active: deal 80 + 250% Attack Yellow Skill damage to one enemy.
+skill.yinglong_c_skill.name,应龙·天翼诛邪,Yinglong's Judgment
+skill.yinglong_c_skill.desc,占位 C 技能：对敌方单体造成 10% 攻击 × C-Count 的黄色 C 技能伤害。,Placeholder C-skill: deal 10% Attack x C-Count Yellow C-Skill damage to one enemy.
+card.yinglong_golden_claw.name,金鳞龙爪,Golden Claw
+skill.yinglong_golden_claw.desc,占位卡牌：对敌方单体造成 20 + 100% 攻击的黄色伤害。,Placeholder card: deal 20 + 100% Attack Yellow damage to one enemy.
+card.yinglong_storm_wing.name,雷翼裂空,Stormwing Rend
+skill.yinglong_storm_wing.desc,占位卡牌：对敌方单体造成 26 + 120% 攻击的黄色伤害。,Placeholder card: deal 26 + 120% Attack Yellow damage to one enemy.
+card.yinglong_heroic_roar.name,英雄龙吟,Heroic Roar
+skill.yinglong_heroic_roar.desc,占位卡牌：抽 1 张牌并获得 1 点技能进度。,Placeholder card: draw 1 card and gain 1 Skill Progress.
+card.yinglong_heaven_rain.name,天降甘霖,Heaven's Rain
+skill.yinglong_heaven_rain.desc,占位卡牌：对敌方单体造成 42 + 160% 攻击的黄色伤害。,Placeholder card: deal 42 + 160% Attack Yellow damage to one enemy.
+buff.yinglong_passive_p1.name,金龙鳞甲,Golden Dragon Scales
+buff.yinglong_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.yinglong_passive_p2.name,雷翼天翔,Stormwing Ascent
+buff.yinglong_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.yinglong_passive_p3.name,英雄龙魂,Heroic Dragon Soul
+buff.yinglong_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.yinglong_passive_p4.name,甘霖降世,Heaven's Rain
+buff.yinglong_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+char.morpheus.name,墨菲斯,Morpheus
+skill.morpheus_dream_barrier.name,梦境屏障,Dream Barrier
+skill.morpheus_dream_barrier.desc,占位主动技：为自身提供 25 点护盾并抽 1 张牌。,Placeholder active: gain 25 Shield and draw 1 card.
+skill.morpheus_c_skill.name,墨菲斯·梦魇结界,Morpheus's Ward
+skill.morpheus_c_skill.desc,占位 C 技能：对敌方单体造成 10% 攻击 × C-Count 的蓝色 C 技能伤害，并为全体友方提供少量护盾。,Placeholder C-skill: deal 10% Attack x C-Count Blue C-Skill damage to one enemy and grant all allies a small Shield.
+card.morpheus_dream_veil.name,梦幕轻纱,Dream Veil
+skill.morpheus_dream_veil.desc,占位卡牌：获得 12 点护盾。,Placeholder card: gain 12 Shield.
+card.morpheus_sleep_spindle.name,沉眠纺锤,Sleep Spindle
+skill.morpheus_sleep_spindle.desc,占位卡牌：对敌方单体造成 16 + 100% 攻击的蓝色伤害。,Placeholder card: deal 16 + 100% Attack Blue damage to one enemy.
+card.morpheus_illusion_shell.name,幻象之壳,Illusion Shell
+skill.morpheus_illusion_shell.desc,占位卡牌：获得 15 点护盾并抽 1 张牌。,Placeholder card: gain 15 Shield and draw 1 card.
+card.morpheus_nightmare_ward.name,夜魇壁垒,Nightmare Ward
+skill.morpheus_nightmare_ward.desc,占位卡牌：对敌方单体造成 30 + 140% 攻击的蓝色伤害。,Placeholder card: deal 30 + 140% Attack Blue damage to one enemy.
+buff.morpheus_passive_p1.name,梦幕,Dream Veil
+buff.morpheus_p1.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.morpheus_passive_p2.name,沉睡纺锤,Sleep Spindle
+buff.morpheus_p2.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.morpheus_passive_p3.name,幻象神性,Divine Illusion
+buff.morpheus_p3.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.
+buff.morpheus_passive_p4.name,夜魇壁垒,Nightmare Ward
+buff.morpheus_p4.desc,占位被动：后续重新设计。,Placeholder passive: to be redesigned.

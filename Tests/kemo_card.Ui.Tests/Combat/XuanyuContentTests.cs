@@ -16,15 +16,15 @@ public sealed class XuanyuContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Content_validates_red_attack_machine_animal_and_four_budget_cards()
+    public void Content_validates_green_support_machine_animal_and_four_budget_cards()
     {
         var registry = BaseGameContent.BuildRegistry(out var report);
         var errors = report.RemovedValidationErrors.Where(e => e.DefinitionId.StartsWith("xuanyu", StringComparison.Ordinal)).Select(e => e.ToString()).ToArray();
         Assert.That(errors, Is.Empty, string.Join("\n", errors));
 
         var def = BaseGameContent.Load().Characters["xuanyu"];
-        Assert.That(def.Element, Is.EqualTo(EElement.Red));
-        Assert.That(def.Role, Is.EqualTo(ERole.Attack));
+        Assert.That(def.Element, Is.EqualTo(EElement.Green));
+        Assert.That(def.Role, Is.EqualTo(ERole.Support));
         Assert.That(def.Race, Is.EqualTo(ERace.Machine | ERace.Animal));
         Assert.That(def.CSkillId, Is.EqualTo("xuanyu_c_skill"));
         Assert.That(def.ActiveSkillChain.Single().Cooldown, Is.EqualTo(8));

@@ -44,9 +44,6 @@ public sealed class CharacterDto
     [JsonPropertyName("artPath")]
     public string ArtPath { get; init; } = "";
 
-    [JsonPropertyName("tags")]
-    public List<string> Tags { get; init; } = [];
-
     [JsonPropertyName("race")]
     public ERace Race { get; init; } = ERace.None;
 

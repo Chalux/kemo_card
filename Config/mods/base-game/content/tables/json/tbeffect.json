@@ -2781,5 +2781,37 @@
     "conditions": [],
     "tags": [],
     "effectRefs": []
+  },
+  {
+    "id": "paganini_aria_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":20,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_feast_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":20,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "raphael_herb_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":20,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "arion_aria_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":20,\"healPowerScale\":1.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
   }
 ]

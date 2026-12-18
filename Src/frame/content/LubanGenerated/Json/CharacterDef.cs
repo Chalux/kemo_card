@@ -27,7 +27,6 @@ public sealed partial class CharacterDef : Luban.BeanBase
         { var __json0 = _buf.GetProperty("passives"); Passives = new System.Collections.Generic.List<PassiveRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { PassiveRef __v0;  __v0 = global::KemoCard.Config.Json.PassiveRef.DeserializePassiveRef(__e0);  Passives.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("cards"); Cards = new System.Collections.Generic.List<string>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { string __v0;  __v0 = __e0.GetString();  Cards.Add(__v0); }   }
         {if (_buf.TryGetProperty("artPath", out var _j) && _j.ValueKind != JsonValueKind.Null) { ArtPath = _j.GetString(); } else { ArtPath = null; } }
-        { var __json0 = _buf.GetProperty("tags"); Tags = new System.Collections.Generic.List<string>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { string __v0;  __v0 = __e0.GetString();  Tags.Add(__v0); }   }
         {if (_buf.TryGetProperty("race", out var _j) && _j.ValueKind != JsonValueKind.Null) { Race = _j.GetString(); } else { Race = null; } }
         {if (_buf.TryGetProperty("maxEnergy", out var _j) && _j.ValueKind != JsonValueKind.Null) { MaxEnergy = _j.GetInt32(); } else { MaxEnergy = null; } }
         {if (_buf.TryGetProperty("initialEnergy", out var _j) && _j.ValueKind != JsonValueKind.Null) { InitialEnergy = _j.GetInt32(); } else { InitialEnergy = null; } }
@@ -81,10 +80,6 @@ public sealed partial class CharacterDef : Luban.BeanBase
     /// </summary>
     public readonly string ArtPath;
     /// <summary>
-    /// 标签
-    /// </summary>
-    public readonly System.Collections.Generic.List<string> Tags;
-    /// <summary>
     /// 种族（逗号分隔的 flags）
     /// </summary>
     public readonly string Race;
@@ -130,7 +125,6 @@ public sealed partial class CharacterDef : Luban.BeanBase
         + "passives:" + Luban.StringUtil.CollectionToString(Passives) + ","
         + "cards:" + Luban.StringUtil.CollectionToString(Cards) + ","
         + "artPath:" + ArtPath + ","
-        + "tags:" + Luban.StringUtil.CollectionToString(Tags) + ","
         + "race:" + Race + ","
         + "maxEnergy:" + MaxEnergy + ","
         + "initialEnergy:" + InitialEnergy + ","

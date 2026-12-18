@@ -73,7 +73,6 @@ public static class CodexFilterDefinitions
         ECharFilterField.Element => "UI_CODEX_FILTER_ELEMENT",
         ECharFilterField.Role => "UI_CODEX_FILTER_ROLE",
         ECharFilterField.Race => "UI_CODEX_FILTER_RACE",
-        ECharFilterField.Tag => "UI_CODEX_FILTER_TAG",
         _ => field.ToString(),
     };
 

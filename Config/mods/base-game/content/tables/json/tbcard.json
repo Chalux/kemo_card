@@ -2580,5 +2580,1281 @@
       "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
     },
     "costModifiers": []
+  },
+  {
+    "id": "xihe_sun_chariot",
+    "displayNameId": "card.xihe_sun_chariot.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "xihe_sun_chariot"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Guard",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":40}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "xihe_solar_flare",
+    "displayNameId": "card.xihe_solar_flare.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "xihe_solar_flare"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "xihe_dawn_light",
+    "displayNameId": "card.xihe_dawn_light.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "xihe_dawn_light"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "xihe_radiant_bulwark",
+    "displayNameId": "card.xihe_radiant_bulwark.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "xihe_radiant_bulwark"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Guard",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "enigma_cipher_blade",
+    "displayNameId": "card.enigma_cipher_blade.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "enigma_cipher_blade"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "enigma_red_override",
+    "displayNameId": "card.enigma_red_override.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "enigma_red_override"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "enigma_signal_burst",
+    "displayNameId": "card.enigma_signal_burst.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "enigma_signal_burst"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"Attack\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "enigma_execution_code",
+    "displayNameId": "card.enigma_execution_code.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "enigma_execution_code"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "salamander_flame_script",
+    "displayNameId": "card.salamander_flame_script.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "salamander_flame_script"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "salamander_cinder_scale",
+    "displayNameId": "card.salamander_cinder_scale.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "salamander_cinder_scale"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "salamander_alchemy_note",
+    "displayNameId": "card.salamander_alchemy_note.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "salamander_alchemy_note"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"Attack\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "salamander_pyre_verse",
+    "displayNameId": "card.salamander_pyre_verse.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "salamander_pyre_verse"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "paganini_caprice_no24",
+    "displayNameId": "card.paganini_caprice_no24.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "paganini_caprice_no24"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"HealPower\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "paganini_devil_sonata",
+    "displayNameId": "card.paganini_devil_sonata.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "paganini_devil_sonata"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "paganini_string_aria",
+    "displayNameId": "card.paganini_string_aria.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 20,
+    "skillRefs": [
+      {
+        "skillId": "paganini_string_aria"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Healing",
+    "targetSide": "Ally",
+    "targetScope": "Team",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "paganini_blue_encore",
+    "displayNameId": "card.paganini_blue_encore.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "paganini_blue_encore"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "hydra_poison_scale",
+    "displayNameId": "card.hydra_poison_scale.name",
+    "element": 4,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "hydra_poison_scale"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Guard",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":40}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "hydra_swamp_maw",
+    "displayNameId": "card.hydra_swamp_maw.name",
+    "element": 4,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "hydra_swamp_maw"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "hydra_serpent_guard",
+    "displayNameId": "card.hydra_serpent_guard.name",
+    "element": 4,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "hydra_serpent_guard"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Guard",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "hydra_plague_breath",
+    "displayNameId": "card.hydra_plague_breath.name",
+    "element": 4,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "hydra_plague_breath"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "dracula_blood_lance",
+    "displayNameId": "card.dracula_blood_lance.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "dracula_blood_lance"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "dracula_crimson_feast",
+    "displayNameId": "card.dracula_crimson_feast.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 20,
+    "skillRefs": [
+      {
+        "skillId": "dracula_crimson_feast"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Healing",
+    "targetSide": "Ally",
+    "targetScope": "Team",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "dracula_bat_swarm",
+    "displayNameId": "card.dracula_bat_swarm.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "dracula_bat_swarm"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"HealPower\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "dracula_night_sovereign",
+    "displayNameId": "card.dracula_night_sovereign.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "dracula_night_sovereign"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "crocell_ward_script",
+    "displayNameId": "card.crocell_ward_script.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "crocell_ward_script"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Guard",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":40}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "crocell_frost_theorem",
+    "displayNameId": "card.crocell_frost_theorem.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "crocell_frost_theorem"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "crocell_arcane_lattice",
+    "displayNameId": "card.crocell_arcane_lattice.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "crocell_arcane_lattice"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Guard",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "crocell_abyssal_proof",
+    "displayNameId": "card.crocell_abyssal_proof.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "crocell_abyssal_proof"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "raphael_golden_petal",
+    "displayNameId": "card.raphael_golden_petal.name",
+    "element": 8,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "raphael_golden_petal"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "raphael_sunlit_herb",
+    "displayNameId": "card.raphael_sunlit_herb.name",
+    "element": 8,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 20,
+    "skillRefs": [
+      {
+        "skillId": "raphael_sunlit_herb"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Healing",
+    "targetSide": "Ally",
+    "targetScope": "Team",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "raphael_sanctuary_bloom",
+    "displayNameId": "card.raphael_sanctuary_bloom.name",
+    "element": 8,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "raphael_sanctuary_bloom"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"HealPower\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "raphael_heavenly_harvest",
+    "displayNameId": "card.raphael_heavenly_harvest.name",
+    "element": 8,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "raphael_heavenly_harvest"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "arion_sea_verse",
+    "displayNameId": "card.arion_sea_verse.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "arion_sea_verse"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "arion_dolphin_aria",
+    "displayNameId": "card.arion_dolphin_aria.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 20,
+    "skillRefs": [
+      {
+        "skillId": "arion_dolphin_aria"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Healing",
+    "targetSide": "Ally",
+    "targetScope": "Team",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "arion_tidal_chorus",
+    "displayNameId": "card.arion_tidal_chorus.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "arion_tidal_chorus"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"HealPower\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "arion_heroic_anthem",
+    "displayNameId": "card.arion_heroic_anthem.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "arion_heroic_anthem"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "yinglong_golden_claw",
+    "displayNameId": "card.yinglong_golden_claw.name",
+    "element": 8,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "yinglong_golden_claw"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "yinglong_storm_wing",
+    "displayNameId": "card.yinglong_storm_wing.name",
+    "element": 8,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "yinglong_storm_wing"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "yinglong_heroic_roar",
+    "displayNameId": "card.yinglong_heroic_roar.name",
+    "element": 8,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "yinglong_heroic_roar"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"Attack\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "yinglong_heaven_rain",
+    "displayNameId": "card.yinglong_heaven_rain.name",
+    "element": 8,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "yinglong_heaven_rain"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "morpheus_dream_veil",
+    "displayNameId": "card.morpheus_dream_veil.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "morpheus_dream_veil"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Guard",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":40}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "morpheus_sleep_spindle",
+    "displayNameId": "card.morpheus_sleep_spindle.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "morpheus_sleep_spindle"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "morpheus_illusion_shell",
+    "displayNameId": "card.morpheus_illusion_shell.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "morpheus_illusion_shell"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Guard",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "morpheus_nightmare_ward",
+    "displayNameId": "card.morpheus_nightmare_ward.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 3,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "morpheus_nightmare_ward"
+      }
+    ],
+    "role": "Defense",
+    "isExclusive": true,
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
+    },
+    "costModifiers": []
   }
 ]

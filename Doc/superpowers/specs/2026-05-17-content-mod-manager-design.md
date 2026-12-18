@@ -3,7 +3,7 @@
 （原「内容 Mod 管道」规格；2026-09-21 并入两份内容 DTO 与角色/战斗实例规格）
 
 **日期**：2026-05-17  
-**最后修订**：2026-12-11（精简：删除过程性记录、合并冗余叙述、清理已失效内容；规则与字段表不变）  
+**最后修订**：2026-12-18（移除角色 `tags` 字段与角色图鉴 Tag 筛选；记录本轮角色内容调整与新增角色）  
 **状态**：已定稿（对话评审合并；2026-07-30 单轨合并修订；2026-09-21 内容与数据域下级规格合并；2026-12-11 精简）  
 **关系**：服从 [总规格](2026-05-11-kemo-card-design.md)。本文是**内容与数据域**的唯一权威文档 —— **内容 Mod 管道 + 内容定义 DTO + 角色/战斗实例**。战斗运行时（阶段机 / 伤害 / GAS 结算）归 [战斗规格](2026-07-21-combat-system-design.md)；Buff 运行时与连携归 [战斗规格](2026-07-21-combat-system-design.md) §13；条件域与 CondType 归 [UI 与运行时规格](2026-05-15-ui-manager-design.md) §16；Mod 脚本宿主归 [jsenv-mod-scripting](2026-05-15-ui-manager-design.md)；普通攻击运行时归 [普通攻击规格](2026-07-21-combat-system-design.md)。  
 **范围**：① 磁盘内容包 Mod 的发现、启用、依赖排序、冲突合并、定义注册表刷新（原「内容 Mod 管道」职责）；② 卡牌 / 技能 / Buff / 效果 / 角色 / 敌人 / 战斗 / 事件 / 道具 / 故事的内容定义 DTO、枚举、加载与校验；③ `CharacterInstance` / `HandSlot` / `CharacterBattleInstance` 及直接依赖类型；④ 内容域的收敛事实（种族 / 稀有度档名 / 字段移除）与卡组属性预算。与 C# 功能 Mod 分界；不含脚本宿主细节与 Mod 设置 UI 具体实现。  
@@ -25,6 +25,7 @@
 - **2026-07-31**：新增 **Story** 内容类别与 `StoryDto`（作者、解锁条件、仅单人等字段）；`unlock` 走 Persistent 域条件解析校验，运行期在选故事 UI 求值。
 - **2026-09-21**：并入三份下级规格（两份内容 DTO 规格 + 角色实例规格，见上表）为本文 §12–§14；并入「莱因哈特套件与战斗机制扩展」的**内容域**章节为本文 §15（种族收敛、`CharacterDto.buffRefs` 移除、卡组属性预算、`ERarity` 收敛、`CharacterDto.descId` 移除）。原规格段号经各小节标题的「（原 §N）」仍可定位。
 - **2026-12-11**：精简。删除段号映射表与自检 / 合并冲突等过程性记录；清理已失效内容（`requiredPotential`、`HandSlotEffectRef`、四人队、固定 5 手牌槽、遗物投放指路、`kemo.json` 示例等），并按代码现状校正枚举与字段口径（`EElement` / `ERole` / `EItemKind` / `requiredStars`）。
+- **2026-12-18**：移除 `CharacterDto.tags` 与角色图鉴的 Tag 筛选（§13.5.1 / §19）；记录角色定位/颜色调整与新增角色（§19），同步种族参考文档的现有角色名录。
 
 ---
 
@@ -525,9 +526,8 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 | `maxEnergy` | int | 能量上限 |
 | `initialEnergy` | int | 初始能量 |
 | `artPath` | string | 立绘路径 |
-| `tags` | string[] | 标签 |
 
-> 已移除字段：`CharacterDto.descId`（角色简介翻译键，见 §15.5）、`CharacterDto.buffRefs`（常驻天赋引用，见 §15.2）。敌人侧 `EnemyDto.buffRefs` **保留**。
+> 已移除字段：`CharacterDto.descId`（角色简介翻译键，见 §15.5）、`CharacterDto.buffRefs`（常驻天赋引用，见 §15.2）、`CharacterDto.tags`（角色标签，2026-12-18 移除，见 §19）。敌人侧 `EnemyDto.buffRefs` **保留**。
 
 #### 13.5.2 EnemyDto（`EnemyDto.cs`）（原 §5 EnemyDto）
 
@@ -809,7 +809,7 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 - 母机（2026-10-09）：缓存修复 `20生命/2恢复量`、冗余备份 `20生命/1恢复量/1魔防`、并行调度 `30生命/1恢复量`、算力预载 `20生命/2恢复量`。角色 ID `mother_machine`，黄 / Support / Machine | Academic。Buff 新钩子 `onSlotChargeTriggered` 纳入效果引用校验，仅在自身槽位充能载荷结算后分发；该钩子已随固定手牌槽停用（战斗规格 §13.2 / §15.18）。
 
 - 花伶（2026-10-09）：静默序曲 `20生命/1魔攻/1魔防`、棱镜舞步 `20生命/2魔攻`、光幕谢礼 `30生命/1魔防`、终幕定格 `20生命/1魔攻/1物防`。角色 ID `hualing`，蓝 / Attack / Machine | Human。Buff 钩子 `onEnemyEntered` 默认目标为入场敌人，纳入效果引用校验。领域 GE 的 `domainBuffRefs` 为双方个体上的领域持有 Buff 引用，必须指向 Permanent / Self / 非槽位 Buff；校验覆盖悬空引用与同步投放/撤销引用环。运行与撤销口径见战斗规格 §15.18。
-- 玄羽（2026-10-09）：乌羽振落、高空巡弋各 `20生命/1魔攻/1魔防`；雷光侦袭、风暴回响各 `20生命/2魔攻`。角色 ID `xuanyu`，红 / Attack / Machine | Animal。`EBuffStackRule.Independent` 表达同名独立实例，`maxStacks` 限制实例数，各实例独立到期并分发移除钩子。效果与技能动作 `DispelDebuffs` 清除目标角色身上的可驱散负面 Buff / GE，按负面标签分类且不涉及手牌槽；同步引用环校验纳入对应移除边。运行规则见战斗规格 §15.18。
+- 玄羽（2026-10-09）：乌羽振落、高空巡弋各 `20生命/1魔攻/1魔防`；雷光侦袭、风暴回响各 `20生命/2魔攻`。角色 ID `xuanyu`，绿 / Support / Machine | Animal（2026-12-18 起定位与颜色调整，卡牌待重做）。`EBuffStackRule.Independent` 表达同名独立实例，`maxStacks` 限制实例数，各实例独立到期并分发移除钩子。效果与技能动作 `DispelDebuffs` 清除目标角色身上的可驱散负面 Buff / GE，按负面标签分类且不涉及手牌槽；同步引用环校验纳入对应移除边。运行规则见战斗规格 §15.18。
 
 卡组属性求和口径见本文 §14.2（`CardStatBlockDto` 路径见 §14.1）。
 
@@ -876,3 +876,12 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
   - `isEternal`（`bool`，默认 `false`）：该充能球默认是否带有「永恒」词条（触发后保留在队列中，上限 3 颗）。
 - **`GainOrb` 动作/效果可选参数 `eternal`**：布尔覆写本次授予的充能球是否带「永恒」词条（未填则沿用 `OrbTypeDto.isEternal`）。
 - **`DetonateBuff` 可选基础项参数**：新增 `flatDamage`（默认 `0`）与 `baseAttackScale`（默认 `0`），使单次结算基础伤害支持 `flatDamage + Attack × baseAttackScale + Stacks × (damagePerStack + Attack × attackScalePerStack)`。
+
+---
+
+## 19. 角色标签移除与角色内容调整（2026-12-18）
+
+- **移除 `CharacterDto.tags`**：角色标签字段原仅用于角色图鉴的 Tag 筛选项，无任何玩法读取；已从 `schema.xml`（`CharacterDef.tags`）、`characters.xlsx`、JSON/二进制表、`CharacterDto` 以及图鉴筛选中整体移除。同步删除 `ECharFilterField.Tag`、`CharacterCodexQuery.CollectTags` / `MatchTag`、`CodexDlg` 的 Tag 分支与 `CodexFilterDefinitions` 中对应的角色字段键映射；卡牌图鉴的 `ECardFilterField.Tag` 与 `UI_CODEX_FILTER_TAG` 保留。
+- **角色内容调整**：`perseus` 定位改为 `Support`、`turing` 定位改为 `Defense`、`reinhardt` 定位改为 `Defense`、`xuanyu` 定位改为 `Support`；`xuanyu` 颜色改为 `Green`。`reinhardt` 种族为 `Animal, Hero`，`xuanyu` 为 `Machine, Animal`。
+- **新增角色**（占位技能与卡牌，后续重新设计）：`xihe`、`enigma`、`salamander`、`paganini`、`hydra`、`dracula`、`crocell`、`raphael`、`arion`、`yinglong`、`morpheus`。
+- 角色当前名录与种族分布见 [种族特色设计参考](../../race-design-reference.md) §2，以 `Config/mods/base-game/content/tables/json/tbcharacter.json` 为准。
