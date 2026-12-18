@@ -29,6 +29,7 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
         { var __json0 = _buf.GetProperty("onEnemyEntered"); OnEnemyEntered = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnEnemyEntered.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onCardSettled"); OnCardSettled = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnCardSettled.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onOrbAutoTriggered"); OnOrbAutoTriggered = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnOrbAutoTriggered.Add(__v0); }   }
+        { var __json0 = _buf.GetProperty("onStarburst"); OnStarburst = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnStarburst.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onShieldDepleted"); OnShieldDepleted = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnShieldDepleted.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onOrbTriggered"); OnOrbTriggered = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnOrbTriggered.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onOrbGranted"); OnOrbGranted = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnOrbGranted.Add(__v0); }   }
@@ -42,6 +43,7 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
         { var __json0 = _buf.GetProperty("onEnemyKilled"); OnEnemyKilled = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnEnemyKilled.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onBeforeMarbleAttackSettle"); OnBeforeMarbleAttackSettle = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnBeforeMarbleAttackSettle.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onMarbleSettled"); OnMarbleSettled = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnMarbleSettled.Add(__v0); }   }
+        { var __json0 = _buf.GetProperty("onMarbleLaunched"); OnMarbleLaunched = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnMarbleLaunched.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onCSkillSettled"); OnCSkillSettled = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnCSkillSettled.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onCardDiscarded"); OnCardDiscarded = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnCardDiscarded.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onMarbleCountMilestone"); OnMarbleCountMilestone = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnMarbleCountMilestone.Add(__v0); }   }
@@ -101,6 +103,10 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
     /// </summary>
     public readonly System.Collections.Generic.List<EffectRef> OnOrbAutoTriggered;
     /// <summary>
+    /// Buff 钩子 onStarburst
+    /// </summary>
+    public readonly System.Collections.Generic.List<EffectRef> OnStarburst;
+    /// <summary>
     /// Buff 钩子 onShieldDepleted
     /// </summary>
     public readonly System.Collections.Generic.List<EffectRef> OnShieldDepleted;
@@ -153,6 +159,10 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
     /// </summary>
     public readonly System.Collections.Generic.List<EffectRef> OnMarbleSettled;
     /// <summary>
+    /// Buff 钩子 onMarbleLaunched
+    /// </summary>
+    public readonly System.Collections.Generic.List<EffectRef> OnMarbleLaunched;
+    /// <summary>
     /// Buff 钩子 onCSkillSettled
     /// </summary>
     public readonly System.Collections.Generic.List<EffectRef> OnCSkillSettled;
@@ -182,6 +192,7 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
         foreach (var _e in OnEnemyEntered) { _e?.ResolveRef(tables); }
         foreach (var _e in OnCardSettled) { _e?.ResolveRef(tables); }
         foreach (var _e in OnOrbAutoTriggered) { _e?.ResolveRef(tables); }
+        foreach (var _e in OnStarburst) { _e?.ResolveRef(tables); }
         foreach (var _e in OnShieldDepleted) { _e?.ResolveRef(tables); }
         foreach (var _e in OnOrbTriggered) { _e?.ResolveRef(tables); }
         foreach (var _e in OnOrbGranted) { _e?.ResolveRef(tables); }
@@ -195,6 +206,7 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
         foreach (var _e in OnEnemyKilled) { _e?.ResolveRef(tables); }
         foreach (var _e in OnBeforeMarbleAttackSettle) { _e?.ResolveRef(tables); }
         foreach (var _e in OnMarbleSettled) { _e?.ResolveRef(tables); }
+        foreach (var _e in OnMarbleLaunched) { _e?.ResolveRef(tables); }
         foreach (var _e in OnCSkillSettled) { _e?.ResolveRef(tables); }
         foreach (var _e in OnCardDiscarded) { _e?.ResolveRef(tables); }
         foreach (var _e in OnMarbleCountMilestone) { _e?.ResolveRef(tables); }
@@ -215,6 +227,7 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
         + "onEnemyEntered:" + Luban.StringUtil.CollectionToString(OnEnemyEntered) + ","
         + "onCardSettled:" + Luban.StringUtil.CollectionToString(OnCardSettled) + ","
         + "onOrbAutoTriggered:" + Luban.StringUtil.CollectionToString(OnOrbAutoTriggered) + ","
+        + "onStarburst:" + Luban.StringUtil.CollectionToString(OnStarburst) + ","
         + "onShieldDepleted:" + Luban.StringUtil.CollectionToString(OnShieldDepleted) + ","
         + "onOrbTriggered:" + Luban.StringUtil.CollectionToString(OnOrbTriggered) + ","
         + "onOrbGranted:" + Luban.StringUtil.CollectionToString(OnOrbGranted) + ","
@@ -228,6 +241,7 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
         + "onEnemyKilled:" + Luban.StringUtil.CollectionToString(OnEnemyKilled) + ","
         + "onBeforeMarbleAttackSettle:" + Luban.StringUtil.CollectionToString(OnBeforeMarbleAttackSettle) + ","
         + "onMarbleSettled:" + Luban.StringUtil.CollectionToString(OnMarbleSettled) + ","
+        + "onMarbleLaunched:" + Luban.StringUtil.CollectionToString(OnMarbleLaunched) + ","
         + "onCSkillSettled:" + Luban.StringUtil.CollectionToString(OnCSkillSettled) + ","
         + "onCardDiscarded:" + Luban.StringUtil.CollectionToString(OnCardDiscarded) + ","
         + "onMarbleCountMilestone:" + Luban.StringUtil.CollectionToString(OnMarbleCountMilestone) + ","

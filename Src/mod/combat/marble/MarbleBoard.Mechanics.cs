@@ -376,13 +376,18 @@ public sealed partial class MarbleBoard
         return picked.Count;
     }
 
-    public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect)
+    public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect, bool nonSpecialOnly = false)
     {
         ArgumentNullException.ThrowIfNull(effect);
         if (count <= 0 || _pegs.Count == 0)
             return 0;
         var withoutEffect = _pegs.Where(p => p.AttachedEffect is null).ToList();
-        var pool = withoutEffect.Count >= count ? withoutEffect : _pegs.ToList();
+        // 「特殊以外」：只接受没有任何特殊附加效果的撞钉，不能回落到已带效果的撞钉上覆盖。
+        var pool = nonSpecialOnly
+            ? withoutEffect
+            : withoutEffect.Count >= count ? withoutEffect : _pegs.ToList();
+        if (pool.Count == 0)
+            return 0;
         var picked = PickRandomPegs(pool, count);
         foreach (var peg in picked)
         {
@@ -395,7 +400,25 @@ public sealed partial class MarbleBoard
 
     public int CountPegsByColor(MarbleColor color) => _pegs.Count(p => p.Color == color);
 
-    public bool HasChargePeg() => _pegs.Any(p => p.AttachedEffect?.Kind == EMarblePegEffectKind.Charge);
+    public bool HasChargePeg() => HasChargePeg(null);
+
+    /// <summary>是否存在充能撞钉；<paramref name="combatEffectPrefix"/> 非空时按 CombatEffectId 前缀筛选。</summary>
+    public bool HasChargePeg(string? combatEffectPrefix)
+    {
+        foreach (var peg in _pegs)
+        {
+            if (peg.AttachedEffect is not { Kind: EMarblePegEffectKind.Charge } effect)
+                continue;
+            if (string.IsNullOrEmpty(combatEffectPrefix))
+                return true;
+
+            var effectKey = string.IsNullOrWhiteSpace(effect.CombatEffectId) ? effect.EffectId : effect.CombatEffectId;
+            if (effectKey.StartsWith(combatEffectPrefix, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
 
     /// <summary>充能撞钉当前进度（本回合已触发次数 / 上限）；非充能钉返回 (0, 0)。</summary>
     public (int Current, int Max) GetChargePegProgress(string pegId)

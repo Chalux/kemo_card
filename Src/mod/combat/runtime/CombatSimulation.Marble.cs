@@ -45,6 +45,7 @@ public sealed partial class CombatSimulation
     {
         if (!Marble.TryLaunch(angle))
             return new(false, "UI_COMBAT_MARBLE_ACTION_INVALID");
+        Buffs.FireMarbleLaunched(this);
         return new(true);
     }
 

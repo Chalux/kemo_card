@@ -2813,5 +2813,64 @@
     "conditions": [],
     "tags": [],
     "effectRefs": []
+  },
+  {
+    "id": "kagi_p1_laser",
+    "kind": "FireLaser",
+    "paramsJson": "{\"directions\":[7,9],\"color\":\"Red\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "kagi_p4_launch_destr",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":50}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_sg_orbs",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"yellow\",\"count\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_p2_charge_v",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":1,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"ac_peg_charge_v\",\"effectId\":\"peg.ac_charge_v\",\"nonSpecialOnly\":true}",
+    "conditions": [
+      {
+        "kind": "ChargePegPresent",
+        "paramsJson": "{\"present\":false,\"combatEffectPrefix\":\"ac_peg_charge_v\"}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "ac_peg_charge_v",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "ac_peg_yellow_orb"
+      },
+      {
+        "effectId": "ac_peg_heal_v"
+      }
+    ]
+  },
+  {
+    "id": "ac_peg_heal_v",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":6,\"healPowerScale\":1.0,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
   }
 ]

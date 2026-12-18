@@ -30,12 +30,14 @@ public static class BuiltinKeywords
         catalog.Register(new KeywordEntry("chain_link", "KW_CHAIN_LINK_TITLE", "KW_CHAIN_LINK_DESC"));
         catalog.Register(new KeywordEntry("destruction", "KW_DESTRUCTION_TITLE", "KW_DESTRUCTION_DESC"));
         catalog.Register(new KeywordEntry("charge_peg", "KW_CHARGE_PEG_TITLE", "KW_CHARGE_PEG_DESC"));
+        catalog.Register(new KeywordEntry("non_special", "KW_NON_SPECIAL_TITLE", "KW_NON_SPECIAL_DESC"));
         catalog.Register(new KeywordEntry("void", "KW_VOID_TITLE", "KW_VOID_DESC"));
         catalog.Register(new KeywordEntry("peg_spawn", "KW_PEG_SPAWN_TITLE", "KW_PEG_SPAWN_DESC"));
         catalog.Register(new KeywordEntry("peg_growth", "KW_PEG_GROWTH_TITLE", "KW_PEG_GROWTH_DESC"));
         catalog.Register(new KeywordEntry("orb", "KW_ORB_TITLE", "KW_ORB_DESC"));
         catalog.Register(new KeywordEntry("orb_element", "KW_ORB_ELEMENT_TITLE", "KW_ORB_ELEMENT_DESC"));
         catalog.Register(new KeywordEntry("eternal", "KW_ETERNAL_TITLE", "KW_ETERNAL_DESC"));
+        catalog.Register(new KeywordEntry("starburst", "KW_STARBURST_TITLE", "KW_STARBURST_DESC"));
         catalog.Register(new KeywordEntry("dot", "KW_DOT_TITLE", "KW_DOT_DESC"));
         catalog.Register(new KeywordEntry("burn", "KW_BURN_TITLE", "KW_BURN_DESC"));
         catalog.Register(new KeywordEntry("poison", "KW_POISON_TITLE", "KW_POISON_DESC"));

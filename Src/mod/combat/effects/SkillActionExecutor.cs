@@ -241,7 +241,7 @@ public sealed class SkillActionExecutor
                 ExecuteDestruction(simulation, source, mergedParams);
                 break;
             case ESkillActionKind.FireLaser:
-                ExecuteFireLaser(simulation, mergedParams);
+                ExecuteFireLaser(simulation, source, mergedParams);
                 break;
             case ESkillActionKind.EnqueueMarbleBall:
                 ExecuteEnqueueMarbleBall(simulation, mergedParams);
@@ -1098,9 +1098,10 @@ public sealed class SkillActionExecutor
 
     private static void ExecuteFireLaser(
         CombatSimulation simulation,
+        CombatTargetRef source,
         IReadOnlyDictionary<string, object> parameters)
     {
-        var width = ParseEnumParam(parameters, "width", EMarbleLaserWidth.Normal);
+        var width = ResolveLaserWidth(simulation, source, ParseEnumParam(parameters, "width", EMarbleLaserWidth.Normal));
         var color = ParseEnumParam(parameters, "color", MarbleColor.None);
         var multiplierPoints = ContentParameters.ReadInt(parameters, "multiplierPoints", 1);
         var events = new List<MarbleEvent>();
@@ -1134,6 +1135,25 @@ public sealed class SkillActionExecutor
         }
 
         EmitMarbleFx(simulation, events);
+    }
+
+    /// <summary>
+    /// 镭射宽度档位结算：基础档位 + 来源角色 <see cref="AttributeIds.LaserWidthBonus"/> 的整数级数平移，
+    /// 钳制在极细（0）～极大（全屏）之间；非有限值按 0 处理。
+    /// </summary>
+    private static EMarbleLaserWidth ResolveLaserWidth(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        EMarbleLaserWidth baseWidth)
+    {
+        var bonus = CombatGasBridge.ResolveSourceAsc(simulation, source)?.GetCurrentValue(AttributeIds.LaserWidthBonus) ?? 0f;
+        if (!float.IsFinite(bonus) || MathF.Abs(bonus) < 0.5f)
+            return baseWidth;
+
+        var level = (int)baseWidth + (int)MathF.Round(bonus, MidpointRounding.AwayFromZero);
+        return (EMarbleLaserWidth)Math.Clamp(level,
+            (int)EMarbleLaserWidth.UltraThin,
+            (int)EMarbleLaserWidth.XXLarge);
     }
 
     private static void ExecuteEnqueueMarbleBall(
@@ -1203,8 +1223,10 @@ public sealed class SkillActionExecutor
             case "convertpegstoeffect":
                 {
                     var effect = TryReadPegEffect(parameters, source);
+                    var nonSpecialOnly = parameters.TryGetValue("nonSpecialOnly", out var nsVal) &&
+                                         bool.TryParse(nsVal?.ToString(), out var nsFlag) && nsFlag;
                     if (effect is not null)
-                        simulation.Marble.ConvertRandomPegsToEffect(count, effect);
+                        simulation.Marble.ConvertRandomPegsToEffect(count, effect, nonSpecialOnly);
                     break;
                 }
             case "recolorballs":

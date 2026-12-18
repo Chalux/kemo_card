@@ -610,6 +610,7 @@ public sealed class ContentDefinitionValidator
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnOrbTriggered, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnOrbGranted, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnOrbAutoTriggered, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnStarburst, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnShieldDepleted, store, errors);
             // 2026-09-25 受击钩子（参宿四被动4）：悬空 effectId 会让"受击回血"完全静默。
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnDamaged, store, errors);
@@ -622,6 +623,7 @@ public sealed class ContentDefinitionValidator
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnEnemyKilled, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnBeforeMarbleAttackSettle, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleSettled, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleLaunched, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCSkillSettled, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCardDiscarded, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleCountMilestone, store, errors);
@@ -992,13 +994,22 @@ public sealed class ContentDefinitionValidator
         ValidateBoolParam(category, definitionId, parameters, "random", errors);
         ValidateBoolParam(category, definitionId, parameters, "allowFewer", errors);
         ValidateBoolParam(category, definitionId, parameters, "oncePerTurn", errors);
+        ValidateBoolParam(category, definitionId, parameters, "anyProducer", errors);
         ValidateIntParam(category, definitionId, parameters, "maxPerTurn", errors, allowNegative: false);
+        ValidateIntParam(category, definitionId, parameters, "triggerInterval", errors, allowNegative: false);
+        if (parameters.ContainsKey("triggerInterval") && parameters["triggerInterval"] is not null &&
+            GetIntParam(parameters, "triggerInterval") is { } triggerInterval && triggerInterval < 1)
+        {
+            errors.Add(new ContentDefinitionValidationError(
+                category, definitionId, "params.triggerInterval must be >= 1."));
+        }
         ValidateIntParam(category, definitionId, parameters, "maxTriggersPerTurn", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "chainCharges", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "chainTargets", errors, allowNegative: false);
         ValidateBoolParam(category, definitionId, parameters, "oncePerWave", errors);
         ValidateBoolParam(category, definitionId, parameters, "oncePerCombat", errors);
         ValidateBoolParam(category, definitionId, parameters, "eternal", errors);
+        ValidateBoolParam(category, definitionId, parameters, "nonSpecialOnly", errors);
         ValidateNumberParam(category, definitionId, parameters, "flatDamage", errors, allowNegative: false);
         ValidateNumberParam(category, definitionId, parameters, "baseAttackScale", errors, allowNegative: false);
         ValidateNumberParam(category, definitionId, parameters, "damagePerStack", errors, allowNegative: false);

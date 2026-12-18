@@ -1082,6 +1082,13 @@ mod 侧统一入口是 `Src\mod\combat\effects\DamageScaling.cs`（直伤 / 普�
 - **`onEnemyEntered`**：玩家角色 Buff 钩子，每名敌人完成自身 Buff 初始化后分发一次，默认目标为本次入场敌人。（花伶）
 - **领域 `domainBuffRefs`**：领域 GE 向双方个体投放独立持有者 Buff（必须 Permanent / Self / 非槽位），寿命由领域控制；领域收起 / 替换时按实例撤销，领域拥有的 Buff 不被普通同名投放覆盖，也不被普通驱散移除。（花伶）
 - **`DispelDebuffs`**：同时清除目标角色 Buff 容器与角色 ASC 内的可驱散负面 GE；负面分类为 `debuff` / `debuff.*` / `combat.state.sealed`；`buff.undispellable` 与领域持有实例不被驱散；Buff 与 GE 于驱散开始时快照，移除钩子新建的效果不会被同次驱散。（玄羽）
+- **`onMarbleLaunched`**：玩家成功发射一颗弹珠后，对全队角色各分发一次（`CombatSimulation.LaunchMarble` 在 `TryLaunch` 成功后触发）；发射失败不触发。（嘉极）
+- **`triggerInterval: N`（钩子参数，N ≥ 1）**：同一 Buff 实例的同一钩子键每收到 N 次分发才真正执行一次效果；计数在整场战斗（跨回合 / 跨阶层）累计、不重置，与 `oncePerTurn` 等门闩互不影响。（嘉极）
+- **`LaserWidthBonus`（属性）**：镭射发射时按来源 ASC 的该属性整数级数平移 `EMarbleLaserWidth` 档位（四舍五入后累加，钳制在 `UltraThin`～`XXLarge`）；只影响带来源的镭射效果/动作，默认 0。（嘉极）
+- **星爆（`onStarburst`）**：充能球队列充满后自动触发时、执行逐颗充能球效果**之前**，对全队角色各分发一次星爆钩子；手动触发（队列未满）不触发。星爆施加的增伤/属性修正会立即作用于本批充能球。（南门二）
+- **`anyProducer: true`（`onOrbTriggered` 钩子参数）**：默认 `onOrbTriggered` 仅对参与本次产球的角色分发；显式声明 `anyProducer: true` 时，即使该角色未参与本次产球也会触发一次。（南门二）
+- **`ChargePegPresent` 扩展参数**：`combatEffectPrefix`（可选）按充能撞钉的 `CombatEffectId`（缺省回落 `EffectId`）前缀筛选，配合 `present: false` 表达「盘面没有某类充能撞钉」。（南门二）
+- **「特殊以外」撞钉**：`ModifyMarbleBoard` 的 `convertpegstoeffect` 支持 `nonSpecialOnly: true` 时只从无任何附加效果的撞钉中选取，不回落到已有特殊效果的撞钉（仅有颜色 / 数值 / 倍率加成的普通撞钉才符合「特殊以外」）。（南门二）
 - **已随槽位停用**：`onSlotChargeTriggered`（母机）——固定手牌槽移除后不再分发，见 §13.2。
 
 ## 16. 表现事件流（逻辑 / 表现分离）（2026-09-24）

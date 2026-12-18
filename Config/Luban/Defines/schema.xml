@@ -191,6 +191,7 @@
         <var name="onEnemyEntered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onEnemyEntered"/>
         <var name="onCardSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCardSettled"/>
         <var name="onOrbAutoTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onOrbAutoTriggered"/>
+        <var name="onStarburst" type="(list#sep=|),EffectRef" comment="Buff 钩子 onStarburst"/>
         <var name="onShieldDepleted" type="(list#sep=|),EffectRef" comment="Buff 钩子 onShieldDepleted"/>
         <var name="onOrbTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onOrbTriggered"/>
         <var name="onOrbGranted" type="(list#sep=|),EffectRef" comment="Buff 钩子 onOrbGranted"/>
@@ -204,6 +205,7 @@
         <var name="onEnemyKilled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onEnemyKilled"/>
         <var name="onBeforeMarbleAttackSettle" type="(list#sep=|),EffectRef" comment="Buff 钩子 onBeforeMarbleAttackSettle"/>
         <var name="onMarbleSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleSettled"/>
+        <var name="onMarbleLaunched" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleLaunched"/>
         <var name="onCSkillSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCSkillSettled"/>
         <var name="onCardDiscarded" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCardDiscarded"/>
         <var name="onMarbleCountMilestone" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleCountMilestone"/>

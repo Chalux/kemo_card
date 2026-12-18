@@ -132,6 +132,9 @@ internal sealed class CombatCondContext : ICombatCondContext
 
     public bool HasChargePeg => _simulation.Marble.HasChargePeg();
 
+    public bool HasChargePegMatching(string? combatEffectPrefix) =>
+        _simulation.Marble.HasChargePeg(combatEffectPrefix);
+
     public bool ChargePegTriggeredLastTurn => _simulation.ChargePegTriggeredLastTurn;
 
     public bool SubjectHasShieldOrTaunt()

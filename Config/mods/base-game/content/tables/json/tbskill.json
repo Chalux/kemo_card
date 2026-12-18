@@ -7,9 +7,6 @@
     "actionRefs": [
       {
         "actionId": "ac_br_aura"
-      },
-      {
-        "actionId": "ac_br_orbs"
       }
     ],
     "tags": []
@@ -66,13 +63,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "ac_cg_energy"
-      },
-      {
         "actionId": "ac_cg_charge"
-      },
-      {
-        "actionId": "ac_cg_ball"
       }
     ],
     "tags": []
@@ -84,9 +75,6 @@
     "effectRefs": [
       {
         "effectId": "ac_sl_heal"
-      },
-      {
-        "effectId": "ac_sl_orb"
       }
     ],
     "actionRefs": [],
@@ -98,13 +86,7 @@
     "descId": "skill.alpha_centauri_stellar_guard.desc",
     "effectRefs": [
       {
-        "effectId": "ac_sg_shield"
-      },
-      {
-        "effectId": "ac_sg_heal"
-      },
-      {
-        "effectId": "ac_sg_pegs"
+        "effectId": "ac_sg_orbs"
       }
     ],
     "actionRefs": [],
@@ -1888,10 +1870,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "kagi_ambush_buff_act"
-      },
-      {
-        "actionId": "kagi_ambush_charge"
+        "actionId": "kagi_ambush_destr"
       }
     ],
     "tags": []
@@ -1940,13 +1919,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "kagi_apply_roar"
-      },
-      {
-        "actionId": "kagi_roar_laser"
-      },
-      {
-        "actionId": "kagi_roar_delay"
+        "actionId": "kagi_roar_follow_up"
       }
     ],
     "tags": []
@@ -1955,21 +1928,12 @@
     "id": "kagi_lockon_pursuit",
     "displayNameId": "skill.kagi_lockon_pursuit.name",
     "descId": "skill.kagi_lockon_pursuit.desc",
-    "effectRefs": [
+    "effectRefs": [],
+    "actionRefs": [
       {
-        "effectId": "kagi_pursuit_hit"
-      },
-      {
-        "effectId": "kagi_pursuit_destr_base"
-      },
-      {
-        "effectId": "kagi_pursuit_destr_marked"
-      },
-      {
-        "effectId": "kagi_pursuit_ball_marked"
+        "actionId": "kagi_lockon_ball"
       }
     ],
-    "actionRefs": [],
     "tags": []
   },
   {

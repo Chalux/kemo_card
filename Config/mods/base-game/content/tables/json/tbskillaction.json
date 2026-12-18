@@ -20,7 +20,7 @@
   {
     "id": "ac_cg_charge",
     "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":2}",
     "actionRefs": []
   },
   {
@@ -2289,6 +2289,24 @@
     "id": "morpheus_c_shield",
     "kind": "GainShield",
     "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "kagi_lockon_ball",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"count\":1,\"color\":\"Red\",\"points\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "kagi_roar_follow_up",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"kagi_follow_up_2t\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "kagi_ambush_destr",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":30}",
     "actionRefs": []
   }
 ]

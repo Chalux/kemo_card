@@ -402,12 +402,15 @@ public sealed class MarbleRuntime
     public int BoostRandomPegPoints(int count, int deltaPoints) =>
         _board.BoostRandomPegPoints(count, deltaPoints);
 
-    public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect) =>
-        _board.ConvertRandomPegsToEffect(count, effect);
+    public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect, bool nonSpecialOnly = false) =>
+        _board.ConvertRandomPegsToEffect(count, effect, nonSpecialOnly);
 
     public int CountPegsByColor(MarbleColor color) => _board.CountPegsByColor(color);
 
     public bool HasChargePeg() => _board.HasChargePeg();
+
+    /// <summary>是否存在指定 CombatEffectId 前缀的充能撞钉（空 = 任意充能撞钉）。</summary>
+    public bool HasChargePeg(string? combatEffectPrefix) => _board.HasChargePeg(combatEffectPrefix);
 
     /// <summary>充能撞钉当前进度（本回合已触发次数 / 上限）。</summary>
     public (int Current, int Max) GetChargePegProgress(string pegId) =>

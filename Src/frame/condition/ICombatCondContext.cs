@@ -97,6 +97,9 @@ public interface ICombatCondContext
 
     bool HasChargePeg => false;
 
+    /// <summary>是否存在指定 CombatEffectId 前缀的充能撞钉；前缀为空等价于 <see cref="HasChargePeg"/>。</summary>
+    bool HasChargePegMatching(string? combatEffectPrefix) => HasChargePeg;
+
     bool ChargePegTriggeredLastTurn => false;
 
     bool SubjectHasShieldOrTaunt() => false;

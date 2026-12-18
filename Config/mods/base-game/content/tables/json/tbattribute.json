@@ -152,6 +152,14 @@
     "tags": []
   },
   {
+    "id": "LaserWidthBonus",
+    "displayNameId": "attr.laser_width_bonus.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
     "id": "MaxEnergy",
     "displayNameId": "attr.max_energy.name",
     "defaultBase": 0,

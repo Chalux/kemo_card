@@ -209,10 +209,10 @@ public static class BuiltinCombatConditions
                 return new LeafEvalData { Passed = ok, Fill = [count] };
             }));
 
-        registry.Register(CondTypeHandler.Create<ICombatCondContext, BoolFlagArgs>(
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, ChargePegPresentArgs>(
             ChargePegPresent, "COND_CHARGE_PEG_PRESENT_SHORT", "COND_CHARGE_PEG_PRESENT_LONG",
-            (JsonElement args, string path, out BoolFlagArgs? parsed, out string? error) => TryParseOptionalBoolFlag(args, path, "present", true, out parsed, out error),
-            (args, ctx) => new LeafEvalData { Passed = ctx.HasChargePeg == args.Expected }));
+            TryParseChargePegPresent,
+            (args, ctx) => new LeafEvalData { Passed = ctx.HasChargePegMatching(args.CombatEffectPrefix) == args.Expected }));
 
         registry.Register(CondTypeHandler.Create<ICombatCondContext, NoArgs>(
             ChargePegTriggeredLastTurn, "COND_CHARGE_PEG_LAST_TURN_SHORT", "COND_CHARGE_PEG_LAST_TURN_LONG",
@@ -832,6 +832,67 @@ public static class BuiltinCombatConditions
     }
 
     private sealed record BoolFlagArgs(bool Expected);
+
+    private sealed record ChargePegPresentArgs(bool Expected, string? CombatEffectPrefix);
+
+    /// <summary>
+    /// <c>ChargePegPresent</c> 参数：<c>present</c>（缺省 true）+ 可选 <c>combatEffectPrefix</c>
+    /// （按充能撞钉 CombatEffectId 前缀筛选，如只检查「南门二充能撞钉」）。
+    /// </summary>
+    private static bool TryParseChargePegPresent(
+        JsonElement args,
+        string sourcePath,
+        out ChargePegPresentArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            error = $"{sourcePath}: 参数须为对象";
+            return false;
+        }
+
+        var expected = true;
+        string? prefix = null;
+        foreach (var prop in args.EnumerateObject())
+        {
+            switch (prop.Name)
+            {
+                case "present":
+                    if (prop.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"{sourcePath}.present: 须为布尔值";
+                        return false;
+                    }
+
+                    expected = prop.Value.GetBoolean();
+                    break;
+                case "combatEffectPrefix":
+                    if (prop.Value.ValueKind is JsonValueKind.Null)
+                    {
+                        prefix = null;
+                        break;
+                    }
+
+                    if (prop.Value.ValueKind != JsonValueKind.String)
+                    {
+                        error = $"{sourcePath}.combatEffectPrefix: 须为字符串";
+                        return false;
+                    }
+
+                    var text = prop.Value.GetString();
+                    prefix = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+                    break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{prop.Name}'";
+                    return false;
+            }
+        }
+
+        parsed = new ChargePegPresentArgs(expected, prefix);
+        return true;
+    }
 
     private static bool TryParseOptionalBoolFlag(
         JsonElement args,

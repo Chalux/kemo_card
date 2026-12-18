@@ -309,15 +309,25 @@ public partial class CodexDlg : BaseDlg
 
     private void ConfigureSlotPools()
     {
+        // 图鉴网格紧贴 ScrollContainer 边缘，悬停时若放大 / 上移会超出视口被裁掉边框；
+        // 保留悬停 Tooltip，关闭悬停缩放与浮起，避免卡片/角色列表切边。
         _cardSlotPool.Configure(
             _gridCardList,
             _cardItemScene,
-            onCreated: item => item.EnableHoverTip = true,
+            onCreated: item =>
+            {
+                item.EnableHoverTip = true;
+                item.EnableHoverJuice = false;
+            },
             onReset: item => item.SetData(null));
         _charSlotPool.Configure(
             _gridCharList,
             _charItemScene,
-            onCreated: item => item.EnableHoverTip = true,
+            onCreated: item =>
+            {
+                item.EnableHoverTip = true;
+                item.EnableHoverJuice = false;
+            },
             onReset: item => item.SetData(null));
         _termSlotPool.Configure(
             _gridTermList,

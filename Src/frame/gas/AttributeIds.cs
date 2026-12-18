@@ -142,6 +142,12 @@ public static class AttributeIds
     /// <summary>目标受到充能球伤害倍率增加。</summary>
     public const string OrbDamageTakenScale = "OrbDamageTakenScale";
 
+    /// <summary>
+    /// 镭射宽度档位加成（2026-12-18 新增）：发射镭射时把 <c>EMarbleLaserWidth</c> 档位向更粗方向平移该整数级数
+    /// （四舍五入后累加并钳制在极细～极大之间）。「镭射宽度提高 2 级」即 <c>Add 2</c>。
+    /// </summary>
+    public const string LaserWidthBonus = "LaserWidthBonus";
+
     /// <summary>全队基础弹珠发射数加成（按所有友方累加）。</summary>
     public const string TeamBaseBallsBonus = "TeamBaseBallsBonus";
 

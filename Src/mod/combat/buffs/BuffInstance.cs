@@ -59,6 +59,7 @@ public sealed class BuffInstance
     private readonly Dictionary<string, int> _firedThisTurnCounts = new(StringComparer.Ordinal);
     private readonly HashSet<string> _firedThisWave = new(StringComparer.Ordinal);
     private readonly HashSet<string> _firedThisCombat = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _hookTriggerCounts = new(StringComparer.Ordinal);
 
     /// <summary>
     /// <see cref="EMagnitudeKind.TeamMaxHealthScaled"/> 的快照值（按 MagnitudeDefDto 实例缓存）：
@@ -183,6 +184,17 @@ public sealed class BuffInstance
     public void SetDormant(bool dormant) => IsDormant = dormant;
 
     #region 钩子次数门闩
+
+    /// <summary>
+    /// 钩子参数 <c>triggerInterval: N</c> 记账（每收到 N 次该钩子事件才放行一次）：
+    /// 计数器按实例 + 钩子键在整场战斗中累计，跨回合 / 跨阶层不重置。
+    /// </summary>
+    internal bool AdvanceHookTriggerInterval(string hookKey, int interval)
+    {
+        var count = _hookTriggerCounts.GetValueOrDefault(hookKey) + 1;
+        _hookTriggerCounts[hookKey] = count;
+        return interval <= 1 || count % interval == 0;
+    }
 
     /// <summary>只读检查，重复触发在解析随机目标之前退出。</summary>
     internal bool CanFireHook(

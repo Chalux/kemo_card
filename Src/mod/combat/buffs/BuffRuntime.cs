@@ -349,31 +349,55 @@ public sealed class BuffRuntime
     }
 
     /// <summary>
-    /// 充能球触发结算后：对<b>参与本次产球</b>的角色各触发一次 onOrbTriggered
-    /// （素材按产球者归属，去重；配合 <c>oncePerTurn</c> 即"每回合仅 1 次"）。
+    /// 充能球触发结算后：对<b>参与本次产球</b>的角色触发全部 <c>onOrbTriggered</c> 钩子；
+    /// 未参与本次产球的角色仅触发显式声明 <c>anyProducer: true</c> 的 <c>onOrbTriggered</c> 钩子
+    /// （配合 <c>oncePerTurn</c> 即"每回合仅 1 次"）。
     /// </summary>
     public void FireOrbTriggered(CombatSimulation simulation, IReadOnlyCollection<int> producerIndexes)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(producerIndexes);
+        if (producerIndexes.Count == 0)
+            return;
 
-        foreach (var index in producerIndexes.Distinct().OrderBy(value => value))
+        var producerSet = producerIndexes as HashSet<int> ?? [.. producerIndexes];
+        for (var index = 0; index < simulation.PlayerTeam.Characters.Count; index++)
         {
             if (!TryGetCharacter(simulation, index, out var character, out _))
                 continue;
 
+            var isProducer = producerSet.Contains(index);
             var holder = new CombatTargetRef(ECombatSide.Player, index);
             foreach (var instance in character.Buffs.All.ToArray())
             {
                 if (instance.IsDormant || !character.Buffs.All.Contains(instance))
                     continue;
-                FireHook(simulation, holder, instance, instance.Def.Hooks.OnOrbTriggered);
+
+                var hooks = instance.Def.Hooks.OnOrbTriggered;
+                if (hooks.Count == 0)
+                    continue;
+
+                if (isProducer)
+                {
+                    FireHook(simulation, holder, instance, hooks);
+                    continue;
+                }
+
+                var anyProducerHooks = hooks
+                    .Where(effectRef => IsTrueFlag(MergeEffectParams(effectRef, instance.Params).Params, "anyProducer"))
+                    .ToArray();
+                if (anyProducerHooks.Length > 0)
+                    FireHook(simulation, holder, instance, anyProducerHooks);
             }
         }
     }
 
     public void FireOrbAutoTriggered(CombatSimulation simulation) =>
         FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnOrbAutoTriggered);
+
+    /// <summary>星爆：充能球队列充满后、执行充能球效果之前，对全队角色各触发一次。</summary>
+    public void FireStarburst(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnStarburst);
 
     public void FireOrbGranted(CombatSimulation simulation) =>
         FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnOrbGranted);
@@ -410,6 +434,10 @@ public sealed class BuffRuntime
 
     public void FireMarbleSettled(CombatSimulation simulation, int ownerSlotIndex) =>
         FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarbleSettled);
+
+    /// <summary>玩家成功发射一颗弹珠后：对全队角色各分发一次 onMarbleLaunched。</summary>
+    public void FireMarbleLaunched(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarbleLaunched);
 
     public void FireCSkillSettled(CombatSimulation simulation, int ownerSlotIndex) =>
         FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnCSkillSettled);
@@ -729,13 +757,19 @@ public sealed class BuffRuntime
             if (gateTurnInterval && !PassesTurnInterval(simulation, merged))
                 continue;
 
+            var limitKey = merged.Params?.GetValueOrDefault("limitKey")?.ToString();
+            if (string.IsNullOrWhiteSpace(limitKey))
+                limitKey = effectRef.EffectId;
+            var triggerInterval = merged.Params is not null
+                ? ContentParameters.ReadInt(merged.Params, "triggerInterval", 0)
+                : 0;
+            if (triggerInterval > 1 && !instance.AdvanceHookTriggerInterval(limitKey, triggerInterval))
+                continue;
+
             var oncePerTurn = IsOncePerTurn(merged.Params);
             var maxPerTurn = merged.Params is not null ? ContentParameters.ReadInt(merged.Params, "maxPerTurn", 0) : 0;
             var oncePerWave = IsOncePerWave(merged.Params);
             var oncePerCombat = IsTrueFlag(merged.Params, "oncePerCombat");
-            var limitKey = merged.Params?.GetValueOrDefault("limitKey")?.ToString();
-            if (string.IsNullOrWhiteSpace(limitKey))
-                limitKey = effectRef.EffectId;
             if (!instance.CanFireHook(limitKey, oncePerTurn, oncePerWave, oncePerCombat, maxPerTurn))
                 continue;
             var effectiveSelectorParams = _registry.Store.TryGetEffect(effectRef.EffectId, out var effectDef) &&
@@ -832,7 +866,7 @@ public sealed class BuffRuntime
             return null;
 
         var filtered = parameters
-            .Where(pair => pair.Key is not ("hookTargets" or "targetFilter" or "turnInterval" or "oncePerTurn" or "maxPerTurn" or "oncePerWave" or "oncePerCombat" or "limitKey"))
+            .Where(pair => pair.Key is not ("hookTargets" or "targetFilter" or "turnInterval" or "triggerInterval" or "oncePerTurn" or "anyProducer" or "maxPerTurn" or "oncePerWave" or "oncePerCombat" or "limitKey"))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         return filtered.Count > 0 ? filtered : null;
     }

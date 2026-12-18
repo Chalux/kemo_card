@@ -142,6 +142,10 @@ public sealed class BuffEffectHooksDto
     [JsonPropertyName("onOrbAutoTriggered")]
     public List<EffectRefDto> OnOrbAutoTriggered { get; init; } = [];
 
+    /// <summary>星爆：充能球队列充满后、执行充能球效果之前，对全队角色各触发一次。</summary>
+    [JsonPropertyName("onStarburst")]
+    public List<EffectRefDto> OnStarburst { get; init; } = [];
+
     /// <summary>持有者最终护盾值由正数降至零时触发。</summary>
     [JsonPropertyName("onShieldDepleted")]
     public List<EffectRefDto> OnShieldDepleted { get; init; } = [];
@@ -197,6 +201,10 @@ public sealed class BuffEffectHooksDto
     /// <summary>弹珠轮值普攻结算完成后触发（供 Count 转护盾等）。</summary>
     [JsonPropertyName("onMarbleSettled")]
     public List<EffectRefDto> OnMarbleSettled { get; init; } = [];
+
+    /// <summary>玩家成功发射一颗弹珠后触发（全队角色各一次）。</summary>
+    [JsonPropertyName("onMarbleLaunched")]
+    public List<EffectRefDto> OnMarbleLaunched { get; init; } = [];
 
     /// <summary>任意队友 C 技结算完成后触发。</summary>
     [JsonPropertyName("onCSkillSettled")]

@@ -212,6 +212,12 @@ public sealed class OrbRuntime
         using var suspendedCardScope = simulation.EnterCardContext(null, -1, 0, 0f);
         try
         {
+            // 星爆（2026-12-18）：队列充满后的自动触发，先结算星爆效果，再执行充能球效果，
+            // 因此本次批次立即吃到星爆提供的攻击 / 球伤加成。
+            if (automatic)
+                simulation.Buffs.FireStarburst(simulation);
+            automaticBonus = automatic ? simulation.PlayerTeam.Characters.Sum(character => character.Asc.GetCurrentValue(AttributeIds.AutoOrbPowerScale)) : 0f;
+
             foreach (var orb in drained)
             {
                 if (!_registry.Store.TryGetOrbType(orb.OrbTypeId, out var orbType))
