@@ -205,16 +205,19 @@ UI_DEBUG_TAB_TOOLS,通用,General
 UI_DEBUG_TAB_BATTLE_FX,战斗操作,Battle Actions
 UI_DEBUG_ATTACK_FX,攻击演出,Attack VFX
 UI_DEBUG_FX_SLASH,次元断裂,Dimension Slash
-UI_DEBUG_SLASH_PALETTE,刀光配色,Slash palette
+UI_DEBUG_SLASH_PALETTE,特效配色,Palette
 UI_DEBUG_SLASH_AMBER,熔金,Amber
 UI_DEBUG_SLASH_FROST,冰蓝,Frost
 UI_DEBUG_SLASH_ORCHID,紫电,Orchid
 UI_DEBUG_SLASH_JADE,碧玉,Jade
 UI_DEBUG_SLASH_CUSTOM,自定义,Custom
-UI_DEBUG_SLASH_EDGE,刀锋,Edge
-UI_DEBUG_SLASH_BODY,刀身,Body
+UI_DEBUG_SLASH_EDGE,高光,Highlight
+UI_DEBUG_SLASH_BODY,主色,Body
 UI_DEBUG_SLASH_GLOW,余光,Glow
 UI_DEBUG_FX_GLASS,镜界破碎,Glass Shatter
+UI_DEBUG_FX_THUNDER,雷印天罚,Thunder Seal
+UI_DEBUG_FX_ECLIPSE,星蚀坍缩,Eclipse
+UI_DEBUG_FX_METEOR,陨火轰坠,Meteor
 UI_DEBUG_FX_POWER,力度,Force
 UI_DEBUG_FX_SPEED,倍速,Speed
 UI_DEBUG_FX_FLASH,闪屏,Flash
@@ -607,3 +610,9 @@ KW_STARBURST_TITLE,星爆,Starburst
 KW_STARBURST_DESC,当充能球队列充满后，执行充能球效果之前触发的效果。,"An effect that triggers when the Charge Orb queue fills, before the orb effects resolve."
 KW_NON_SPECIAL_TITLE,特殊以外,Non-Special
 KW_NON_SPECIAL_DESC,对于撞钉意味着无特殊加成，仅有颜色、数值或倍率加成。,"For pegs, means no special bonus: only color, value, or multiplier bonuses."
+UI_SKILL_FORMULA_ATK,{0}+{1}%攻击力,{0} + {1}% Attack
+UI_SKILL_FORMULA_ATK_ONLY,{0}%攻击力,{0}% Attack
+UI_SKILL_FORMULA_HEAL,{0}+{1}%回复量,{0} + {1}% Heal Power
+UI_SKILL_FORMULA_HEAL_ONLY,{0}%回复量,{0}% Heal Power
+UI_SKILL_FORMULA_DEF,{0}+{1}%防御力,{0} + {1}% Defense
+UI_SKILL_FORMULA_DEF_ONLY,{0}%防御力,{0}% Defense

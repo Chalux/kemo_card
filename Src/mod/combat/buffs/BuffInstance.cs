@@ -1,3 +1,4 @@
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat.Runtime;
@@ -13,7 +14,15 @@ public sealed class BuffInstance
 {
     public Guid Handle { get; } = Guid.NewGuid();
     public BuffDto Def { get; }
+
+    /// <summary>实例参数（定义级默认参数 + 已过滤的投放覆盖参数），供 SetByCaller 修正、追打比例等实例级读取。</summary>
     public IReadOnlyDictionary<string, object>? Params { get; }
+
+    /// <summary>
+    /// 投放时传入的实例覆盖参数（已过滤钩子控制键）。
+    /// 钩子派发只读取这一份覆盖效果参数；定义级 <see cref="BuffDto.Params"/> 是实例默认值，不参与覆盖钩子载荷。
+    /// </summary>
+    public IReadOnlyDictionary<string, object>? InstanceParams { get; }
 
     /// <summary>
     /// 施加者（投放时的来源）；缺省为持有者自身（开战被动 / 敌人固有 Buff）。
@@ -85,9 +94,10 @@ public sealed class BuffInstance
         Applier = applier;
         _deferFirstTurnEnd = def.DeferFirstTurnEnd;
         _magnitudeResolver = magnitudeResolver;
-        Params = parameters is { Count: > 0 }
-            ? new Dictionary<string, object>(parameters, StringComparer.Ordinal)
-            : null;
+        var instanceParams = FilterInstanceParams(parameters);
+        InstanceParams = instanceParams;
+        var mergedParams = ContentParameters.Merge(def.Params, instanceParams);
+        Params = mergedParams.Count > 0 ? mergedParams : null;
         RemainingTurns = def.DurationType == EBuffDurationType.Turns
             ? FullDuration
             : null;
@@ -345,6 +355,18 @@ public sealed class BuffInstance
             default:
                 return 0f;
         }
+    }
+
+    /// <summary>投放参数里的控制键（目标解析/分档）不进入实例参数。</summary>
+    internal static IReadOnlyDictionary<string, object>? FilterInstanceParams(IReadOnlyDictionary<string, object>? parameters)
+    {
+        if (parameters is null || parameters.Count == 0)
+            return null;
+
+        var filtered = parameters
+            .Where(pair => pair.Key is not ("hookTargets" or "targetFilter" or "turnInterval" or "triggerInterval" or "oncePerTurn" or "anyProducer" or "maxPerTurn" or "oncePerWave" or "oncePerCombat" or "limitKey"))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        return filtered.Count > 0 ? filtered : null;
     }
 
     private int? ReadIntParam(string key)

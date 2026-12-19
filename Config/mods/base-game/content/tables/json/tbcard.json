@@ -116,36 +116,6 @@
     "costModifiers": []
   },
   {
-    "id": "anubis_scale_judgment",
-    "displayNameId": "card.anubis_scale_judgment.name",
-    "element": 1,
-    "costType": "Energy",
-    "cost": 2,
-    "baseValue": 0,
-    "skillRefs": [
-      {
-        "skillId": "anubis_scale_judgment"
-      }
-    ],
-    "role": "Attack",
-    "isExclusive": true,
-    "cardType": "Weak",
-    "targetSide": "Enemy",
-    "targetScope": "All",
-    "targetCount": 1,
-    "retargetPolicy": "Default",
-    "tags": [
-      "exclusive",
-      "debuff"
-    ],
-    "rarity": "Exclusive",
-    "playConditions": [],
-    "stats": {
-      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
-    },
-    "costModifiers": []
-  },
-  {
     "id": "anubis_soul_guidance",
     "displayNameId": "card.anubis_soul_guidance.name",
     "element": 1,
@@ -3854,6 +3824,36 @@
     "playConditions": [],
     "stats": {
       "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "anubis_underworld_decree",
+    "displayNameId": "card.anubis_underworld_decree.name",
+    "element": 1,
+    "costType": "Energy",
+    "cost": 2,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "anubis_underworld_decree"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive",
+      "buff"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
     },
     "costModifiers": []
   }

@@ -2,7 +2,7 @@ using Godot;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
-public enum AttackVfx { DimensionSlash, GlassShatter }
+public enum AttackVfx { DimensionSlash, GlassShatter, ThunderSeal, Eclipse, Meteor }
 
 /// <summary>一次性演出层。坐标为 viewport 逻辑像素；无需等待完成，随调用方离树释放。</summary>
 public partial class AttackVfxPlayer : CanvasLayer
@@ -33,7 +33,7 @@ public partial class AttackVfxPlayer : CanvasLayer
         player._surface = new FractureSurface();
         player.AddChild(player._surface);
         player._surface.Prepare(size, (center ?? size * .5f).Clamp(Vector2.Zero, size),
-            effect == AttackVfx.GlassShatter, Mathf.Clamp(strength, .25f, MaxStrength(effect)), flash, seed, palette);
+            effect, Mathf.Clamp(strength, .25f, MaxStrength(effect)), flash, seed, palette);
         player._speed = Mathf.Clamp(speed, MinSpeed, 2);
         player._waiting = true;
         RenderingServer.FramePostDraw += player.Capture;

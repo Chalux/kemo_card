@@ -1,4 +1,5 @@
 using System.Text;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 
 namespace KemoCard.Mod.Global.Ui;
@@ -10,7 +11,9 @@ public static class CardDescBuilder
     public static string Build(
         CardDto card,
         Func<string, SkillDto?> resolveSkill,
-        Func<string, string> translate)
+        Func<string, string> translate,
+        GameDefinitionStore? store = null,
+        Func<SkillDto, string, string, string?>? valueResolver = null)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(resolveSkill);
@@ -30,7 +33,7 @@ public static class CardDescBuilder
                 continue;
             }
 
-            var part = translate(skill.DescId);
+            var part = SkillDescFormatter.Format(skill, translate(skill.DescId), translate, store, valueResolver);
             if (string.IsNullOrEmpty(part))
             {
                 continue;

@@ -114,6 +114,8 @@ public partial class BaseCardItem : Control
     private bool _tiltActive;
 
     private CardDto? _card;
+    private string? _ownerName;
+    private Func<SkillDto, string, string, string?>? _valueResolver;
     private int _baseValue;
     private int? _displayOverride;
     private ECostType _costType = ECostType.None;
@@ -146,6 +148,8 @@ public partial class BaseCardItem : Control
     {
         base._EnterTree();
         _binder.OnMouseEnterExit(this, OnHoverTipEntered, OnHoverTipExited);
+        if (_owner is not null && _owner.Visible && _ownerName is not null)
+            ApplyOwnerBadge();
     }
 
     public override void _Notification(int what)
@@ -153,6 +157,8 @@ public partial class BaseCardItem : Control
         base._Notification(what);
         if (what == NotificationResized)
             ApplyBodyFit();
+        else if (what == NotificationThemeChanged && _owner is not null && _owner.Visible && _ownerName is not null)
+            ApplyOwnerBadge();
     }
 
     /// <summary>卡牌布局固定，宿主仅通过 Scale 等比缩放。</summary>
@@ -347,10 +353,13 @@ public partial class BaseCardItem : Control
 
     #region 整体绑定
 
-    public void SetData(CardDto? card)
+    public void SetData(CardDto? card) => SetData(card, valueResolver: null);
+
+    public void SetData(CardDto? card, Func<SkillDto, string, string, string?>? valueResolver)
     {
         ResetHoverJuice();
         _card = card;
+        _valueResolver = valueResolver;
         _baseValue = card?.BaseValue ?? 0;
         _displayOverride = null;
         _costType = card?.CostType ?? ECostType.None;
@@ -359,6 +368,7 @@ public partial class BaseCardItem : Control
         // 列表项是对象池复用的，不清会让上一张牌的遮罩留到下一张牌上。
         SetOverlay(null);
         _effect.Text = "";
+        _ownerName = null;
         _owner.Visible = false;
 
         if (card is null)
@@ -373,11 +383,12 @@ public partial class BaseCardItem : Control
         {
             var store = AppRoot.Services.ContentModPipeline.Registry.Store;
             _effect.Text = CardSummaryBuilder.StripRichText(CardDescBuilder.Build(
-                card, id => store.TryGetSkill(id, out var skill) ? skill : null, Localization.Tr));
+                card, id => store.TryGetSkill(id, out var skill) ? skill : null, Localization.Tr, store, _valueResolver));
             if (card.IsExclusive && CardSummaryBuilder.ResolveExclusiveCharacterName(
                     store, card.Id, Localization.Tr) is { } ownerName)
             {
-                SetOwnerBadge(_owner, ownerName);
+                _ownerName = ownerName;
+                ApplyOwnerBadge();
                 _owner.Visible = true;
             }
         }
@@ -398,20 +409,39 @@ public partial class BaseCardItem : Control
         SetCardFrameFromRarity(card.Rarity);
     }
 
-    private static void SetOwnerBadge(Label badge, string name)
+    private void ApplyOwnerBadge()
     {
+        if (_owner is null || _ownerName is null)
+            return;
+
         const float maxWidth = 148f;
         var format = Localization.Tr("UI_RUN_DECK_OWNER");
         // 列表复用卡片，每次先恢复自然宽度，再测量本次译文。
-        badge.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
-        badge.Text = string.Format(format, name);
-        var separator = name.LastIndexOf('—');
-        if (separator >= 0 && badge.GetMinimumSize().X > maxWidth)
-            badge.Text = string.Format(format, name[(separator + 1)..].Trim());
+        _owner.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        _owner.Text = string.Format(format, _ownerName);
+        var separator = _ownerName.LastIndexOf('—');
+        if (separator >= 0 && _owner.GetMinimumSize().X > maxWidth)
+            _owner.Text = string.Format(format, _ownerName[(separator + 1)..].Trim());
 
-        var width = Math.Min(maxWidth, badge.GetMinimumSize().X);
-        badge.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        badge.OffsetLeft = badge.OffsetRight - width;
+        var minWidth = _owner.GetMinimumSize().X;
+        var needsTrim = minWidth > maxWidth;
+        var width = needsTrim ? maxWidth : MathF.Ceiling(minWidth) + 1f;
+        _owner.TextOverrunBehavior = needsTrim
+            ? TextServer.OverrunBehavior.TrimEllipsis
+            : TextServer.OverrunBehavior.NoTrimming;
+        _owner.OffsetLeft = _owner.OffsetRight - width;
+    }
+
+    /// <summary>仅更新动态数值解析器并刷新卡面效果文本（供拖拽/选目标瞄准敌人时实时刷新）。</summary>
+    public void SetValueResolver(Func<SkillDto, string, string, string?>? valueResolver)
+    {
+        _valueResolver = valueResolver;
+        if (_card is null || !AppRoot.IsInitialized)
+            return;
+
+        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        _effect.Text = CardSummaryBuilder.StripRichText(CardDescBuilder.Build(
+            _card, id => store.TryGetSkill(id, out var skill) ? skill : null, Localization.Tr, store, _valueResolver));
     }
 
     public void SetDisplayValue(int? value)
@@ -704,7 +734,9 @@ public partial class BaseCardItem : Control
             _card,
             id => store.TryGetSkill(id, out var skill) ? skill : null,
             Localization.Tr,
-            cardId => CardSummaryBuilder.ResolveExclusiveCharacterName(store, cardId, Localization.Tr));
+            cardId => CardSummaryBuilder.ResolveExclusiveCharacterName(store, cardId, Localization.Tr),
+            store,
+            _valueResolver);
 
         if (string.IsNullOrWhiteSpace(tip.Title) && string.IsNullOrWhiteSpace(tip.Body))
         {

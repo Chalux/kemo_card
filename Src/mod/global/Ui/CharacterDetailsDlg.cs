@@ -22,8 +22,10 @@ public partial class CharacterDetailsDlg : BaseDlg
     [Export] private Label? _txtTitle;
     [Export] private Label? _txtCharName;
     [Export] private Label? _lblMeta;
+    [Export] private Control? _animRow;
     [Export] private Label? _lblCardsCaption;
     [Export] private VirtualList? _cardList;
+    [Export] private Control? _ruleCardsBottom;
     [Export] private RichTextLabel? _rtPassives;
     [Export] private RichTextLabel? _rtSkills;
     [Export] private Label? _lblAnim;
@@ -101,10 +103,21 @@ public partial class CharacterDetailsDlg : BaseDlg
 
         BindCards(character);
 
+        var hasCards = _cardIds.Count > 0;
         if (_lblCardsCaption != null)
         {
             // 没有专属卡时连区标题一起收起，不留一个空标题。
-            _lblCardsCaption.Visible = _cardIds.Count > 0;
+            _lblCardsCaption.Visible = hasCards;
+        }
+
+        if (_cardList != null)
+        {
+            _cardList.Visible = hasCards;
+        }
+
+        if (_ruleCardsBottom != null)
+        {
+            _ruleCardsBottom.Visible = hasCards;
         }
 
         BindPassives(character);
@@ -166,6 +179,7 @@ public partial class CharacterDetailsDlg : BaseDlg
         cardItem.EnableLongPress = false;
         cardItem.ClickAction = ECardClickAction.OpenDetails;
         cardItem.EnableHoverTip = true;
+        cardItem.EnableHoverJuice = false;
         cardItem.SetData(store.TryGetCard(_cardIds[index], out var card) ? card : null);
     }
 
@@ -217,7 +231,8 @@ public partial class CharacterDetailsDlg : BaseDlg
         var text = ActiveSkillTextBuilder.Block(
             character,
             id => store.TryGetSkill(id, out var skill) ? skill : null,
-            Localization.Tr);
+            Localization.Tr,
+            store);
 
         _rtSkills.Visible = text.Length > 0;
         _rtSkills.Text = text;
@@ -234,6 +249,11 @@ public partial class CharacterDetailsDlg : BaseDlg
         _optAnim.Clear();
 
         var hasPresentation = _presenter?.HasPresentation == true;
+        if (_animRow != null)
+        {
+            _animRow.Visible = hasPresentation;
+        }
+
         if (_lblAnim != null)
         {
             _lblAnim.Visible = hasPresentation;

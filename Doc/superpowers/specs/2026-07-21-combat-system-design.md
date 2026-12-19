@@ -780,6 +780,13 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 
 卡牌伤害两者都不吃——这正是"受到的普通攻击伤害 +25%"与"自身普攻伤害 +50%"必须与全伤害增加区分的原因。
 
+#### 14.6.3b 附加伤害类别（`extraCategories`）
+
+伤害效果或技能动作除主类别（`category`，未显式声明时按上下文推导为 `CSkill` / `Card` / `Skill`）外，可在参数中声明 `extraCategories`（非空 `EDamageCategory` 枚举名数组，不含 `Generic`），表示该次伤害同时视为这些类别：
+
+- 结算时将主类别与 `extraCategories` 去重后，把对应的源侧类别增伤（`*DamageDealtScale` 与 `TurnTeamSkillDamageBonus`）与目标侧类别易伤（`*DamageTakenScale`）全部并入同一个加算桶；重复声明同一类别只计一次。
+- 示例：阿努比斯《冥界牙刃》声明 `extraCategories: ["Skill"]`，在卡牌结算区间内同时吃卡牌伤害增/易伤与技能伤害增/易伤。
+
 #### 14.6.4 可观测（原 §6.4）
 
 `NormalAttacks.LastMarbleSettlement` 记录本轮弹珠结算：总 / 已分配 / 剩余 `Count`、剩余原因、逐目标分配（基础伤害、护盾吸收、生命损失、溢出、追打、剩余生命、是否破条 / 进入保护）。预览使用同一结构且不写结算记录。

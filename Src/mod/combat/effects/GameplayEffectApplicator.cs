@@ -50,7 +50,7 @@ public sealed class GameplayEffectApplicator
 
         var sourceAsc = CombatGasBridge.ResolveSourceAsc(simulation, source);
         var setByCaller = ContentParameters.ToSetByCaller(parameters) ?? new Dictionary<string, float>(StringComparer.Ordinal);
-        var category = DamageScaling.ResolveDamageCategory(simulation, parameters);
+        var categories = DamageScaling.ResolveDamageCategories(simulation, parameters);
         // 新增的 DOT / 动态增伤键同样不能由内容参数伪造：
         // 先剥离，再按宿主口径写回（DOT 类别取来源 DotDamageDealtScale，动态增伤由高费参数重算）。
         // Skill/Counter 键保留既有行为——ApplyDynamicDamageParams 会把 perDiscardedBonus 等
@@ -59,18 +59,19 @@ public sealed class GameplayEffectApplicator
         setByCaller.Remove(DamageExecution.SetByCallerDynamicDealtBonus);
         // 两条卡牌载荷通道共用，宿主覆盖类别增伤与连携加成，内容参数不能伪造。
         setByCaller[DamageExecution.SetByCallerCardDamageBonus] =
-            category == EDamageCategory.Card ? DamageScaling.ResolveCardDamageBonus(simulation, source) : 0f;
-        if (category == EDamageCategory.Skill)
+            categories.Contains(EDamageCategory.Card) ? DamageScaling.ResolveCardDamageBonus(simulation, source) : 0f;
+        if (categories.Contains(EDamageCategory.Skill))
         {
-            setByCaller[DamageExecution.SetByCallerSkillDamageBonus] =
+            var existingSkillBonus = setByCaller.GetValueOrDefault(DamageExecution.SetByCallerSkillDamageBonus);
+            setByCaller[DamageExecution.SetByCallerSkillDamageBonus] = existingSkillBonus +
                 (sourceAsc?.GetCurrentValue(AttributeIds.SkillDamageDealtScale) ?? 0f) + simulation.TurnTeamSkillDamageBonus;
         }
-        else if (category == EDamageCategory.Counter)
+        if (categories.Contains(EDamageCategory.Counter))
         {
             setByCaller[DamageExecution.SetByCallerCounterDamageBonus] =
                 sourceAsc?.GetCurrentValue(AttributeIds.CounterDamageDealtScale) ?? 0f;
         }
-        else if (category == EDamageCategory.Dot)
+        if (categories.Contains(EDamageCategory.Dot))
         {
             setByCaller[DamageExecution.SetByCallerDotDamageBonus] =
                 sourceAsc?.GetCurrentValue(AttributeIds.DotDamageDealtScale) ?? 0f;
@@ -113,7 +114,7 @@ public sealed class GameplayEffectApplicator
 
             var targetSetByCaller = new Dictionary<string, float>(setByCaller, StringComparer.Ordinal);
             var rawTaken = targetAsc.GetCurrentValue(AttributeIds.DamageTakenScale);
-            var effectiveTaken = DamagePipeline.ResolveTakenScale(simulation, target, descriptor.Kind, category);
+            var effectiveTaken = DamagePipeline.ResolveTakenScale(simulation, target, descriptor.Kind, categories);
             var extraTaken = effectiveTaken - rawTaken;
 
             if (perEnemyDebuffBonus > 0f && target.Side == ECombatSide.Enemy &&
@@ -166,7 +167,7 @@ public sealed class GameplayEffectApplicator
                             gameplayEffectId,
                             damageType.Kind,
                             damageType.Element,
-                            category: category).HealthLoss;
+                            category: categories.Contains(EDamageCategory.Counter) ? EDamageCategory.Counter : categories[0]).HealthLoss;
                     }
                 }));
             applied |= result.Success;

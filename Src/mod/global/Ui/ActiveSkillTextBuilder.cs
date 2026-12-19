@@ -1,3 +1,4 @@
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 
 namespace KemoCard.Mod.Global.Ui;
@@ -36,7 +37,9 @@ public static class ActiveSkillTextBuilder
     public static IReadOnlyList<ActiveSkillTierText> ResolveTiers(
         IEnumerable<(string SkillId, int Cooldown)> chain,
         Func<string, SkillDto?> resolveSkill,
-        Func<string, string> translate)
+        Func<string, string> translate,
+        GameDefinitionStore? store = null,
+        Func<SkillDto, string, string, string?>? valueResolver = null)
     {
         ArgumentNullException.ThrowIfNull(chain);
         ArgumentNullException.ThrowIfNull(resolveSkill);
@@ -55,7 +58,9 @@ public static class ActiveSkillTextBuilder
             }
 
             var name = string.IsNullOrWhiteSpace(skill.DisplayNameId) ? "" : translate(skill.DisplayNameId);
-            var description = string.IsNullOrWhiteSpace(skill.DescId) ? "" : translate(skill.DescId);
+            var description = string.IsNullOrWhiteSpace(skill.DescId)
+                ? ""
+                : SkillDescFormatter.Format(skill, translate(skill.DescId), translate, store, valueResolver);
             if (name.Length == 0 && description.Length == 0)
             {
                 continue;
@@ -104,7 +109,9 @@ public static class ActiveSkillTextBuilder
     public static IReadOnlyList<string> Entries(
         CharacterDto character,
         Func<string, SkillDto?> resolveSkill,
-        Func<string, string> translate)
+        Func<string, string> translate,
+        GameDefinitionStore? store = null,
+        Func<SkillDto, string, string, string?>? valueResolver = null)
     {
         ArgumentNullException.ThrowIfNull(character);
 
@@ -113,7 +120,9 @@ public static class ActiveSkillTextBuilder
             .. ResolveTiers(
                 character.ActiveSkillChain.Select(tier => (tier.SkillId, tier.Cooldown)),
                 resolveSkill,
-                translate).Select(tier => Entry(tier.Name, tier.Threshold, tier.Description, translate)),
+                translate,
+                store,
+                valueResolver).Select(tier => Entry(tier.Name, tier.Threshold, tier.Description, translate)),
         ];
     }
 
@@ -121,9 +130,11 @@ public static class ActiveSkillTextBuilder
     public static string Block(
         CharacterDto character,
         Func<string, SkillDto?> resolveSkill,
-        Func<string, string> translate)
+        Func<string, string> translate,
+        GameDefinitionStore? store = null,
+        Func<SkillDto, string, string, string?>? valueResolver = null)
     {
-        var entries = Entries(character, resolveSkill, translate);
+        var entries = Entries(character, resolveSkill, translate, store, valueResolver);
         return entries.Count == 0
             ? ""
             : $"[b]{translate(TitleKey)}[/b]\n{string.Join("\n", entries)}";

@@ -1,4 +1,5 @@
 using System.Text;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 
 namespace KemoCard.Mod.Global.Ui;
@@ -10,7 +11,8 @@ public static class CharacterSummaryBuilder
     public static CharacterSummaryTip Build(
         CharacterDto character,
         Func<string, SkillDto?> resolveSkill,
-        Func<string, string> translate)
+        Func<string, string> translate,
+        GameDefinitionStore? store = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(resolveSkill);
@@ -28,7 +30,7 @@ public static class CharacterSummaryBuilder
             lines.Add(meta);
         }
 
-        var skills = CardSummaryBuilder.StripRichText(BuildSkillText(character, resolveSkill, translate));
+        var skills = CardSummaryBuilder.StripRichText(BuildSkillText(character, resolveSkill, translate, store));
         if (!string.IsNullOrWhiteSpace(skills))
         {
             lines.Add(skills.Trim());
@@ -68,12 +70,13 @@ public static class CharacterSummaryBuilder
     private static string BuildSkillText(
         CharacterDto character,
         Func<string, SkillDto?> resolveSkill,
-        Func<string, string> translate)
+        Func<string, string> translate,
+        GameDefinitionStore? store)
     {
         var sb = new StringBuilder();
 
         // 主动技（2026-09-26）：名称 + 蓄力门槛 + 描述；与角色详情 / 只读卡组界面同一口径。
-        foreach (var entry in ActiveSkillTextBuilder.Entries(character, resolveSkill, translate))
+        foreach (var entry in ActiveSkillTextBuilder.Entries(character, resolveSkill, translate, store))
         {
             AppendLine(sb, CardSummaryBuilder.StripRichText(entry));
         }

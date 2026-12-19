@@ -314,37 +314,37 @@ skill.cupid_united_guard.desc,全队 18 护盾，回血 28 + 100% 回复；≥3 
 attr.card_damage_dealt_scale.name,卡牌伤害增加,Card Damage Increase
 char.anubis.name,阿努比斯,Anubis
 skill.anubis_tomb_officiant.name,祭冥墓者,Tomb Officiant
-skill.anubis_tomb_officiant.desc,敌方全体120+400%攻击红技能伤害；自身2回合攻击+10、追加2颗红弹珠。,Deal 120 + 400% Attack Red skill damage to all enemies; self +10 Attack for 2 turns; enqueue 2 Red marbles.
-buff.anubis_passive_p1.name,封印免疫,Seal Immunity
-buff.anubis_passive_p1.desc,自身免疫封印；释放主动技时本回合普攻伤害+30%。,Immune to Seal; +30% Normal Attack damage this turn when casting an active skill.
+skill.anubis_tomb_officiant.desc,自身3回合攻击+10；对敌方全体造成{dmg}红技能伤害；追加2颗红弹珠。,Self +10 Attack for 3 turns; deal {dmg} Red skill damage to all enemies; enqueue 2 Red marbles.
+buff.anubis_passive_p1.name,冥界追猎,Underworld Pursuit
+buff.anubis_passive_p1.desc,释放主动技后自身获得1回合200%追打。,"After casting an active skill, gain 200% Follow-Up for 1 turn."
 buff.anubis_passive_p2.name,冥界威仪,Underworld Might
 buff.anubis_passive_p2.desc,每回合限1次：我方首次释放主动技后，对随机敌方（优先标记）轰出60+250%攻击技能伤害。,Once per turn after an ally casts an active skill: deal 60 + 250% Attack skill damage to a random enemy (marked priority).
 buff.anubis_passive_p3.name,冥神兽鸣,Divine Beast Resonance
-buff.anubis_passive_p3.desc,阶层开始及每6回合：自身技能进度+2，红属性+1，神族+2，动物+1（可叠加）。,"At wave start and every 6 turns: self skill progress +2; Red +1, God +2, Animal +1 (stacking)."
+buff.anubis_passive_p3.desc,队伍每打出一张红属性卡牌，所属角色技能进度+1（每回合每个角色上限+1）。,"Whenever the team plays a Red card, its owner gains +1 skill progress (max +1 per character per turn)."
 buff.anubis_passive_p4.name,葬仪连奏,Funerary Frenzy
-buff.anubis_passive_p4.desc,每波开始时对敌方全体造成50+200%攻击技能伤害；自身技能伤害常驻+30%。,"At wave start, deal 50 + 200% Attack skill damage to all enemies; permanent +30% Skill damage."
+buff.anubis_passive_p4.desc,每波开始时对敌方全体造成50+200%攻击技能伤害；红属性·动物·神友方技能伤害常驻+50%。,"At wave start, deal 50 + 200% Attack skill damage to all enemies; Red, Animal, and God allies gain permanent +50% Skill damage."
 ge.anubis_physical_damage.name,冥界伤害,Underworld Damage
 ge.anubis_magic_damage.name,冥界伤害,Underworld Damage
 card.anubis_underworld_fang.name,冥界牙刃,Underworld Fang
 skill.anubis_underworld_fang.name,冥界牙刃,Underworld Fang
-skill.anubis_underworld_fang.desc,敌方单体18+100%攻击红伤害，追加1颗红弹珠，自身技能进度+1。,Deal 18 + 100% Attack Red damage; enqueue 1 Red marble; self skill progress +1.
+skill.anubis_underworld_fang.desc,敌方单体{dmg}点红属性伤害，同时视为技能伤害。,Deal {dmg} Red damage to one enemy; also counts as Skill damage.
 card.anubis_tomb_rite.name,墓门启仪,Tomb Gate Rite
 skill.anubis_tomb_rite.name,墓门启仪,Tomb Gate Rite
-skill.anubis_tomb_rite.desc,自身技能进度+2（若场上有其他神/动物队友，全队神/动物额外+1）；下回合抽牌+1。,Self skill progress +2 (+1 extra for God/Animal allies if any other God/Animal ally is deployed); +1 Draw next turn.
-card.anubis_scale_judgment.name,天秤裁决,Judgment of the Scales
-skill.anubis_scale_judgment.name,天秤裁决,Judgment of the Scales
-skill.anubis_scale_judgment.desc,敌方全体2回合受到技能与普攻伤害+25%，造成30+150%攻击红伤害。,All enemies take +25% Skill and Normal Attack damage for 2 turns; deal 30 + 150% Attack Red damage.
+skill.anubis_tomb_rite.desc,自身技能进度+2（若场上有其他神/动物队友，全队神/动物额外+1）。,Self skill progress +2 (+1 extra for God/Animal allies if any other God/Animal ally is deployed).
+card.anubis_underworld_decree.name,冥神敕令,Underworld Decree
+skill.anubis_underworld_decree.name,冥神敕令,Underworld Decree
+skill.anubis_underworld_decree.desc,自身2回合技能伤害+50%。,Self +50% Skill damage for 2 turns.
 card.anubis_soul_guidance.name,亡灵引渡,Guidance of Souls
 skill.anubis_soul_guidance.name,亡灵引渡,Guidance of Souls
-skill.anubis_soul_guidance.desc,本回合弹珠每累计10点Count结算时返还1点技能进度（上限+4）；自身2回合技能伤害+35%。,"At marble settlement, refund 1 skill progress per 10 Count (max +4); self +35% Skill damage for 2 turns."
+skill.anubis_soul_guidance.desc,本回合弹珠每累计25点Count结算时返还1点技能进度（上限+4）。,"At marble settlement, refund 1 skill progress per 25 Count (max +4)."
 char.alpha_centauri.name,南门二,Alpha Centauri
 buff.alpha_centauri_passive_p1.name,星光治愈,Starlight Mend
 buff.alpha_centauri_passive_p2.name,恒常双星钉,Permanent Binary Peg
 buff.alpha_centauri_passive_p3.name,天文智算,Astral Calculus
 buff.alpha_centauri_passive_p4.name,超新星续航,Supernova Sustain
 skill.alpha_centauri_centaur_alpha.name,半人马α,Alpha Centauri
-skill.alpha_centauri_centaur_alpha.desc,获得3个黄充能球；队伍回复45+150%回复量的生命；己方全体2回合[攻击+6、充能球伤害+30%]。,"Gain 3 Yellow Charge Orbs; heal the team for 45 + 150% Heal Power; all allies gain [Attack +6, Charge Orb damage +30%] for 2 turns."
-skill.alpha_centauri_southern_light.desc,回血 22 + 100% 回复量。,Heal 22 + 100% HealPower.
+skill.alpha_centauri_centaur_alpha.desc,获得3个黄充能球；队伍回复{heal}的生命；己方全体2回合[攻击+6、充能球伤害+30%]。,"Gain 3 Yellow Charge Orbs; heal the team for {heal}; all allies gain [Attack +6, Charge Orb damage +30%] for 2 turns."
+skill.alpha_centauri_southern_light.desc,回血 {heal}。,Heal {heal}.
 card.alpha_centauri_southern_light.name,南天星光,Southern Starlight
 skill.alpha_centauri_binary_resonance.desc,全队 2 回合[攻 +6、充能球伤害 +25%]。,"Allies 2t Atk +6, Orb dmg +25%."
 card.alpha_centauri_binary_resonance.name,双星共鸣,Binary Resonance
@@ -403,18 +403,18 @@ buff.kagi_roar_weakness.name,威慑压制,Intimidation
 buff.kagi_roar_weakness.desc,2回合【攻击-12】。,Attack -12 for 2 turns.
 skill.kagi_target_lock.name,目标锁定,Target Lock
 skill.kagi_target_lock.desc,敌方单体3回合【受到普攻伤害+50%、防御-10】；触发毁灭20；从方位8发射正常粗细的红色镭射。,"Inflict 3-turn Marked (Normal Attack taken +50%, Defense -10) on target enemy; Destruction 20; fire a Normal Red laser in direction 8."
-skill.kagi_hunters_mark.name,猎踪印记,Hunter's Mark
+skill.kagi_hunters_mark.name,血踪烙印,Bloodtrail Brand
 skill.kagi_hunters_mark.desc,敌方单体2回合【猎踪：受到普攻伤害+30%】，自身2回合攻击+4。,Inflict 2-turn Marked (+30% Normal Attack damage taken); self gains +4 Attack for 2 turns.
-card.kagi_hunters_mark.name,猎踪印记,Hunter's Mark
-skill.kagi_lockon_pursuit.name,赤兽弹匣,Crimson Quiver
+card.kagi_hunters_mark.name,血踪烙印,Bloodtrail Brand
+skill.kagi_lockon_pursuit.name,猩红装填,Scarlet Reload
 skill.kagi_lockon_pursuit.desc,本回合追加1颗红属性弹珠。,Enqueue 1 Red marble this turn.
-card.kagi_lockon_pursuit.name,赤兽弹匣,Crimson Quiver
-skill.kagi_intimidating_roar.name,赤兽追袭,Crimson Chase
+card.kagi_lockon_pursuit.name,猩红装填,Scarlet Reload
+skill.kagi_intimidating_roar.name,狂牙连噬,Feral Rend
 skill.kagi_intimidating_roar.desc,自身2回合获得100%追打。,Gain 100% Follow-Up for 2 turns.
-card.kagi_intimidating_roar.name,赤兽追袭,Crimson Chase
-skill.kagi_ambush_preparation.name,赤兽伏击,Crimson Ambush
+card.kagi_intimidating_roar.name,狂牙连噬,Feral Rend
+skill.kagi_ambush_preparation.name,湮灭咆哮,Ruinous Roar
 skill.kagi_ambush_preparation.desc,毁灭30。,Destruction 30.
-card.kagi_ambush_preparation.name,赤兽伏击,Crimson Ambush
+card.kagi_ambush_preparation.name,湮灭咆哮,Ruinous Roar
 ge.kagi_physical_damage.name,嘉极红元素伤害,Kagi Red Damage
 buff.slot_timer.name,手牌槽定时,Hand-Slot Timer
 buff.slot_timer.desc,己方回合结束倒计时减1；归零时受到定值伤害，然后扩散到左右相邻槽，沿用初始回合数与伤害量。已有定时的槽位不覆盖。,"At allied turn end, count down by 1. At zero, take fixed damage and spread to adjacent slots using the original duration and damage. Existing timers are retained."
@@ -688,11 +688,13 @@ buff.chalux_path_ball.desc,本轮基础发射球数+1。,+1 base marble ball thi
 skill.anubis_c_skill.name,冥界裁定,Underworld Verdict
 skill.anubis_c_skill.desc,对敌方单体造成10%攻击力×C计数的红技能C伤（吃技能增伤）；若本回合自身释放过主动技，伤害额外+30%。,"Deal 10% Attack x C-Count Red skill C-damage; if self cast an active skill this turn, +30% extra damage."
 buff.anubis_active_atk.name,冥威,Underworld Might
-buff.anubis_active_atk.desc,2回合攻击+10。,Attack +10 for 2 turns.
-buff.anubis_scale_debuff.name,天秤审判,Scale Judgment
-buff.anubis_scale_debuff.desc,2回合受到技能与普攻伤害+25%。,Skill and Normal Attack damage taken +25% for 2 turns.
-buff.anubis_soul_skill_up.name,引渡神威,Soul Guidance
-buff.anubis_soul_skill_up.desc,2回合技能伤害+35%。,Skill damage +35% for 2 turns.
+buff.anubis_active_atk.desc,3回合攻击+10。,Attack +10 for 3 turns.
+buff.anubis_p1_followup.name,冥界追打,Underworld Follow-Up
+buff.anubis_p1_followup.desc,1回合获得200%追打。,Gain 200% Follow-Up for 1 turn.
+buff.anubis_p4_skill_aura.name,葬仪增幅,Funerary Empowerment
+buff.anubis_p4_skill_aura.desc,技能伤害+50%。,Skill damage +50%.
+buff.anubis_decree_skill_up.name,冥神敕令,Underworld Decree
+buff.anubis_decree_skill_up.desc,2回合技能伤害+50%。,Skill damage +50% for 2 turns.
 buff.kagi_hunting.name,狩猎架势,Hunting Stance
 buff.kagi_intimidated.name,威慑震慑,Intimidated
 buff.kagi_vigilance.name,警戒架势,Vigilance Stance

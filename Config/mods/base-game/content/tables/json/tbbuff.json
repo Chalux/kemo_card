@@ -423,7 +423,7 @@
     "descId": "buff.anubis_active_atk.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
-    "duration": 2,
+    "duration": 3,
     "modifiers": [
       {
         "attributeId": "Attack",
@@ -440,29 +440,6 @@
     "chainElementInject": [],
     "tags": [
       "buff.active"
-    ]
-  },
-  {
-    "id": "anubis_p1_na",
-    "stackRule": "Replace",
-    "durationType": "Turns",
-    "duration": 1,
-    "modifiers": [
-      {
-        "attributeId": "NormalAttackDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.3,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": [
-      "buff.passive"
     ]
   },
   {
@@ -483,7 +460,7 @@
       "onWaveStart": [],
       "onActiveSkillCast": [
         {
-          "effectId": "anubis_p1_apply_na"
+          "effectId": "anubis_p1_apply_followup"
         }
       ],
       "onSlotCardPlayed": [],
@@ -512,8 +489,7 @@
     },
     "tags": [
       "buff.passive",
-      "buff.undispellable",
-      "trait.immune_seal"
+      "buff.undispellable"
     ]
   },
   {
@@ -576,52 +552,24 @@
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
+    "applyScope": "AllAllies",
     "hooks": {
       "onApply": [],
-      "onTurnStart": [
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"turnInterval\":6,\"targetFilter\":{\"self\":true}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"God\"]}}}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Animal\"]}}}}"
-        }
-      ],
+      "onTurnStart": [],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
-      "onWaveStart": [
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"God\"]}}}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Animal\"]}}}}"
-        }
-      ],
+      "onWaveStart": [],
       "onActiveSkillCast": [],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
       "onEnemyEntered": [],
-      "onCardSettled": [],
+      "onCardSettled": [
+        {
+          "effectId": "anubis_p3_red_charge",
+          "paramsJson": "{\"hookTargets\":\"self\",\"oncePerTurn\":true}"
+        }
+      ],
       "onOrbAutoTriggered": [],
       "onStarburst": [],
       "onShieldDepleted": [],
@@ -653,22 +601,15 @@
     "descId": "buff.anubis_passive_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [
-      {
-        "attributeId": "SkillDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.3,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
+    "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
-      "onApply": [],
+      "onApply": [
+        {
+          "effectId": "anubis_p4_apply_aura"
+        }
+      ],
       "onTurnStart": [],
       "onTurnEnd": [],
       "onStackChanged": [],
@@ -706,115 +647,6 @@
     "tags": [
       "buff.passive",
       "buff.undispellable"
-    ]
-  },
-  {
-    "id": "anubis_rite_next_draw",
-    "stackRule": "Add",
-    "durationType": "Turns",
-    "duration": 2,
-    "modifiers": [],
-    "conditions": [],
-    "chainElementInject": [],
-    "hooks": {
-      "onApply": [],
-      "onTurnStart": [
-        {
-          "effectId": "anubis_rite_draw_mod",
-          "paramsJson": "{\"oncePerTurn\":true}"
-        }
-      ],
-      "onTurnEnd": [],
-      "onStackChanged": [],
-      "onRemove": [],
-      "onWaveStart": [],
-      "onActiveSkillCast": [],
-      "onSlotCardPlayed": [],
-      "onSlotChargeTriggered": [],
-      "onEnemyEntered": [],
-      "onCardSettled": [],
-      "onOrbAutoTriggered": [],
-      "onStarburst": [],
-      "onShieldDepleted": [],
-      "onOrbTriggered": [],
-      "onOrbGranted": [],
-      "onDamaged": [],
-      "onBeforeFatalDamage": [],
-      "onAnyAllyActiveSkillCast": [],
-      "onAnyAllyCardSettled": [],
-      "onAnyAllyCounterattack": [],
-      "onAnyAllyShieldGained": [],
-      "onDebuffAppliedToEnemy": [],
-      "onEnemyKilled": [],
-      "onBeforeMarbleAttackSettle": [],
-      "onMarbleSettled": [],
-      "onMarbleLaunched": [],
-      "onCSkillSettled": [],
-      "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
-    },
-    "tags": [
-      "buff.active"
-    ]
-  },
-  {
-    "id": "anubis_scale_debuff",
-    "displayNameId": "buff.anubis_scale_debuff.name",
-    "descId": "buff.anubis_scale_debuff.desc",
-    "stackRule": "Replace",
-    "durationType": "Turns",
-    "duration": 2,
-    "modifiers": [
-      {
-        "attributeId": "SkillDamageTakenScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.25,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
-        "attributeId": "NormalAttackDamageTakenScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.25,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": [
-      "debuff"
-    ]
-  },
-  {
-    "id": "anubis_soul_skill_up",
-    "displayNameId": "buff.anubis_soul_skill_up.name",
-    "descId": "buff.anubis_soul_skill_up.desc",
-    "stackRule": "Replace",
-    "durationType": "Turns",
-    "duration": 2,
-    "modifiers": [
-      {
-        "attributeId": "SkillDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.35,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": [
-      "buff.active"
     ]
   },
   {
@@ -13433,6 +13265,77 @@
     "tags": [
       "buff.active",
       "trait.follow_up"
+    ]
+  },
+  {
+    "id": "anubis_p1_followup",
+    "displayNameId": "buff.anubis_p1_followup.name",
+    "descId": "buff.anubis_p1_followup.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "paramsJson": "{\"percent\":200}",
+    "tags": [
+      "buff.active",
+      "trait.follow_up"
+    ]
+  },
+  {
+    "id": "anubis_p4_skill_aura",
+    "displayNameId": "buff.anubis_p4_skill_aura.name",
+    "descId": "buff.anubis_p4_skill_aura.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "modifiers": [
+      {
+        "attributeId": "SkillDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "IdentityMatch",
+        "paramsJson": "{\"elementAny\":[\"Red\"],\"raceAny\":[\"Animal\",\"God\"]}"
+      }
+    ],
+    "chainElementInject": [],
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "anubis_decree_skill_up",
+    "displayNameId": "buff.anubis_decree_skill_up.name",
+    "descId": "buff.anubis_decree_skill_up.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "modifiers": [
+      {
+        "attributeId": "SkillDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
     ]
   }
 ]

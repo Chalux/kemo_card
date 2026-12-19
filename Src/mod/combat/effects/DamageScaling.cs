@@ -60,6 +60,18 @@ internal static class DamageScaling
         };
     }
 
+    /// <summary>按去重后的伤害类别列表累加源侧类别增伤，避免同一类别重复计入加算桶。</summary>
+    public static float ResolveCategoriesDealtBonus(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyList<EDamageCategory> categories)
+    {
+        var bonus = 0f;
+        for (var i = 0; i < categories.Count; i++)
+            bonus += ResolveCategoryDealtBonus(simulation, source, categories[i]);
+        return bonus;
+    }
+
     /// <summary>计算当前结算卡牌超出 <c>costThreshold</c> 费用时的溢价增伤（每多 1 费增加 <c>perExcessCostDamageScale</c>）。</summary>
     public static float ResolveExcessCostDamageBonus(
         CombatSimulation simulation,
@@ -82,7 +94,7 @@ internal static class DamageScaling
         if (parameters is not null &&
             parameters.TryGetValue("category", out var raw) &&
             raw is not null &&
-            Enum.TryParse<EDamageCategory>(raw.ToString(), ignoreCase: true, out var parsed))
+            TryParseDamageCategory(raw.ToString(), out var parsed))
         {
             return parsed;
         }
@@ -94,6 +106,67 @@ internal static class DamageScaling
             return EDamageCategory.Card;
 
         return EDamageCategory.Skill;
+    }
+
+    /// <summary>
+    /// 只接受已定义的 <see cref="EDamageCategory"/> 枚举名；拒绝纯数字字符串
+    /// （<c>Enum.TryParse</c> 会把任意数字当成未定义枚举值放行）。
+    /// </summary>
+    public static bool TryParseDamageCategory(string? text, out EDamageCategory category)
+    {
+        category = EDamageCategory.Generic;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        var trimmed = text.Trim();
+        if (char.IsDigit(trimmed[0]) || trimmed[0] is '-' or '+')
+            return false;
+
+        return Enum.TryParse(trimmed, ignoreCase: true, out category) && Enum.IsDefined(category);
+    }
+
+    /// <summary>
+    /// 解析本次伤害的全部生效类别（主类别 + <c>extraCategories</c>），并按出现顺序去重。
+    /// </summary>
+    public static EDamageCategory[] ResolveDamageCategories(
+        CombatSimulation simulation,
+        IReadOnlyDictionary<string, object>? parameters,
+        EDamageCategory? primaryOverride = null)
+    {
+        var primary = primaryOverride ?? ResolveDamageCategory(simulation, parameters);
+        if (parameters is null || !parameters.TryGetValue("extraCategories", out var raw) || raw is null)
+            return [primary];
+
+        var list = new List<EDamageCategory> { primary };
+        switch (raw)
+        {
+            case JsonElement { ValueKind: JsonValueKind.Array } element:
+                foreach (var item in element.EnumerateArray())
+                {
+                    if (item.ValueKind == JsonValueKind.String &&
+                        TryParseDamageCategory(item.GetString(), out var parsed) &&
+                        parsed != EDamageCategory.Generic &&
+                        !list.Contains(parsed))
+                    {
+                        list.Add(parsed);
+                    }
+                }
+                break;
+            case IEnumerable<object> enumerable:
+                foreach (var item in enumerable)
+                {
+                    if (item is not null &&
+                        TryParseDamageCategory(item.ToString(), out var parsed) &&
+                        parsed != EDamageCategory.Generic &&
+                        !list.Contains(parsed))
+                    {
+                        list.Add(parsed);
+                    }
+                }
+                break;
+        }
+
+        return [.. list];
     }
 
     public static void ApplyDynamicDamageParams(

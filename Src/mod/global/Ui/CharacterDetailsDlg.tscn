@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseCardItem.tscn" id="5_carditem"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/ally-token.png" id="6_fallback"]
 
-[node name="CharacterDetailsDlg" type="Control" node_paths=PackedStringArray("_presenter", "_txtTitle", "_txtCharName", "_lblMeta", "_lblCardsCaption", "_cardList", "_rtPassives", "_rtSkills", "_lblAnim", "_optAnim")]
+[node name="CharacterDetailsDlg" type="Control" node_paths=PackedStringArray("_presenter", "_txtTitle", "_txtCharName", "_lblMeta", "_animRow", "_lblCardsCaption", "_cardList", "_ruleCardsBottom", "_rtPassives", "_rtSkills", "_lblAnim", "_optAnim")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -18,14 +18,16 @@ grow_vertical = 2
 script = ExtResource("1_script")
 _presenter = NodePath("BaseDlgComp/CharacterPresenter")
 _txtTitle = NodePath("BaseDlgComp/TxtTitle")
-_txtCharName = NodePath("BaseDlgComp/TxtCharName")
-_lblMeta = NodePath("BaseDlgComp/LblMeta")
-_lblCardsCaption = NodePath("BaseDlgComp/LblCardsCaption")
-_cardList = NodePath("BaseDlgComp/CardList")
-_rtPassives = NodePath("BaseDlgComp/SkillRow/RTPassives")
-_rtSkills = NodePath("BaseDlgComp/SkillRow/RTSkills")
-_lblAnim = NodePath("BaseDlgComp/LblAnim")
-_optAnim = NodePath("BaseDlgComp/OptAnim")
+_txtCharName = NodePath("BaseDlgComp/RightCol/NameMargin/TxtCharName")
+_lblMeta = NodePath("BaseDlgComp/RightCol/LblMeta")
+_animRow = NodePath("BaseDlgComp/RightCol/AnimRow")
+_lblCardsCaption = NodePath("BaseDlgComp/RightCol/LblCardsCaption")
+_cardList = NodePath("BaseDlgComp/RightCol/CardList")
+_ruleCardsBottom = NodePath("BaseDlgComp/RightCol/Rule2")
+_rtPassives = NodePath("BaseDlgComp/RightCol/SkillRow/RTPassives")
+_rtSkills = NodePath("BaseDlgComp/RightCol/SkillRow/RTSkills")
+_lblAnim = NodePath("BaseDlgComp/RightCol/AnimRow/LblAnim")
+_optAnim = NodePath("BaseDlgComp/RightCol/AnimRow/OptAnim")
 
 [node name="Scrim" type="Panel" parent="."]
 layout_mode = 1
@@ -88,92 +90,69 @@ grow_vertical = 2
 mouse_filter = 2
 FallbackPortrait = ExtResource("6_fallback")
 
-[node name="TxtCharName" type="Label" parent="BaseDlgComp"]
+[node name="RightCol" type="VBoxContainer" parent="BaseDlgComp"]
 layout_mode = 1
-anchors_preset = 10
+anchors_preset = 15
 anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 336.0
-offset_top = 48.0
-offset_right = -72.0
-offset_bottom = 88.0
+offset_top = 44.0
+offset_right = -28.0
+offset_bottom = -20.0
 grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 5
+
+[node name="NameMargin" type="MarginContainer" parent="BaseDlgComp/RightCol"]
+layout_mode = 2
+theme_override_constants/margin_right = 44
+
+[node name="TxtCharName" type="Label" parent="BaseDlgComp/RightCol/NameMargin"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
 theme_type_variation = &"Title"
 theme_override_font_sizes/font_size = 28
 text = ""
 vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="LblMeta" type="Label" parent="BaseDlgComp"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 336.0
-offset_top = 92.0
-offset_right = -28.0
-offset_bottom = 114.0
-grow_horizontal = 2
+[node name="LblMeta" type="Label" parent="BaseDlgComp/RightCol"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 14
 text = ""
 vertical_alignment = 1
 
-[node name="LblAnim" type="Label" parent="BaseDlgComp"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 336.0
-offset_top = 118.0
-offset_right = -484.0
-offset_bottom = 154.0
-grow_horizontal = 2
+[node name="AnimRow" type="HBoxContainer" parent="BaseDlgComp/RightCol"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LblAnim" type="Label" parent="BaseDlgComp/RightCol/AnimRow"]
+layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 14
 text = "UI_CODEX_ANIM"
 vertical_alignment = 1
 
-[node name="OptAnim" type="OptionButton" parent="BaseDlgComp"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 448.0
-offset_top = 118.0
-offset_right = -28.0
-offset_bottom = 154.0
-grow_horizontal = 2
+[node name="OptAnim" type="OptionButton" parent="BaseDlgComp/RightCol/AnimRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="Rule" type="HSeparator" parent="BaseDlgComp"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 336.0
-offset_top = 160.0
-offset_right = -28.0
-offset_bottom = 168.0
-grow_horizontal = 2
+[node name="Rule" type="HSeparator" parent="BaseDlgComp/RightCol"]
+layout_mode = 2
 
-[node name="LblCardsCaption" type="Label" parent="BaseDlgComp"]
-layout_mode = 1
-anchors_preset = -1
-anchor_right = 1.0
-offset_left = 336.0
-offset_top = 172.0
-offset_right = -28.0
-offset_bottom = 196.0
-grow_horizontal = 2
+[node name="LblCardsCaption" type="Label" parent="BaseDlgComp/RightCol"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "UI_CHARACTER_CARDS_TITLE"
 vertical_alignment = 1
 
-[node name="CardList" type="Control" parent="BaseDlgComp" node_paths=PackedStringArray("ScrollArea")]
-layout_mode = 1
-anchors_preset = -1
-anchor_right = 1.0
-anchor_bottom = 0.69
-offset_left = 336.0
-offset_top = 200.0
-offset_right = -28.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="CardList" type="Control" parent="BaseDlgComp/RightCol" node_paths=PackedStringArray("ScrollArea")]
+custom_minimum_size = Vector2(0, 226)
+layout_mode = 2
 script = ExtResource("4_vlist")
 ScrollArea = NodePath("Scroll")
 ItemTemplate = ExtResource("5_carditem")
@@ -181,41 +160,24 @@ ItemSize = 160.0
 Spacing = 10.0
 IsVertical = false
 
-[node name="Scroll" type="ScrollContainer" parent="BaseDlgComp/CardList"]
+[node name="Scroll" type="ScrollContainer" parent="BaseDlgComp/RightCol/CardList"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+vertical_scroll_mode = 0
 
-[node name="Rule2" type="HSeparator" parent="BaseDlgComp"]
-layout_mode = 1
-anchors_preset = -1
-anchor_top = 0.69
-anchor_right = 1.0
-anchor_bottom = 0.69
-offset_left = 336.0
-offset_top = 4.0
-offset_right = -28.0
-offset_bottom = 12.0
-grow_horizontal = 2
+[node name="Rule2" type="HSeparator" parent="BaseDlgComp/RightCol"]
+layout_mode = 2
 
-[node name="SkillRow" type="HBoxContainer" parent="BaseDlgComp"]
-layout_mode = 1
-anchors_preset = -1
-anchor_top = 0.69
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 336.0
-offset_top = 16.0
-offset_right = -28.0
-offset_bottom = -28.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="SkillRow" type="HBoxContainer" parent="BaseDlgComp/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 16
 
-[node name="RTSkills" type="RichTextLabel" parent="BaseDlgComp/SkillRow"]
+[node name="RTSkills" type="RichTextLabel" parent="BaseDlgComp/RightCol/SkillRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.9
@@ -229,7 +191,7 @@ text = ""
 fit_content = false
 scroll_active = true
 
-[node name="RTPassives" type="RichTextLabel" parent="BaseDlgComp/SkillRow"]
+[node name="RTPassives" type="RichTextLabel" parent="BaseDlgComp/RightCol/SkillRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.1

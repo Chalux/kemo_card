@@ -105,7 +105,8 @@ public partial class CardDetailsDlg : BaseDlg
             _rtCardDesc.Text = CardDescBuilder.Build(
                 card,
                 id => store.TryGetSkill(id, out var skill) ? skill : null,
-                Localization.Tr);
+                Localization.Tr,
+                store);
         }
     }
 

@@ -37,6 +37,7 @@ public partial class RunTeamEditDlg : BaseDlg
     [Export] private VirtualList? _poolList;
     [Export] private CharacterPresenter? _presenter;
     [Export] private Label? _lblName;
+    [Export] private StarRatingBar? _starBar;
     [Export] private Label? _lblInfo;
     [Export] private Label? _lblAttrs;
     [Export] private Control? _activeSkillBox;
@@ -331,6 +332,8 @@ public partial class RunTeamEditDlg : BaseDlg
                 _lblName.Text = Localization.Tr("UI_TEAM_NO_CHARACTER");
             }
 
+            _starBar?.SetStars(0, 0);
+
             if (_lblInfo != null)
             {
                 _lblInfo.Text = "";
@@ -360,19 +363,10 @@ public partial class RunTeamEditDlg : BaseDlg
             var displayName = string.IsNullOrWhiteSpace(character.DisplayNameId)
                 ? character.Id
                 : Localization.Tr(character.DisplayNameId);
-            if (instance is not null)
-            {
-                var starText = string.Format(
-                    Localization.Tr("UI_CHARACTER_STAR_FORMAT"),
-                    instance.Stars,
-                    CharacterInstance.MaxStars);
-                _lblName.Text = $"{displayName} · {starText}";
-            }
-            else
-            {
-                _lblName.Text = displayName;
-            }
+            _lblName.Text = displayName;
         }
+
+        _starBar?.SetStars(instance?.Stars ?? 0, instance is not null ? CharacterInstance.MaxStars : 0);
 
         if (_lblInfo != null)
         {
@@ -433,7 +427,7 @@ public partial class RunTeamEditDlg : BaseDlg
         }
 
         IReadOnlyList<string> entries = character is not null && _service is not null
-            ? ActiveSkillTextBuilder.Entries(character, _service.GetSkill, Localization.Tr)
+            ? ActiveSkillTextBuilder.Entries(character, _service.GetSkill, Localization.Tr, _service.DefinitionStore)
             : [];
 
         if (_activeSkillBox != null)

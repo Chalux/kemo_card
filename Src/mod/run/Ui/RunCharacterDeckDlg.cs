@@ -29,6 +29,7 @@ public record struct RunCharacterDeckDlgPayload
 public partial class RunCharacterDeckDlg : BaseDlg
 {
     [Export] private Label? _lblTitle;
+    [Export] private StarRatingBar? _starBar;
     [Export] private Button? _btnClose;
     [Export] private Label? _lblDeckCaption;
     [Export] private Label? _lblDeckCount;
@@ -109,12 +110,10 @@ public partial class RunCharacterDeckDlg : BaseDlg
             var name = string.IsNullOrWhiteSpace(character.Definition?.DisplayNameId)
                 ? character.DefinitionId
                 : Localization.Tr(character.Definition!.DisplayNameId);
-            var starText = string.Format(
-                Localization.Tr("UI_CHARACTER_STAR_FORMAT"),
-                character.Stars,
-                CharacterInstance.MaxStars);
-            _lblTitle.Text = $"{string.Format(Localization.Tr("UI_TEAM_DECK_TITLE_FORMAT"), name)} · {starText}";
+            _lblTitle.Text = string.Format(Localization.Tr("UI_TEAM_DECK_TITLE_FORMAT"), name);
         }
+
+        _starBar?.SetStars(character.Stars, CharacterInstance.MaxStars);
 
         RefreshDeckList();
         RefreshActiveSkill();
@@ -135,7 +134,7 @@ public partial class RunCharacterDeckDlg : BaseDlg
 
         var character = _service?.FindCharacter(_instanceId);
         IReadOnlyList<string> entries = character?.Definition is { } definition && _service is not null
-            ? ActiveSkillTextBuilder.Entries(definition, _service.GetSkill, Localization.Tr)
+            ? ActiveSkillTextBuilder.Entries(definition, _service.GetSkill, Localization.Tr, _service.DefinitionStore)
             : [];
 
         if (_activeSkillBox != null)

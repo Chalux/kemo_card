@@ -32,6 +32,12 @@ public partial class EnemyUnitCmp : BaseCmp
     /// <summary>点击回调（选目标态），参数为敌人索引。</summary>
     public Action<int>? Clicked { get; set; }
 
+    /// <summary>悬停状态变更回调（参数：敌人索引、是否进入悬停）。</summary>
+    public Action<int, bool>? HoverChanged { get; set; }
+
+    /// <summary>选目标态下提供该敌人实时伤害/效果预览文案（返回 null 表示不附加）。</summary>
+    public Func<int, string?>? TargetPreviewProvider { get; set; }
+
     public int EnemyIndex { get; private set; } = -1;
     public string? BoundRuntimeId => _unit?.RuntimeId;
     public HpBarCmp? HpBar => _hp;
@@ -208,6 +214,9 @@ public partial class EnemyUnitCmp : BaseCmp
 
         var title = CombatUnitFormat.DisplayName(_definition?.DisplayNameId, _unit.DefinitionId);
         var lines = new List<string>();
+        var preview = TargetPreviewProvider?.Invoke(EnemyIndex);
+        if (!string.IsNullOrWhiteSpace(preview))
+            lines.Add(preview);
         var identity = CombatUnitFormat.RaceAndRole(_unit.Race, _definition?.Role ?? ERole.None);
         if (identity.Length > 0)
             lines.Add(identity);
@@ -226,9 +235,16 @@ public partial class EnemyUnitCmp : BaseCmp
             CombatUnitFormat.Defense(_unit.Asc)));
 
         KeywordTipService.Current?.ShowCustomTips(this, [(title, string.Join("\n", lines))], TipSide.Left);
+        if (EnemyIndex >= 0)
+            HoverChanged?.Invoke(EnemyIndex, true);
     }
 
-    private void OnHoverExited() => KeywordTipService.Current?.HideTips(this);
+    private void OnHoverExited()
+    {
+        if (EnemyIndex >= 0)
+            HoverChanged?.Invoke(EnemyIndex, false);
+        KeywordTipService.Current?.HideTips(this);
+    }
 
     #endregion
 }

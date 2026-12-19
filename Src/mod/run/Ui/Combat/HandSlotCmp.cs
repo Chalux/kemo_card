@@ -5,6 +5,8 @@ using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Frame.UI.Def;
 using KemoCard.Mod.Combat;
+using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui;
 using KemoCard.Mod.Global.Ui.Comp;
@@ -30,6 +32,10 @@ public partial class HandSlotCmp : BaseCmp
     public bool HasCard { get; private set; }
 
     private bool _interactable;
+    private CombatSimulation? _simulation;
+    private CardDto? _boundCard;
+    private int? _costOverride;
+    private CombatTargetRef? _previewTarget;
     private Vector2 _home;
     private float _angle;
     private bool _dragging;
@@ -160,7 +166,7 @@ public partial class HandSlotCmp : BaseCmp
 
     public void Clear() => Bind(-1, -1, null, null, false, false);
 
-    public void Bind(int characterIndex, int slotIndex, string? runtimeInstanceId, CardDto? card, bool pending, bool interactable, string ownerName = "", int? costOverride = null)
+    public void Bind(int characterIndex, int slotIndex, string? runtimeInstanceId, CardDto? card, bool pending, bool interactable, string ownerName = "", int? costOverride = null, CombatSimulation? simulation = null)
     {
         if (RuntimeInstanceId != runtimeInstanceId)
         {
@@ -171,6 +177,10 @@ public partial class HandSlotCmp : BaseCmp
         CharacterIndex = characterIndex;
         SlotIndex = slotIndex;
         _interactable = interactable;
+        _simulation = simulation;
+        _boundCard = card;
+        _costOverride = costOverride;
+        _previewTarget = null;
         RuntimeInstanceId = runtimeInstanceId;
         HasCard = card is not null && runtimeInstanceId is not null;
         Visible = HasCard;
@@ -180,13 +190,30 @@ public partial class HandSlotCmp : BaseCmp
         if (_card != null)
         {
             _card.Visible = HasCard;
-            _card.SetData(HasCard ? card : null);
+            var resolver = HasCard && card is not null && simulation is not null
+                ? CombatSkillValuePreview.CreateCardResolver(simulation, characterIndex, card, costOverride)
+                : null;
+            _card.SetData(HasCard ? card : null, resolver);
             if (HasCard && card is not null && costOverride.HasValue && card.CostType == ECostType.Energy)
                 _card.SetCostOverride(card.CostType, costOverride.Value);
             _card.Modulate = _card.Modulate with { A = interactable || !HasCard ? 1f : 0.7f };
         }
 
         SetPending(pending);
+    }
+
+    /// <summary>拖拽/选目标瞄准敌人时实时刷新卡面动态伤害数值；传入 null 复位为无目标基准值。</summary>
+    public void SetPreviewTarget(CombatTargetRef? target)
+    {
+        if (_previewTarget == target)
+            return;
+
+        _previewTarget = target;
+        if (_card is null || !HasCard || _boundCard is null || _simulation is null)
+            return;
+
+        _card.SetValueResolver(CombatSkillValuePreview.CreateCardResolver(
+            _simulation, CharacterIndex, _boundCard, _costOverride, target));
     }
 
     public void SetPending(bool pending)

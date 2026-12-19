@@ -377,7 +377,8 @@ public partial class BaseCharacterItem : Control
         var tip = CharacterSummaryBuilder.Build(
             _character,
             id => store.TryGetSkill(id, out var skill) ? skill : null,
-            Localization.Tr);
+            Localization.Tr,
+            store);
 
         if (string.IsNullOrWhiteSpace(tip.Title) && string.IsNullOrWhiteSpace(tip.Body))
         {

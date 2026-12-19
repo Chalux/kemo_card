@@ -7,6 +7,7 @@ using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
+using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
@@ -346,7 +347,9 @@ public partial class CombatWin
             // 确认框是 Label（非 RichTextLabel）：关键词标记先剥掉，否则会露出 [url=kw:...] 原文。
             if (!string.IsNullOrWhiteSpace(skill.DescId))
             {
-                skillEffect = CardSummaryBuilder.StripRichText(Localization.Tr(skill.DescId));
+                var resolver = CombatSkillValuePreview.CreateActiveSkillResolver(simulation, characterIndex);
+                skillEffect = CardSummaryBuilder.StripRichText(SkillDescFormatter.Format(
+                    skill, Localization.Tr(skill.DescId), Localization.Tr, store, resolver));
             }
         }
 

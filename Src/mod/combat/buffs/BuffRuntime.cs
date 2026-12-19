@@ -161,7 +161,7 @@ public sealed class BuffRuntime
             }
         }
 
-        var instance = container.Add(def, FilterInstanceParams(parameters), BuildConditionContext(simulation, holder), applier);
+        var instance = container.Add(def, parameters, BuildConditionContext(simulation, holder), applier);
         simulation.Presentation.Emit(new BuffAppliedEvent(holderRef, def.Id, instance.Stacks));
         foreach (var removed in removedInstances)
         {
@@ -384,7 +384,7 @@ public sealed class BuffRuntime
                 }
 
                 var anyProducerHooks = hooks
-                    .Where(effectRef => IsTrueFlag(MergeEffectParams(effectRef, instance.Params).Params, "anyProducer"))
+                    .Where(effectRef => IsTrueFlag(MergeEffectParams(effectRef, instance.InstanceParams).Params, "anyProducer"))
                     .ToArray();
                 if (anyProducerHooks.Length > 0)
                     FireHook(simulation, holder, instance, anyProducerHooks);
@@ -753,7 +753,7 @@ public sealed class BuffRuntime
 
         foreach (var effectRef in hooks)
         {
-            var merged = MergeEffectParams(effectRef, instance.Params);
+            var merged = MergeEffectParams(effectRef, instance.InstanceParams);
             if (gateTurnInterval && !PassesTurnInterval(simulation, merged))
                 continue;
 
@@ -857,18 +857,6 @@ public sealed class BuffRuntime
         foreach (var (key, value) in overrides)
             merged[key] = value;
         return new EffectRefDto { EffectId = effectRef.EffectId, Params = merged };
-    }
-
-    /// <summary>投放参数里的控制键（目标解析/分档）不进入实例参数。</summary>
-    private static IReadOnlyDictionary<string, object>? FilterInstanceParams(IReadOnlyDictionary<string, object>? parameters)
-    {
-        if (parameters is null || parameters.Count == 0)
-            return null;
-
-        var filtered = parameters
-            .Where(pair => pair.Key is not ("hookTargets" or "targetFilter" or "turnInterval" or "triggerInterval" or "oncePerTurn" or "anyProducer" or "maxPerTurn" or "oncePerWave" or "oncePerCombat" or "limitKey"))
-            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-        return filtered.Count > 0 ? filtered : null;
     }
 
     #endregion

@@ -1485,10 +1485,12 @@ public sealed class SkillActionExecutor
         var element = ParseEnumParam(parameters, "element", EElement.None);
         // 只有按 DOT 标签引爆时才默认归入持续伤害类别；任意 buffTag 都强制 Dot
         // 会让非 DOT 标签的引爆错误地吃到 DotDamageDealtScale / DotDamageTakenScale。
-        var category = !parameters.ContainsKey("category") && hasBuffTag &&
-                       string.Equals(buffTag, BuiltinBuffTags.Dot, StringComparison.Ordinal)
+        var primaryCategory = !parameters.ContainsKey("category") && hasBuffTag &&
+                              string.Equals(buffTag, BuiltinBuffTags.Dot, StringComparison.Ordinal)
             ? EDamageCategory.Dot
             : DamageScaling.ResolveDamageCategory(simulation, parameters);
+        var categories = DamageScaling.ResolveDamageCategories(simulation, parameters, primaryCategory);
+        var settleCategory = categories.Contains(EDamageCategory.Counter) ? EDamageCategory.Counter : categories[0];
         var chainMult = DamageScaling.ChainMultiplier(simulation.CurrentChainBonus);
 
         foreach (var target in resolvedTargets)
@@ -1522,14 +1524,14 @@ public sealed class SkillActionExecutor
                 var effectAsc = CombatGasBridge.ResolveTargetAsc(simulation, effectSource);
                 var effectAttack = effectAsc?.GetCurrentValue(AttributeIds.Attack) ?? 0f;
                 var effectDealtScale = (effectAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f) +
-                    DamageScaling.ResolveCategoryDealtBonus(simulation, effectSource, category);
+                    DamageScaling.ResolveCategoriesDealtBonus(simulation, effectSource, categories);
                 var baseDamage = flatDamage + (effectAttack * baseAttackScale) +
                     (stacks * (damagePerStack + (effectAttack * attackScalePerStack)));
                 if (baseDamage > 0f)
                 {
-                    var takenScale = DamagePipeline.ResolveTakenScale(simulation, target, kind, category);
+                    var takenScale = DamagePipeline.ResolveTakenScale(simulation, target, kind, categories);
                     var dealt = baseDamage * DamageScaling.CombineBonuses(effectDealtScale, takenScale) * chainMult;
-                    DamagePipeline.Settle(simulation, effectSource, target, dealt, instance.Def.Id, kind, element, category: category);
+                    DamagePipeline.Settle(simulation, effectSource, target, dealt, instance.Def.Id, kind, element, category: settleCategory);
                 }
 
                 consumedIds?.Add(instance.Def.Id);

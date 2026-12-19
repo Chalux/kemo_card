@@ -4,6 +4,8 @@ using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Content.Keywords;
 using KemoCard.Mod.Combat;
+using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Global.Ui;
 using KemoCard.Mod.Global.Ui.Themes;
 using KemoCard.Mod.Global.Ui.Tip;
@@ -82,16 +84,39 @@ public static class CombatActiveSkillTips
         CharacterBattleInstance character,
         Func<string, SkillDto?> resolveSkill,
         Func<string, string> translate,
-        string? highlightColorHex = null)
+        string? highlightColorHex = null,
+        CombatSimulation? simulation = null,
+        int characterIndex = -1,
+        GameDefinitionStore? store = null,
+        CombatTargetRef? target = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(resolveSkill);
         ArgumentNullException.ThrowIfNull(translate);
 
+        var resolvedStore = store ?? simulation?.Definitions.Store;
+        var resolvedIndex = characterIndex;
+        if (simulation is not null && resolvedIndex < 0)
+        {
+            for (var i = 0; i < simulation.PlayerTeam.Characters.Count; i++)
+            {
+                if (ReferenceEquals(simulation.PlayerTeam.Characters[i], character))
+                {
+                    resolvedIndex = i;
+                    break;
+                }
+            }
+        }
+        var valueResolver = simulation is not null && resolvedIndex >= 0
+            ? CombatSkillValuePreview.CreateActiveSkillResolver(simulation, resolvedIndex, target)
+            : null;
+
         var tiers = ActiveSkillTextBuilder.ResolveTiers(
             character.ActiveSkillChain.Select(tier => (tier.SkillId, tier.Cooldown)),
             resolveSkill,
-            translate);
+            translate,
+            resolvedStore,
+            valueResolver);
         if (tiers.Count == 0)
         {
             return "";
@@ -137,7 +162,8 @@ public static class CombatActiveSkillTips
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(character);
 
-        var store = definitionStore ?? RunRuntime.Current?.Simulation?.Definitions.Store;
+        var simulation = RunRuntime.Current?.Simulation;
+        var store = definitionStore ?? simulation?.Definitions.Store;
         if (store is null)
             return false;
 
@@ -145,7 +171,9 @@ public static class CombatActiveSkillTips
             character,
             id => store.TryGetSkill(id, out var skill) ? skill : null,
             Localization.Tr,
-            KemoPalette.TextOnAccent.ToHtml(false));
+            KemoPalette.TextOnAccent.ToHtml(false),
+            simulation,
+            store: store);
         if (string.IsNullOrWhiteSpace(body))
         {
             return false;

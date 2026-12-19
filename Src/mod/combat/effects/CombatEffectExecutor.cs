@@ -508,10 +508,11 @@ public sealed class CombatEffectExecutor
         }
 
         // 直伤路径与 GAS 通道同口径（见 DamageScaling）：增伤 + 目标受伤增加同桶加算，连携单独乘算。
-        var category = DamageScaling.ResolveDamageCategory(sim, parameters);
+        var categories = DamageScaling.ResolveDamageCategories(sim, parameters);
+        var settleCategory = categories.Contains(EDamageCategory.Counter) ? EDamageCategory.Counter : categories[0];
         var sourceAsc = CombatGasBridge.ResolveTargetAsc(sim, source);
         var sourceDealtScale = (sourceAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f) +
-            DamageScaling.ResolveCategoryDealtBonus(sim, source, category) +
+            DamageScaling.ResolveCategoriesDealtBonus(sim, source, categories) +
             DamageScaling.ResolveExcessCostDamageBonus(sim, parameters);
         var chainMultiplier = DamageScaling.ChainMultiplier(sim.CurrentChainBonus);
         var cSkillScale = sim.IsInCSkillContext ? MathF.Max(0f, sim.CurrentCSkillPowerScale) : 1f;
@@ -520,7 +521,7 @@ public sealed class CombatEffectExecutor
 
         foreach (var target in targets)
         {
-            var takenScale = DamagePipeline.ResolveTakenScale(sim, target, damageType.Kind, category);
+            var takenScale = DamagePipeline.ResolveTakenScale(sim, target, damageType.Kind, categories);
             var dealt = amount *
                 DamageScaling.CombineBonuses(sourceDealtScale, takenScale) *
                 chainMultiplier *
@@ -528,7 +529,7 @@ public sealed class CombatEffectExecutor
 
             // 逐次结算（每次都是一次独立的伤害事件；数额逐次相同）。
             for (var hit = 0; hit < attackCount; hit++)
-                DamagePipeline.Settle(sim, source, target, dealt, effectId, damageType.Kind, damageType.Element, category: category);
+                DamagePipeline.Settle(sim, source, target, dealt, effectId, damageType.Kind, damageType.Element, category: settleCategory);
         }
     }
     /// <summary>

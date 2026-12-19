@@ -49,7 +49,8 @@ public partial class CombatWin
         if (!drag.Aimed)
             drag.Hand.FollowPointer(canvasPoint);
         _aimPoint = point;
-        _dropValid = TryResolveDrop(canvasPoint, data, out _);
+        _dropValid = TryResolveDrop(canvasPoint, data, out var target);
+        drag.Hand.SetPreviewTarget(_dropValid ? target : null);
         _dropSurface.QueueRedraw();
         return _dropValid;
     }
@@ -108,6 +109,7 @@ public partial class CombatWin
         if (_drag is not { } drag)
             return;
         _drag = null;
+        drag.Hand.SetPreviewTarget(null);
         _dropSurface?.Hide();
         if (returnToHand)
             drag.Hand.EndDrag();

@@ -814,7 +814,7 @@ public sealed class BuffRuntimeTests
     #region 免疫的投放边界
 
     [TestCase(CombatConstants.PoisonTag, "turing_passive_p1")]
-    [TestCase(CombatConstants.SealedTag, "anubis_passive_p1")]
+    [TestCase(CombatConstants.SealedTag, "reinhardt_passive_p1")]
     [TestCase(CombatConstants.VirusTag, "perseus_passive_p1")]
     public void Immune_effect_must_not_execute_apply_or_remove_payload(string tag, string passive)
     {
@@ -1086,6 +1086,53 @@ public sealed class BuffRuntimeTests
         Assert.That(sim.PlayerTeam.Characters[0].Buffs.All.Single().Def.Id, Is.EqualTo(b.Id), "The reentrant removal hook commits after the outer replacement");
     }
 
+
+    [Test]
+    public void Buff_definition_params_do_not_override_hook_effect_params_or_targets()
+    {
+        var hitEffect = new EffectDto
+        {
+            Id = "test.hook_hit",
+            Kind = EEffectKind.Damage,
+            Params = new()
+            {
+                ["damageGameplayEffectId"] = "test.hook_damage",
+                ["amount"] = 5,
+                ["hookTargets"] = "self",
+            },
+        };
+        var hookBuff = new BuffDto
+        {
+            Id = "test.hook_buff",
+            DurationType = EBuffDurationType.Permanent,
+            Params = new() { ["amount"] = 99, ["hookTargets"] = "allEnemies" },
+            Hooks = new BuffEffectHooksDto
+            {
+                OnApply = [new EffectRefDto { EffectId = hitEffect.Id }],
+            },
+        };
+        var damageGe = new GameplayEffectDefDto
+        {
+            Id = "test.hook_damage",
+            DurationPolicy = EDurationPolicy.Instant,
+            Executions = [new ExecutionDefDto { Kind = "Damage", AttackScale = 0 }],
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            effects: new Dictionary<string, EffectDto>(StringComparer.Ordinal) { [hitEffect.Id] = hitEffect },
+            buffs: new Dictionary<string, BuffDto>(StringComparer.Ordinal) { [hookBuff.Id] = hookBuff },
+            gameplayEffects: new Dictionary<string, GameplayEffectDefDto>(StringComparer.Ordinal) { [damageGe.Id] = damageGe });
+
+        using var sim = NewBuffAlignSim(registry, playerMaxHp: 100f, enemyMaxHp: 100f);
+        Assert.That(sim.Buffs.Apply(sim, CombatTestHelper.Player(), hookBuff.Id).Success, Is.True);
+
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(95f), "钩子应使用效果自身 amount=5，而不是 Buff 定义级 params 的 99");
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(100f), "定义级 hookTargets 不得覆盖钩子效果的目标");
+
+        using var sim2 = NewBuffAlignSim(registry, playerMaxHp: 100f, enemyMaxHp: 100f);
+        sim2.Buffs.Apply(sim2, CombatTestHelper.Player(), hookBuff.Id, new Dictionary<string, object> { ["amount"] = 7 });
+
+        Assert.That(sim2.PlayerTeam.SharedHpExact, Is.EqualTo(93f), "实例覆盖参数仍应覆盖钩子效果参数");
+    }
 
     private static CombatSimulation BuildAuditBuffSim(GameDefinitionRegistry registry, int enemyCount = 1,
         IReadOnlyList<ICombatRule>? rules = null, BattleDto? battle = null,

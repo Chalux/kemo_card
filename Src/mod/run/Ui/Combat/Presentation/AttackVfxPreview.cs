@@ -15,6 +15,8 @@ public partial class AttackVfxPreview : HFlowContainer
     private OptionButton _preset = null!;
     private ColorPickerButton _edge = null!, _body = null!, _glow = null!;
     private SlashPalette _custom = SlashPalette.Amber;
+    private readonly Dictionary<AttackVfx, (int Preset, SlashPalette Custom)> _colorsByEffect = [];
+    private AttackVfx _selected;
     private SlashPalette Palette => new(_edge.Color, _body.Color, _glow.Color);
     private static readonly SlashPalette[] Presets =
         [SlashPalette.Amber, SlashPalette.Frost, SlashPalette.Orchid, SlashPalette.Jade];
@@ -39,6 +41,9 @@ public partial class AttackVfxPreview : HFlowContainer
         AddChild(new Label { Text = "UI_DEBUG_ATTACK_FX" });
         _effect.AddItem("UI_DEBUG_FX_SLASH");
         _effect.AddItem("UI_DEBUG_FX_GLASS");
+        _effect.AddItem("UI_DEBUG_FX_THUNDER");
+        _effect.AddItem("UI_DEBUG_FX_ECLIPSE");
+        _effect.AddItem("UI_DEBUG_FX_METEOR");
         AddChild(_effect);
         AddChild(new Label { Text = "UI_DEBUG_FX_POWER" });
         AddChild(_strength);
@@ -60,9 +65,9 @@ public partial class AttackVfxPreview : HFlowContainer
         ActionButton("Reset", "UI_DEBUG_FX_RESET").Pressed += () =>
         {
             _effect.Select(0);
+            _colorsByEffect.Clear();
+            _selected = AttackVfx.DimensionSlash;
             UpdateEffectControls();
-            _custom = SlashPalette.Amber;
-            SetPreset(0);
             _strength.Value = AttackVfxPlayer.DefaultStrength;
             _speed.Value = AttackVfxPlayer.DefaultSpeed;
             _flash.ButtonPressed = true;
@@ -84,7 +89,14 @@ public partial class AttackVfxPreview : HFlowContainer
     private void UpdateEffectControls()
     {
         var effect = (AttackVfx)_effect.Selected;
-        _colors.Visible = effect == AttackVfx.DimensionSlash;
+        if (_selected != effect)
+            _colorsByEffect[_selected] = (_preset.Selected, _custom);
+        _selected = effect;
+        _colors.Visible = effect != AttackVfx.GlassShatter;
+        var (preset, custom) = _colorsByEffect.GetValueOrDefault(effect,
+            (Array.IndexOf(Presets,ArcaneImpact.DefaultPalette(effect)), SlashPalette.Amber));
+        _custom = custom;
+        SetPreset(preset);
         _strength.MaxValue = AttackVfxPlayer.MaxStrength(effect);
     }
 
@@ -322,7 +334,7 @@ public partial class AttackVfxPreview : HFlowContainer
             view.AddChild(new Sprite2D { Texture = background, Centered = false, Scale = size/background.GetSize() });
             var surface = new FractureSurface();
             view.AddChild(surface);
-            surface.Prepare(size,hit,effect == AttackVfx.GlassShatter,strength,flash,seed,palette);
+            surface.Prepare(size,hit,effect,strength,flash,seed,palette);
             surface.Start(background);
             int count = Mathf.CeilToInt(surface.Duration*AttackGif.Fps/speed);
             for (int i = 0; i < count; i++)

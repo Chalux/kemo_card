@@ -26,6 +26,7 @@ internal partial class FractureSurface : Node2D
     private Vector2 _hit;
     private bool _flash;
     private DimensionSlash? _slash;
+    private ArcaneImpact? _magic;
     private float _time, _strength, _unit;
     private readonly Color[] _tint = new Color[1];
     private static readonly Color Ice = new("69eaff"), Violet = new("9571ff");
@@ -36,9 +37,9 @@ internal partial class FractureSurface : Node2D
     private float Hold => _slash == null ? .083f : DimensionSlash.Hold;
     private float BreakTime => HoldStart + Hold;
     private float FallDuration => _slash == null ? .70f : DimensionSlash.FallDuration;
-    internal float Duration => BreakTime + FallDuration;
+    internal float Duration => _magic?.Duration ?? (BreakTime + FallDuration);
 
-    internal void Prepare(Vector2 size, Vector2 hit, bool glass, float strength, bool flash, int? seed = null,
+    internal void Prepare(Vector2 size, Vector2 hit, AttackVfx effect, float strength, bool flash, int? seed = null,
         SlashPalette? palette = null)
     {
         SizeAtCapture = size;
@@ -47,6 +48,12 @@ internal partial class FractureSurface : Node2D
         _unit = size.Y / 720;
         _strength = strength;
         var rng = seed.HasValue ? new Random(seed.Value) : new Random();
+        if (effect is not (AttackVfx.DimensionSlash or AttackVfx.GlassShatter))
+        {
+            _magic = new ArcaneImpact(this,_glow,effect,size,hit,strength,flash,rng,palette);
+            return;
+        }
+        bool glass = effect == AttackVfx.GlassShatter;
         float Range(float a, float b) => Mathf.Lerp(a,b,rng.NextSingle());
         _geometry = new(size, hit, glass, rng);
         if (!glass)
@@ -128,7 +135,7 @@ internal partial class FractureSurface : Node2D
 
     internal bool Advance(float time)
     {
-        float next = time >= HoldStart && time < BreakTime ? HoldStart : time;
+        float next = _magic == null && time >= HoldStart && time < BreakTime ? HoldStart : time;
         if (next == _time) return true;
         _time = next;
         QueueRedraw();
@@ -142,6 +149,11 @@ internal partial class FractureSurface : Node2D
     public override void _Draw()
     {
         if (_frame == null) return;
+        if (_magic != null)
+        {
+            _magic.Draw(_time,_frame);
+            return;
+        }
         if (_slash != null)
         {
             _slash.Draw(this, _frame, _glow, _time);

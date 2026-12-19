@@ -7,8 +7,11 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseCharacterItem.tscn" id="5_charitem"]
 [ext_resource type="PackedScene" uid="uid://c4e8o1dsbyc7e" path="res://Src/mod/global/Ui/Comp/BaseCardItem.tscn" id="6_carditem"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/ally-token.png" id="8_fallback"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/StarRatingBar.cs" id="9_starbar"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Icon/star_filled.svg" id="10_star_filled"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Icon/star_empty.svg" id="11_star_empty"]
 
-[node name="RunTeamEditDlg" type="Control" unique_id=328732083 node_paths=PackedStringArray("_lblTitle", "_btnClose", "_slotTabs", "_lblCurrentCaption", "_currentHolder", "_currentCharacter", "_btnUnassign", "_lblPoolCaption", "_poolList", "_presenter", "_lblName", "_lblInfo", "_lblAttrs", "_activeSkillBox", "_rtActiveSkill", "_passiveBox", "_rtPassives", "_lblDeckCaption", "_deckStrip", "_lblStatus")]
+[node name="RunTeamEditDlg" type="Control" unique_id=328732083 node_paths=PackedStringArray("_lblTitle", "_btnClose", "_slotTabs", "_lblCurrentCaption", "_currentHolder", "_currentCharacter", "_btnUnassign", "_lblPoolCaption", "_poolList", "_presenter", "_lblName", "_starBar", "_lblInfo", "_lblAttrs", "_activeSkillBox", "_rtActiveSkill", "_passiveBox", "_rtPassives", "_lblDeckCaption", "_deckStrip", "_lblStatus")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -27,7 +30,8 @@ _btnUnassign = NodePath("Window/Layout/Rail/Margin/VBox/BtnUnassign")
 _lblPoolCaption = NodePath("Window/Layout/Content/VBox/Body/Center/LblPoolCaption")
 _poolList = NodePath("Window/Layout/Content/VBox/Body/Center/PoolList")
 _presenter = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/Presenter")
-_lblName = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/LblName")
+_lblName = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/NameRow/LblName")
+_starBar = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/NameRow/StarBar")
 _lblInfo = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/LblInfo")
 _lblAttrs = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox/LblAttrs")
 _activeSkillBox = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox")
@@ -216,10 +220,25 @@ custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 FallbackPortrait = ExtResource("8_fallback")
 
-[node name="LblName" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=566190417]
+[node name="NameRow" type="HBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="LblName" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/NameRow" unique_id=566190417]
 layout_mode = 2
 theme_override_font_sizes/font_size = 21
 horizontal_alignment = 1
+
+[node name="StarBar" type="HBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/NameRow"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+script = ExtResource("9_starbar")
+FilledStarTexture = ExtResource("10_star_filled")
+EmptyStarTexture = ExtResource("11_star_empty")
+IconSize = Vector2(20, 20)
 
 [node name="LblInfo" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=1205366773]
 custom_minimum_size = Vector2(280, 0)

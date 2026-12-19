@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Condition;
 using KemoCard.Frame.Gas;
@@ -1014,8 +1014,81 @@ public sealed class ContentDefinitionValidator
         ValidateNumberParam(category, definitionId, parameters, "baseAttackScale", errors, allowNegative: false);
         ValidateNumberParam(category, definitionId, parameters, "damagePerStack", errors, allowNegative: false);
         ValidateNumberParam(category, definitionId, parameters, "attackScalePerStack", errors, allowNegative: false);
+        ValidateDamageCategoryParams(category, definitionId, parameters, errors);
         ValidateOrbTiers(category, definitionId, parameters, errors);
         ValidateAttackScaleFromOrbs(category, definitionId, parameters, errors);
+    }
+
+    private static void ValidateDamageCategoryParams(
+        EContentCategory category,
+        string definitionId,
+        Dictionary<string, object> parameters,
+        List<ContentDefinitionValidationError> errors)
+    {
+        if (parameters.TryGetValue("category", out var rawCategory) && rawCategory is not null)
+        {
+            var text = rawCategory is JsonElement { ValueKind: JsonValueKind.String } el ? el.GetString() : rawCategory.ToString();
+            if (!TryParseDamageCategoryName(text, out _))
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    category, definitionId, $"params.category '{rawCategory}' is not a valid EDamageCategory."));
+            }
+        }
+
+        if (!parameters.TryGetValue("extraCategories", out var rawExtras) || rawExtras is null)
+            return;
+
+        var items = new List<string?>();
+        switch (rawExtras)
+        {
+            case JsonElement { ValueKind: JsonValueKind.Array } array:
+                foreach (var item in array.EnumerateArray())
+                    items.Add(item.ValueKind == JsonValueKind.String ? item.GetString() : null);
+                break;
+            case IEnumerable<object> enumerable:
+                foreach (var item in enumerable)
+                    items.Add(item as string);
+                break;
+            default:
+                errors.Add(new ContentDefinitionValidationError(
+                    category, definitionId, "params.extraCategories must be a non-empty array of EDamageCategory names."));
+                return;
+        }
+
+        if (items.Count == 0)
+        {
+            errors.Add(new ContentDefinitionValidationError(
+                category, definitionId, "params.extraCategories must not be empty."));
+            return;
+        }
+
+        foreach (var item in items)
+        {
+            if (!TryParseDamageCategoryName(item, out var parsed) ||
+                parsed == EDamageCategory.Generic)
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    category, definitionId,
+                    $"params.extraCategories entry '{item}' must be a valid non-Generic EDamageCategory."));
+            }
+        }
+    }
+
+    /// <summary>
+    /// 只接受已定义的 <see cref="EDamageCategory"/> 枚举名；拒绝纯数字字符串
+    /// （<c>Enum.TryParse</c> 会把任意数字当成未定义枚举值放行）。
+    /// </summary>
+    private static bool TryParseDamageCategoryName(string? text, out EDamageCategory category)
+    {
+        category = EDamageCategory.Generic;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        var trimmed = text.Trim();
+        if (char.IsDigit(trimmed[0]) || trimmed[0] is '-' or '+')
+            return false;
+
+        return Enum.TryParse(trimmed, ignoreCase: true, out category) && Enum.IsDefined(category);
     }
 
     /// <summary>

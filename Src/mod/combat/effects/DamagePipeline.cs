@@ -182,6 +182,27 @@ internal static class DamagePipeline
     }
 
     /// <summary>
+    /// 无副作用的伤害包预览：仅执行规则修正与免疫判定，<b>不被目标剩余生命或护盾截断</b>，
+    /// 供牌面 / 悬停文案显示该目标实际会承受的伤害数值。
+    /// </summary>
+    internal static float PreviewPacketAmount(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        CombatTargetRef target,
+        float amount,
+        EDamageKind kind = EDamageKind.Physical,
+        EElement element = EElement.None)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        if (!float.IsFinite(amount) || amount <= 0f)
+            return 0f;
+
+        var packet = CreatePacket(source, target, amount, null, kind, element);
+        simulation.Rules.PreviewDamage(simulation.CreateContext(), ref packet);
+        return IsImmune(simulation, target) ? 0f : MathF.Max(0f, packet.Amount);
+    }
+
+    /// <summary>
     /// 目标受伤倍率（<c>DamageTakenScale</c>）。队伍账本目标没有槽位 ASC，取队伍 ASC 的同名属性
     /// （无该属性时为 0，即不缩放）。
     /// </summary>
@@ -191,22 +212,29 @@ internal static class DamagePipeline
         CombatSimulation simulation,
         CombatTargetRef target,
         EDamageKind kind = EDamageKind.Physical,
-        EDamageCategory category = EDamageCategory.Generic)
+        EDamageCategory category = EDamageCategory.Generic) =>
+        ResolveTakenScale(simulation, target, kind, [category]);
+
+    /// <summary>多类别受伤倍率：在 <c>DamageTakenScale</c> 基础上逐项累加去重后的类别易伤。</summary>
+    public static float ResolveTakenScale(
+        CombatSimulation simulation,
+        CombatTargetRef target,
+        EDamageKind kind,
+        IReadOnlyList<EDamageCategory> categories)
     {
         ArgumentNullException.ThrowIfNull(simulation);
+        ArgumentNullException.ThrowIfNull(categories);
         var scale = ResolveTakenAttribute(simulation, target, AttributeIds.DamageTakenScale);
-        var categoryAttr = category switch
+        var seen = new HashSet<EDamageCategory>();
+        for (var i = 0; i < categories.Count; i++)
         {
-            EDamageCategory.Card => AttributeIds.CardDamageTakenScale,
-            EDamageCategory.Skill => AttributeIds.SkillDamageTakenScale,
-            EDamageCategory.Normal => AttributeIds.NormalAttackDamageTakenScale,
-            EDamageCategory.Counter => AttributeIds.CounterDamageTakenScale,
-            EDamageCategory.Orb => AttributeIds.OrbDamageTakenScale,
-            EDamageCategory.Dot => AttributeIds.DotDamageTakenScale,
-            _ => null,
-        };
-        if (categoryAttr is not null)
-            scale += ResolveTakenAttribute(simulation, target, categoryAttr);
+            var category = categories[i];
+            if (!seen.Add(category))
+                continue;
+            var categoryAttr = ResolveCategoryTakenAttribute(category);
+            if (categoryAttr is not null)
+                scale += ResolveTakenAttribute(simulation, target, categoryAttr);
+        }
 
         // 玩家侧百分比减伤软上限 -50%（§2.2，避免防队叠满后受到 0 点伤害）
         if (target.Side == ECombatSide.Player && scale < -0.50f)
@@ -214,6 +242,17 @@ internal static class DamagePipeline
 
         return scale;
     }
+
+    private static string? ResolveCategoryTakenAttribute(EDamageCategory category) => category switch
+    {
+        EDamageCategory.Card => AttributeIds.CardDamageTakenScale,
+        EDamageCategory.Skill => AttributeIds.SkillDamageTakenScale,
+        EDamageCategory.Normal => AttributeIds.NormalAttackDamageTakenScale,
+        EDamageCategory.Counter => AttributeIds.CounterDamageTakenScale,
+        EDamageCategory.Orb => AttributeIds.OrbDamageTakenScale,
+        EDamageCategory.Dot => AttributeIds.DotDamageTakenScale,
+        _ => null,
+    };
 
     /// <summary>受伤倍率属性取值：队伍账本回落到队伍 ASC，其余目标取槽位 ASC（无 ASC 时为 0）。</summary>
     private static float ResolveTakenAttribute(

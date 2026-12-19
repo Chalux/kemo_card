@@ -72,6 +72,9 @@ public sealed class RunTeamEditService
     /// <summary>本次编辑会话是否有未保存的改动（界面在关闭时据此决定是否落盘）。</summary>
     public bool IsDirty { get; private set; }
 
+    /// <summary>内容定义只读仓库（供主动技/卡牌文案展开公式占位符）。</summary>
+    public GameDefinitionStore DefinitionStore => _registry.Store;
+
     /// <summary>是否允许编辑队伍（战斗中与结束后禁止）。</summary>
     public bool CanEdit => _run.CanEditTeam;
 

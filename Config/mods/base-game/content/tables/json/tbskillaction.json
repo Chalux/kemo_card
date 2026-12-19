@@ -44,43 +44,13 @@
   {
     "id": "anubis_active_cannon",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":120,\"AttackScale\":4.0,\"category\":\"Skill\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "anubis_fang_ball",
-    "kind": "EnqueueMarbleBall",
-    "paramsJson": "{\"count\":1,\"color\":\"Red\",\"points\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "anubis_fang_charge",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":60,\"AttackScale\":4.0,\"category\":\"Skill\"}",
     "actionRefs": []
   },
   {
     "id": "anubis_fang_hit",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":18,\"AttackScale\":1.0}",
-    "actionRefs": []
-  },
-  {
-    "id": "anubis_judgment_hit",
-    "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":30,\"AttackScale\":1.5}",
-    "actionRefs": []
-  },
-  {
-    "id": "anubis_scale_apply",
-    "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"anubis_scale_debuff\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "anubis_soul_apply_skill_up",
-    "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"anubis_soul_skill_up\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":6,\"AttackScale\":0.5,\"extraCategories\":[\"Skill\"]}",
     "actionRefs": []
   },
   {
@@ -2307,6 +2277,12 @@
     "id": "kagi_ambush_destr",
     "kind": "Destruction",
     "paramsJson": "{\"amount\":30}",
+    "actionRefs": []
+  },
+  {
+    "id": "anubis_decree_skill_up",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"anubis_decree_skill_up\"}",
     "actionRefs": []
   }
 ]

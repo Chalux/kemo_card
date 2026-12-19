@@ -7,6 +7,7 @@ using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
+using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
@@ -143,7 +144,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _enemyPool.Configure(
             _enemyStage,
             _enemyScene,
-            onCreated: enemy => enemy.Clicked = OnEnemyTargetClicked,
+            onCreated: WireEnemyCallbacks,
             onReset: enemy =>
             {
                 enemy.SetTargetable(false);
@@ -151,6 +152,13 @@ public partial class CombatWin : BaseWin, ICombatStageView
                 enemy.SetTauntMark(false);
                 enemy.HpBar?.ClearMarbleForecast();
             });
+    }
+
+    private void WireEnemyCallbacks(EnemyUnitCmp enemy)
+    {
+        enemy.Clicked = OnEnemyTargetClicked;
+        enemy.HoverChanged = OnEnemyHoverChanged;
+        enemy.TargetPreviewProvider = BuildEnemyTargetPreview;
     }
 
     private void WireMemberCallbacks(PartyMemberCmp member)
@@ -202,7 +210,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _actor.ReleaseRequested = () => OnReleaseSkillRequested(_ui?.ControlledSlot ?? -1);
         _allyPool.ForEach(ally => ally.Clicked = OnAllyTargetClicked);
         _handPool.ForEach(WireHandCallbacks);
-        _enemyPool.ForEach(enemy => enemy.Clicked = OnEnemyTargetClicked);
+        _enemyPool.ForEach(WireEnemyCallbacks);
         if (_dropSurface is { } surface)
         {
             surface.SetDragForwarding(default, Callable.From<Vector2, Variant, bool>(PreviewDrop),
@@ -253,7 +261,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
             if (hand.Card is { } face)
                 face.DragRequested = null;
         });
-        _enemyPool.ForEach(enemy => enemy.Clicked = null);
+        _enemyPool.ForEach(enemy =>
+        {
+            enemy.Clicked = null;
+            enemy.HoverChanged = null;
+            enemy.TargetPreviewProvider = null;
+        });
         if (_tutorialOverlay != null)
         {
             _tutorialOverlay.RetryRequested = null;
@@ -999,6 +1012,78 @@ public partial class CombatWin : BaseWin, ICombatStageView
         OnTargetPicked(new CombatTargetRef(ECombatSide.Enemy, enemyIndex));
     }
 
+    private void OnEnemyHoverChanged(int enemyIndex, bool hovered)
+    {
+        var simulation = Simulation;
+        if (simulation is null || _ui?.PendingMode != ECombatPendingMode.PickTarget || _ui.PendingCard is not { } choice)
+            return;
+
+        HandSlotCmp? pendingHand = null;
+        for (var i = 0; i < _handPool.ActiveCount; i++)
+        {
+            var item = _handPool.Items[i];
+            if (item.CharacterIndex == choice.CharacterIndex && item.RuntimeInstanceId == choice.RuntimeInstanceId)
+            {
+                pendingHand = item;
+                break;
+            }
+        }
+        if (pendingHand is null)
+            return;
+
+        if (hovered && TryGetPendingCard(simulation, out var card, out _))
+        {
+            var target = new CombatTargetRef(ECombatSide.Enemy, enemyIndex);
+            if (CombatTargeting.IsLegalTarget(simulation, card, choice.CharacterIndex, target))
+            {
+                pendingHand.SetPreviewTarget(target);
+                return;
+            }
+        }
+
+        pendingHand.SetPreviewTarget(null);
+    }
+
+    private string? BuildEnemyTargetPreview(int enemyIndex)
+    {
+        var simulation = Simulation;
+        if (simulation is null || _ui is null)
+            return null;
+
+        var target = new CombatTargetRef(ECombatSide.Enemy, enemyIndex);
+        var store = simulation.Definitions.Store;
+        if (_ui.PendingMode == ECombatPendingMode.PickTarget &&
+            _ui.PendingCard is { } choice &&
+            TryGetPendingCard(simulation, out var card, out var handSlot) &&
+            CombatTargeting.IsLegalTarget(simulation, card, choice.CharacterIndex, target))
+        {
+            var character = simulation.PlayerTeam.Characters[choice.CharacterIndex];
+            var cost = CardCostCalculator.Compute(simulation, choice.CharacterIndex, character.HandSlots[handSlot], card);
+            var resolver = CombatSkillValuePreview.CreateCardResolver(simulation, choice.CharacterIndex, card, cost, target);
+            var text = CardSummaryBuilder.StripRichText(CardDescBuilder.Build(
+                card, id => store.TryGetSkill(id, out var s) ? s : null, Localization.Tr, store, resolver));
+            return string.IsNullOrWhiteSpace(text) ? null : text;
+        }
+
+        if (_ui.PendingMode == ECombatPendingMode.PickActiveTarget &&
+            PendingActiveTargetIsLegal(simulation, target) &&
+            TryGetControlledCharacter(simulation, out var caster))
+        {
+            var tierIndex = caster.ResolveCastableTier();
+            if (tierIndex >= 0 && tierIndex < caster.ActiveSkillChain.Count &&
+                store.TryGetSkill(caster.ActiveSkillChain[tierIndex].SkillId, out var skill) &&
+                !string.IsNullOrWhiteSpace(skill.DescId))
+            {
+                var resolver = CombatSkillValuePreview.CreateActiveSkillResolver(simulation, _ui.ControlledSlot, target);
+                var text = CardSummaryBuilder.StripRichText(SkillDescFormatter.Format(
+                    skill, Localization.Tr(skill.DescId), Localization.Tr, store, resolver));
+                return string.IsNullOrWhiteSpace(text) ? null : text;
+            }
+        }
+
+        return null;
+    }
+
     private void OnTargetPicked(CombatTargetRef target)
     {
         var simulation = Simulation;
@@ -1535,7 +1620,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
 
         _handPool.Sync(handEntries, (hand, entry, _) =>
-            hand.Bind(entry.OwnerIndex, entry.SlotIndex, entry.RuntimeId, entry.Card, entry.Pending, entry.Interactable, entry.OwnerName, entry.EffectiveCost));
+            hand.Bind(entry.OwnerIndex, entry.SlotIndex, entry.RuntimeId, entry.Card, entry.Pending, entry.Interactable, entry.OwnerName, entry.EffectiveCost, simulation));
 
         // 底栏。
         _deck?.SetCount(simulation.PlayerTeam.CardPiles.DrawPile.Count);

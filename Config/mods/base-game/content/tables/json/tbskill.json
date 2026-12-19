@@ -115,21 +115,6 @@
     ]
   },
   {
-    "id": "anubis_scale_judgment",
-    "displayNameId": "skill.anubis_scale_judgment.name",
-    "descId": "skill.anubis_scale_judgment.desc",
-    "effectRefs": [],
-    "actionRefs": [
-      {
-        "actionId": "anubis_scale_apply"
-      },
-      {
-        "actionId": "anubis_judgment_hit"
-      }
-    ],
-    "tags": []
-  },
-  {
     "id": "anubis_soul_guidance",
     "displayNameId": "skill.anubis_soul_guidance.name",
     "descId": "skill.anubis_soul_guidance.desc",
@@ -137,9 +122,6 @@
     "actionRefs": [
       {
         "actionId": "anubis_soul_apply_watch"
-      },
-      {
-        "actionId": "anubis_soul_apply_skill_up"
       }
     ],
     "tags": []
@@ -151,10 +133,10 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "anubis_active_cannon"
+        "actionId": "anubis_active_atk_act"
       },
       {
-        "actionId": "anubis_active_atk_act"
+        "actionId": "anubis_active_cannon"
       },
       {
         "actionId": "anubis_active_balls"
@@ -178,9 +160,6 @@
       },
       {
         "effectId": "anubis_rite_allies"
-      },
-      {
-        "effectId": "anubis_rite_apply_draw"
       }
     ],
     "actionRefs": [],
@@ -194,12 +173,6 @@
     "actionRefs": [
       {
         "actionId": "anubis_fang_hit"
-      },
-      {
-        "actionId": "anubis_fang_ball"
-      },
-      {
-        "actionId": "anubis_fang_charge"
       }
     ],
     "tags": []
@@ -4443,5 +4416,17 @@
     "tags": [
       "c_skill"
     ]
+  },
+  {
+    "id": "anubis_underworld_decree",
+    "displayNameId": "skill.anubis_underworld_decree.name",
+    "descId": "skill.anubis_underworld_decree.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "anubis_decree_skill_up"
+      }
+    ],
+    "tags": []
   }
 ]

@@ -193,14 +193,6 @@
     "effectRefs": []
   },
   {
-    "id": "anubis_p1_apply_na",
-    "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"anubis_p1_na\"}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
     "id": "anubis_p2_cannon",
     "kind": "Damage",
     "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":60,\"attackScale\":2.5,\"category\":\"Skill\",\"hookTargets\":\"randomEnemyPreferFocused\"}",
@@ -230,22 +222,6 @@
     "effectRefs": []
   },
   {
-    "id": "anubis_rite_apply_draw",
-    "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"anubis_rite_next_draw\"}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "anubis_rite_draw_mod",
-    "kind": "ModifyDrawCount",
-    "paramsJson": "{\"amount\":1,\"additive\":true}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
     "id": "anubis_rite_self",
     "kind": "GainResource",
     "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":2}",
@@ -256,7 +232,7 @@
   {
     "id": "anubis_soul_refund",
     "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"perMarbleCountStep\":10,\"amountPerStep\":1,\"cap\":4}",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"perMarbleCountStep\":25,\"amountPerStep\":1,\"cap\":4}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -2869,6 +2845,35 @@
     "id": "ac_peg_heal_v",
     "kind": "Heal",
     "paramsJson": "{\"amount\":6,\"healPowerScale\":1.0,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_p1_apply_followup",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"anubis_p1_followup\",\"percent\":200}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_p3_red_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "conditions": [
+      {
+        "kind": "SettledCardMatches",
+        "paramsJson": "{\"elementAny\":[\"Red\"]}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "anubis_p4_apply_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"anubis_p4_skill_aura\",\"hookTargets\":\"allies\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []

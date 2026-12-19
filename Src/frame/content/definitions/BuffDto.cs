@@ -294,6 +294,10 @@ public sealed class BuffDto
     [JsonPropertyName("scriptPath")]
     public string? ScriptPath { get; init; }
 
+    /// <summary>定义级默认参数（如 <c>trait.follow_up</c> 的 <c>percent</c>），投放参数可覆盖。</summary>
+    [JsonPropertyName("params")]
+    public Dictionary<string, object>? Params { get; init; }
+
     [JsonPropertyName("tags")]
     public List<string> Tags { get; init; } = [];
 

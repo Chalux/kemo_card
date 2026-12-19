@@ -19,7 +19,9 @@ public static partial class CardSummaryBuilder
         CardDto card,
         Func<string, SkillDto?> resolveSkill,
         Func<string, string> translate,
-        Func<string, string?> resolveExclusiveCharacterName)
+        Func<string, string?> resolveExclusiveCharacterName,
+        GameDefinitionStore? store = null,
+        Func<SkillDto, string, string, string?>? valueResolver = null)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(resolveSkill);
@@ -38,7 +40,7 @@ public static partial class CardSummaryBuilder
             lines.Add(meta);
         }
 
-        var effect = StripRichText(CardDescBuilder.Build(card, resolveSkill, translate));
+        var effect = StripRichText(CardDescBuilder.Build(card, resolveSkill, translate, store, valueResolver));
         if (!string.IsNullOrWhiteSpace(effect))
         {
             lines.Add(effect.Trim());

@@ -393,14 +393,14 @@ public partial class VirtualList : Control
         {
             Control? item = DetachActiveItem(i) ?? GetItemFromPool();
 
-            item.SetMeta("ItemIndex", i);
-            PositionItem(item, i, cellStep);
-            RenderItem(i, item);
-
             if (item.GetParent() != _itemContainer)
             {
                 _itemContainer.AddChild(item);
             }
+
+            item.SetMeta("ItemIndex", i);
+            PositionItem(item, i, cellStep);
+            RenderItem(i, item);
 
             item.Visible = true;
             newActiveItems.Add(item);

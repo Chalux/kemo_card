@@ -4,8 +4,11 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/VirtualList.cs" id="3_vlist"]
 [ext_resource type="PackedScene" uid="uid://c4e8o1dsbyc7e" path="res://Src/mod/global/Ui/Comp/BaseCardItem.tscn" id="4_carditem"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/StarRatingBar.cs" id="5_starbar"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Icon/star_filled.svg" id="6_star_filled"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Icon/star_empty.svg" id="7_star_empty"]
 
-[node name="RunCharacterDeckDlg" type="Control" unique_id=1670807035 node_paths=PackedStringArray("_lblTitle", "_btnClose", "_lblDeckCaption", "_lblDeckCount", "_deckList", "_btnDeploy", "_lblStatus", "_activeSkillBox", "_rtActiveSkill", "_passiveBox", "_rtPassives")]
+[node name="RunCharacterDeckDlg" type="Control" unique_id=1670807035 node_paths=PackedStringArray("_lblTitle", "_starBar", "_btnClose", "_lblDeckCaption", "_lblDeckCount", "_deckList", "_btnDeploy", "_lblStatus", "_activeSkillBox", "_rtActiveSkill", "_passiveBox", "_rtPassives")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -15,6 +18,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_dlg")
 _lblTitle = NodePath("Window/Layout/Rail/Margin/VBox/LblTitle")
+_starBar = NodePath("Window/Layout/Rail/Margin/VBox/StarBar")
 _btnClose = NodePath("Window/Layout/Rail/Margin/VBox/BtnClose")
 _lblDeckCaption = NodePath("Window/Layout/Content/VBox/DeckRow/LblDeckCaption")
 _lblDeckCount = NodePath("Window/Layout/Content/VBox/Body/Left/LeftHeader/LblDeckCount")
@@ -92,6 +96,15 @@ layout_mode = 2
 theme_type_variation = &"Title"
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
+
+[node name="StarBar" type="HBoxContainer" parent="Window/Layout/Rail/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+script = ExtResource("5_starbar")
+FilledStarTexture = ExtResource("6_star_filled")
+EmptyStarTexture = ExtResource("7_star_empty")
+IconSize = Vector2(18, 18)
 
 [node name="Rule" type="HSeparator" parent="Window/Layout/Rail/Margin/VBox" unique_id=124696890]
 layout_mode = 2
