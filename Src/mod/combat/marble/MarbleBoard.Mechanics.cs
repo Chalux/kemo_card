@@ -6,57 +6,27 @@ public sealed partial class MarbleBoard
 
     private void HandleBallPhysicalStrike(MarbleBall ball, MarblePegContact contact, List<MarbleEvent>? events)
     {
-        // 一次性附魔：首次物理撞钉时在碰撞点播撒特殊碰撞物（调试 / 卡牌附魔）。
-        if (ball.TryConsumeFirstHitSpawn(out var firstHitSpawn))
-            SpawnSpecialObjectsAt(contact.Position, ball.Color, $"ball:{ball.Id}", firstHitSpawn, events);
-
-        ball.PhysicalStrikeCount++;
-        ball.CpStrikeCounter++;
-        ball.ScpStrikeCounter++;
+        ref var strikes = ref ball.StrikesRef;
+        strikes.RecordPhysicalStrike();
 
         // 1. CP 计数（§3.2）：每球独立，按触发次数 1, 2, 4, 8, 16, 32 封顶递增，不重置。
         var cpThreshold = EffectiveCpThreshold;
-        while (ball.CpStrikeCounter >= cpThreshold)
+        while (strikes.TryConsumeCpTrigger(cpThreshold, out var triggerCount, out var gain))
         {
-            ball.CpStrikeCounter -= cpThreshold;
-            ball.CpTriggerCount++;
-            var gain = ball.CpTriggerCount >= 6
-                ? MarblePhysicsConfig.MaxCpGainPerTrigger
-                : 1 << (ball.CpTriggerCount - 1);
             AddCCount(CCountOwnerSlot, gain);
-            events?.Add(new MarbleCpGainedEvent(ball.Id, ball.CpTriggerCount, gain, GetCCount(CCountOwnerSlot)));
+            events?.Add(new MarbleCpGainedEvent(ball.Id, triggerCount, gain, GetCCount(CCountOwnerSlot)));
         }
 
         // 2. SCP 计数（§3.1）：每球独立，6 档递增并在「激烈」后重置；爆弹半径按弹珠尺寸缩放。
         var scpThreshold = EffectiveScpThreshold;
         var radiusScale = ball.Radius / Config.BallRadius;
-        while (ball.ScpStrikeCounter >= scpThreshold)
+        while (strikes.TryConsumeScpTrigger(scpThreshold, out var size))
         {
-            ball.ScpStrikeCounter -= scpThreshold;
-            var size = (EMarbleBombSize)ball.ScpTierIndex;
             TriggerBomb(contact.Position, size, radiusScale, ball.Points, ball.Color, contact.Peg.Id, ball.Id, events);
-            if (size == EMarbleBombSize.Intense)
-            {
-                ball.ScpTierIndex = 0;
-                ball.ScpStrikeCounter = 0;
-            }
-            else
-            {
-                ball.ScpTierIndex++;
-            }
         }
 
-        // 3. 弹珠自带爆弹与连锁
-        if (ball.Spec.BombOnHit is { } ballBomb)
-            TriggerBomb(contact.Position, ballBomb, radiusScale, ball.Points, ball.Color, contact.Peg.Id, ball.Id, events);
-
-        foreach (var chain in ball.Chains)
-        {
-            if (chain.RemainingCharges <= 0)
-                continue;
-            chain.RemainingCharges--;
-            TriggerChain(contact.Peg, chain, ball.Points, ball.Color, ball.Id, events);
-        }
+        // 3. 弹珠自身挂载的可扩展撞钉效果（爆弹 / 连锁 / 自定义附魔）。
+        ball.DispatchPegStrikeEffects(this, contact.Peg, contact.Position, radiusScale, events);
 
         // 4. 充能撞钉（§3.7）：单颗弹珠在场期间每枚充能撞钉最多触发 1 次
         if (contact.Peg.AttachedEffect is { Kind: EMarblePegEffectKind.Charge } chargeEffect)
@@ -193,7 +163,7 @@ public sealed partial class MarbleBoard
     }
 
     /// <summary>触发连锁（§3.5）：按条件筛选盘面撞钉触发 OnPegHit，不计 CP/SCP 且不递归连锁。</summary>
-    private void TriggerChain(
+    internal void TriggerChain(
         MarblePeg sourcePeg,
         MarbleChainSpec chain,
         int multiplierPoints,

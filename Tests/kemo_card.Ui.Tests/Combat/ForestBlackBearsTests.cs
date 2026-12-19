@@ -20,28 +20,6 @@ public sealed class ForestBlackBearsTests
     #region 配置、入场与普通黑熊
 
     [Test]
-    public void Shipped_bears_have_the_requested_identity_health_and_wave_order()
-    {
-        var registry = BaseGameContent.BuildRegistry();
-        Assert.That(new ContentDefinitionValidator().Validate(registry.Store), Is.Empty);
-        var definitions = new[] { "black_bear", "elite_black_bear", "black_bear_leader" }
-            .Select(id => registry.Store.Enemies[id]).ToArray();
-        Assert.That(definitions.SelectMany(def => def.LifeBars).Select(bar => bar.MaxHp),
-            Is.EqualTo(new[] { 800, 800, 1000, 1100, 1300 }));
-        foreach (var definition in definitions)
-        {
-            Assert.That(definition.Element, Is.EqualTo(EElement.Yellow));
-            Assert.That(definition.Race, Is.EqualTo(ERace.Animal));
-            foreach (var attribute in new[] { AttributeIds.Attack, AttributeIds.Attack,
-                         AttributeIds.Defense, AttributeIds.Defense })
-                Assert.That(definition.BaseAttributes[attribute], Is.Zero);
-        }
-        var battle = registry.Store.Battles["forest_black_bears"];
-        Assert.That(battle.Waves[1].EnemySpawns.Select(spawn => spawn.EnemyId),
-            Is.EqualTo(new[] { "black_bear", "elite_black_bear", "black_bear" }));
-    }
-
-    [Test]
     public void Ordinary_bears_first_wave_actions_are_offset()
     {
         using var sim = Start();

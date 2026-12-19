@@ -13,13 +13,11 @@ public sealed class ERunPhaseExtensionsTests
     [Test]
     public void Only_battle_phases_count_as_combat()
     {
-        Assert.That(ERunPhase.Battle.IsCombatPhase(), Is.True);
-        Assert.That(ERunPhase.BattleEnd.IsCombatPhase(), Is.True);
-
-        ERunPhase[] savable = [ERunPhase.Init, ERunPhase.Event, ERunPhase.Reward, ERunPhase.RingEnd, ERunPhase.Finished];
-        foreach (var phase in savable)
+        foreach (var phase in Enum.GetValues<ERunPhase>())
         {
-            Assert.That(phase.IsCombatPhase(), Is.False, $"{phase} 不属于战斗阶段，保存入口应保持可用");
+            var expected = phase is ERunPhase.Battle or ERunPhase.BattleEnd;
+            Assert.That(phase.IsCombatPhase(), Is.EqualTo(expected),
+                $"{phase} 的战斗阶段判定与预期不一致（非战斗阶段保存入口应保持可用）");
         }
     }
 }

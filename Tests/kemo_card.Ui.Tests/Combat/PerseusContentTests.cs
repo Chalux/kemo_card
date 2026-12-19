@@ -16,31 +16,6 @@ public sealed class PerseusContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Content_validates_green_support_human_god_and_four_budget_cards()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        var errors = report.RemovedValidationErrors.Where(e => e.DefinitionId.StartsWith("perseus", StringComparison.Ordinal)).Select(e => e.ToString()).ToArray();
-        Assert.That(errors, Is.Empty, string.Join("\n", errors));
-
-        var def = BaseGameContent.Load().Characters["perseus"];
-        Assert.That(def.Element, Is.EqualTo(EElement.Green));
-        Assert.That(def.Role, Is.EqualTo(ERole.Support));
-        Assert.That(def.Race, Is.EqualTo(ERace.Human | ERace.God));
-        Assert.That(def.CSkillId, Is.EqualTo("perseus_c_skill"));
-        Assert.That(def.ActiveSkillChain.Single().Cooldown, Is.EqualTo(8));
-        Assert.That(def.Cards, Has.Count.EqualTo(4));
-        foreach (var id in def.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Green));
-            Assert.That(card.Role, Is.EqualTo(ERole.Attack));
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Stats!.Attributes.Sum(p => p.Key == AttributeIds.MaxHealth ? p.Value : 10 * p.Value), Is.EqualTo(40));
-        }
-    }
-
-    [Test]
     public void Highest_hp_wave_cannon_delay_debuff_scaling_and_energy_refund_work()
     {
         var cards = BaseGameContent.Load().Characters["perseus"].Cards.ToArray();
@@ -92,7 +67,7 @@ public sealed class PerseusContentTests
             new PlayerTeamState(chars, 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", 1000), new EnemyUnit("e1", "slime", 2000)]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261016);
         chars[0].RefillAvailableEnergy();

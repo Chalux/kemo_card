@@ -19,7 +19,7 @@ public sealed partial class MarbleBoard
         if (maxSteps <= 0 || !_balls.Contains(ball))
             return false;
 
-        var probe = ball.CloneForPrediction(Config);
+        var probe = ball.Body.CloneForForecast();
         for (var step = 1; step <= maxSteps; step++)
         {
             var advance = MarblePhysics.Advance(
@@ -49,10 +49,10 @@ public sealed partial class MarbleBoard
     /// <summary>与 <c>HandleBallPhysicalStrike</c> 同口径：本次碰撞先把 CP / SCP 计数各 +1 再比对阈值。</summary>
     private MarbleStrikeForecast BuildStrikeForecast(MarbleBall ball, MarblePegContact contact, int stepsUntilStrike)
     {
-        var triggersCCount = ball.CpStrikeCounter + 1 >= EffectiveCpThreshold;
-        var bombSize = ball.ScpStrikeCounter + 1 >= EffectiveScpThreshold
-            ? (EMarbleBombSize)ball.ScpTierIndex
-            : ball.Spec.BombOnHit;
+        var strikes = ball.Strikes;
+        var triggersCCount = strikes.WillTriggerCpOnNextStrike(EffectiveCpThreshold);
+        var bombSize = strikes.PredictScpBombOnNextStrike(EffectiveScpThreshold)
+            ?? ball.ForecastEffectBombOnNextStrike();
         var center = bombSize.HasValue ? contact.Position : contact.Peg.Position;
         bombSize ??= contact.Peg.AttachedEffect is { Kind: EMarblePegEffectKind.Bomb, BombSize: { } pegBomb }
             ? pegBomb

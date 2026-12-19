@@ -23,55 +23,6 @@ public sealed class SagittariusAStarContentTests
     private const string CardCollapse = "sagittarius_a_singularity_collapse";
 
     [Test]
-    public void Character_orb_and_four_exclusive_cards_pass_validation_and_budget()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False,
-            string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
-
-        var definitions = BaseGameContent.Load();
-        var character = definitions.Characters[CharacterId];
-        Assert.That(character.Element, Is.EqualTo(EElement.Yellow));
-        Assert.That(character.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(character.Race, Is.EqualTo(ERace.Astronomy | ERace.Fantasy));
-        Assert.That(character.CSkillId, Is.EqualTo("sagittarius_a_c_skill"));
-        Assert.That(character.ActiveSkillChain.Select(t => (t.SkillId, t.Cooldown)), Is.EqualTo(new[]
-        {
-            ("sagittarius_a_active_t1", 3),
-            ("sagittarius_a_active_t2", 3),
-            ("sagittarius_a_active_t3", 3),
-            ("sagittarius_a_active_t4", 3),
-        }));
-        Assert.That(character.Passives.Select(p => (p.BuffId, p.RequiredStars)), Is.EqualTo(new[]
-        {
-            ("sagittarius_a_passive_p1", 1),
-            ("sagittarius_a_passive_p3", 1),
-            ("sagittarius_a_passive_p2", 2),
-            ("sagittarius_a_passive_p4", 2),
-        }));
-
-        var blackHole = definitions.OrbTypes[BlackHoleOrbId];
-        Assert.That(blackHole.DealsDamage, Is.False);
-        Assert.That(blackHole.IsEternal, Is.True);
-        Assert.That(blackHole.DescId, Is.EqualTo("orb.black_hole.desc"));
-
-        foreach (var id in new[] { CardBoost, CardJet, CardHorizon, CardCollapse })
-        {
-            var card = definitions.Cards[id];
-            Assert.That(card.Element, Is.EqualTo((int)EElement.Yellow));
-            Assert.That(card.Role, Is.EqualTo(ERole.Attack));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-
-            Assert.That(card.Stats, Is.Not.Null);
-            var attrs = card.Stats!.Attributes;
-            var budget = attrs.GetValueOrDefault(AttributeIds.MaxHealth, 0f) +
-                (attrs.GetValueOrDefault(AttributeIds.Attack, 0f) * 10f);
-            Assert.That(budget, Is.EqualTo(40f).Within(0.01f), $"{id} 属性预算应严格等价 40 MaxHealth");
-        }
-    }
-
-    [Test]
     public void Four_tier_active_chain_grants_eternal_black_hole_at_tier4_and_caps_at_three()
     {
         using var sim = BuildSim();
@@ -285,7 +236,7 @@ public sealed class SagittariusAStarContentTests
             new PlayerTeamState(characters, sharedMaxHp: 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 10000)]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261208);
     }

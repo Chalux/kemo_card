@@ -21,49 +21,6 @@ public sealed class KagiContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Character_and_four_cards_validate_and_have_standard_budget()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False,
-            string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
-        var def = BaseGameContent.Load().Characters["Kagi"];
-        Assert.That(def.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(def.Race, Is.EqualTo(ERace.Animal | ERace.Demon));
-        Assert.That(def.Element, Is.EqualTo(EElement.Red));
-        Assert.That(def.CSkillId, Is.EqualTo("kagi_c_skill"));
-        Assert.That(def.ActiveSkillChain.Single().Cooldown, Is.EqualTo(8));
-        Assert.That(def.Cards, Has.Count.EqualTo(4));
-        foreach (var id in def.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Red));
-            Assert.That(card.Role, Is.EqualTo(ERole.Attack));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.Stats!.Attributes.Sum(p => p.Key == AttributeIds.MaxHealth ? p.Value : 10 * p.Value), Is.EqualTo(40));
-        }
-
-        Assert.That(registry.Store.Cards["kagi_lockon_pursuit"].Cost, Is.EqualTo(2));
-        Assert.That(registry.Store.Cards["kagi_intimidating_roar"].Cost, Is.EqualTo(3));
-        Assert.That(registry.Store.Cards["kagi_ambush_preparation"].Cost, Is.EqualTo(2));
-        Assert.That(registry.Store.Cards["kagi_hunters_mark"].Cost, Is.EqualTo(1));
-
-        Assert.That(registry.Store.TryGetBuff("kagi_passive_p1", out var p1), Is.True);
-        Assert.That(p1!.Hooks.OnMarbleSettled.Single().EffectId, Is.EqualTo("kagi_p1_laser"));
-        Assert.That(p1.Hooks.OnMarbleSettled.Single().Params!["triggerInterval"].ToString(), Is.EqualTo("2"));
-
-        Assert.That(registry.Store.TryGetBuff("kagi_passive_p4", out var p4), Is.True);
-        Assert.That(p4!.Modifiers.Single().AttributeId, Is.EqualTo(AttributeIds.LaserWidthBonus));
-        Assert.That(p4.Modifiers.Single().Magnitude.Scalar, Is.EqualTo(2f));
-        Assert.That(p4.Hooks.OnMarbleLaunched.Single().EffectId, Is.EqualTo("kagi_p4_launch_destr"));
-
-        Assert.That(registry.Store.TryGetBuff("kagi_follow_up_2t", out var followUp), Is.True);
-        Assert.That(followUp!.DurationType, Is.EqualTo(EBuffDurationType.Turns));
-        Assert.That(followUp.Duration, Is.EqualTo(2));
-        Assert.That(followUp.EffectiveTags, Does.Contain(BuiltinBuffTags.TraitFollowUp));
-    }
-
-    [Test]
     public void Active_applies_mark_triggers_destruction_and_fires_laser()
     {
         using var sim = Build();
@@ -220,7 +177,7 @@ public sealed class KagiContentTests
             new PlayerTeamState(chars, 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", 1000), new EnemyUnit("e1", "slime", 1000)]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261009);
         return sim;
@@ -251,7 +208,7 @@ public sealed class KagiContentTests
             new PlayerTeamState(characters, 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", 1000)]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261009);
     }

@@ -1,6 +1,16 @@
+using System.Globalization;
+using System.Text.Json;
 using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Mod.Combat.Buffs;
+using KemoCard.Mod.Combat.Commands;
+using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Presentation;
+using KemoCard.Mod.Combat.Rules;
+using KemoCard.Mod.Combat.Runtime;
+using KemoCard.Mod.Combat.StateMachine;
 using KemoCard.Mod.Combat;
 using NUnit.Framework;
 
@@ -132,4 +142,19 @@ public sealed class CharacterBattleInstanceTests
                 [AttributeIds.InitialEnergy] = initialEnergy,
                 [AttributeIds.MaxEnergy] = maxEnergy,
             });
+
+    [Test]
+    public void Role_pool_cards_are_merged_into_battle_deck_at_creation()
+    {
+        var registry = CombatTestHelper.CreateRegistry(new() { Id = "exclusive", Stats = new() { HpCap = 25 } },
+            new() { Id = "obtained", Role = ERole.Attack, Stats = new() { HpCap = 25 } });
+        var source = new CharacterInstance(new CharacterDto { Id = "hero", Role = ERole.Attack, Cards = ["exclusive"] });
+        var pools = new Dictionary<ERole, IReadOnlyList<string>>
+        {
+            [ERole.Attack] = ["obtained"],
+        };
+        var result = CharacterBattleInstance.TryCreate(source, registry, new HostRng(1, "audit"), out var error, pools);
+        Assert.That(result, Is.Not.Null, error);
+        Assert.That(result!.OwnedCardIds, Does.Contain("obtained"));
+    }
 }

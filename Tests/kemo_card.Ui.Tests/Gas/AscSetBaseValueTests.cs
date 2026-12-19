@@ -87,4 +87,14 @@ public sealed class AscSetBaseValueTests
             Is.EqualTo(50f),
             "重算后必须保留队伍 ASC 的 Multiply 修饰符贡献（此前被覆盖成 25）");
     }
+
+    [Test]
+    public void OnAttributeChanged_fires_when_base_changes()
+    {
+        var set = GasTestHelper.CreateAttributeSet((AttributeIds.MaxHealth, 10f));
+        string? changed = null;
+        set.AttributeChanged += (_, e) => changed = e.AttributeId;
+        set.SetBaseValue(AttributeIds.MaxHealth, 15f);
+        Assert.That(changed, Is.EqualTo(AttributeIds.MaxHealth));
+    }
 }

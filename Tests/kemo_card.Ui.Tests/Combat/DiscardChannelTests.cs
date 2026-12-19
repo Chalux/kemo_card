@@ -1,13 +1,14 @@
-using KemoCard.Frame.Content;
+using System.Text.Json;
 using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Gas;
 using KemoCard.Frame.Scripting;
-using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Combat;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Combat;
@@ -218,4 +219,171 @@ public sealed class DiscardChannelTests
             runSeed: seed);
     }
 
+    #region 嵌套选牌弃置
+
+    [TestCase("review.chain")]
+    [TestCase("review.discard")]
+    public void Inactive_conditional_discard_does_not_require_or_reserve_a_card(string gatedEffect)
+    {
+        using var sim = BuildDiscardReviewSim();
+        var skill = AddNestedDiscard(sim, useActions: false);
+        sim.Definitions.Store.EffectsMutable[gatedEffect].Conditions.Add(new()
+        {
+            Kind = "CardPlayedThisTurn", Params = new() { ["count"] = 1 }
+        });
+        sim.Definitions.Store.EffectsMutable["review.random"] = new()
+        {
+            Id = "review.random", Kind = EEffectKind.Discard, Params = new() { ["random"] = true }
+        };
+        skill.EffectRefs.Insert(0, new() { EffectId = "review.random" });
+        sim.Definitions.Store.SkillsMutable[skill.Id] = skill;
+        var character = sim.PlayerTeam.Characters[0];
+        character.GainSkillCounter(5);
+
+        Assert.That(DiscardSelection.Resolve(sim, skill, 0), Is.Null);
+        var result = sim.TryApply(new CastActiveSkillCommand(0, []));
+        Assert.That(result.Success, Is.True, result.Error);
+        Assert.That(character.Graveyard.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Random_ally_discard_reuses_the_preview_targets_at_submission()
+    {
+        using var sim = BuildDiscardReviewSim();
+        var skill = new SkillDto
+        {
+            Id = "review.skill",
+            TargetOverride = new() { Side = ETargetSide.Ally, Scope = ETargetScope.RandomN, TargetCount = 2 },
+            ActionRefs = AddNestedDiscard(sim, useActions: true).ActionRefs
+        };
+        sim.Definitions.Store.SkillsMutable[skill.Id] = skill;
+        foreach (var member in sim.PlayerTeam.Characters)
+            member.DrawCards(1);
+        sim.PlayerTeam.Characters[0].GainSkillCounter(5);
+
+        var targets = CombatTargeting.ResolveActiveSkillTargets(sim, skill, 0, [], out _)!;
+        Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.False);
+        Assert.That(CombatTargeting.ResolveActiveSkillTargets(sim, skill, 0, [], out _), Is.EqualTo(targets));
+        Assert.That(sim.RandomTargetSkillCasts, Is.Zero);
+        var cards = targets.Select(target => new HandCardChoice(target.Index,
+            sim.PlayerTeam.Characters[target.Index].HandSlots[0].RuntimeInstanceId!)).ToArray();
+        Assert.That(cards, Has.Length.EqualTo(2));
+        Assert.That(DiscardSelection.BuildPlan(sim, skill, 0, targets)!.TryAssign(cards, out _), Is.True);
+
+        var result = sim.TryApply(new CastActiveSkillCommand(0, targets, DiscardCards: cards));
+        Assert.That(result.Success, Is.True, result.Error);
+        Assert.That(sim.RandomTargetSkillCasts, Is.EqualTo(1));
+        foreach (var card in cards)
+            Assert.That(sim.PlayerTeam.CardPiles.Graveyard.Single(entry => entry.CharacterIndex == card.CharacterIndex).RuntimeInstanceId,
+                Is.EqualTo(card.RuntimeInstanceId));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Nested_discard_must_accept_selected_slot(bool useActions)
+    {
+        using var sim = BuildDiscardReviewSim();
+        var skill = AddNestedDiscard(sim, useActions);
+        sim.Definitions.Store.SkillsMutable[skill.Id] = skill;
+        sim.PlayerTeam.Characters[0].GainSkillCounter(5);
+
+        var result = sim.TryApply(new CastActiveSkillCommand(0, [], [0]));
+
+        Assert.That(result.Success, Is.True, result.Error);
+        Assert.That(sim.PlayerTeam.Characters[0].HandSlots[0].IsEmpty, Is.True);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Nested_required_discard_must_reject_missing_selection_before_spending_cooldown(bool useActions)
+    {
+        using var sim = BuildDiscardReviewSim();
+        var skill = AddNestedDiscard(sim, useActions);
+        sim.Definitions.Store.SkillsMutable[skill.Id] = skill;
+        var character = sim.PlayerTeam.Characters[0];
+        character.GainSkillCounter(5);
+
+        var result = sim.TryApply(new CastActiveSkillCommand(0, []));
+
+        Assert.That(result.Success, Is.False);
+        Assert.That(character.SkillCounter, Is.EqualTo(5));
+        Assert.That(character.HandSlots[0].IsEmpty, Is.False);
+    }
+
+    [Test]
+    public void Discard_selection_must_count_repeated_leaves_merge_each_reference_and_ignore_random_discards()
+    {
+        using var sim = BuildDiscardReviewSim();
+        sim.PlayerTeam.Characters[0].DrawCards(4);
+        sim.Definitions.Store.SkillActionsMutable["review.discard"] = new()
+        {
+            Id = "review.discard", Kind = ESkillActionKind.Discard,
+            Params = new() { ["count"] = 5, ["random"] = true }
+        };
+        sim.Definitions.Store.SkillActionsMutable["review.chain"] = new()
+        {
+            Id = "review.chain", Kind = ESkillActionKind.ChainActions,
+            ActionRefs =
+            [
+                new() { ActionId = "review.discard", Params = new() { ["count"] = 1, ["random"] = false } },
+                new() { ActionId = "review.discard", Params = new() { ["count"] = 2, ["random"] = false, ["allowFewer"] = true } },
+                new() { ActionId = "review.discard" }
+            ]
+        };
+        var skill = new SkillDto { Id = "review.skill", ActionRefs = [new() { ActionId = "review.chain" }] };
+
+        Assert.That(DiscardSelection.Resolve(sim, skill, 0), Is.EqualTo(new DiscardSelection(1, 3)));
+    }
+
+    [Test]
+    public void Discard_selection_cycle_guard_must_preserve_noncyclic_sibling()
+    {
+        using var sim = BuildDiscardReviewSim();
+        var skill = AddNestedDiscard(sim, useActions: true);
+        sim.Definitions.Store.SkillActionsMutable["review.chain"].ActionRefs.Insert(0, new() { ActionId = "review.chain" });
+
+        Assert.That(DiscardSelection.Resolve(sim, skill, 0), Is.EqualTo(new DiscardSelection(1, 1)));
+    }
+
+    #endregion
+
+    private static CombatSimulation BuildDiscardReviewSim()
+    {
+        var characters = Enumerable.Range(0, 4).Select(i => CharacterBattleInstance.CreateForTests($"c{i}",
+            new Dictionary<string, float>
+            {
+                [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 40
+            },
+            drawPile: Enumerable.Range(0, 5).Select(j => new CardRuntimeEntry("xuanyu_thunder_raid", $"card{i}.{j}")),
+            activeSkillChain: [new() { SkillId = "review.skill", Cooldown = 5 }], element: EElement.Red)).ToArray();
+        characters[0].DrawCards(1);
+        var enemies = new[] { new EnemyUnit("e", "unknown", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 1000 }) };
+        return new(new PlayerTeamState(characters, 1000), new EnemyTeamState(enemies), new CombatRuleEngine([]),
+            BaseGameContent.BuildRegistry(), initialPhase: ECombatPhase.Player);
+    }
+
+    private static SkillDto AddNestedDiscard(CombatSimulation sim, bool useActions)
+    {
+        if (useActions)
+        {
+            sim.Definitions.Store.SkillActionsMutable["review.discard"] = new()
+            {
+                Id = "review.discard", Kind = ESkillActionKind.DiscardAndRecord, Params = new() { ["count"] = 1 }
+            };
+            sim.Definitions.Store.SkillActionsMutable["review.chain"] = new()
+            {
+                Id = "review.chain", Kind = ESkillActionKind.ChainActions, ActionRefs = [new() { ActionId = "review.discard" }]
+            };
+            return new() { Id = "review.skill", ActionRefs = [new() { ActionId = "review.chain" }] };
+        }
+        sim.Definitions.Store.EffectsMutable["review.discard"] = new()
+        {
+            Id = "review.discard", Kind = EEffectKind.Discard, Params = new() { ["count"] = 1 }
+        };
+        sim.Definitions.Store.EffectsMutable["review.chain"] = new()
+        {
+            Id = "review.chain", Kind = EEffectKind.ChainEffects, EffectRefs = [new() { EffectId = "review.discard" }]
+        };
+        return new() { Id = "review.skill", EffectRefs = [new() { EffectId = "review.chain" }] };
+    }
 }

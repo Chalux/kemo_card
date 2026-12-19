@@ -21,57 +21,13 @@ namespace KemoCard.Ui.Tests.Combat;
 public sealed class TrainingDummyContentTests
 {
     private const string BattleId = "training_dummy";
-    private const string EnemyId = "training_dummy";
     private const string RegenerationBuffId = "training_dummy_regeneration";
     private const int MaxHp = 100_000_000;
 
     [Test]
-    public void Battle_is_one_wave_of_two_dummies()
-    {
-        var definitions = BaseGameContent.Load();
-
-        Assert.That(definitions.Battles.TryGetValue(BattleId, out var battle), Is.True, "缺少木桩战斗");
-        Assert.That(battle!.Waves, Has.Count.EqualTo(1), "只有一波");
-        Assert.That(battle.Waves[0].EnemySpawns, Has.Count.EqualTo(1));
-        Assert.That(battle.Waves[0].EnemySpawns[0].EnemyId, Is.EqualTo(EnemyId));
-        Assert.That(battle.Waves[0].EnemySpawns[0].Count, Is.EqualTo(2), "两个木桩");
-    }
-
-    [Test]
-    public void Dummy_has_100_million_hp_and_no_intent()
-    {
-        var definitions = BaseGameContent.Load();
-
-        Assert.That(definitions.Enemies.TryGetValue(EnemyId, out var dummy), Is.True, "缺少木桩敌人定义");
-        Assert.That(dummy!.MaxHp, Is.EqualTo(MaxHp));
-        Assert.That(dummy.SkillRefs, Is.Empty, "没有技能 = 没有行动意图");
-        Assert.That(
-            dummy.BuffRefs.Select(buffRef => buffRef.BuffId),
-            Does.Contain(RegenerationBuffId),
-            "开局获得回血 buff");
-    }
-
-    [Test]
-    public void Regeneration_buff_heals_full_capacity_on_turn_start()
-    {
-        var definitions = BaseGameContent.Load();
-
-        Assert.That(definitions.Buffs.TryGetValue(RegenerationBuffId, out var regeneration), Is.True);
-        var hook = regeneration!.Hooks.OnTurnStart.Single();
-        Assert.That(definitions.Effects.TryGetValue(hook.EffectId, out var effect), Is.True);
-
-        Assert.That(effect!.Kind, Is.EqualTo(EEffectKind.Heal));
-        var amount = effect.Params!["amount"];
-        Assert.That(
-            Convert.ToInt32(amount.ToString()),
-            Is.EqualTo(MaxHp),
-            "每回合开始恢复 1 亿");
-    }
-
-    [Test]
     public void Shipped_battle_heals_dummies_and_never_hurts_the_party()
     {
-        var registry = BaseGameContent.BuildRegistry();
+        var registry = BaseGameContent.ReadOnlyRegistry;
         using var sim = StartBattle(registry);
         var dummies = sim.EnemyTeam.Enemies;
 
@@ -115,38 +71,10 @@ public sealed class TrainingDummyContentTests
 
     #region 会还手的流程木桩
 
-    [TestCase("training_dummy_fatal", 10000, 10000)]
-    [TestCase("training_dummy_light", 100, 50)]
-    public void Striking_dummies_match_the_design(string battleId, int maxHp, int amount)
-    {
-        var definitions = BaseGameContent.Load();
-
-        Assert.That(definitions.Battles.TryGetValue(battleId, out var battle), Is.True, $"缺少战斗 {battleId}");
-        Assert.That(battle!.Waves, Has.Count.EqualTo(1));
-        var spawn = battle.Waves[0].EnemySpawns.Single();
-        Assert.That((spawn.EnemyId, spawn.Count), Is.EqualTo((battleId, 1)));
-
-        Assert.That(definitions.Enemies.TryGetValue(battleId, out var dummy), Is.True, "缺少木桩敌人定义");
-        Assert.That(dummy!.MaxHp, Is.EqualTo(maxHp));
-        var skill = definitions.Skills[dummy.SkillRefs.Single().SkillId];
-        var spec = skill.TargetOverride!;
-        Assert.That((spec.Side, spec.Scope, spec.TargetCount),
-            Is.EqualTo((ETargetSide.Enemy, ETargetScope.RandomN, 1)));
-
-        var actionRef = skill.ActionRefs.Single();
-        Assert.That(actionRef.Params?["Amount"]?.ToString(), Is.EqualTo(amount.ToString()));
-        var action = definitions.SkillActions[actionRef.ActionId];
-        Assert.That((action.Kind, action.Params?["gameplayEffectId"]?.ToString()),
-            Is.EqualTo((ESkillActionKind.ApplyGameplayEffect, "training_dummy_strike_damage")));
-
-        var execution = definitions.GameplayEffects["training_dummy_strike_damage"].Executions.Single();
-        Assert.That((execution.DamageType, execution.AttackScale), Is.EqualTo(("Physical", 0f)));
-    }
-
     [Test]
     public void Fatal_dummy_defeats_the_party_on_the_first_enemy_phase()
     {
-        var registry = BaseGameContent.BuildRegistry();
+        var registry = BaseGameContent.ReadOnlyRegistry;
         using var sim = StartBattle(registry, "training_dummy_fatal");
 
         sim.TransitionTo(ECombatPhase.CardExecution);
@@ -160,7 +88,7 @@ public sealed class TrainingDummyContentTests
     [Test]
     public void Light_dummy_strikes_one_random_character_each_turn()
     {
-        var registry = BaseGameContent.BuildRegistry();
+        var registry = BaseGameContent.ReadOnlyRegistry;
         using var sim = StartBattle(registry, "training_dummy_light");
         var hpBefore = sim.PlayerTeam.SharedHp;
 

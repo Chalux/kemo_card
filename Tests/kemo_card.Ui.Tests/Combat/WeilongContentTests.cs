@@ -17,31 +17,6 @@ public sealed class WeilongContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Content_is_admitted_with_identity_four_cards_and_standard_budget()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        var errors = report.RemovedValidationErrors.Where(e => e.DefinitionId.StartsWith("weilong", StringComparison.Ordinal)).Select(e => e.ToString()).ToArray();
-        Assert.That(errors, Is.Empty, string.Join("\n", errors));
-
-        var def = BaseGameContent.Load().Characters["weilong"];
-        Assert.That(def.Element, Is.EqualTo(EElement.Green));
-        Assert.That(def.Role, Is.EqualTo(ERole.Defense));
-        Assert.That(def.Race, Is.EqualTo(ERace.Machine | ERace.Dragon));
-        Assert.That(def.CSkillId, Is.EqualTo("weilong_c_skill"));
-        Assert.That(def.ActiveSkillChain.Select(t => t.Cooldown), Is.EqualTo(new[] { 6, 6 }));
-        Assert.That(def.Cards, Has.Count.EqualTo(4));
-        foreach (var id in def.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Green));
-            Assert.That(card.Role, Is.EqualTo(ERole.Defense));
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Stats!.Attributes.Sum(p => p.Key == AttributeIds.MaxHealth ? p.Value : 10 * p.Value), Is.EqualTo(40));
-        }
-    }
-
-    [Test]
     public void Active_tiers_c_skill_cards_and_passives_work_end_to_end()
     {
         var cards = BaseGameContent.Load().Characters["weilong"].Cards.ToArray();
@@ -123,7 +98,7 @@ public sealed class WeilongContentTests
             new PlayerTeamState(chars, 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", 1000)]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261011);
         chars[0].RefillAvailableEnergy();

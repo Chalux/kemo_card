@@ -44,7 +44,7 @@ public sealed class MarbleRuntime
     public IReadOnlyList<MarbleBall> ActiveBalls => _board.ActiveBalls;
 
     /// <summary>场上活跃的特殊碰撞物（植物族播种 / 玉米粒 / 石榴籽）。</summary>
-    public IReadOnlyList<MarbleBall> SpecialObjects => _board.SpecialObjects;
+    public IReadOnlyList<MarbleSpecialObject> SpecialObjects => _board.SpecialObjects;
 
     /// <summary>场上是否还有需要继续推进的弹珠或特殊碰撞物。</summary>
     public bool HasActiveSimulationBodies => _board.ActiveBalls.Count > 0 || _board.SpecialObjects.Count > 0;
@@ -166,14 +166,13 @@ public sealed class MarbleRuntime
         }
 
         var spec = _queue[0];
-        var ball = new MarbleBall(
-            -1,
+        var probe = MarblePhysicsBody.CreateForTrajectoryPrediction(
             spec,
             Config.LaunchOrigin,
             MarbleVec.FromAngle(angleRadians) * Config.LaunchSpeed,
             Config);
-        var stepPoints = new List<MarbleVec> { ball.Position };
-        var pathPoints = new List<MarbleVec> { ball.Position };
+        var stepPoints = new List<MarbleVec> { probe.Position };
+        var pathPoints = new List<MarbleVec> { probe.Position };
         var pathLength = 0d;
         MarbleVec? firstCollision = null;
         var leftBoard = false;
@@ -181,7 +180,7 @@ public sealed class MarbleRuntime
         for (var step = 0; step < MaxPredictionSteps; step++)
         {
             var advance = MarblePhysics.Advance(
-                Config, _board.Pegs, ball, MarblePhysicsConfig.FixedDelta, scoreContacts: false,
+                Config, _board.Pegs, probe, MarblePhysicsConfig.FixedDelta, scoreContacts: false,
                 environment: _board.Environment);
 
             var remaining = maxPathLength - pathLength;
@@ -226,12 +225,12 @@ public sealed class MarbleRuntime
                 break;
 
             if (!clipped)
-                stepPoints.Add(ball.Position);
+                stepPoints.Add(probe.Position);
 
             if (clipped || pathLength >= maxPathLength)
                 break;
 
-            if (ball.Motion.IsNearlyStill(
+            if (probe.IsNearlyStill(
                     Config.StuckSamples,
                     Config.StuckDisplacementTolerance,
                     Config.StuckPathTolerance))
@@ -255,6 +254,15 @@ public sealed class MarbleRuntime
         _board.TrySpawnActive(spec, position, velocity, ignorePegId);
 
     /// <summary>场上生成一枚特殊碰撞物（植物族）；不阻挡发射、不占活跃弹珠上限。</summary>
+    public bool TrySpawnSpecialObject(
+        MarbleSpecialObjectSpec spec,
+        MarbleVec position,
+        MarbleVec velocity,
+        string? sourceId = null,
+        List<MarbleEvent>? events = null) =>
+        _board.TrySpawnSpecialObject(spec, position, velocity, sourceId, events);
+
+    /// <summary>场上生成一枚特殊碰撞物（兼容重载，忽略弹珠效果列表）。</summary>
     public bool TrySpawnSpecialObject(
         MarbleBallSpec spec,
         MarbleVec position,
@@ -427,6 +435,12 @@ public sealed class MarbleRuntime
 
     public bool AddChainToQueuedBalls(MarbleChainSpec chain, bool all = false) =>
         _queue.AddChainToQueued(chain, all);
+
+    public bool AddEffectToQueuedBalls(IMarbleBallEffect effect, bool all = false) =>
+        _queue.AddEffectToQueued(effect, all);
+
+    public int AddEffectToActiveBalls(IMarbleBallEffect effect) =>
+        _board.AddEffectToActiveBalls(effect);
 
     /// <summary>设置或替换指定撞钉的唯一附加效果。</summary>
     public bool TrySetPegEffect(string pegId, MarblePegEffect? effect) => _board.TrySetPegEffect(pegId, effect);

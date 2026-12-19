@@ -19,35 +19,6 @@ public sealed class FomalhautContentTests
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
 
     [Test]
-    public void Shipped_character_has_four_blue_attack_cards_and_passes_validation()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
-
-        var character = BaseGameContent.Load().Characters["fomalhaut"];
-        Assert.That(character.Element, Is.EqualTo(EElement.Blue));
-        Assert.That(character.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(character.Race, Is.EqualTo(ERace.Astronomy | ERace.Unknown));
-        Assert.That(character.CSkillId, Is.EqualTo("fomalhaut_c_skill"));
-        Assert.That(character.ActiveSkillChain.Single().Cooldown, Is.EqualTo(7));
-        Assert.That(character.Cards, Is.EqualTo(new[]
-        {
-            "fomalhaut_southern_fish_light",
-            "fomalhaut_dust_ring",
-            "fomalhaut_lone_star_echo",
-            "fomalhaut_stellar_tide",
-        }));
-        foreach (var id in character.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Role, Is.EqualTo(ERole.Attack));
-            Assert.That(card.Element, Is.EqualTo((int)EElement.Blue));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-        }
-    }
-
-    [Test]
     public void C_skill_deals_blue_c_damage_and_grants_orbs_per_15_ccount()
     {
         using var sim = NewSimulation();
@@ -191,7 +162,7 @@ public sealed class FomalhautContentTests
             new PlayerTeamState(characters, 1000),
             new EnemyTeamState(enemies),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261008);
     }

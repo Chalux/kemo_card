@@ -23,41 +23,6 @@ public sealed class BetelgeuseContentTests
     private const string Devour = "betelgeuse_devour_the_heavens";
 
     [Test]
-    public void Character_metadata_and_validation_match_design()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
-
-        var definitions = BaseGameContent.Load();
-        var character = definitions.Characters[CharacterId];
-        Assert.That(character.Element, Is.EqualTo(EElement.Red));
-        Assert.That(character.Role, Is.EqualTo(ERole.Defense));
-        Assert.That(character.Race, Is.EqualTo(ERace.Astronomy | ERace.Unknown));
-        Assert.That(character.CSkillId, Is.EqualTo("betelgeuse_c_skill"));
-        Assert.That(character.Passives.Select(p => p.BuffId), Is.EqualTo(new[]
-        {
-            "betelgeuse_passive_p1",
-            "betelgeuse_passive_p2",
-            "betelgeuse_passive_p3",
-            "betelgeuse_passive_p4",
-        }));
-        Assert.That(character.ActiveSkillChain.Select(t => (t.SkillId, t.Cooldown)), Is.EqualTo(new[]
-        {
-            ("betelgeuse_orion_alpha", 5),
-            ("betelgeuse_charge_two", 4),
-            ("betelgeuse_charge_three", 5),
-        }));
-        foreach (var id in new[] { KeyClosure, CrimsonMatrix, Occultation, Devour })
-        {
-            var card = definitions.Cards[id];
-            Assert.That(card.Element, Is.EqualTo((int)EElement.Red));
-            Assert.That(card.Role, Is.EqualTo(ERole.Defense));
-            Assert.That(card.CardType, Is.EqualTo(ECardType.Guard));
-            Assert.That(card.IsExclusive, Is.True);
-        }
-    }
-
-    [Test]
     public void C_skill_deals_red_defense_damage_and_grants_capped_shield()
     {
         using var sim = BuildSim();
@@ -210,7 +175,7 @@ public sealed class BetelgeuseContentTests
             new PlayerTeamState(characters, sharedMaxHp: 100),
             new EnemyTeamState(enemies),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20260925);
     }

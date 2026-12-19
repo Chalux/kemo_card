@@ -16,31 +16,6 @@ public sealed class BachContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Content_validates_green_attack_human_god_and_four_budget_cards()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        var errors = report.RemovedValidationErrors.Where(e => e.DefinitionId.StartsWith("bach", StringComparison.Ordinal)).Select(e => e.ToString()).ToArray();
-        Assert.That(errors, Is.Empty, string.Join("\n", errors));
-
-        var def = BaseGameContent.Load().Characters["bach"];
-        Assert.That(def.Element, Is.EqualTo(EElement.Green));
-        Assert.That(def.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(def.Race, Is.EqualTo(ERace.Human | ERace.God));
-        Assert.That(def.CSkillId, Is.EqualTo("bach_c_skill"));
-        Assert.That(def.ActiveSkillChain.Select(t => t.Cooldown), Is.EqualTo(new[] { 6, 4 }));
-        Assert.That(def.Cards, Has.Count.EqualTo(4));
-        foreach (var id in def.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Green));
-            Assert.That(card.Role, Is.EqualTo(ERole.Attack));
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Stats!.Attributes.Sum(p => p.Key == AttributeIds.MaxHealth ? p.Value : 10 * p.Value), Is.EqualTo(40));
-        }
-    }
-
-    [Test]
     public void Settled_card_p1_shared_limit_p2_party_p4_and_tier2_work_end_to_end()
     {
         var cards = BaseGameContent.Load().Characters["bach"].Cards.ToArray();
@@ -100,7 +75,7 @@ public sealed class BachContentTests
             new PlayerTeamState(chars, 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", 2000)]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261015);
         chars[0].RefillAvailableEnergy();

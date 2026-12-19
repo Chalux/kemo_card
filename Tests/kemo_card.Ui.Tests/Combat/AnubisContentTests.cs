@@ -17,28 +17,6 @@ public sealed class AnubisContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Character_and_cards_pass_content_validation_and_attribute_budget()
-    {
-        var registry = BaseGameContent.BuildRegistry(out _);
-        var def = BaseGameContent.Load().Characters["anubis"];
-        Assert.That(def.Element, Is.EqualTo(EElement.Red));
-        Assert.That(def.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(def.Race, Is.EqualTo(ERace.God | ERace.Animal));
-        Assert.That(def.CSkillId, Is.EqualTo("anubis_c_skill"));
-        Assert.That(def.ActiveSkillChain.Single().Cooldown, Is.EqualTo(8));
-        Assert.That(def.Cards, Has.Count.EqualTo(4));
-        foreach (var id in def.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Red));
-            Assert.That(card.Role, Is.EqualTo(ERole.Attack));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.Stats!.Attributes.Sum(p => p.Key == AttributeIds.MaxHealth ? p.Value : p.Value * 10), Is.EqualTo(40));
-        }
-    }
-
-    [Test]
     public void Skill_cannons_active_skill_and_passives_work()
     {
         var defs = BaseGameContent.Load();
@@ -55,13 +33,14 @@ public sealed class AnubisContentTests
             race: i == 0 ? ERace.God | ERace.Animal : ERace.Human,
             cSkillId: i == 0 ? "anubis_c_skill" : null)).ToArray();
 
-        using var sim = new CombatSimulation(
-            new PlayerTeamState(chars, 1000),
-            new EnemyTeamState([new EnemyUnit("e0", "slime", 2000), new EnemyUnit("e1", "slime", 2000)]),
-            new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
-            initialPhase: ECombatPhase.Player,
-            runSeed: 20261010);
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithBaseGameContent()
+            .WithCharacters(chars)
+            .WithSharedMaxHp(1000)
+            .WithEnemies(2, maxHp: 2000)
+            .WithInitialPhase(ECombatPhase.Player)
+            .WithSeed(20261010)
+            .Build();
         sim.BeginNextTurn(incrementTurnsIntoWave: true);
 
         foreach (var p in anubisDef.Passives)

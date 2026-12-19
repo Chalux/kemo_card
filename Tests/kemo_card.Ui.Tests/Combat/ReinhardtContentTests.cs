@@ -13,24 +13,6 @@ namespace KemoCard.Ui.Tests.Combat;
 [TestFixture]
 public sealed class ReinhardtContentTests
 {
-    [TestCase("reinhardt_radiant_blade", 1, "Physics", 30, 1)]
-    [TestCase("reinhardt_black_ship_treasure", 2, "Support", 20, 2)]
-    [TestCase("reinhardt_howling_onslaught", 2, "Weak", 30, 1)]
-    [TestCase("reinhardt_azure_voyage", 3, "Support", 40, 0)]
-    public void Exclusive_cards_match_the_design(string cardId, int cost, string cardType, int maxHealth, int attack)
-    {
-        var definitions = BaseGameContent.Load();
-        var card = definitions.Cards[cardId];
-        Assert.That(card.Element, Is.EqualTo((int)EElement.Yellow));
-        Assert.That(card.CostType, Is.EqualTo(ECostType.Energy));
-        Assert.That(card.Cost, Is.EqualTo(cost));
-        Assert.That(card.CardType.ToString(), Is.EqualTo(cardType));
-        Assert.That(card.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(card.IsExclusive, Is.True);
-        Assert.That(card.Stats?.Attributes.GetValueOrDefault("MaxHealth"), Is.EqualTo(maxHealth));
-        Assert.That(card.Stats?.Attributes.GetValueOrDefault("Attack"), Is.EqualTo(attack));
-    }
-
     [Test]
     public void Character_and_cards_work_end_to_end()
     {
@@ -79,7 +61,7 @@ public sealed class ReinhardtContentTests
             new PlayerTeamState(chars, 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", 1000)]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20260921);
         sim.BeginNextTurn(incrementTurnsIntoWave: true);

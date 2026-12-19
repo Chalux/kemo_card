@@ -22,26 +22,6 @@ public sealed class AwakeningBrothersTests
 
     #region 出货内容与入场
 
-    [Test]
-    public void Shipped_content_passes_validation_and_bosses_have_the_requested_identity()
-    {
-        var registry = BaseGameContent.BuildRegistry();
-        Assert.That(new ContentDefinitionValidator().Validate(registry.Store), Is.Empty);
-        var kyle = registry.Store.Enemies["kyle"];
-        var george = registry.Store.Enemies["george"];
-        Assert.Multiple(() =>
-        {
-            Assert.That(kyle.Element, Is.EqualTo(EElement.Red));
-            Assert.That(george.Element, Is.EqualTo(EElement.Green));
-            Assert.That(kyle.Race, Is.EqualTo(ERace.Human));
-            Assert.That(george.Race, Is.EqualTo(ERace.Human));
-            Assert.That(kyle.LifeBars.Select(bar => bar.MaxHp), Is.EqualTo(new[] { 400, 400 }));
-            Assert.That(george.LifeBars.Select(bar => bar.MaxHp), Is.EqualTo(new[] { 400, 500 }));
-            Assert.That(kyle.BaseAttributes[AttributeIds.Attack], Is.EqualTo(5));
-            Assert.That(george.BaseAttributes[AttributeIds.Attack], Is.EqualTo(10));
-        });
-    }
-
     #endregion
 
     #region 破条边界

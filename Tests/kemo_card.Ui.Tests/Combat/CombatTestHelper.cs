@@ -1,10 +1,14 @@
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
+using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Ui.Tests.Combat;
 
 internal static class CombatTestHelper
 {
+    public static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
+    public static CombatTargetRef Enemy(int index = 0) => new(ECombatSide.Enemy, index);
+
     /// <summary>读 buff 的 IdentityMatch 条件参数（第一条该类型条件）；没有则返回 null。</summary>
     public static IReadOnlyDictionary<string, object>? IdentityParams(BuffDto buff) =>
         buff.Conditions.FirstOrDefault(condition => condition.Kind == "IdentityMatch")?.Params;

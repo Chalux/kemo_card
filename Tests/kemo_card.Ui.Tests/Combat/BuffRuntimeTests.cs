@@ -1,14 +1,21 @@
+using System.Globalization;
+using System.Text.Json;
 using KemoCard.Frame.Condition;
-using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
-using KemoCard.Frame.Gas;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Gas.Executions;
-using KemoCard.Mod.Combat;
+using KemoCard.Frame.Gas;
+using KemoCard.Frame.Scripting;
 using KemoCard.Mod.Combat.Buffs;
+using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Condition;
+using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Gas;
+using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Combat;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Combat;
@@ -518,68 +525,6 @@ public sealed class BuffRuntimeTests
 
     #endregion
 
-    #region 槽位 buff：伤害与免疫
-
-    private static GameDefinitionRegistry BuildSlotDamageRegistry()
-    {
-        var slotDamage = new BuffDto
-        {
-            Id = "buff.slot_damage",
-            DurationType = EBuffDurationType.Permanent,
-            Tags = [BuiltinBuffTags.SlotDamage],
-            Hooks = new BuffEffectHooksDto
-            {
-                OnSlotCardPlayed =
-                [
-                    new EffectRefDto
-                    {
-                        EffectId = "effect.slot_damage",
-                    },
-                ],
-            },
-        };
-        var immunity = new BuffDto
-        {
-            Id = "buff.immunity",
-            DurationType = EBuffDurationType.Permanent,
-            Tags = [BuiltinBuffTags.TraitImmuneSlotDamage],
-        };
-        return CombatTestHelper.CreateFullRegistry(
-            buffs: new Dictionary<string, BuffDto>
-            {
-                [slotDamage.Id] = slotDamage,
-                [immunity.Id] = immunity,
-            },
-            effects: new Dictionary<string, EffectDto>
-            {
-                ["effect.slot_damage"] = new()
-                {
-                    Id = "effect.slot_damage",
-                    Kind = EEffectKind.Damage,
-                    Params = new Dictionary<string, object> { ["amount"] = 5 },
-                },
-            });
-    }
-
-    #endregion
-
-    #region 槽位 buff：充能
-
-    #endregion
-
-    #region 连携批量定档
-
-    private static CardDto ElementCard(string id, EElement element, ECardType type = ECardType.Physics) => new()
-    {
-        Id = id,
-        DisplayNameId = id,
-        Element = (int)element,
-        CardType = type,
-        TargetSide = ETargetSide.Enemy,
-        TargetScope = ETargetScope.Single,
-        TargetCount = 1,
-    };
-
     /// <summary>
     /// IdentityMatch 的队伍人数门闩（2026-09-26 统一）：与主体维度取"且"，
     /// 只配人数时完全由人数决定。
@@ -654,8 +599,6 @@ public sealed class BuffRuntimeTests
             "只命中非来源的蓝属性候选");
     }
 
-    #endregion
-
     #region 伤害公式（DamageDealtScale + 连携加算）
 
     [Test]
@@ -688,4 +631,489 @@ public sealed class BuffRuntimeTests
     }
 
     #endregion
+
+    #region T7：Buff 互斥刷新、到期不乘零、事件序、休眠、攻击者目标与免疫
+
+    [Test]
+    public void Exclusive_group_refresh_same_id_refreshes_duration_without_removing()
+    {
+        var buff = new BuffDto
+        {
+            Id = "test.stance.a",
+            ExclusiveGroup = "stance",
+            StackRule = EBuffStackRule.Refresh,
+            DurationType = EBuffDurationType.Turns,
+            Duration = 2,
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(buffs: new Dictionary<string, BuffDto>(StringComparer.Ordinal) { [buff.Id] = buff });
+        using var sim = NewBuffAlignSim(registry);
+        var holder = new CombatTargetRef(ECombatSide.Player, 0);
+
+        sim.Buffs.Apply(sim, holder, buff.Id);
+        sim.Buffs.FireTurnEnd(sim);
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(buff.Id)!.RemainingTurns, Is.EqualTo(1));
+
+        sim.Presentation.Drain();
+        sim.Buffs.Apply(sim, holder, buff.Id);
+
+        var events = sim.Presentation.Drain();
+        Assert.That(events.OfType<BuffRemovedEvent>(), Is.Empty, "同 ID Refresh 互斥组 Buff 重放不得发射 BuffRemovedEvent");
+        Assert.That(events.OfType<BuffAppliedEvent>(), Is.Empty, "同 ID Refresh 重放只刷新时长不重建实例");
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(buff.Id)!.RemainingTurns, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void Expiring_multiply_max_health_buff_does_not_zero_out_team_hp_and_emits_remove_before_on_remove()
+    {
+        var onRemoveEffect = new EffectDto
+        {
+            Id = "eff.on_remove_dmg",
+            Kind = EEffectKind.Damage,
+            Params = new() { ["amount"] = 10f, ["hookTargets"] = "allEnemies" },
+        };
+        var buff = new BuffDto
+        {
+            Id = "test.mul_hp_and_explode",
+            DurationType = EBuffDurationType.Turns,
+            Duration = 1,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.MaxHealth,
+                    Operation = EAttributeModifierOp.Multiply,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 1.5f },
+                },
+            ],
+            Hooks = new BuffEffectHooksDto
+            {
+                OnRemove = [new EffectRefDto { EffectId = onRemoveEffect.Id }],
+            },
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            effects: new Dictionary<string, EffectDto>(StringComparer.Ordinal) { [onRemoveEffect.Id] = onRemoveEffect },
+            buffs: new Dictionary<string, BuffDto>(StringComparer.Ordinal) { [buff.Id] = buff });
+        using var sim = NewBuffAlignSim(registry, playerMaxHp: 100f);
+
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), buff.Id);
+        Assert.That(sim.PlayerTeam.MaxHp, Is.EqualTo(150));
+        sim.Presentation.Drain();
+
+        sim.Buffs.FireTurnEnd(sim);
+
+        Assert.That(sim.PlayerTeam.IsDefeated, Is.False, "Multiply 修饰 Buff 到期不得按 Stacks=0 重注册导致血量上限归零团灭");
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(100));
+
+        var events = sim.Presentation.Drain();
+        var removedIndex = events.ToList().FindIndex(e => e is BuffRemovedEvent r && r.BuffId == buff.Id);
+        var dmgIndex = events.ToList().FindIndex(e => e is DamageDealtEvent);
+        Assert.That(removedIndex, Is.GreaterThanOrEqualTo(0));
+        Assert.That(dmgIndex, Is.GreaterThan(removedIndex), "到期必须先发 BuffRemovedEvent 再执行 OnRemove 产生后续事件");
+    }
+
+    [Test]
+    public void On_damaged_attacker_hook_applies_buff_and_delay_to_attacking_enemy_not_self()
+    {
+        var debuff = new BuffDto { Id = "test.retaliate_debuff", DurationType = EBuffDurationType.Permanent };
+        var effBuff = new EffectDto
+        {
+            Id = "eff.counter_buff",
+            Kind = EEffectKind.ApplyBuff,
+            Params = new() { ["buffId"] = debuff.Id, ["hookTargets"] = "attacker" },
+        };
+        var effDelay = new EffectDto
+        {
+            Id = "eff.counter_delay",
+            Kind = EEffectKind.SetActionCount,
+            Params = new() { ["count"] = 3, ["hookTargets"] = "attacker" },
+        };
+        var counterPassive = new BuffDto
+        {
+            Id = "test.counter_passive",
+            DurationType = EBuffDurationType.Permanent,
+            Hooks = new BuffEffectHooksDto
+            {
+                OnDamaged =
+                [
+                    new EffectRefDto { EffectId = effBuff.Id },
+                    new EffectRefDto { EffectId = effDelay.Id },
+                ],
+            },
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            effects: new Dictionary<string, EffectDto>(StringComparer.Ordinal) { [effBuff.Id] = effBuff, [effDelay.Id] = effDelay },
+            buffs: new Dictionary<string, BuffDto>(StringComparer.Ordinal) { [debuff.Id] = debuff, [counterPassive.Id] = counterPassive });
+        using var sim = NewBuffAlignSim(registry);
+
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), counterPassive.Id);
+        DamagePipeline.Settle(sim, new CombatTargetRef(ECombatSide.Enemy, 0), new CombatTargetRef(ECombatSide.Player, 0), 10f);
+        sim.FlushOnDamagedHits();
+
+        Assert.That(sim.EnemyTeam.Enemies[0].Buffs.Find(debuff.Id), Is.Not.Null, "hookTargets: attacker 的 ApplyBuff 应施加给攻击者敌人");
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(debuff.Id), Is.Null, "不应反打持有者自身");
+        Assert.That(sim.EnemyTeam.Enemies[0].ActionCount, Is.EqualTo(3), "hookTargets: attacker 的 SetActionCount 应推迟攻击者");
+    }
+
+    [Test]
+    public void Seal_and_poison_immunity_block_buffs_and_is_sealed_reads_buff_tag()
+    {
+        var immuneBuff = new BuffDto
+        {
+            Id = "test.immune",
+            DurationType = EBuffDurationType.Permanent,
+            Tags = [BuiltinBuffTags.TraitImmunePoison, BuiltinBuffTags.TraitImmuneSeal],
+        };
+        var poisonBuff = new BuffDto { Id = "test.poison", DurationType = EBuffDurationType.Permanent, Tags = [CombatConstants.PoisonTag] };
+        var sealBuff = new BuffDto { Id = "test.seal", DurationType = EBuffDurationType.Permanent, Tags = [CombatConstants.SealedTag] };
+        var registry = CombatTestHelper.CreateFullRegistry(buffs: new Dictionary<string, BuffDto>(StringComparer.Ordinal)
+        {
+            [immuneBuff.Id] = immuneBuff,
+            [poisonBuff.Id] = poisonBuff,
+            [sealBuff.Id] = sealBuff,
+        });
+        using var sim = NewBuffAlignSim(registry, playerCount: 2);
+
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), immuneBuff.Id);
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), poisonBuff.Id);
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 0), sealBuff.Id);
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(poisonBuff.Id), Is.Null, "中毒免疫应阻挡毒 Buff");
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.Find(sealBuff.Id), Is.Null, "封印免疫应阻挡封印 Buff");
+        Assert.That(sim.PlayerTeam.Characters[0].IsSealed, Is.False);
+
+        sim.Buffs.Apply(sim, new CombatTargetRef(ECombatSide.Player, 1), sealBuff.Id);
+        Assert.That(sim.PlayerTeam.Characters[1].IsSealed, Is.True, "持有带 SealedTag 的 Buff 时 IsSealed 必须为真");
+    }
+
+    #endregion
+
+    private static CombatSimulation NewBuffAlignSim(
+        GameDefinitionRegistry registry,
+        int playerCount = 1,
+        float playerMaxHp = 100f,
+        float enemyMaxHp = 100f)
+    {
+        var characters = Enumerable.Range(0, playerCount).Select(i => CharacterBattleInstance.CreateForTests(
+            $"c{i}",
+            new Dictionary<string, float>(StringComparer.Ordinal)
+            {
+                [AttributeIds.MaxHealth] = playerMaxHp,
+                [AttributeIds.Attack] = 10f,
+                [AttributeIds.MaxEnergy] = 10f,
+                [AttributeIds.InitialEnergy] = 10f,
+            })).ToArray();
+        var enemies = new[] { new EnemyUnit("e0", "slime", (int)enemyMaxHp) };
+        return new CombatSimulation(
+            new PlayerTeamState(characters, sharedMaxHp: (int)(playerCount * playerMaxHp)),
+            new EnemyTeamState(enemies),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.Player,
+            runSeed: 42);
+    }
+
+    #region 免疫的投放边界
+
+    [TestCase(CombatConstants.PoisonTag, "turing_passive_p1")]
+    [TestCase(CombatConstants.SealedTag, "anubis_passive_p1")]
+    [TestCase(CombatConstants.VirusTag, "perseus_passive_p1")]
+    public void Immune_effect_must_not_execute_apply_or_remove_payload(string tag, string passive)
+    {
+        using var sim = BuildImmuneReviewSim();
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), passive);
+        AddDamagingDebuff(sim, tag);
+
+        new GameplayEffectApplicator(sim.Definitions).ApplyToTargets(sim, CombatTestHelper.Enemy(), [CombatTestHelper.Player()], "review.debuff");
+
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.Tags.HasTag(tag), Is.False);
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(1000), "免疫应拦截应用与移除钩子的伤害");
+    }
+
+    [Test]
+    public void Immune_damage_effect_must_not_fall_back_to_untagged_damage()
+    {
+        using var sim = BuildImmuneReviewSim();
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), "turing_passive_p1");
+        sim.Definitions.Store.GameplayEffectsMutable["review.poison"] = new()
+        {
+            Id = "review.poison", DurationPolicy = EDurationPolicy.Instant,
+            GrantedTags = [CombatConstants.PoisonTag], Executions = [new() { Kind = "Damage", AttackScale = 0 }]
+        };
+        sim.Definitions.Store.EffectsMutable["review.hit"] = new()
+        {
+            Id = "review.hit", Kind = EEffectKind.Damage,
+            Params = new() { ["amount"] = 25, ["damageGameplayEffectId"] = "review.poison" }
+        };
+
+        sim.EffectExecutor.ExecuteEffectRef(new() { EffectId = "review.hit" }, sim, CombatTestHelper.Enemy(), [CombatTestHelper.Player()]);
+
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(1000));
+    }
+
+    [Test]
+    public void Immune_target_must_not_prevent_effect_on_nonimmune_teammate()
+    {
+        using var sim = BuildImmuneReviewSim();
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), "turing_passive_p1");
+        AddDamagingDebuff(sim, CombatConstants.PoisonTag);
+        var teammate = CombatTestHelper.Player(1);
+
+        new GameplayEffectApplicator(sim.Definitions).ApplyToTargets(sim, CombatTestHelper.Enemy(), [CombatTestHelper.Player(), teammate], "review.debuff");
+
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.Tags.HasTag(CombatConstants.PoisonTag), Is.False);
+        Assert.That(sim.PlayerTeam.Characters[1].Asc.Tags.HasTag(CombatConstants.PoisonTag), Is.True);
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(975));
+    }
+
+    #endregion
+
+    private static CombatSimulation BuildImmuneReviewSim()
+    {
+        var characters = Enumerable.Range(0, 4).Select(i => CharacterBattleInstance.CreateForTests($"c{i}",
+            new Dictionary<string, float>
+            {
+                [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 40
+            },
+            drawPile: Enumerable.Range(0, 5).Select(j => new CardRuntimeEntry("xuanyu_thunder_raid", $"card{i}.{j}")),
+            activeSkillChain: [new() { SkillId = "review.skill", Cooldown = 5 }], element: EElement.Red)).ToArray();
+        characters[0].DrawCards(1);
+        var enemies = new[] { new EnemyUnit("e", "unknown", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 1000 }) };
+        return new(new PlayerTeamState(characters, 1000), new EnemyTeamState(enemies), new CombatRuleEngine([]),
+            BaseGameContent.BuildRegistry(), initialPhase: ECombatPhase.Player);
+    }
+
+    private static void AddDamagingDebuff(CombatSimulation sim, string tag)
+    {
+        sim.Definitions.Store.SkillActionsMutable["review.apply_damage"] = new()
+        {
+            Id = "review.apply_damage", Kind = ESkillActionKind.ApplyGameplayEffect,
+            Params = new() { ["gameplayEffectId"] = "review.damage", ["Amount"] = 25 }
+        };
+        sim.Definitions.Store.GameplayEffectsMutable["review.damage"] = new()
+        {
+            Id = "review.damage", DurationPolicy = EDurationPolicy.Instant, Executions = [new() { Kind = "Damage", AttackScale = 0 }]
+        };
+        sim.Definitions.Store.GameplayEffectsMutable["review.debuff"] = new()
+        {
+            Id = "review.debuff", DurationPolicy = EDurationPolicy.HasDuration, DurationTurns = 3, GrantedTags = [tag],
+            Hooks = new()
+            {
+                OnApply = [new() { ActionId = "review.apply_damage" }],
+                OnRemove = [new() { ActionId = "review.apply_damage" }]
+            }
+        };
+    }
+
+    [Test]
+    public void Buff_removed_by_turn_end_hook_should_not_reregister_modifiers()
+    {
+        var remove = new EffectDto { Id = "remove", Kind = EEffectKind.RemoveBuff, Params = new() { ["buffId"] = "temporary" } };
+        var buff = new BuffDto
+        {
+            Id = "temporary", StackRule = EBuffStackRule.Add, MaxStacks = 2, DurationType = EBuffDurationType.Turns, Duration = 2,
+            Modifiers = [Add(AttributeIds.Attack, 6)], Hooks = new() { OnTurnEnd = [new() { EffectId = remove.Id }] }
+        };
+        using var sim = BuildAuditBuffSim(CombatTestHelper.CreateFullRegistry(effects: new Dictionary<string, EffectDto> { [remove.Id] = remove },
+            buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff }));
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), buff.Id).Instance!.TickTurnEnd();
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), buff.Id);
+        sim.Buffs.FireTurnEnd(sim);
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.All, Is.Empty);
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10));
+    }
+
+    [Test]
+    public void Buff_apply_hook_cycle_should_be_rejected_by_content_validator()
+    {
+        var effect = new EffectDto { Id = "apply_again", Kind = EEffectKind.ApplyBuff, Params = new() { ["buffId"] = "recursive" } };
+        var buff = new BuffDto
+        {
+            Id = "recursive", StackRule = EBuffStackRule.Replace, DurationType = EBuffDurationType.Permanent,
+            Hooks = new() { OnApply = [new() { EffectId = effect.Id }] }
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(effects: new Dictionary<string, EffectDto> { [effect.Id] = effect },
+            buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff });
+        Assert.That(registry.Store.TryGetBuff(buff.Id, out _), Is.False);
+        Assert.That(registry.Store.TryGetEffect(effect.Id, out _), Is.False);
+    }
+
+    [Test]
+    public void Buff_recursion_bypassing_admission_is_bounded_at_runtime()
+    {
+        var registry = CombatTestHelper.CreateFullRegistry();
+        registry.Store.EffectsMutable["apply"] = new() { Id = "apply", Kind = EEffectKind.ApplyBuff, Params = new() { ["buffId"] = "loop" } };
+        registry.Store.BuffsMutable["loop"] = new()
+        {
+            Id = "loop", StackRule = EBuffStackRule.Replace,
+            DurationType = EBuffDurationType.Permanent, Hooks = new() { OnApply = [new() { EffectId = "apply" }] }
+        };
+        using var sim = BuildAuditBuffSim(registry);
+        Assert.DoesNotThrow(() => sim.Buffs.Apply(sim, CombatTestHelper.Player(), "loop"));
+        Assert.That(sim.RejectedEffectExecutionCount, Is.GreaterThan(0));
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.All, Has.Count.EqualTo(1));
+    }
+
+
+    [Test]
+    public void Buff_added_to_a_later_holder_at_turn_end_does_not_tick_immediately()
+    {
+        var effect = new EffectDto { Id = "add", Kind = EEffectKind.ApplyBuff, Params = new() { ["buffId"] = "new", ["hookTargets"] = "allies" } };
+        var original = new BuffDto
+        {
+            Id = "original", DurationType = EBuffDurationType.Permanent,
+            Hooks = new() { OnTurnEnd = [new() { EffectId = effect.Id }] }
+        };
+        var added = new BuffDto { Id = "new", DurationType = EBuffDurationType.Turns, Duration = 1 };
+        using var sim = BuildAuditBuffSim(CombatTestHelper.CreateFullRegistry(effects: new Dictionary<string, EffectDto> { [effect.Id] = effect },
+            buffs: new Dictionary<string, BuffDto> { [original.Id] = original, [added.Id] = added }));
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), original.Id);
+        sim.Buffs.FireTurnEnd(sim);
+        Assert.That(sim.PlayerTeam.Characters.Skip(1).All(character => character.Buffs.Find(added.Id) is not null), Is.True);
+    }
+
+
+    [Test]
+    public void Deferred_turn_hook_and_refresh_feedback_are_not_rejected_as_sync_cycles()
+    {
+        var store = new GameDefinitionStore();
+        store.EffectsMutable["apply"] = new() { Id = "apply", Kind = EEffectKind.ApplyBuff, Params = new() { ["buffId"] = "safe" } };
+        store.BuffsMutable["safe"] = new()
+        {
+            Id = "safe", DurationType = EBuffDurationType.Permanent,
+            StackRule = EBuffStackRule.Refresh, Hooks = new() { OnApply = [new() { EffectId = "apply" }], OnTurnStart = [new() { EffectId = "apply" }] }
+        };
+        Assert.That(new ContentDefinitionValidator().Validate(store), Is.Empty);
+    }
+
+
+    [TestCase(EBuffStackRule.Refresh, 1)]
+    [TestCase(EBuffStackRule.Add, 3)]
+    public void Finite_buff_apply_and_stack_feedback_keeps_a_single_instance(EBuffStackRule rule, int stacks)
+    {
+        var buff = new BuffDto
+        {
+            Id = "finite", DurationType = EBuffDurationType.Permanent, StackRule = rule, MaxStacks = 3,
+            Hooks = new() { OnApply = [new() { EffectId = "apply" }], OnStackChanged = [new() { EffectId = "apply" }] }
+        };
+        var effect = new EffectDto { Id = "apply", Kind = EEffectKind.ApplyBuff, Params = new() { ["buffId"] = buff.Id } };
+        var registry = CombatTestHelper.CreateFullRegistry(buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff },
+            effects: new Dictionary<string, EffectDto> { [effect.Id] = effect });
+        Assert.That(registry.Store.Buffs.ContainsKey(buff.Id), Is.True);
+        using var sim = BuildAuditBuffSim(registry);
+        Assert.That(sim.Buffs.Apply(sim, CombatTestHelper.Player(), buff.Id).Success, Is.True);
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.All.Single().Stacks, Is.EqualTo(stacks));
+        Assert.That(sim.RejectedEffectExecutionCount, Is.Zero);
+    }
+
+    [TestCase(EStackingPolicy.AggregateByTarget)]
+    [TestCase(EStackingPolicy.AggregateBySource)]
+    public void Finite_ge_apply_and_stack_feedback_reaches_max_stacks_without_budget_rejection(EStackingPolicy policy)
+    {
+        var ge = new GameplayEffectDefDto
+        {
+            Id = "finite", DurationPolicy = EDurationPolicy.Infinite, StackingPolicy = policy, MaxStacks = 3,
+            Hooks = new() { OnApply = [new() { ActionId = "stack" }], OnStackChanged = [new() { ActionId = "stack" }] }
+        };
+        var action = new SkillActionDto { Id = "stack", Kind = ESkillActionKind.ApplyGameplayEffect, Params = new() { ["gameplayEffectId"] = ge.Id } };
+        var registry = CombatTestHelper.CreateFullRegistry(gameplayEffects: new Dictionary<string, GameplayEffectDefDto> { [ge.Id] = ge },
+            skillActions: new Dictionary<string, SkillActionDto> { [action.Id] = action });
+        Assert.That(registry.Store.GameplayEffects.ContainsKey(ge.Id), Is.True);
+        using var sim = BuildAuditBuffSim(registry);
+        new GameplayEffectApplicator(registry).ApplyToTargets(sim, CombatTestHelper.Player(), [CombatTestHelper.Player()], ge.Id);
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.ActiveEffects.Single().Stacks, Is.EqualTo(3));
+        Assert.That(sim.RejectedEffectExecutionCount, Is.Zero);
+    }
+
+    [Test]
+    public void Aggregated_ge_remove_and_recreate_feedback_is_rejected()
+    {
+        var ge = new GameplayEffectDefDto
+        {
+            Id = "loop", DurationPolicy = EDurationPolicy.Infinite, StackingPolicy = EStackingPolicy.AggregateByTarget,
+            Hooks = new() { OnApply = [new() { ActionId = "remove" }], OnRemove = [new() { ActionId = "apply" }] }
+        };
+        var apply = new SkillActionDto { Id = "apply", Kind = ESkillActionKind.ApplyGameplayEffect, Params = new() { ["gameplayEffectId"] = ge.Id } };
+        var remove = new SkillActionDto { Id = "remove", Kind = ESkillActionKind.RemoveGameplayEffect, Params = new() { ["gameplayEffectId"] = ge.Id } };
+        var registry = CombatTestHelper.CreateFullRegistry(gameplayEffects: new Dictionary<string, GameplayEffectDefDto> { [ge.Id] = ge },
+            skillActions: new Dictionary<string, SkillActionDto> { [apply.Id] = apply, [remove.Id] = remove });
+        Assert.That(registry.Store.GameplayEffects.ContainsKey(ge.Id), Is.False);
+    }
+
+
+    [Test]
+    public void refresh_apply_remove_loop_should_be_rejected()
+    {
+        var buff = new BuffDto
+        {
+            Id = "loop", DurationType = EBuffDurationType.Permanent, StackRule = EBuffStackRule.Refresh,
+            Hooks = new()
+            {
+                OnApply = [new() { EffectId = "remove" }],
+                OnRemove = [new() { EffectId = "apply" }]
+            }
+        };
+        var apply = new EffectDto { Id = "apply", Kind = EEffectKind.ApplyBuff, Params = new() { ["buffId"] = buff.Id } };
+        var remove = new EffectDto { Id = "remove", Kind = EEffectKind.RemoveBuff, Params = new() { ["buffId"] = buff.Id } };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff },
+            effects: new Dictionary<string, EffectDto> { [apply.Id] = apply, [remove.Id] = remove });
+        using var sim = BuildAuditBuffSim(registry);
+        if (registry.Store.Buffs.ContainsKey(buff.Id))
+        {
+            sim.Buffs.Apply(sim, CombatTestHelper.Player(), buff.Id);
+            TestContext.WriteLine($"Runtime budget rejection count: {sim.RejectedEffectExecutionCount}");
+        }
+        Assert.That(registry.Store.Buffs.ContainsKey(buff.Id), Is.False,
+            "Removing the instance before re-applying makes Refresh create another instance each time");
+    }
+
+    [Test]
+    public void removal_hook_should_preserve_exclusive_group()
+    {
+        var a = new BuffDto
+        {
+            Id = "a", ExclusiveGroup = "g", DurationType = EBuffDurationType.Permanent,
+            Hooks = new() { OnRemove = [new() { EffectId = "apply_b" }] }
+        };
+        var b = new BuffDto { Id = "b", ExclusiveGroup = "g", DurationType = EBuffDurationType.Permanent };
+        var c = new BuffDto { Id = "c", ExclusiveGroup = "g", DurationType = EBuffDurationType.Permanent };
+        var effect = new EffectDto { Id = "apply_b", Kind = EEffectKind.ApplyBuff, Params = new() { ["buffId"] = b.Id } };
+        using var sim = BuildAuditBuffSim(CombatTestHelper.CreateFullRegistry(
+            buffs: new Dictionary<string, BuffDto> { [a.Id] = a, [b.Id] = b, [c.Id] = c },
+            effects: new Dictionary<string, EffectDto> { [effect.Id] = effect }));
+        Assert.That(sim.Buffs.Apply(sim, CombatTestHelper.Player(), a.Id).Success, Is.True);
+        Assert.That(sim.Buffs.Apply(sim, CombatTestHelper.Player(), c.Id).Success, Is.True);
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.All.Count(x => x.Def.ExclusiveGroup == "g"), Is.EqualTo(1));
+        Assert.That(sim.PlayerTeam.Characters[0].Buffs.All.Single().Def.Id, Is.EqualTo(b.Id), "The reentrant removal hook commits after the outer replacement");
+    }
+
+
+    private static CombatSimulation BuildAuditBuffSim(GameDefinitionRegistry registry, int enemyCount = 1,
+        IReadOnlyList<ICombatRule>? rules = null, BattleDto? battle = null,
+        IContentEffectScriptHost? scriptHost = null, string modId = "test.mod")
+    {
+        var characters = Enumerable.Range(0, 4).Select(i => CharacterBattleInstance.CreateForTests(
+            $"c{i}", new Dictionary<string, float>
+            {
+                [AttributeIds.MaxHealth] = 25,
+                [AttributeIds.Attack] = 10,
+                [AttributeIds.InitialEnergy] = 5,
+                [AttributeIds.MaxEnergy] = 5,
+            }, activeSkillChain: [new() { SkillId = "active", Cooldown = 1 }])).ToArray();
+        foreach (var c in characters)
+        {
+            c.RefillAvailableEnergy();
+            c.TickSkillCounter();
+        }
+        return new CombatSimulation(new PlayerTeamState(characters, 100),
+            new EnemyTeamState(Enumerable.Range(0, enemyCount).Select(i => new EnemyUnit($"e{i}", "slime", 100))),
+            new CombatRuleEngine(rules ?? []), registry, initialPhase: ECombatPhase.Player, battle: battle,
+            scriptHost: scriptHost, modId: modId);
+    }
+
+    private static AttributeModifierDefDto Add(string attribute, float amount) => new()
+    {
+        AttributeId = attribute,
+        Operation = EAttributeModifierOp.Add,
+        Magnitude = new() { Kind = EMagnitudeKind.Scalar, Scalar = amount },
+    };
 }

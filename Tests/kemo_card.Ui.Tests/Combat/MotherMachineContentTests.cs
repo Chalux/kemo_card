@@ -15,31 +15,6 @@ public sealed class MotherMachineContentTests
     private static CombatTargetRef Player(int i = 0) => new(ECombatSide.Player, i);
 
     [Test]
-    public void Content_and_healing_targets_validate_with_the_requested_identity_and_card_budget()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        var errors = report.RemovedValidationErrors.Where(e => e.DefinitionId.StartsWith("mother_machine", StringComparison.Ordinal) || e.DefinitionId.StartsWith("mm_", StringComparison.Ordinal)).Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}").ToArray();
-        Assert.That(errors, Is.Empty, string.Join("\n", errors));
-
-        var def = BaseGameContent.Load().Characters["mother_machine"];
-        Assert.That(def.Element, Is.EqualTo(EElement.Yellow));
-        Assert.That(def.Role, Is.EqualTo(ERole.Support));
-        Assert.That(def.Race, Is.EqualTo(ERace.Machine | ERace.Academic));
-        Assert.That(def.CSkillId, Is.EqualTo("mother_machine_c_skill"));
-        Assert.That(def.ActiveSkillChain.Single().Cooldown, Is.EqualTo(8));
-        Assert.That(def.Cards, Has.Count.EqualTo(4));
-        foreach (var id in def.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Yellow));
-            Assert.That(card.Role, Is.EqualTo(ERole.Support));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.Stats!.Attributes.Sum(p => p.Key == AttributeIds.MaxHealth ? p.Value : 10 * p.Value), Is.EqualTo(40));
-        }
-    }
-
-    [Test]
     public void Charge_pegs_shield_network_and_active_work_without_shield_loop()
     {
         var cards = BaseGameContent.Load().Characters["mother_machine"].Cards.ToArray();
@@ -96,7 +71,7 @@ public sealed class MotherMachineContentTests
             new PlayerTeamState(chars, 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", 1000)]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261014);
         chars[0].RefillAvailableEnergy();

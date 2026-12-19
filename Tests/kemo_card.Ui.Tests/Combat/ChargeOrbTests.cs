@@ -1,13 +1,22 @@
-using KemoCard.Frame.Content;
+using System.Globalization;
+using System.Text.Json;
+using KemoCard.Frame.Condition;
 using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Content;
+using KemoCard.Frame.Gas.Executions;
 using KemoCard.Frame.Gas;
-using KemoCard.Mod.Combat;
+using KemoCard.Frame.Scripting;
 using KemoCard.Mod.Combat.Buffs;
+using KemoCard.Mod.Combat.Commands;
+using KemoCard.Mod.Combat.Condition;
+using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Gas;
 using KemoCard.Mod.Combat.Orbs;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Combat;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Combat;
@@ -569,4 +578,244 @@ public sealed class ChargeOrbTests
     }
 
     #endregion
+
+    [Test]
+    public void Chain_bonus_scale_in_content_params_cannot_spoof_damage_and_blocked_ge_does_not_fallback()
+    {
+        var geDamage = new GameplayEffectDefDto
+        {
+            Id = "ge.dmg",
+            DurationPolicy = EDurationPolicy.Instant,
+            ApplicationBlockedTags = ["state.block_dmg"],
+            Executions = [new ExecutionDefDto { Kind = DamageExecution.DamageKind, AttackScale = 0f }],
+        };
+        var effDamage = new EffectDto
+        {
+            Id = "eff.dmg",
+            Kind = EEffectKind.Damage,
+            Params = new()
+            {
+                ["amount"] = 10f,
+                ["damageGameplayEffectId"] = geDamage.Id,
+                [DamageExecution.SetByCallerChainBonusScale] = 9f,
+            },
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            effects: new Dictionary<string, EffectDto>(StringComparer.Ordinal) { [effDamage.Id] = effDamage },
+            gameplayEffects: new Dictionary<string, GameplayEffectDefDto>(StringComparer.Ordinal) { [geDamage.Id] = geDamage });
+        using var sim = NewOrbAlignSim(registry, enemyMaxHp: 200f);
+
+        sim.EffectExecutor.ExecuteEffectRef(
+            new EffectRefDto { EffectId = effDamage.Id },
+            sim,
+            new CombatTargetRef(ECombatSide.Player, 0),
+            [new CombatTargetRef(ECombatSide.Enemy, 0)]);
+
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(190f).Within(1e-3f),
+            "内容参数中的 ChainBonusScale=9 不得放大伤害，应按宿主 CurrentChainBonus=0 结算 10 点");
+
+        // 给目标挂阻断标签：GAS 阻断后不得回落直伤。
+        sim.EnemyTeam.Enemies[0].Asc.Tags.AddTag("state.block_dmg");
+        sim.EffectExecutor.ExecuteEffectRef(
+            new EffectRefDto { EffectId = effDamage.Id },
+            sim,
+            new CombatTargetRef(ECombatSide.Player, 0),
+            [new CombatTargetRef(ECombatSide.Enemy, 0)]);
+
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(190f).Within(1e-3f),
+            "配置了合法 GE 但被 ApplicationBlockedTags 阻断时，绝不得回落到无标签直伤");
+    }
+
+
+    [Test]
+    public void Orb_uses_general_taken_scale_and_all_negative_attack_resolves_producer()
+    {
+        var magicOrb = new OrbTypeDto
+        {
+            Id = "orb.magic_test",
+            DisplayNameId = "orb.magic_test",
+            Element = EElement.Blue,
+            DamageKind = EDamageKind.Physical,
+            DealsDamage = true,
+            PerOrbAmount = 20f,
+            AttackBonusScale = 0f,
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            orbs: new Dictionary<string, OrbTypeDto>(StringComparer.Ordinal) { [magicOrb.Id] = magicOrb });
+        using var sim = NewOrbAlignSim(registry, playerCount: 2, enemyMaxHp: 200f);
+        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Attack, -10f);
+        sim.PlayerTeam.Characters[1].Asc.SetBaseValue(AttributeIds.Attack, -3f);
+        sim.PlayerTeam.Characters[1].Asc.SetBaseValue(AttributeIds.DamageDealtScale, 0.5f);
+        sim.EnemyTeam.Enemies[0].Asc.SetBaseValue(AttributeIds.DamageTakenScale, 0.5f);
+
+        // 传入 producerIndex = -1 强制走 ResolveHighestAttackCharacter：全员负攻下应选中 -3 的 1 号（带 +50% 增伤）。
+        sim.Orbs.Grant(sim, magicOrb.Id, producerIndex: -1, count: 4);
+        var result = sim.Orbs.TriggerManual(sim);
+
+        Assert.That(result.Triggered, Is.True);
+        // 每球 20 × (1 + 0.5 增伤 + 0.5 受伤倍率) = 40，共 4 球 = 160 伤害。
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(40f).Within(1e-3f),
+            "全员负攻下正确选出攻击最高者（槽位 1），并正确叠乘增伤与受伤倍率");
+    }
+
+
+    private static CombatSimulation NewOrbAlignSim(
+        GameDefinitionRegistry registry,
+        int playerCount = 1,
+        float playerMaxHp = 100f,
+        float enemyMaxHp = 100f)
+    {
+        var characters = Enumerable.Range(0, playerCount).Select(i => CharacterBattleInstance.CreateForTests(
+            $"c{i}",
+            new Dictionary<string, float>(StringComparer.Ordinal)
+            {
+                [AttributeIds.MaxHealth] = playerMaxHp,
+                [AttributeIds.Attack] = 10f,
+                [AttributeIds.MaxEnergy] = 10f,
+                [AttributeIds.InitialEnergy] = 10f,
+            })).ToArray();
+        var enemies = new[] { new EnemyUnit("e0", "slime", (int)enemyMaxHp) };
+        return new CombatSimulation(
+            new PlayerTeamState(characters, sharedMaxHp: (int)(playerCount * playerMaxHp)),
+            new EnemyTeamState(enemies),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.Player,
+            runSeed: 42);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Nonmatching_orb_batch_does_not_consume_the_hook_once_gate(bool perWave)
+    {
+        BaseGameContent.RegisterBuiltinConditions();
+        var effect = new EffectDto
+        {
+            Id = "shield", Kind = EEffectKind.GainShield, Params = new() { ["amount"] = 1 },
+            Conditions = [new() { Kind = "OrbTriggered", Params = new() { ["orbTypeId"] = "yellow" } }]
+        };
+        var buff = new BuffDto
+        {
+            Id = "conditional", DurationType = EBuffDurationType.Permanent,
+            Hooks = new() { OnOrbTriggered = [new() { EffectId = effect.Id, Params = new() { [perWave ? "oncePerWave" : "oncePerTurn"] = true } }] }
+        };
+        using var sim = BuildAuditOrbSim(CombatTestHelper.CreateFullRegistry(effects: new Dictionary<string, EffectDto> { [effect.Id] = effect },
+            buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff }, orbs: new Dictionary<string, OrbTypeDto>
+            { ["green"] = new() { Id = "green", Element = EElement.Green }, ["yellow"] = new() { Id = "yellow", Element = EElement.Yellow } }));
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), buff.Id);
+        sim.Orbs.Grant(sim, "green", 0, 7);
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.Zero);
+        sim.Orbs.Grant(sim, "yellow", 0, 7);
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(1));
+        sim.Orbs.Grant(sim, "yellow", 0, 7);
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Already_fired_once_hook_does_not_advance_random_target_selection()
+    {
+        var effect = new EffectDto { Id = "hit", Kind = EEffectKind.Damage, Params = new() { ["amount"] = 1 } };
+        var buff = new BuffDto
+        {
+            Id = "once", DurationType = EBuffDurationType.Permanent,
+            Hooks = new() { OnOrbTriggered = [new() { EffectId = effect.Id, Params = new() { ["oncePerTurn"] = true, ["hookTargets"] = "randomEnemy" } }] }
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(effects: new Dictionary<string, EffectDto> { [effect.Id] = effect },
+            buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff }, orbs: new Dictionary<string, OrbTypeDto>
+            { ["yellow"] = new() { Id = "yellow", Element = EElement.Yellow } });
+        using var control = BuildAuditOrbSim(registry, enemyCount: 3);
+        using var repeated = BuildAuditOrbSim(registry, enemyCount: 3);
+        foreach (var sim in new[] { control, repeated })
+        {
+            sim.Buffs.Apply(sim, CombatTestHelper.Player(), buff.Id);
+            sim.Orbs.Grant(sim, "yellow", 0, 7);
+        }
+        repeated.Orbs.Grant(repeated, "yellow", 0, 7);
+        Assert.That(repeated.EnemyTeam.Enemies.Sum(enemy => enemy.CurrentHp), Is.EqualTo(299));
+        Assert.That(repeated.RetargetRng.NextInt(0, 1000000), Is.EqualTo(control.RetargetRng.NextInt(0, 1000000)));
+    }
+
+    [Test]
+    public void Inner_orb_trigger_masks_outer_batch_until_its_hooks_and_restores_it_on_exit()
+    {
+        using var sim = BuildAuditOrbSim(CombatTestHelper.CreateFullRegistry(orbs: new Dictionary<string, OrbTypeDto>
+        { ["yellow"] = new() { Id = "yellow", Element = EElement.Yellow }, ["green"] = new() { Id = "green", Element = EElement.Green } }));
+        sim.BeginOrbTriggeredBatch(["yellow"]);
+        using (sim.EnterOrbTriggerScope())
+        {
+            Assert.That(sim.OrbBatchMatches((int)EElement.Yellow, null), Is.False);
+            sim.BeginOrbTriggeredBatch(["green"]);
+            Assert.That(sim.OrbBatchMatches((int)EElement.Green, null), Is.True);
+            sim.EndOrbTriggeredBatch();
+        }
+        Assert.That(sim.OrbBatchMatches((int)EElement.Yellow, null), Is.True);
+        sim.EndOrbTriggeredBatch();
+        Assert.That(sim.OrbBatchMatches(0, null), Is.False);
+    }
+
+    [Test]
+    public void nested_orb_batch_should_restore_outer_context()
+    {
+        BaseGameContent.RegisterBuiltinConditions();
+        var grant = new EffectDto
+        {
+            Id = "grant", Kind = EEffectKind.GainOrb,
+            Params = new() { ["orbTypeId"] = "green", ["count"] = 7 }
+        };
+        var shield = new EffectDto
+        {
+            Id = "shield", Kind = EEffectKind.GainShield, Params = new() { ["amount"] = 1 },
+            Conditions = [new() { Kind = "OrbTriggered", Params = new() { ["orbTypeId"] = "yellow" } }]
+        };
+        var buff = new BuffDto
+        {
+            Id = "nested", DurationType = EBuffDurationType.Permanent,
+            Hooks = new() { OnOrbTriggered = [new() { EffectId = grant.Id, Params = new() { ["oncePerTurn"] = true } }, new() { EffectId = shield.Id }] }
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            effects: new Dictionary<string, EffectDto> { [grant.Id] = grant, [shield.Id] = shield },
+            buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff },
+            orbs: new Dictionary<string, OrbTypeDto>
+            {
+                ["yellow"] = new() { Id = "yellow", Element = EElement.Yellow, DamageKind = EDamageKind.Elemental },
+                ["green"] = new() { Id = "green", Element = EElement.Green, DamageKind = EDamageKind.Elemental }
+            });
+        using var sim = BuildAuditOrbSim(registry);
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), buff.Id);
+        sim.Orbs.Grant(sim, "yellow", 0, 7);
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(1),
+            "Remaining outer onOrbTriggered hooks must retain the outer batch");
+    }
+
+
+
+    private static CombatSimulation BuildAuditOrbSim(GameDefinitionRegistry registry, int enemyCount = 1,
+        IReadOnlyList<ICombatRule>? rules = null, BattleDto? battle = null,
+        IContentEffectScriptHost? scriptHost = null, string modId = "test.mod")
+    {
+        var characters = Enumerable.Range(0, 4).Select(i => CharacterBattleInstance.CreateForTests(
+            $"c{i}", new Dictionary<string, float>
+            {
+                [AttributeIds.MaxHealth] = 25,
+                [AttributeIds.Attack] = 10,
+                [AttributeIds.InitialEnergy] = 5,
+                [AttributeIds.MaxEnergy] = 5,
+            }, activeSkillChain: [new() { SkillId = "active", Cooldown = 1 }])).ToArray();
+        foreach (var c in characters)
+        {
+            c.RefillAvailableEnergy();
+            c.TickSkillCounter();
+        }
+        return new CombatSimulation(new PlayerTeamState(characters, 100),
+            new EnemyTeamState(Enumerable.Range(0, enemyCount).Select(i => new EnemyUnit($"e{i}", "slime", 100))),
+            new CombatRuleEngine(rules ?? []), registry, initialPhase: ECombatPhase.Player, battle: battle,
+            scriptHost: scriptHost, modId: modId);
+    }
+
+    private static AttributeModifierDefDto Add(string attribute, float amount) => new()
+    {
+        AttributeId = attribute,
+        Operation = EAttributeModifierOp.Add,
+        Magnitude = new() { Kind = EMagnitudeKind.Scalar, Scalar = amount },
+    };
 }

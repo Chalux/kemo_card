@@ -51,8 +51,7 @@ public sealed class ConditionDomainsBootstrapTests
         }
         finally
         {
-            ConditionDomains.Persistent.Clear();
-            ConditionDomains.Combat.Clear();
+            KemoCard.Ui.Tests.Combat.BaseGameContent.RegisterBuiltinConditions();
         }
     }
 }

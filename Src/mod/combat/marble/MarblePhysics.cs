@@ -87,7 +87,7 @@ internal static class MarblePhysics
     public static MarbleAdvanceResult Advance(
         MarblePhysicsConfig config,
         IReadOnlyList<MarblePeg> pegs,
-        MarbleBall ball,
+        MarblePhysicsBody body,
         float dt,
         bool scoreContacts,
         bool collectPath = true,
@@ -98,7 +98,7 @@ internal static class MarblePhysics
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(pegs);
-        ArgumentNullException.ThrowIfNull(ball);
+        ArgumentNullException.ThrowIfNull(body);
         if (!float.IsFinite(dt) || dt <= 0f)
             throw new ArgumentOutOfRangeException(nameof(dt));
 
@@ -106,134 +106,134 @@ internal static class MarblePhysics
         result.Reset();
 
         // 生命周期按固定步推进；耗尽的球在本步直接回收，不再参与位移与碰撞。
-        ball.AdvanceAge(dt);
-        if (ball.IsExpired)
+        body.AdvanceAge(dt);
+        if (body.Lifetime.IsExpired)
         {
             result.Expired = true;
             return result;
         }
 
-        var exitY = config.Height + ball.Radius;
-        if (ball.Position.Y > exitY)
+        var exitY = config.Height + body.Radius;
+        if (body.Position.Y > exitY)
         {
             result.LeftBoard = true;
             return result;
         }
 
         // 半隐式欧拉：先按本步重力更新速度，再以恒定速度做连续碰撞推进。
-        if (!MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.IgnoreGravity))
-            ball.Velocity += new MarbleVec(0f, config.Gravity) * dt;
-        ClampSpeed(config, ball);
+        if (!MarbleBallTraitsRules.Has(body.Traits, MarbleBallTraits.IgnoreGravity))
+            body.Velocity += new MarbleVec(0f, config.Gravity) * dt;
+        ClampSpeed(config, body);
         if (scoreContacts)
-            CollectContacts(config, pegs, ball, result.PegContacts);
+            CollectContacts(config, pegs, body, result.PegContacts);
 
         var remaining = dt;
         var iterations = 0;
         while (remaining > TimeEpsilon && iterations < config.MaxCollisionsPerStep)
         {
-            var hit = FindEarliestCollision(config, pegs, ball, remaining, environment);
+            var hit = FindEarliestCollision(config, pegs, body, remaining, environment);
             var travelTime = hit.HasHit ? hit.Time : remaining;
-            if (ball.Velocity.Y > 0 && ball.Position.Y + ball.Velocity.Y * travelTime > exitY)
+            if (body.Velocity.Y > 0 && body.Position.Y + body.Velocity.Y * travelTime > exitY)
             {
-                Move(config, pegs, ball, (exitY - ball.Position.Y) / ball.Velocity.Y, result, scoreContacts, collectPath);
+                Move(config, pegs, body, (exitY - body.Position.Y) / body.Velocity.Y, result, scoreContacts, collectPath);
                 result.LeftBoard = true;
                 break;
             }
             if (!hit.HasHit)
             {
-                Move(config, pegs, ball, remaining, result, scoreContacts, collectPath);
+                Move(config, pegs, body, remaining, result, scoreContacts, collectPath);
                 if (scoreContacts)
-                    CollectContacts(config, pegs, ball, result.PegContacts);
+                    CollectContacts(config, pegs, body, result.PegContacts);
                 break;
             }
 
             if (hit.Time > TimeEpsilon)
             {
-                Move(config, pegs, ball, hit.Time, result, scoreContacts, collectPath);
+                Move(config, pegs, body, hit.Time, result, scoreContacts, collectPath);
                 remaining -= hit.Time;
             }
 
             if (result.FirstCollisionPoint is null)
             {
-                result.FirstCollisionPoint = ball.Position;
+                result.FirstCollisionPoint = body.Position;
                 result.FirstCollisionSegmentIndex = result.PathSegments.Count - 1;
             }
             if (scoreContacts)
-                CollectContacts(config, pegs, ball, result.PegContacts);
+                CollectContacts(config, pegs, body, result.PegContacts);
 
-            var contact = ResolveContactNormal(config, pegs, ball, hit.Normal, environment);
+            var contact = ResolveContactNormal(config, pegs, body, hit.Normal, environment);
             var restitution = contact.Wall && contact.Peg
                 ? MathF.Min(config.WallRestitution, config.PegRestitution)
                 : contact.Peg ? config.PegRestitution : config.WallRestitution;
 
-            var velocityAlongNormal = MarbleVec.Dot(ball.Velocity, contact.Normal);
+            var velocityAlongNormal = MarbleVec.Dot(body.Velocity, contact.Normal);
             if (velocityAlongNormal < 0f)
             {
                 if (collectWallHits && contact.Wall && -velocityAlongNormal > 25f)
-                    result.WallContacts.Add(new MarbleWallContact(ball.Position, contact.Normal, -velocityAlongNormal));
+                    result.WallContacts.Add(new MarbleWallContact(body.Position, contact.Normal, -velocityAlongNormal));
 
                 // 重力每步都会把停在钉顶的球压回接触面。低于接触容差的微跳视为支撑，保留切向速度。
                 var normalGravity = MathF.Max(0f, -contact.Normal.Y * config.Gravity);
                 var restingSpeed = MathF.Sqrt(2f * normalGravity * (config.ContactEpsilon + config.ContactSkin)) + normalGravity * dt;
                 if (contact.Peg && -velocityAlongNormal <= restingSpeed)
                     restitution = 0f;
-                ball.Velocity -= contact.Normal * ((1f + restitution) * velocityAlongNormal);
+                body.Velocity -= contact.Normal * ((1f + restitution) * velocityAlongNormal);
             }
 
-            ball.Position += contact.Normal * config.ContactSkin;
-            ClampInsideWalls(config, ball);
+            body.Position += contact.Normal * config.ContactSkin;
+            ClampInsideWalls(config, body);
             iterations++;
 
-            if (ball.Velocity.LengthSquared < NormalEpsilonSquared)
+            if (body.Velocity.LengthSquared < NormalEpsilonSquared)
                 break;
         }
 
-        ClampSpeed(config, ball);
+        ClampSpeed(config, body);
         if (scoreContacts)
-            RefreshDetachments(config, pegs, ball, detachScratch);
+            RefreshDetachments(config, pegs, body, detachScratch);
 
-        if (!ball.Position.IsFinite || !ball.Velocity.IsFinite)
+        if (!body.Position.IsFinite || !body.Velocity.IsFinite)
             throw new InvalidOperationException("弹珠模拟产生非有限数值。");
 
-        ball.Motion.Push(ball.Position, result.Distance);
+        body.RecordMotionSample(result.Distance);
         return result;
     }
 
     private static void Move(
         MarblePhysicsConfig config,
         IReadOnlyList<MarblePeg> pegs,
-        MarbleBall ball,
+        MarblePhysicsBody body,
         float time,
         MarbleAdvanceResult result,
         bool scoreContacts,
         bool collectPath)
     {
-        var start = ball.Position;
-        ball.Position += ball.Velocity * time;
-        var length = MarbleVec.Distance(start, ball.Position);
+        var start = body.Position;
+        body.Position += body.Velocity * time;
+        var length = MarbleVec.Distance(start, body.Position);
         result.Distance += length;
         if (scoreContacts && length > 0f)
-            CollectSweptContacts(config, pegs, ball, start, ball.Position, result.PegContacts);
+            CollectSweptContacts(config, pegs, body, start, body.Position, result.PegContacts);
         if (collectPath && length > 0f)
-            result.PathSegments.Add(new MarblePathSegment(start, ball.Position, length));
+            result.PathSegments.Add(new MarblePathSegment(start, body.Position, length));
     }
 
     /// <summary>最高速度阈值：每步移动前 / 后都钳制，防止加速后的单步位移过大。</summary>
-    private static void ClampSpeed(MarblePhysicsConfig config, MarbleBall ball)
+    private static void ClampSpeed(MarblePhysicsConfig config, MarblePhysicsBody body)
     {
-        var speedSquared = ball.Velocity.LengthSquared;
+        var speedSquared = body.Velocity.LengthSquared;
         var maxSquared = config.MaxSpeed * config.MaxSpeed;
         if (speedSquared > maxSquared)
-            ball.Velocity *= MathF.Sqrt(maxSquared / speedSquared);
+            body.Velocity *= MathF.Sqrt(maxSquared / speedSquared);
     }
 
-    private static void ClampInsideWalls(MarblePhysicsConfig config, MarbleBall ball)
+    private static void ClampInsideWalls(MarblePhysicsConfig config, MarblePhysicsBody body)
     {
-        var minX = ball.Radius;
-        var maxX = MathF.Max(minX, config.Width - ball.Radius);
-        var x = Math.Clamp(ball.Position.X, minX, maxX);
-        var y = MathF.Max(ball.Radius, ball.Position.Y);
-        ball.Position = new MarbleVec(x, y);
+        var minX = body.Radius;
+        var maxX = MathF.Max(minX, config.Width - body.Radius);
+        var x = Math.Clamp(body.Position.X, minX, maxX);
+        var y = MathF.Max(body.Radius, body.Position.Y);
+        body.Position = new MarbleVec(x, y);
     }
 
     #endregion
@@ -249,15 +249,15 @@ internal static class MarblePhysics
     private static CollisionHit FindEarliestCollision(
         MarblePhysicsConfig config,
         IReadOnlyList<MarblePeg> pegs,
-        MarbleBall ball,
+        MarblePhysicsBody body,
         float remaining,
         MarblePhysicsEnvironment environment)
     {
         var result = default(CollisionHit);
         var bestTime = float.MaxValue;
-        var radius = ball.Radius;
-        var position = ball.Position;
-        var velocity = ball.Velocity;
+        var radius = body.Radius;
+        var position = body.Position;
+        var velocity = body.Velocity;
         var speedSquared = velocity.LengthSquared;
 
         // 左墙：已越过/贴靠边界时仅在朝墙运动按 0 时刻处理，避免向外离墙产生虚假碰撞。
@@ -299,7 +299,7 @@ internal static class MarblePhysics
 
         // 撞钉：圆与圆的扫掠求交；擦边由 ContactEpsilon 在接触检测中兜底。
         // 幽体穿钉的球不参与撞钉碰撞检测，但仍由 CollectContacts 收集接触并计分。
-        if (!MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs))
+        if (!MarbleBallTraitsRules.Has(body.Traits, MarbleBallTraits.GhostThroughPegs))
         {
             foreach (var peg in pegs)
             {
@@ -362,33 +362,33 @@ internal static class MarblePhysics
     private static (MarbleVec Normal, bool Wall, bool Peg) ResolveContactNormal(
         MarblePhysicsConfig config,
         IReadOnlyList<MarblePeg> pegs,
-        MarbleBall ball,
+        MarblePhysicsBody body,
         MarbleVec fallback,
         MarblePhysicsEnvironment environment)
     {
         var sum = MarbleVec.Zero;
         var wall = false;
         var pegContact = false;
-        var position = ball.Position;
-        var velocity = ball.Velocity;
+        var position = body.Position;
+        var velocity = body.Velocity;
         var epsilon = config.ContactEpsilon;
 
-        if (position.X - ball.Radius < 0f ||
-            (position.X - ball.Radius <= epsilon && velocity.X < 0f))
+        if (position.X - body.Radius < 0f ||
+            (position.X - body.Radius <= epsilon && velocity.X < 0f))
         {
             sum += new MarbleVec(1f, 0f);
             wall = true;
         }
 
-        if (position.X + ball.Radius > config.Width ||
-            (position.X + ball.Radius >= config.Width - epsilon && velocity.X > 0f))
+        if (position.X + body.Radius > config.Width ||
+            (position.X + body.Radius >= config.Width - epsilon && velocity.X > 0f))
         {
             sum += new MarbleVec(-1f, 0f);
             wall = true;
         }
 
-        if (position.Y - ball.Radius < 0f ||
-            (position.Y - ball.Radius <= epsilon && velocity.Y < 0f))
+        if (position.Y - body.Radius < 0f ||
+            (position.Y - body.Radius <= epsilon && velocity.Y < 0f))
         {
             sum += new MarbleVec(0f, 1f);
             wall = true;
@@ -396,7 +396,7 @@ internal static class MarblePhysics
 
         if (environment.HasVoidFloor)
         {
-            var floorY = environment.VoidFloorY!.Value - ball.Radius;
+            var floorY = environment.VoidFloorY!.Value - body.Radius;
             if (position.Y > floorY ||
                 (position.Y >= floorY - epsilon && velocity.Y > 0f))
             {
@@ -405,12 +405,12 @@ internal static class MarblePhysics
             }
         }
 
-        if (!MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs))
+        if (!MarbleBallTraitsRules.Has(body.Traits, MarbleBallTraits.GhostThroughPegs))
         {
             foreach (var peg in pegs)
             {
                 var delta = position - peg.Position;
-                var limit = ball.Radius + peg.Radius;
+                var limit = body.Radius + peg.Radius;
                 var distanceSquared = delta.LengthSquared;
                 if (distanceSquared > (limit + epsilon) * (limit + epsilon))
                     continue;
@@ -442,16 +442,16 @@ internal static class MarblePhysics
     private static void CollectContacts(
         MarblePhysicsConfig config,
         IReadOnlyList<MarblePeg> pegs,
-        MarbleBall ball,
+        MarblePhysicsBody body,
         List<MarblePegContact> into)
     {
         foreach (var peg in pegs)
         {
-            var limit = ball.Radius + peg.Radius + config.ContactEpsilon;
-            if (MarbleVec.Distance(ball.Position, peg.Position) > limit)
+            var limit = body.Radius + peg.Radius + config.ContactEpsilon;
+            if (MarbleVec.Distance(body.Position, peg.Position) > limit)
                 continue;
-            if (ball.TryRegisterContact(peg.Id))
-                into.Add(new MarblePegContact(peg, ball.Position));
+            if (body.TryRegisterContact(peg.Id))
+                into.Add(new MarblePegContact(peg, body.Position));
         }
     }
 
@@ -461,7 +461,7 @@ internal static class MarblePhysics
     private static void CollectSweptContacts(
         MarblePhysicsConfig config,
         IReadOnlyList<MarblePeg> pegs,
-        MarbleBall ball,
+        MarblePhysicsBody body,
         MarbleVec start,
         MarbleVec end,
         List<MarblePegContact> into)
@@ -473,13 +473,13 @@ internal static class MarblePhysics
 
         foreach (var peg in pegs)
         {
-            if (ball.IsContacting(peg.Id))
+            if (body.IsContacting(peg.Id))
                 continue;
 
             var t = Math.Clamp(MarbleVec.Dot(peg.Position - start, segment) / segmentLengthSquared, 0f, 1f);
             var closest = start + segment * t;
-            var limit = ball.Radius + peg.Radius + config.ContactEpsilon;
-            if (MarbleVec.Distance(closest, peg.Position) <= limit && ball.TryRegisterContact(peg.Id))
+            var limit = body.Radius + peg.Radius + config.ContactEpsilon;
+            if (MarbleVec.Distance(closest, peg.Position) <= limit && body.TryRegisterContact(peg.Id))
                 into.Add(new MarblePegContact(peg, closest));
         }
     }
@@ -488,13 +488,13 @@ internal static class MarblePhysics
     private static void RefreshDetachments(
         MarblePhysicsConfig config,
         IReadOnlyList<MarblePeg> pegs,
-        MarbleBall ball,
+        MarblePhysicsBody body,
         List<string>? scratch = null)
     {
         // 不能在遍历 HashSet 时删除；固定步进复用外部传入的临时列表，避免每球每步分配。
         scratch ??= [];
         scratch.Clear();
-        scratch.AddRange(ball.ContactedPegIds);
+        scratch.AddRange(body.ContactedPegIds);
         foreach (var pegId in scratch)
         {
             MarblePeg? peg = null;
@@ -508,9 +508,9 @@ internal static class MarblePhysics
             }
 
             if (peg is null ||
-                MarbleVec.Distance(ball.Position, peg.Position) > ball.Radius + peg.Radius + config.DetachMargin)
+                MarbleVec.Distance(body.Position, peg.Position) > body.Radius + peg.Radius + config.DetachMargin)
             {
-                ball.RemoveContact(pegId);
+                body.RemoveContact(pegId);
             }
         }
     }

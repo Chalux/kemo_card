@@ -1,6 +1,12 @@
-using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Content;
+using KemoCard.Frame.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Mod.Combat.Rules;
+using KemoCard.Mod.Combat.Runtime;
+using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Combat;
+using KemoCard.Mod.Run.Ui.CombatUi;
 using KemoCard.Mod.Run;
 using KemoCard.Ui.Tests.Combat;
 using NUnit.Framework;
@@ -97,5 +103,45 @@ public sealed class RingBattleSelectorTests
         var errors = new ContentDefinitionValidator().Validate(registry.Store);
         Assert.That(errors.Count(error => error.DefinitionId == "invalid" && error.Category == EContentCategory.Story), Is.GreaterThanOrEqualTo(3));
         Assert.That(errors.Count(error => error.DefinitionId == "invalid" && error.Category == EContentCategory.Enemy), Is.EqualTo(2));
+    }
+
+    [Test]
+    public void Ring_battle_selector_avoids_experienced_battles_and_falls_back_when_all_seen()
+    {
+        var enemy = new EnemyDto { Id = "e_pool", DisplayNameId = "e_pool", MaxHp = 10 };
+        var wave = new BattleWaveDto { EnemySpawns = [new EnemySpawnDto { EnemyId = enemy.Id, Count = 1 }] };
+        var b1 = new BattleDto { Id = "b1", DisplayNameId = "b1", Waves = [wave] };
+        var b2 = new BattleDto { Id = "b2", DisplayNameId = "b2", Waves = [wave] };
+        var story = new StoryDto
+        {
+            Id = "s1",
+            DisplayNameId = "s1",
+            RingBattlePools =
+            [
+                new RingBattlePoolDto
+                {
+                    Ring = 1,
+                    Battles =
+                    [
+                        new WeightedBattleRefDto { BattleId = "b1", Weight = 100 },
+                        new WeightedBattleRefDto { BattleId = "b2", Weight = 1 },
+                    ],
+                },
+            ],
+        };
+        var bundle = new ModContentBundle("test.mod", ModDefinitionsBundle.Empty with
+        {
+            Enemies = new Dictionary<string, EnemyDto>(StringComparer.Ordinal) { [enemy.Id] = enemy },
+            Battles = new Dictionary<string, BattleDto>(StringComparer.Ordinal) { ["b1"] = b1, ["b2"] = b2 },
+            Stories = new Dictionary<string, StoryDto>(StringComparer.Ordinal) { ["s1"] = story },
+        });
+        var registry = new GameDefinitionRegistry();
+        registry.Rebuild([bundle], out _);
+
+        var fresh = RingBattleSelector.Select(registry, "s1", 1, 42, new HashSet<string>(StringComparer.Ordinal) { "b1" });
+        Assert.That(fresh.Id, Is.EqualTo("b2"), "存在未经历战斗时应跳过已经历的 b1");
+
+        var fallback = RingBattleSelector.Select(registry, "s1", 1, 42, new HashSet<string>(StringComparer.Ordinal) { "b1", "b2" });
+        Assert.That(fallback.Id, Is.EqualTo("b1").Or.EqualTo("b2"), "全部经历过时回退完整池");
     }
 }

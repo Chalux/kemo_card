@@ -1,14 +1,17 @@
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Frame.Scripting;
-using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Commands;
+using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Orbs;
-using KemoCard.Mod.Combat.Rules;
+using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules.Builtin;
+using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Combat;
+using KemoCard.Mod.Run.Ui.CombatUi;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Combat;
@@ -407,4 +410,122 @@ public sealed class CombatEndConditionTests
     };
 
     #endregion
+
+    [Test]
+    public void Wave_two_turn_start_mechanism_counts_from_wave_two_turn_one_after_end_turn_clear()
+    {
+        var noopSkill = new SkillDto { Id = "skill.noop" };
+        var wave1EnemyDef = new EnemyDto { Id = "w1", MaxHp = 10 };
+        var wave2BossDef = new EnemyDto
+        {
+            Id = "w2_boss",
+            MaxHp = 100,
+            SkillRefs = [new SkillRefDto { SkillId = noopSkill.Id }],
+            LifeBars =
+            [
+                new EnemyLifeBarDto
+                {
+                    MaxHp = 100,
+                    ActionSequence = [new EnemyActionDto { SkillId = noopSkill.Id, ActionCount = 1 }],
+                    TurnStartMechanisms =
+                    [
+                        new TeamHpMechanismDto { Id = "mech.turn2", Turn = 2, MaxHpDamagePercent = 50f },
+                    ],
+                },
+            ],
+        };
+        var battle = new BattleDto
+        {
+            Id = "b.wave2_mech",
+            Waves =
+            [
+                new BattleWaveDto { EnemySpawns = [new EnemySpawnDto { EnemyId = wave1EnemyDef.Id, Count = 1 }] },
+                new BattleWaveDto { EnemySpawns = [new EnemySpawnDto { EnemyId = wave2BossDef.Id, Count = 1 }] },
+            ],
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            skills: new Dictionary<string, SkillDto> { [noopSkill.Id] = noopSkill },
+            enemies: new Dictionary<string, EnemyDto>
+            {
+                [wave1EnemyDef.Id] = wave1EnemyDef,
+                [wave2BossDef.Id] = wave2BossDef,
+            },
+            battles: new Dictionary<string, BattleDto> { [battle.Id] = battle });
+        var w1 = new EnemyUnit("e0", wave1EnemyDef.Id, 10);
+        using var sim = CreateCoreEndSim(registry, [w1], battle: battle, initialPhase: ECombatPhase.CardExecution);
+
+        // 模拟点击结束回合后（CardExecution 阶段）清波进入 Wave 2。
+        DamagePipeline.Settle(sim, new CombatTargetRef(ECombatSide.Player, 0), new CombatTargetRef(ECombatSide.Enemy, 0), 10f);
+        sim.CheckEndConditions();
+
+        Assert.That(sim.CurrentWaveIndex, Is.EqualTo(1));
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Player));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp), "Wave 2 第 1 回合不得提前触发 turn: 2 机制");
+
+        // 推进到 Wave 2 第 2 回合，应准确触发 50% 机制扣血。
+        sim.BeginNextTurn(incrementTurnsIntoWave: true);
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp / 2));
+    }
+
+    [Test]
+    public void Enemy_phase_stops_immediately_after_player_defeat()
+    {
+        var lethalEffect = new EffectDto
+        {
+            Id = "eff.lethal",
+            Kind = EEffectKind.Damage,
+            Params = new Dictionary<string, object> { ["amount"] = 999f },
+        };
+        var lethalSkill = new SkillDto
+        {
+            Id = "skill.lethal",
+            TargetOverride = new TargetSpecDto { Side = ETargetSide.Enemy, Scope = ETargetScope.Single, TargetCount = 1 },
+            EffectRefs = [new EffectRefDto { EffectId = lethalEffect.Id }],
+        };
+        var enemyDef = new EnemyDto
+        {
+            Id = "killer",
+            MaxHp = 100,
+            SkillRefs = [new SkillRefDto { SkillId = lethalSkill.Id }],
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            effects: new Dictionary<string, EffectDto> { [lethalEffect.Id] = lethalEffect },
+            skills: new Dictionary<string, SkillDto> { [lethalSkill.Id] = lethalSkill },
+            enemies: new Dictionary<string, EnemyDto> { [enemyDef.Id] = enemyDef });
+        var e0 = new EnemyUnit("e0", enemyDef.Id, 100);
+        var e1 = new EnemyUnit("e1", enemyDef.Id, 100);
+        using var sim = CreateCoreEndSim(registry, [e0, e1], initialPhase: ECombatPhase.Enemy);
+
+        sim.AdvancePhase();
+
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Defeat));
+        var actions = sim.Presentation.Drain().OfType<EnemyActionStartedEvent>().ToArray();
+        Assert.That(actions, Has.Length.EqualTo(1), "0 号击杀队伍后，1 号敌人不得继续出手");
+        Assert.That(actions[0].EnemyIndex, Is.EqualTo(0));
+        Assert.That(sim.Orbs.Queue.Count, Is.Zero, "战败后不得继续执行回合末产球");
+    }
+
+    private static CombatSimulation CreateCoreEndSim(
+        KemoCard.Frame.Content.GameDefinitionRegistry registry,
+        IReadOnlyList<EnemyUnit> enemies,
+        BattleDto? battle = null,
+        int characterCount = 1,
+        ECombatPhase initialPhase = ECombatPhase.Player)
+    {
+        var characters = Enumerable.Range(0, characterCount)
+            .Select(i => CharacterBattleInstance.CreateForTests(
+                $"hero-{i}",
+                new Dictionary<string, float>(StringComparer.Ordinal)
+                {
+                    [AttributeIds.MaxHealth] = 100f,
+                    [AttributeIds.MaxEnergy] = 5f,
+                    [AttributeIds.InitialEnergy] = 3f,
+                },
+                Enumerable.Range(0, 6).Select(c => new CardRuntimeEntry("card.basic", $"rt-{i}-{c}"))))
+            .ToArray();
+        var team = new PlayerTeamState(characters, 100 * characterCount);
+        var enemyTeam = new EnemyTeamState(enemies);
+        var rules = new CombatRuleEngine([new SharedHpDefeatRule(), new AllEnemiesDefeatedVictoryRule()]);
+        return new CombatSimulation(team, enemyTeam, rules, registry, initialPhase: initialPhase, battle: battle);
+    }
 }

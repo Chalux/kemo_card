@@ -1180,15 +1180,19 @@ public sealed class SkillActionExecutor
 
         var traits = ParseMarbleBallTraits(parameters, "traits");
         var lifetimeSeconds = ParseOptionalPositiveFloat(parameters, "lifetimeSeconds");
+        List<IMarbleBallEffect>? effects = null;
+        if (bombOnHit is { } bomb)
+            (effects ??= []).Add(new MarbleBallBombEffect(bomb));
+        if (chain is not null)
+            (effects ??= []).Add(new MarbleBallChainEffect(chain));
 
         var spec = new MarbleBallSpec(
             points,
             simulation.Marble.Config.BallRadius * radiusScale,
             color,
-            chains: chain is null ? null : [chain],
-            bombOnHit: bombOnHit,
             traits: traits,
-            lifetimeSeconds: lifetimeSeconds);
+            lifetimeSeconds: lifetimeSeconds,
+            effects: effects);
         for (var i = 0; i < count; i++)
             simulation.Marble.EnqueueBall(spec);
     }

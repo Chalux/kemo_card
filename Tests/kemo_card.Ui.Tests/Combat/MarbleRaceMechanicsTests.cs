@@ -331,7 +331,7 @@ public sealed class MarbleRaceMechanicsTests
             runtime.Step();
 
         Assert.That(runtime.SpecialObjects, Has.Count.EqualTo(4), "首次撞钉时生成 4 个玉米粒");
-        Assert.That(runtime.ActiveBalls.Single().HasFirstHitSpawn, Is.False, "一次性附魔已消耗");
+        Assert.That(runtime.ActiveBalls.Single().HasActiveEffect<MarbleBallFirstHitSpawnEffect>(), Is.False, "一次性附魔已消耗");
     }
 
     [Test]

@@ -10,9 +10,16 @@ using KemoCard.Mod.Combat.StateMachine;
 
 namespace KemoCard.Ui.Tests.Combat;
 
+/// <summary>
+/// 战斗模拟测试构造器：既保留既有静态工厂，也提供链式 Fluent API（<see cref="Create"/>），
+/// 避免各测试文件重复 20~30 行的队伍 / 敌人 / 注册表拼装样板。
+/// </summary>
 internal static class CombatSimulationTestBuilder
 {
     internal const string PartyHpCardId = "test.party_hp";
+    internal const string MarkableCardId = "test.markable";
+
+    public static FluentCombatSimulationBuilder Create() => new();
 
     private static IReadOnlyDictionary<string, float> BuildCharacterAttributes(
         float maxHealth = 10f,
@@ -117,18 +124,13 @@ internal static class CombatSimulationTestBuilder
 
     public static CombatSimulation StandardPlayerPhase()
     {
-        var registry = CombatTestHelper.CreateFullRegistry();
-        var attrs = BuildCharacterAttributes();
-        var characters = Enumerable.Range(0, 4)
-            .Select(i => CharacterBattleInstance.CreateForTests($"c{i}", attrs))
-            .ToArray();
-        var player = new PlayerTeamState(characters, sharedMaxHp: 40);
-        var enemyTeam = new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 10)]);
-        var ruleEngine = new CombatRuleEngine([]);
-        return new CombatSimulation(player, enemyTeam, ruleEngine, registry, initialPhase: ECombatPhase.Player);
+        return Create()
+            .WithInitialPhase(ECombatPhase.Player)
+            .WithCharacters(4, maxHp: 10f, attack: 0f, healPower: 0f, energy: 0)
+            .WithSharedMaxHp(40)
+            .WithEnemies(1, maxHp: 10)
+            .Build();
     }
-
-    internal const string MarkableCardId = "test.markable";
 
     /// <summary>
     /// 玩家阶段：4 名角色，每人手上抓好 <paramref name="handSize"/> 张 <see cref="MarkableCardId"/>，
@@ -157,14 +159,13 @@ internal static class CombatSimulationTestBuilder
             character.RefillAvailableEnergy();
         }
 
-        var player = new PlayerTeamState(characters, sharedMaxHp: 40);
-        var enemyTeam = new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 100)]);
-        return new CombatSimulation(
-            player,
-            enemyTeam,
-            new CombatRuleEngine([]),
-            registry,
-            initialPhase: ECombatPhase.Player);
+        return Create()
+            .WithRegistry(registry)
+            .WithCharacters(characters)
+            .WithSharedMaxHp(40)
+            .WithEnemies(1, maxHp: 100)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
     }
 
     private static void RebuildMarkableContent(
@@ -205,5 +206,167 @@ internal static class CombatSimulationTestBuilder
                 },
             });
     }
+}
 
+/// <summary>
+/// 链式战斗模拟构造器：默认构建 4 人队（100 HP / 20 攻 / 10 能量）、1 个 1000 HP 史莱姆、玩家阶段。
+/// </summary>
+internal sealed class FluentCombatSimulationBuilder
+{
+    private int _seed = 1;
+    private ECombatPhase _initialPhase = ECombatPhase.Player;
+    private int? _sharedMaxHp;
+    private GameDefinitionRegistry? _registry;
+    private bool _autoRefillEnergy;
+    private BattleDto? _battle;
+    private IContentEffectScriptHost? _scriptHost;
+    private string _modId = "test.mod";
+    private readonly List<ICombatRule> _rules = [];
+    private List<CharacterBattleInstance>? _characters;
+    private List<EnemyUnit>? _enemies;
+
+    private readonly Dictionary<string, CardDto> _cards = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, SkillDto> _skills = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, EffectDto> _effects = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, SkillActionDto> _skillActions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, BuffDto> _buffs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GameplayEffectDefDto> _gameplayEffects = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, OrbTypeDto> _orbs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, AttributeDefDto> _attributes = new(StringComparer.Ordinal);
+
+    public FluentCombatSimulationBuilder WithSeed(int seed) { _seed = seed; return this; }
+    public FluentCombatSimulationBuilder WithInitialPhase(ECombatPhase phase) { _initialPhase = phase; return this; }
+    public FluentCombatSimulationBuilder WithSharedMaxHp(int sharedMaxHp) { _sharedMaxHp = sharedMaxHp; return this; }
+    public FluentCombatSimulationBuilder WithRegistry(GameDefinitionRegistry registry) { _registry = registry; return this; }
+    public FluentCombatSimulationBuilder WithBaseGameContent() { _registry = BaseGameContent.ReadOnlyRegistry; return this; }
+    public FluentCombatSimulationBuilder WithMutableBaseGameContent() { _registry = BaseGameContent.BuildRegistry(); return this; }
+    public FluentCombatSimulationBuilder WithBattle(BattleDto battle) { _battle = battle; return this; }
+    public FluentCombatSimulationBuilder AutoRefillEnergy() { _autoRefillEnergy = true; return this; }
+
+    public FluentCombatSimulationBuilder WithScriptHost(IContentEffectScriptHost host, string modId = "test.mod")
+    {
+        _scriptHost = host;
+        _modId = modId;
+        return this;
+    }
+
+    public FluentCombatSimulationBuilder WithRules(params ICombatRule[] rules)
+    {
+        _rules.AddRange(rules);
+        return this;
+    }
+
+    public FluentCombatSimulationBuilder WithCard(CardDto card) { _cards[card.Id] = card; return this; }
+    public FluentCombatSimulationBuilder WithSkill(SkillDto skill) { _skills[skill.Id] = skill; return this; }
+    public FluentCombatSimulationBuilder WithEffect(EffectDto effect) { _effects[effect.Id] = effect; return this; }
+    public FluentCombatSimulationBuilder WithSkillAction(SkillActionDto action) { _skillActions[action.Id] = action; return this; }
+    public FluentCombatSimulationBuilder WithBuff(BuffDto buff) { _buffs[buff.Id] = buff; return this; }
+    public FluentCombatSimulationBuilder WithGameplayEffect(GameplayEffectDefDto ge) { _gameplayEffects[ge.Id] = ge; return this; }
+    public FluentCombatSimulationBuilder WithOrb(OrbTypeDto orb) { _orbs[orb.Id] = orb; return this; }
+    public FluentCombatSimulationBuilder WithAttribute(AttributeDefDto attr) { _attributes[attr.Id] = attr; return this; }
+
+    public FluentCombatSimulationBuilder WithCharacters(params CharacterBattleInstance[] characters)
+    {
+        _characters = [.. characters];
+        return this;
+    }
+
+    public FluentCombatSimulationBuilder WithCharacter(CharacterBattleInstance character)
+    {
+        _characters ??= [];
+        _characters.Add(character);
+        return this;
+    }
+
+    public FluentCombatSimulationBuilder WithCharacters(
+        int count = CombatConstants.SlotCount,
+        float maxHp = 100f,
+        float attack = 20f,
+        float healPower = 10f,
+        int energy = 10,
+        int skillCounterCap = 20,
+        EElement element = EElement.None,
+        ERace race = ERace.None,
+        IReadOnlyList<ActiveSkillChainEntryDto>? activeSkillChain = null)
+    {
+        var attrs = new Dictionary<string, float>(StringComparer.Ordinal)
+        {
+            [AttributeIds.MaxHealth] = maxHp,
+            [AttributeIds.Attack] = attack,
+            [AttributeIds.HealPower] = healPower,
+            [AttributeIds.MaxEnergy] = energy,
+            [AttributeIds.InitialEnergy] = energy,
+        };
+        _characters = Enumerable.Range(0, count)
+            .Select(i => CharacterBattleInstance.CreateForTests(
+                $"c{i}", attrs,
+                skillCounterCap: skillCounterCap,
+                activeSkillChain: i == 0 ? activeSkillChain : null,
+                element: element,
+                race: race))
+            .ToList();
+        return this;
+    }
+
+    public FluentCombatSimulationBuilder WithEnemies(params EnemyUnit[] enemies)
+    {
+        _enemies = [.. enemies];
+        return this;
+    }
+
+    public FluentCombatSimulationBuilder WithEnemies(int count = 1, int maxHp = 1000, string enemyDefId = "slime")
+    {
+        _enemies = Enumerable.Range(0, count)
+            .Select(i => new EnemyUnit($"e{i}", enemyDefId, maxHp))
+            .ToList();
+        return this;
+    }
+
+    public CombatSimulation Build()
+    {
+        var characters = _characters ?? BuildDefaultCharacters();
+        if (_autoRefillEnergy)
+        {
+            foreach (var c in characters)
+                c.RefillAvailableEnergy();
+        }
+
+        var enemies = _enemies ?? [new EnemyUnit("e0", "slime", 1000)];
+        var sharedMaxHp = _sharedMaxHp ?? (int)MathF.Max(1f, characters.Sum(c => c.Asc.GetCurrentValue(AttributeIds.MaxHealth)));
+        var registry = _registry ?? CombatTestHelper.CreateFullRegistry(
+            cards: _cards,
+            skills: _skills,
+            effects: _effects,
+            buffs: _buffs,
+            attributes: _attributes,
+            gameplayEffects: _gameplayEffects,
+            skillActions: _skillActions,
+            orbs: _orbs);
+
+        return new CombatSimulation(
+            new PlayerTeamState(characters, sharedMaxHp),
+            new EnemyTeamState(enemies),
+            new CombatRuleEngine(_rules),
+            registry,
+            initialPhase: _initialPhase,
+            battle: _battle,
+            scriptHost: _scriptHost,
+            modId: _modId,
+            runSeed: _seed);
+    }
+
+    private static List<CharacterBattleInstance> BuildDefaultCharacters()
+    {
+        var attrs = new Dictionary<string, float>(StringComparer.Ordinal)
+        {
+            [AttributeIds.MaxHealth] = 100f,
+            [AttributeIds.Attack] = 20f,
+            [AttributeIds.HealPower] = 10f,
+            [AttributeIds.MaxEnergy] = 10f,
+            [AttributeIds.InitialEnergy] = 10f,
+        };
+        return Enumerable.Range(0, CombatConstants.SlotCount)
+            .Select(i => CharacterBattleInstance.CreateForTests($"c{i}", attrs))
+            .ToList();
+    }
 }

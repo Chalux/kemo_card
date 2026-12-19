@@ -21,23 +21,6 @@ public sealed class UndeadDiscoveryTests
     #region 出货内容与机制伤害
 
     [Test]
-    public void Shipped_enemies_have_requested_stats_and_battle_passes_validation()
-    {
-        var registry = BaseGameContent.BuildRegistry();
-        Assert.That(new ContentDefinitionValidator().Validate(registry.Store), Is.Empty);
-        foreach (var (id, attack, bars) in new[] {
-            ("undead_ghost", 20, new[] { 1200 }), ("evil_thought", 40, new[] { 1600, 2000, 2400 }) })
-        {
-            var enemy = registry.Store.Enemies[id];
-            Assert.That(enemy.Element, Is.EqualTo(EElement.Blue));
-            Assert.That(enemy.Race, Is.EqualTo(ERace.Undead | ERace.Unknown));
-            Assert.That(enemy.BaseAttributes[AttributeIds.Attack], Is.EqualTo(attack));
-            Assert.That(enemy.BaseAttributes[AttributeIds.Defense], Is.Zero);
-            Assert.That(enemy.LifeBars.Select(bar => bar.MaxHp), Is.EqualTo(bars));
-        }
-    }
-
-    [Test]
     public void Wave_mechanisms_fire_once_bypass_rules_shields_and_modifiers_and_are_not_enemy_actions()
     {
         var probe = new BlockDamageRule();

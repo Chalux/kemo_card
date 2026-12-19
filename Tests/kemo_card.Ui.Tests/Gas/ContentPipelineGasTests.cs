@@ -11,7 +11,7 @@ public sealed class ContentPipelineGasTests
     [Test]
     public void Load_registry_with_attribute_gameplay_effect_and_skill_action()
     {
-        var root = Path.Combine(Path.GetTempPath(), "kemo_mod_tests", Guid.NewGuid().ToString("N"));
+        using var root = new TempTestDirectory("kemo_mod_tests");
         var modDir = ContentModTestHelper.CreateModFolder(root, "base", "base.game");
         ContentModTestHelper.AddAttribute(modDir, "Health", """
 			{

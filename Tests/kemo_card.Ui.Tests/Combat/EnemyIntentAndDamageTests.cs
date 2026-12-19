@@ -1,12 +1,15 @@
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Frame.Scripting;
-using KemoCard.Mod.Combat;
+using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Presentation;
+using KemoCard.Mod.Combat.Rules.Builtin;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Combat;
+using KemoCard.Mod.Run.Ui.CombatUi;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Combat;
@@ -152,5 +155,108 @@ public sealed class EnemyIntentAndDamageTests
         Assert.That(sim, Is.Not.Null, error);
         sim!.RunBattleStart();
         return sim;
+    }
+
+    [Test]
+    public void Refresh_priority_action_preserves_external_action_delay()
+    {
+        var prioritySkill = new SkillDto { Id = "skill.priority" };
+        var normalSkill = new SkillDto { Id = "skill.normal" };
+        var minionDef = new EnemyDto { Id = "minion", MaxHp = 50, Tags = ["bear.minion"] };
+        var bossDef = new EnemyDto
+        {
+            Id = "boss",
+            MaxHp = 100,
+            LifeBars =
+            [
+                new EnemyLifeBarDto
+                {
+                    MaxHp = 100,
+                    PrioritySkillId = prioritySkill.Id,
+                    RequiredAliveEnemyTag = "bear.minion",
+                    ActionSequence = [new EnemyActionDto { SkillId = normalSkill.Id, ActionCount = 1 }],
+                },
+            ],
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            skills: new Dictionary<string, SkillDto>
+            {
+                [prioritySkill.Id] = prioritySkill,
+                [normalSkill.Id] = normalSkill,
+            },
+            enemies: new Dictionary<string, EnemyDto>
+            {
+                [minionDef.Id] = minionDef,
+                [bossDef.Id] = bossDef,
+            });
+        var boss = new EnemyUnit("boss-0", bossDef.Id, 100);
+        boss.ConfigureLifeBars(bossDef.LifeBars, 1.0);
+        var minion = new EnemyUnit("minion-0", minionDef.Id, 50);
+        using var sim = CreateCoreEnemySim(registry, [boss, minion]);
+
+        boss.RefreshPriorityAction(sim);
+        Assert.That(boss.NextAction?.SkillId, Is.EqualTo(prioritySkill.Id));
+
+        // 玩家延迟 Boss 行动到下回合，随后击杀同伴触发优先动作切换。
+        boss.ApplyActionDelay(2);
+        minion.ApplyDamage(50);
+        boss.RefreshPriorityAction(sim);
+
+        Assert.That(boss.NextAction?.SkillId, Is.EqualTo(normalSkill.Id));
+        Assert.That(boss.ActionCount, Is.EqualTo(2), "优先动作切换不得抹除玩家施加的行动延迟");
+    }
+
+    [Test]
+    public void Life_bar_break_at_turn_end_advances_immediately_without_lingering_immunity()
+    {
+        var bossDef = new EnemyDto
+        {
+            Id = "multi_boss",
+            MaxHp = 50,
+            LifeBars =
+            [
+                new EnemyLifeBarDto { MaxHp = 50, ActionSequence = [] },
+                new EnemyLifeBarDto { MaxHp = 80, ActionSequence = [] },
+            ],
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            enemies: new Dictionary<string, EnemyDto> { [bossDef.Id] = bossDef });
+        var e0 = new EnemyUnit("e0", "other", 100);
+        var boss = new EnemyUnit("e1", bossDef.Id, 50);
+        boss.ConfigureLifeBars(bossDef.LifeBars, 1.0);
+        using var sim = CreateCoreEnemySim(registry, [e0, boss], initialPhase: ECombatPhase.Enemy);
+
+        // 模拟敌方行动循环结束后（EnemyActionIndex 已置为 int.MaxValue），在 ResolveTurnEnd 由伤害破掉 1 号 Boss 第一条血。
+        sim.EnemyActionIndex = int.MaxValue;
+        sim.IsInEnemyActionLoop = false;
+        DamagePipeline.Settle(sim, new CombatTargetRef(ECombatSide.Player, 0), new CombatTargetRef(ECombatSide.Enemy, 1), 50f);
+
+        Assert.That(boss.LifeBarIndex, Is.EqualTo(1), "非敌方行动循环内破条应立即换条");
+        Assert.That(boss.IsAwaitingLifeBar, Is.False);
+        Assert.That(boss.CurrentHp, Is.EqualTo(80));
+    }
+
+    private static CombatSimulation CreateCoreEnemySim(
+        KemoCard.Frame.Content.GameDefinitionRegistry registry,
+        IReadOnlyList<EnemyUnit> enemies,
+        BattleDto? battle = null,
+        int characterCount = 1,
+        ECombatPhase initialPhase = ECombatPhase.Player)
+    {
+        var characters = Enumerable.Range(0, characterCount)
+            .Select(i => CharacterBattleInstance.CreateForTests(
+                $"hero-{i}",
+                new Dictionary<string, float>(StringComparer.Ordinal)
+                {
+                    [AttributeIds.MaxHealth] = 100f,
+                    [AttributeIds.MaxEnergy] = 5f,
+                    [AttributeIds.InitialEnergy] = 3f,
+                },
+                Enumerable.Range(0, 6).Select(c => new CardRuntimeEntry("card.basic", $"rt-{i}-{c}"))))
+            .ToArray();
+        var team = new PlayerTeamState(characters, 100 * characterCount);
+        var enemyTeam = new EnemyTeamState(enemies);
+        var rules = new CombatRuleEngine([new SharedHpDefeatRule(), new AllEnemiesDefeatedVictoryRule()]);
+        return new CombatSimulation(team, enemyTeam, rules, registry, initialPhase: initialPhase, battle: battle);
     }
 }

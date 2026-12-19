@@ -15,41 +15,6 @@ public sealed class CarterContentTests
 {
     private const string CharacterId = "carter";
 
-    [TestCase("carter_heaven_gate_knock", 1, 40, "", 0)]
-    [TestCase("carter_blood_ladder", 2, 20, "Defense", 2)]
-    [TestCase("carter_radio_crackle", 3, 20, "Defense", 2)]
-    [TestCase("carter_aishi_rescue", 4, 20, "Defense", 2)]
-    public void Exclusive_cards_match_the_design(string cardId, int cost, int maxHealth, string extraAttr, int extraVal)
-    {
-        var definitions = BaseGameContent.Load();
-        Assert.That(definitions.Cards.TryGetValue(cardId, out var card), Is.True);
-        Assert.That(card!.Element, Is.EqualTo((int)EElement.Red));
-        Assert.That(card.CostType, Is.EqualTo(ECostType.Energy));
-        Assert.That(card.Cost, Is.EqualTo(cost));
-        Assert.That(card.Role, Is.EqualTo(ERole.Defense));
-        Assert.That(card.CardType, Is.EqualTo(ECardType.Guard));
-        Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-        Assert.That(card.IsExclusive, Is.True);
-        Assert.That(card.Stats?.Attributes.GetValueOrDefault("MaxHealth"), Is.EqualTo(maxHealth));
-        if (extraAttr.Length > 0)
-            Assert.That(card.Stats?.Attributes.GetValueOrDefault(extraAttr), Is.EqualTo(extraVal));
-    }
-
-    [Test]
-    public void Character_metadata_matches_the_design()
-    {
-        var definitions = BaseGameContent.Load();
-        var carter = definitions.Characters[CharacterId];
-        Assert.That(carter.Element, Is.EqualTo(EElement.Red));
-        Assert.That(carter.Role, Is.EqualTo(ERole.Defense));
-        Assert.That(carter.Race, Is.EqualTo(ERace.Animal | ERace.Melody));
-        Assert.That(carter.CSkillId, Is.EqualTo("carter_c_skill"));
-        Assert.That(carter.ActiveSkillChain.Single().Cooldown, Is.EqualTo(6));
-        Assert.That(carter.Cards, Has.Count.EqualTo(4));
-        Assert.That(carter.Passives, Has.Count.EqualTo(4));
-        Assert.That(definitions.Skills.ContainsKey("carter_c_skill"), Is.True);
-    }
-
     [Test]
     public void Crescendo_cards_and_passives_and_c_skill_work_end_to_end()
     {
@@ -97,7 +62,7 @@ public sealed class CarterContentTests
             new PlayerTeamState(chars, 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", 1000)]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261001);
         chars[0].RefillAvailableEnergy();

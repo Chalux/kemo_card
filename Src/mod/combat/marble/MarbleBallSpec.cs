@@ -1,20 +1,21 @@
 namespace KemoCard.Mod.Combat.Marble;
 
 /// <summary>
-/// 一颗弹珠或特殊碰撞物的静态属性：点数决定撞钉得分，半径决定碰撞体大小，颜色决定粉色分流与表现。
+/// 一颗弹珠的静态规格：点数决定撞钉得分，半径决定碰撞体大小，颜色决定粉色分流与表现，
+/// 可扩展效果通过 <see cref="Effects"/> 统一挂载。
 /// 待发队列按 FIFO 保存这些属性；场上活动体持有同一份属性副本。
 /// </summary>
 public readonly record struct MarbleBallSpec
 {
+    private readonly IMarbleBallEffect[]? _effects;
+
     public MarbleBallSpec(
         int points,
         float radius,
         MarbleColor color = MarbleColor.None,
-        IReadOnlyList<MarbleChainSpec>? chains = null,
-        EMarbleBombSize? bombOnHit = null,
         MarbleBallTraits traits = MarbleBallTraits.None,
         float? lifetimeSeconds = null,
-        MarblePegSpawnSpec? firstHitSpawn = null)
+        IReadOnlyList<IMarbleBallEffect>? effects = null)
     {
         if (points < 0)
             throw new ArgumentOutOfRangeException(nameof(points), "弹珠点数不能为负。");
@@ -24,18 +25,27 @@ public readonly record struct MarbleBallSpec
             throw new ArgumentOutOfRangeException(nameof(traits), "弹珠特殊改造包含未定义标志。");
         if (lifetimeSeconds is { } lifetime && (!float.IsFinite(lifetime) || lifetime <= 0f))
             throw new ArgumentOutOfRangeException(nameof(lifetimeSeconds), "弹珠生命周期必须为正有限值。");
-        if (firstHitSpawn is { Count: <= 0 })
-            throw new ArgumentOutOfRangeException(nameof(firstHitSpawn), "首次碰撞生成数量必须为正数。");
         MarbleColorRules.Validate(color, nameof(color));
 
         Points = points;
         Radius = radius;
         Color = color;
-        Chains = chains;
-        BombOnHit = bombOnHit;
         Traits = traits;
         LifetimeSeconds = lifetimeSeconds;
-        FirstHitSpawn = firstHitSpawn;
+        if (effects is { Count: > 0 })
+        {
+            var cloned = new IMarbleBallEffect[effects.Count];
+            for (var i = 0; i < effects.Count; i++)
+            {
+                var effect = effects[i] ?? throw new ArgumentException("弹珠效果列表不能包含 null 元素。", nameof(effects));
+                cloned[i] = effect.Clone();
+            }
+            _effects = cloned;
+        }
+        else
+        {
+            _effects = Array.Empty<IMarbleBallEffect>();
+        }
     }
 
     public int Points { get; }
@@ -44,18 +54,14 @@ public readonly record struct MarbleBallSpec
 
     public MarbleColor Color { get; }
 
-    public IReadOnlyList<MarbleChainSpec>? Chains { get; }
-
-    public EMarbleBombSize? BombOnHit { get; }
-
-    /// <summary>初始特殊改造（运行时可通过盘面效果追加 / 覆盖，见 <see cref="MarbleBall.Traits"/>）。</summary>
+    /// <summary>初始特殊改造（运行时可通过盘面效果追加 / 覆盖，见 <see cref="MarblePhysicsBody.Traits"/>）。</summary>
     public MarbleBallTraits Traits { get; }
 
     /// <summary>初始生命周期（秒）；<c>null</c> 表示不因时间自动消失（虚无状态下由盘面补默认生命周期）。</summary>
     public float? LifetimeSeconds { get; }
 
-    /// <summary>首次物理撞钉时额外生成的特殊碰撞物规格（一次性；调试 / 卡牌一次性附魔）。</summary>
-    public MarblePegSpawnSpec? FirstHitSpawn { get; }
+    /// <summary>弹珠携带的可扩展效果列表（已按 <see cref="IMarbleBallEffect.Clone"/> 防御性复制）。</summary>
+    public IReadOnlyList<IMarbleBallEffect> Effects => _effects ?? Array.Empty<IMarbleBallEffect>();
 
     /// <summary>
     /// 是否为有效属性：构造函数保证点数非负、半径为正有限值、颜色与特殊改造枚举合法；
@@ -67,8 +73,42 @@ public readonly record struct MarbleBallSpec
         Radius > 0f &&
         MarbleColorRules.IsValid(Color) &&
         MarbleBallTraitsRules.IsValid(Traits) &&
-        (LifetimeSeconds is null || (float.IsFinite(LifetimeSeconds.Value) && LifetimeSeconds.Value > 0f)) &&
-        (FirstHitSpawn is null || FirstHitSpawn.Count > 0);
+        (LifetimeSeconds is null || (float.IsFinite(LifetimeSeconds.Value) && LifetimeSeconds.Value > 0f));
+
+    public MarbleBallSpec WithPoints(int points) =>
+        new(points, Radius, Color, Traits, LifetimeSeconds, Effects);
+
+    public MarbleBallSpec WithColor(MarbleColor color) =>
+        new(Points, Radius, color, Traits, LifetimeSeconds, Effects);
+
+    public MarbleBallSpec WithTraits(MarbleBallTraits traits, float? lifetimeSeconds = null, bool replace = false) =>
+        new(Points, Radius, Color, replace ? traits : Traits | traits, lifetimeSeconds ?? LifetimeSeconds, Effects);
+
+    public MarbleBallSpec WithAddedEffect(IMarbleBallEffect effect)
+    {
+        ArgumentNullException.ThrowIfNull(effect);
+        var current = Effects;
+        var next = new IMarbleBallEffect[current.Count + 1];
+        for (var i = 0; i < current.Count; i++)
+            next[i] = current[i];
+        next[current.Count] = effect;
+        return new MarbleBallSpec(Points, Radius, Color, Traits, LifetimeSeconds, next);
+    }
+
+    public MarbleBallSpec WithReplacedEffect<TEffect>(TEffect? effect)
+        where TEffect : class, IMarbleBallEffect
+    {
+        var current = Effects;
+        var next = new List<IMarbleBallEffect>(current.Count + (effect is null ? 0 : 1));
+        for (var i = 0; i < current.Count; i++)
+        {
+            if (current[i] is not TEffect)
+                next.Add(current[i]);
+        }
+        if (effect is not null)
+            next.Add(effect);
+        return new MarbleBallSpec(Points, Radius, Color, Traits, LifetimeSeconds, next);
+    }
 }
 
 /// <summary>弹珠特殊改造标志的合法性校验。</summary>

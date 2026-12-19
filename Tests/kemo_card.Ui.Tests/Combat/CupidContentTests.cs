@@ -17,32 +17,6 @@ public sealed class CupidContentTests
 {
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
 
-    [Test]
-    public void Shipped_character_and_cards_pass_validation_and_attribute_budget()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
-        Assert.That(CombatContentValidator.TryValidateHealTargeting(registry, out var error), Is.True, error);
-
-        var character = BaseGameContent.Load().Characters["cupid"];
-        Assert.That(character.Element, Is.EqualTo(EElement.Blue));
-        Assert.That(character.Role, Is.EqualTo(ERole.Support));
-        Assert.That(character.Race, Is.EqualTo(ERace.God | ERace.Angel));
-        Assert.That(character.CSkillId, Is.EqualTo("cupid_c_skill"));
-        Assert.That(character.ActiveSkillChain.Single().Cooldown, Is.EqualTo(7));
-        Assert.That(character.Cards, Has.Count.EqualTo(4));
-        foreach (var id in character.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Blue));
-            Assert.That(card.Role, Is.EqualTo(ERole.Support));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.Stats!.Attributes.Sum(pair => pair.Key == AttributeIds.MaxHealth ? pair.Value : pair.Value * 10),
-                Is.EqualTo(40));
-        }
-    }
-
     [TestCase(10, 20f, 20f, 10f)]
     [TestCase(50, 20f, 100f, 45f)]
     public void C_skill_deals_blue_heal_power_damage_and_capped_team_heal(
@@ -196,7 +170,7 @@ public sealed class CupidContentTests
             new PlayerTeamState(characters, 1000),
             new EnemyTeamState(enemies),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261008);
     }

@@ -1,11 +1,17 @@
-using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Gas;
-using KemoCard.Mod.Combat;
+using KemoCard.Frame.Scripting;
+using KemoCard.Mod.Combat.Commands;
+using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Presentation;
+using KemoCard.Mod.Combat.Rules.Builtin;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Combat;
 using KemoCard.Mod.Run.Ui.CombatUi;
+using KemoCard.Mod.Run;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Combat;
@@ -111,5 +117,92 @@ public sealed class CombatTauntMarkTests
             registry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20260926);
+    }
+
+    [Test]
+    public void Negative_taunt_aligns_ui_enemy_ai_player_targeting_and_marble_marks()
+    {
+        var singleToPlayer = new SkillDto
+        {
+            Id = "skill.enemy_poke",
+            TargetOverride = new TargetSpecDto { Side = ETargetSide.Enemy, Scope = ETargetScope.Single, TargetCount = 1 },
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            skills: new Dictionary<string, SkillDto> { [singleToPlayer.Id] = singleToPlayer });
+        var e0 = new EnemyUnit("e0", "e", 100);
+        var e1 = new EnemyUnit("e1", "e", 100);
+        var e2 = new EnemyUnit("e2", "e", 100);
+        e0.Asc.SetBaseValue(AttributeIds.Taunt, -2f);
+        using var sim = CreateCoreTauntSim(registry, [e0, e1, e2], characterCount: 3);
+        sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Taunt, -2f);
+
+        // 1. UI 准星（玩家与敌方）均标出 1、2 号（0 嘲讽），排除 0 号（-2 嘲讽）。
+        Assert.That(CombatTauntMarks.Resolve(sim), Is.EqualTo(new[] { false, true, true }));
+        Assert.That(CombatTauntMarks.ResolveEnemies(sim), Is.EqualTo(new[] { false, true, true }));
+
+        // 2. 敌方 AI 点名避开 -2 嘲讽的 0 号玩家，落在 1 号玩家。
+        var aiTargets = CombatTargetResolver.ResolveEnemySkillTargets(sim, singleToPlayer, 0);
+        Assert.That(aiTargets, Is.EqualTo(new[] { new CombatTargetRef(ECombatSide.Player, 1) }));
+
+        // 3. 玩家单体合法池避开 -2 嘲讽的 0 号敌人。
+        var playerLegal = CombatTargeting.CollectLegalTargetsForScope(sim, ETargetSide.Enemy, ETargetScope.Single, 0);
+        Assert.That(playerLegal, Is.EqualTo(new[]
+        {
+            new CombatTargetRef(ECombatSide.Enemy, 1),
+            new CombatTargetRef(ECombatSide.Enemy, 2),
+        }));
+
+        // 4. 弹珠标记合法池避开 -2 嘲讽的 0 号敌人。
+        Assert.That(sim.LegalMarbleFocusTargets(), Is.EqualTo(new[] { 1, 2 }));
+    }
+
+    private static CombatSimulation CreateCoreTauntSim(
+        KemoCard.Frame.Content.GameDefinitionRegistry registry,
+        IReadOnlyList<EnemyUnit> enemies,
+        BattleDto? battle = null,
+        int characterCount = 1,
+        ECombatPhase initialPhase = ECombatPhase.Player)
+    {
+        var characters = Enumerable.Range(0, characterCount)
+            .Select(i => CharacterBattleInstance.CreateForTests(
+                $"hero-{i}",
+                new Dictionary<string, float>(StringComparer.Ordinal)
+                {
+                    [AttributeIds.MaxHealth] = 100f,
+                    [AttributeIds.MaxEnergy] = 5f,
+                    [AttributeIds.InitialEnergy] = 3f,
+                },
+                Enumerable.Range(0, 6).Select(c => new CardRuntimeEntry("card.basic", $"rt-{i}-{c}"))))
+            .ToArray();
+        var team = new PlayerTeamState(characters, 100 * characterCount);
+        var enemyTeam = new EnemyTeamState(enemies);
+        var rules = new CombatRuleEngine([new SharedHpDefeatRule(), new AllEnemiesDefeatedVictoryRule()]);
+        return new CombatSimulation(team, enemyTeam, rules, registry, initialPhase: initialPhase, battle: battle);
+    }
+
+    [Test]
+    public void Enemy_taunt_marks_follow_negative_taunt_policy_and_skip_dead_enemies()
+    {
+        var registry = CombatTestHelper.CreateFullRegistry();
+        var player = CharacterBattleInstance.CreateForTests("c0", new Dictionary<string, float>(StringComparer.Ordinal)
+        {
+            [AttributeIds.MaxHealth] = 100f,
+        });
+        var e0 = new EnemyUnit("e0", "slime", 50);
+        var e1 = new EnemyUnit("e1", "slime", 50);
+        var e2 = new EnemyUnit("e2", "slime", 50);
+        e1.Asc.SetBaseValue(AttributeIds.Taunt, -2f);
+        e2.ApplyDamage(50);
+
+        using var sim = new CombatSimulation(
+            new PlayerTeamState([player], 100),
+            new EnemyTeamState([e0, e1, e2]),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.Player);
+
+        var marks = CombatTauntMarks.ResolveEnemies(sim);
+        Assert.That(marks, Is.EqualTo(new[] { true, false, false }),
+            "存活敌人嘲讽为 [0, -2] 且 2 号已阵亡时，仅 0 号亮起敌方嘲讽准星");
     }
 }

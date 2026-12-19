@@ -110,43 +110,12 @@ public sealed class SealTests
                 character.TickSkillCounter();
         }
 
-        return new CombatSimulation(
-            new PlayerTeamState(characters, sharedMaxHp: 40),
-            new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 100)]),
-            new CombatRuleEngine([]),
-            registry,
-            initialPhase: ECombatPhase.Player);
-    }
-
-    private static CombatSimulation BuildPipelineSim(
-        int deckSize,
-        int initialEnergy,
-        int maxEnergy,
-        int skillCounterCap)
-    {
-        var attrs = new Dictionary<string, float>(StringComparer.Ordinal)
-        {
-            [AttributeIds.MaxHealth] = 10f,
-            [AttributeIds.MaxEnergy] = maxEnergy,
-            [AttributeIds.InitialEnergy] = initialEnergy,
-        };
-        var drawPile = Enumerable.Range(0, deckSize)
-            .Select(i => new CardRuntimeEntry("card.x", $"rt-{i}"))
-            .ToArray();
-        var characters = Enumerable.Range(0, 4)
-            .Select(i => CharacterBattleInstance.CreateForTests(
-                $"c{i}",
-                attrs,
-                i == 0 ? drawPile : [],
-                skillCounterCap: skillCounterCap))
-            .ToArray();
-
-        return new CombatSimulation(
-            new PlayerTeamState(characters, sharedMaxHp: 40),
-            new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 10)]),
-            new CombatRuleEngine([]),
-            CombatTestHelper.CreateFullRegistry(),
-            initialPhase: ECombatPhase.Player,
-            runSeed: 7);
+        return CombatSimulationTestBuilder.Create()
+            .WithRegistry(registry)
+            .WithCharacters(characters)
+            .WithSharedMaxHp(40)
+            .WithEnemies(1, maxHp: 100)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
     }
 }

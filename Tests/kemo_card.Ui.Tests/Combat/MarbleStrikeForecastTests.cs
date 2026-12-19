@@ -70,7 +70,7 @@ public sealed class MarbleStrikeForecastTests
     public void Forecast_reports_ball_own_bomb_on_hit()
     {
         var board = CreateBoard(Config(cpThreshold: 999, scpThreshold: 999), Peg("p0", 260f, 300f));
-        var spec = new MarbleBallSpec(1, 8f, MarbleColor.Red, bombOnHit: EMarbleBombSize.Normal);
+        var spec = new MarbleBallSpec(1, 8f, MarbleColor.Red, effects: [new MarbleBallBombEffect(EMarbleBombSize.Normal)]);
         var ball = SpawnBall(board, new MarbleVec(260f, 200f), new MarbleVec(0f, 300f), spec);
 
         Assert.That(board.TryForecastNextStrike(ball, 60, out var forecast), Is.True);

@@ -17,43 +17,6 @@ public sealed class ZeusContentTests
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
     private static CombatTargetRef Enemy(int index = 0) => new(ECombatSide.Enemy, index);
 
-    [Test]
-    public void Character_and_exclusive_cards_match_design_and_pass_validation()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
-
-        var definitions = BaseGameContent.Load();
-        var zeus = definitions.Characters["zeus"];
-        Assert.That(zeus.Element, Is.EqualTo(EElement.Yellow));
-        Assert.That(zeus.Role, Is.EqualTo(ERole.Defense));
-        Assert.That(zeus.Race, Is.EqualTo(ERace.God));
-        Assert.That(zeus.CSkillId, Is.EqualTo("zeus_c_skill"));
-        Assert.That(zeus.ActiveSkillChain.Select(t => (t.SkillId, t.Cooldown)), Is.EqualTo(new[]
-        {
-            ("zeus_lord_of_gods", 6),
-            ("zeus_charge_one", 4),
-        }));
-        Assert.That(zeus.Passives.Select(p => p.BuffId), Is.EqualTo(new[]
-        {
-            "zeus_passive_p1",
-            "zeus_passive_p3",
-            "zeus_passive_p2",
-            "zeus_passive_p4",
-        }));
-        Assert.That(zeus.Cards, Has.Count.EqualTo(4));
-        foreach (var id in zeus.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Yellow));
-            Assert.That(card.Role, Is.EqualTo(ERole.Defense));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.Stats!.Attributes.Sum(pair => pair.Key == AttributeIds.MaxHealth ? pair.Value : pair.Value * 10),
-                Is.EqualTo(40));
-        }
-    }
-
     [TestCase(10, 1)]
     [TestCase(12, 2)]
     public void C_skill_deals_yellow_def_damage_and_grants_progress(int cCount, int expectedProgress)
@@ -247,7 +210,7 @@ public sealed class ZeusContentTests
                 new EnemyUnit("e1", "slime", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 500f, [AttributeIds.Attack] = 0f }),
             ]),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261008);
     }

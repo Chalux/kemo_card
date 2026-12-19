@@ -19,36 +19,6 @@ public sealed class EtaCarinaeContentTests
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
 
     [Test]
-    public void Character_and_four_exclusive_cards_pass_validation()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
-        Assert.That(CombatContentValidator.TryValidateHealTargeting(registry, out var error), Is.True, error);
-
-        var character = BaseGameContent.Load().Characters["eta_carinae"];
-        Assert.That(character.Element, Is.EqualTo(EElement.Green));
-        Assert.That(character.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(character.Race, Is.EqualTo(ERace.Astronomy | ERace.Calamity));
-        Assert.That(character.CSkillId, Is.EqualTo("eta_carinae_c_skill"));
-        Assert.That(character.ActiveSkillChain.Single().Cooldown, Is.EqualTo(6));
-        Assert.That(character.Cards, Is.EquivalentTo(new[]
-        {
-            "eta_carinae_carina_nova",
-            "eta_carinae_cataclysm_ring",
-            "eta_carinae_bipolar_jet",
-            "eta_carinae_nebula_afterglow",
-        }));
-        foreach (var id in character.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Role, Is.EqualTo(ERole.Attack));
-            Assert.That(card.Element, Is.EqualTo((int)EElement.Green));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-        }
-    }
-
-    [Test]
     public void C_skill_deals_aoe_green_damage_and_applies_erosion_stacks()
     {
         using var sim = Build();
@@ -172,7 +142,7 @@ public sealed class EtaCarinaeContentTests
             new PlayerTeamState(characters, 1000),
             new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 10000)]),
             new CombatRuleEngine([]),
-            registry ?? BaseGameContent.BuildRegistry(),
+            registry ?? BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261008);
     }

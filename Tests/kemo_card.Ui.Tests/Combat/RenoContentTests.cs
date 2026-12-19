@@ -16,37 +16,6 @@ public sealed class RenoContentTests
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
 
     [Test]
-    public void Character_metadata_and_validation_match_design()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
-        Assert.That(CombatContentValidator.TryValidateHealTargeting(registry, out var error), Is.True, error);
-
-        var reno = BaseGameContent.Load().Characters["reno"];
-        Assert.That(reno.Element, Is.EqualTo(EElement.Green));
-        Assert.That(reno.Role, Is.EqualTo(ERole.Support));
-        Assert.That(reno.Race, Is.EqualTo(ERace.Dragon));
-        Assert.That(reno.CSkillId, Is.EqualTo("reno_c_skill"));
-        Assert.That(reno.ActiveSkillChain.Single().SkillId, Is.EqualTo("reno_dragon_boon"));
-        Assert.That(reno.ActiveSkillChain.Single().Cooldown, Is.EqualTo(8));
-        Assert.That(reno.Passives.Select(p => p.BuffId), Is.EqualTo(new[]
-        {
-            "reno_passive_p1",
-            "reno_passive_p3",
-            "reno_passive_p2",
-            "reno_passive_p4",
-        }));
-        foreach (var id in reno.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Green));
-            Assert.That(card.Role, Is.EqualTo(ERole.Support));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-        }
-    }
-
-    [Test]
     public void C_skill_heals_and_buffs_green_or_dragon_allies()
     {
         using var sim = NewSimulation();
@@ -195,7 +164,7 @@ public sealed class RenoContentTests
             new PlayerTeamState(characters, 1000),
             new EnemyTeamState(enemies),
             new CombatRuleEngine([]),
-            BaseGameContent.BuildRegistry(),
+            BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261006);
     }

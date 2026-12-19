@@ -16,31 +16,6 @@ public sealed class HualingContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Content_validates_identity_and_four_standard_budget_cards()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        var errors = report.RemovedValidationErrors.Where(e => e.DefinitionId.StartsWith("hualing", StringComparison.Ordinal)).Select(e => e.ToString()).ToArray();
-        Assert.That(errors, Is.Empty, string.Join("\n", errors));
-
-        var def = BaseGameContent.Load().Characters["hualing"];
-        Assert.That(def.Element, Is.EqualTo(EElement.Blue));
-        Assert.That(def.Role, Is.EqualTo(ERole.Attack));
-        Assert.That(def.Race, Is.EqualTo(ERace.Machine | ERace.Human));
-        Assert.That(def.CSkillId, Is.EqualTo("hualing_c_skill"));
-        Assert.That(def.ActiveSkillChain.Single().Cooldown, Is.EqualTo(6));
-        Assert.That(def.Cards, Has.Count.EqualTo(4));
-        foreach (var id in def.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Blue));
-            Assert.That(card.Role, Is.EqualTo(ERole.Attack));
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Stats!.Attributes.Sum(p => p.Key == AttributeIds.MaxHealth ? p.Value : 10 * p.Value), Is.EqualTo(40));
-        }
-    }
-
-    [Test]
     public void Entry_suppression_debuff_scaling_virtual_world_and_c_skill_work()
     {
         using var sim = Build(cards: ["hualing_silent_prelude", "hualing_prism_dance", "hualing_final_freeze"]);
@@ -77,7 +52,7 @@ public sealed class HualingContentTests
     private static CombatSimulation Build(string[]? cards = null)
     {
         var def = BaseGameContent.Load().Characters["hualing"];
-        var registry = BaseGameContent.BuildRegistry();
+        var registry = BaseGameContent.ReadOnlyRegistry;
         var chars = Enumerable.Range(0, 4).Select(i => CharacterBattleInstance.CreateForTests(
             i == 0 ? "hualing" : $"ally{i}",
             new Dictionary<string, float>

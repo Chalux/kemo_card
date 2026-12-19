@@ -1,10 +1,19 @@
-using KemoCard.Frame.Content;
+using System.Globalization;
+using System.Text.Json;
 using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Gas;
-using KemoCard.Mod.Combat;
+using KemoCard.Frame.Scripting;
+using KemoCard.Mod.Combat.Buffs;
+using KemoCard.Mod.Combat.Commands;
+using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Combat;
+using KemoCard.Mod.Run.Ui.CombatUi;
+using KemoCard.Mod.Run;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Combat;
@@ -387,5 +396,185 @@ public sealed class BattleStartPipelineTests
         Id = id,
         Kind = ESkillActionKind.ExecuteScript,
         ScriptPath = scriptPath,
+    };
+
+    [Test]
+    public void BattleStart_runs_passives_then_shared_modifiers_then_relics_then_freezes_shared_hp()
+    {
+        var order = new List<string>();
+        var passiveBuff = new BuffDto
+        {
+            Id = "buff.passive_order",
+            DurationType = EBuffDurationType.Permanent,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.MaxHealth,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 20f },
+                },
+            ],
+            Hooks = new BuffEffectHooksDto
+            {
+                OnApply = [new EffectRefDto { EffectId = "eff.record_passive" }],
+            },
+        };
+        var effPassive = new EffectDto { Id = "eff.record_passive", Kind = EEffectKind.ExecuteScript, ScriptPath = "s.lua", ScriptEntry = "passive" };
+        var effMod = new EffectDto { Id = "eff.record_mod", Kind = EEffectKind.ExecuteScript, ScriptPath = "s.lua", ScriptEntry = "mod" };
+        var effRelic = new EffectDto { Id = "eff.record_relic", Kind = EEffectKind.ExecuteScript, ScriptPath = "s.lua", ScriptEntry = "relic" };
+        var skillMod = new SkillDto { Id = "skill.mod", EffectRefs = [new EffectRefDto { EffectId = effMod.Id }] };
+        var skillRelic = new SkillDto { Id = "skill.relic", EffectRefs = [new EffectRefDto { EffectId = effRelic.Id }] };
+        var relic = new ItemDto
+        {
+            Id = "item.relic_order",
+            Kind = EItemKind.Relic,
+            BattleStartSkillRefs = [new SkillRefDto { SkillId = skillRelic.Id }],
+        };
+
+        var bundle = new ModContentBundle("test.mod", ModDefinitionsBundle.Empty with
+        {
+            Effects = new Dictionary<string, EffectDto>(StringComparer.Ordinal)
+            {
+                [effPassive.Id] = effPassive,
+                [effMod.Id] = effMod,
+                [effRelic.Id] = effRelic,
+            },
+            Buffs = new Dictionary<string, BuffDto>(StringComparer.Ordinal) { [passiveBuff.Id] = passiveBuff },
+            Skills = new Dictionary<string, SkillDto>(StringComparer.Ordinal)
+            {
+                [skillMod.Id] = skillMod,
+                [skillRelic.Id] = skillRelic,
+            },
+            Items = new Dictionary<string, ItemDto>(StringComparer.Ordinal) { [relic.Id] = relic },
+        });
+        var registry = new GameDefinitionRegistry();
+        registry.Rebuild([bundle], out _);
+
+        var character = CharacterBattleInstance.CreateForTests("c0", new Dictionary<string, float>(StringComparer.Ordinal)
+        {
+            [AttributeIds.MaxHealth] = 100f,
+            [AttributeIds.MaxEnergy] = 5f,
+            [AttributeIds.InitialEnergy] = 3f,
+        });
+        var host = new PhaseRecordingScriptHost(entry => order.Add(entry));
+        using var sim = new CombatSimulation(
+            new PlayerTeamState([character], sharedMaxHp: 100),
+            new EnemyTeamState([new EnemyUnit("e0", "slime", 50)]),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.BattleStart,
+            scriptHost: host,
+            battleStartSkills: [new BattleStartSkillEntry(skillMod.Id, -1)],
+            initialBuffs: [new BattleStartBuffEntry(0, passiveBuff.Id)]);
+        sim.Items.Restore([relic.Id], []);
+
+        sim.RunBattleStart();
+
+        Assert.That(order, Is.EqualTo(new[] { "passive", "mod", "relic" }),
+            "开战管线必须严格按 被动(InitialBuffs) → 共享修饰(BattleStartSkills) → 遗物(Relics) 顺序执行");
+        Assert.That(sim.PlayerTeam.MaxHp, Is.EqualTo(120));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(120), "全部开战加成后统一冻结补满 SharedHp");
+    }
+
+    private sealed class PhaseRecordingScriptHost(Action<string> onCall) : IContentEffectScriptHost
+    {
+        public bool TryExecute(
+            string modId,
+            string scriptPath,
+            string entryFunction,
+            IReadOnlyDictionary<string, object>? context,
+            out IReadOnlyList<Dictionary<string, object>> proposedEffects)
+        {
+            onCall(entryFunction);
+            proposedEffects = [];
+            return true;
+        }
+    }
+
+    private sealed class CountStartRule : ICombatRule
+    {
+        public string Id => "count";
+        public int Priority => 0;
+        public int Count { get; private set; }
+        public void OnTurnStart(CombatContext context) => Count++;
+    }
+
+    [Test]
+    public void Rules_should_receive_first_and_subsequent_turn_start()
+    {
+        var rule = new CountStartRule();
+        using var sim = BuildAuditStartSim(CombatTestHelper.CreateFullRegistry(), rules: [rule]);
+        sim.RunBattleStart();
+        sim.TransitionTo(ECombatPhase.Enemy);
+        sim.AdvancePhase();
+        Assert.That(rule.Count, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void Lethal_turn_start_hook_should_end_battle_before_player_input()
+    {
+        var damage = new EffectDto { Id = "fatal", Kind = EEffectKind.Damage, Params = new() { ["amount"] = 1000 } };
+        var buff = new BuffDto
+        {
+            Id = "fatal", DurationType = EBuffDurationType.Permanent,
+            Hooks = new() { OnTurnStart = [new() { EffectId = damage.Id, Params = new() { ["hookTargets"] = "team" } }] }
+        };
+        using var sim = BuildAuditStartSim(CombatTestHelper.CreateFullRegistry(effects: new Dictionary<string, EffectDto> { [damage.Id] = damage },
+            buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff }));
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), buff.Id);
+        sim.RunBattleStart();
+        Assert.That(sim.PlayerTeam.IsDefeated, Is.True);
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Defeat));
+    }
+
+    [Test]
+    public void Terminal_turn_start_rejects_input_without_resource_refill()
+    {
+        var rule = new DefeatAtStartRule();
+        using var sim = BuildAuditStartSim(CombatTestHelper.CreateFullRegistry(), rules: [rule]);
+        sim.PlayerTeam.Characters[0].TryConsumeAvailableEnergy(3);
+        sim.RunBattleStart();
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Defeat));
+        Assert.That(sim.PlayerTeam.Characters[0].AvailableEnergy, Is.EqualTo(2));
+        Assert.That(sim.TryApply(new EndTurnCommand()).Success, Is.False);
+    }
+
+    private sealed class DefeatAtStartRule : ICombatRule
+    {
+        public string Id => "defeat";
+        public int Priority => 0;
+        public void OnTurnStart(CombatContext ctx) => ctx.Simulation.PlayerTeam.ApplySharedDamage(1000);
+    }
+
+
+    private static CombatSimulation BuildAuditStartSim(GameDefinitionRegistry registry, int enemyCount = 1,
+        IReadOnlyList<ICombatRule>? rules = null, BattleDto? battle = null,
+        IContentEffectScriptHost? scriptHost = null, string modId = "test.mod")
+    {
+        var characters = Enumerable.Range(0, 4).Select(i => CharacterBattleInstance.CreateForTests(
+            $"c{i}", new Dictionary<string, float>
+            {
+                [AttributeIds.MaxHealth] = 25,
+                [AttributeIds.Attack] = 10,
+                [AttributeIds.InitialEnergy] = 5,
+                [AttributeIds.MaxEnergy] = 5,
+            }, activeSkillChain: [new() { SkillId = "active", Cooldown = 1 }])).ToArray();
+        foreach (var c in characters)
+        {
+            c.RefillAvailableEnergy();
+            c.TickSkillCounter();
+        }
+        return new CombatSimulation(new PlayerTeamState(characters, 100),
+            new EnemyTeamState(Enumerable.Range(0, enemyCount).Select(i => new EnemyUnit($"e{i}", "slime", 100))),
+            new CombatRuleEngine(rules ?? []), registry, initialPhase: ECombatPhase.Player, battle: battle,
+            scriptHost: scriptHost, modId: modId);
+    }
+
+    private static AttributeModifierDefDto Add(string attribute, float amount) => new()
+    {
+        AttributeId = attribute,
+        Operation = EAttributeModifierOp.Add,
+        Magnitude = new() { Kind = EMagnitudeKind.Scalar, Scalar = amount },
     };
 }

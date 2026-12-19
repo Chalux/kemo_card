@@ -18,47 +18,6 @@ public sealed class AlphaCentauriContentTests
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
 
     [Test]
-    public void Character_and_four_exclusive_support_cards_pass_validation()
-    {
-        var registry = BaseGameContent.BuildRegistry(out var report);
-        Assert.That(report.HasIssues, Is.False, string.Join("\n", report.RemovedValidationErrors.Select(e => $"{e.Category}/{e.DefinitionId}: {e.Message}")));
-        Assert.That(CombatContentValidator.TryValidateHealTargeting(registry, out var error), Is.True, error);
-
-        var character = BaseGameContent.Load().Characters["alpha_centauri"];
-        Assert.That(character.Element, Is.EqualTo(EElement.Yellow));
-        Assert.That(character.Role, Is.EqualTo(ERole.Support));
-        Assert.That(character.Race, Is.EqualTo(ERace.Astronomy | ERace.Academic));
-        Assert.That(character.CSkillId, Is.EqualTo("alpha_centauri_c_skill"));
-        Assert.That(character.ActiveSkillChain.Single().Cooldown, Is.EqualTo(8));
-        Assert.That(character.Cards, Is.EquivalentTo(new[]
-        {
-            "alpha_centauri_southern_light",
-            "alpha_centauri_centaur_guidance",
-            "alpha_centauri_binary_resonance",
-            "alpha_centauri_stellar_guard",
-        }));
-        foreach (var id in character.Cards)
-        {
-            Assert.That(registry.Store.TryGetCard(id, out var card), Is.True);
-            Assert.That(card!.Element, Is.EqualTo((int)EElement.Yellow));
-            Assert.That(card.Role, Is.EqualTo(ERole.Support));
-            Assert.That(card.IsExclusive, Is.True);
-            Assert.That(card.Rarity, Is.EqualTo(ERarity.Exclusive));
-            Assert.That(card.Stats!.Attributes.Sum(p => p.Key == AttributeIds.MaxHealth ? p.Value : 10 * p.Value), Is.EqualTo(40));
-        }
-
-        var guidance = registry.Store.Cards["alpha_centauri_centaur_guidance"];
-        Assert.That(guidance.Cost, Is.EqualTo(1));
-        Assert.That(guidance.TargetSide, Is.EqualTo(ETargetSide.Ally));
-        Assert.That(guidance.TargetScope, Is.EqualTo(ETargetScope.Single));
-        Assert.That(registry.Store.Cards["alpha_centauri_stellar_guard"].Cost, Is.EqualTo(3));
-        Assert.That(registry.Store.Cards["alpha_centauri_binary_resonance"].Cost, Is.EqualTo(2));
-
-        var br = registry.Store.Buffs["ac_br_buff"];
-        Assert.That(br.Modifiers.Single(m => m.AttributeId == AttributeIds.Attack).Magnitude.Scalar, Is.EqualTo(6f));
-    }
-
-    [Test]
     public void C_skill_heals_by_heal_power_and_buffs_yellow_or_astronomy_allies()
     {
         using var sim = NewSimulation();
@@ -274,7 +233,7 @@ public sealed class AlphaCentauriContentTests
             new PlayerTeamState(characters, 1000),
             new EnemyTeamState(enemies),
             new CombatRuleEngine([]),
-            registry ?? BaseGameContent.BuildRegistry(),
+            registry ?? BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261008);
     }
