@@ -337,8 +337,7 @@
     ],
     "race": "God, Angel",
     "maxEnergy": 8,
-    "initialEnergy": 3,
-    "disabled": true
+    "initialEnergy": 3
   },
   {
     "id": "einstein",
@@ -353,7 +352,7 @@
       },
       {
         "skillId": "einstein_charge_one",
-        "cooldown": 4
+        "cooldown": 6
       }
     ],
     "cSkillId": "einstein_c_skill",
@@ -383,8 +382,7 @@
     ],
     "race": "Human, Academic",
     "maxEnergy": 8,
-    "initialEnergy": 3,
-    "disabled": true
+    "initialEnergy": 3
   },
   {
     "id": "eta_carinae",
@@ -1003,7 +1001,19 @@
     "activeSkillChain": [
       {
         "skillId": "enigma_cipher_strike",
-        "cooldown": 8
+        "cooldown": 6
+      },
+      {
+        "skillId": "enigma_charge_one",
+        "cooldown": 6
+      },
+      {
+        "skillId": "enigma_charge_two",
+        "cooldown": 6
+      },
+      {
+        "skillId": "enigma_charge_three",
+        "cooldown": 6
       }
     ],
     "cSkillId": "enigma_c_skill",
@@ -1033,8 +1043,7 @@
     ],
     "race": "Machine, Unknown",
     "maxEnergy": 8,
-    "initialEnergy": 3,
-    "disabled": true
+    "initialEnergy": 3
   },
   {
     "id": "salamander",
@@ -1201,8 +1210,7 @@
     ],
     "race": "Dragon, Demon",
     "maxEnergy": 8,
-    "initialEnergy": 3,
-    "disabled": true
+    "initialEnergy": 3
   },
   {
     "id": "crocell",

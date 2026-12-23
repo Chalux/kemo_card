@@ -82,6 +82,9 @@ public sealed partial class MarbleBoard
     /// <summary>连锁命中获得 Count 的倍率（1 = 默认，2 = 增加 1 倍）。</summary>
     public double ChainCountMultiplier { get; set; } = 1d;
 
+    /// <summary>红元素撞钉记分加成（0 = 无加成，0.5 = 红钉得分 ×1.5；由轮值角色 RedPegScoreScale 同步）。</summary>
+    public double RedPegScoreBonus { get; set; } = 0d;
+
     /// <summary>本轮蓝弹珠撞钉时额外使撞钉膨胀 1 次（克鲁克斯主动技）。</summary>
     public bool ExpandPegOnBlueHit { get; set; }
 
@@ -960,6 +963,7 @@ public sealed partial class MarbleBoard
     {
         StepIndex++;
         var stepContacts = new List<MarblePegContact>();
+        List<(MarbleBall Ball, MarbleBodyRemovalReason Reason)>? settledBalls = null;
         var collectWallHits = events is not null;
 
         // 1. 按确定性正序推进所有活跃球并结清全部同时命中计分（规格 §12.4）。
@@ -975,6 +979,7 @@ public sealed partial class MarbleBoard
                 ballCount--;
                 ball.DispatchRemovedEffects(this, reason, events);
                 EmitBallRemovedEvent(ball, reason, events);
+                (settledBalls ??= []).Add((ball, reason));
             }
             else
             {
@@ -1001,6 +1006,19 @@ public sealed partial class MarbleBoard
         // 2. 同一步全部命中计分结清后，统一处理撞钉附加效果（膨胀/加点）与连锁合并（规格 §12.4/§12.5）。
         if (stepContacts.Count > 0)
             ApplyStepPegEffectsAndMerge(stepContacts, events);
+
+        // 3. 在本步碰撞、特殊碰撞物与撞钉合并全部完成后，再派发单颗弹珠离场结算钩子，
+        // 避免回调内发射镭射等操作修改 _pegs / _balls 时干扰当步迭代。
+        if (settledBalls is not null && _pegHooks.Count > 0)
+        {
+            for (var i = 0; i < settledBalls.Count; i++)
+            {
+                var settled = settledBalls[i];
+                var context = new MarbleBallSettledContext(this, settled.Ball, settled.Reason);
+                foreach (var hook in _pegHooks)
+                    hook.OnBallSettled(in context);
+            }
+        }
     }
 
     private MarbleBodyRemovalReason? AdvanceBall(
@@ -1477,11 +1495,16 @@ public sealed partial class MarbleBoard
     }
 
 
-    /// <summary>计算单次碰撞/记分的获得点数（含同色 1.5× 加成并饱和到 <see cref="int.MaxValue"/>）。</summary>
-    private static double ComputeGained(int multiplierPoints, int pegPoints, MarbleColor sourceColor, MarbleColor pegColor)
+    /// <summary>
+    /// 计算单次碰撞/记分的获得点数（含同色 1.5× 加成、红元素撞钉数值强化与饱和到 <see cref="int.MaxValue"/>）。
+    /// </summary>
+    private double ComputeGained(int multiplierPoints, int pegPoints, MarbleColor sourceColor, MarbleColor pegColor)
     {
         var baseProduct = (double)multiplierPoints * pegPoints;
-        return SaturateToCount(baseProduct * MarbleColorRules.GetScoreMultiplier(sourceColor, pegColor));
+        var gained = baseProduct * MarbleColorRules.GetScoreMultiplier(sourceColor, pegColor);
+        if (pegColor == MarbleColor.Red)
+            gained *= Math.Max(0d, 1d + RedPegScoreBonus);
+        return SaturateToCount(gained);
     }
 
     /// <summary>将累计值饱和到 <c>[0, int.MaxValue]</c>，同时保留小数精度。</summary>

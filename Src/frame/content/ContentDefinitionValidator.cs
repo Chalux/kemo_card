@@ -624,6 +624,7 @@ public sealed class ContentDefinitionValidator
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnEnemyKilled, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnBeforeMarbleAttackSettle, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleSettled, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleBallSettled, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleLaunched, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCSkillSettled, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCardDiscarded, store, errors);
@@ -631,6 +632,8 @@ public sealed class ContentDefinitionValidator
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarblePhaseStart, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleChainTriggered, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnChargePegTriggered, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnDestructionTriggered, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnHealDestructionTriggered, store, errors);
 
             // 持有者条件（2026-09-26 统一为战斗条件列表）与连携属性注入：
             // 条件写错 = buff 永远休眠，注入写错 = 连携统计静默缺属性，都必须拦下。
@@ -715,6 +718,11 @@ public sealed class ContentDefinitionValidator
             if (effect.Kind == EEffectKind.ModifyDrawCountByDiscard && effect.Params is not null)
             {
                 ValidateIntParam(EContentCategory.Effect, effect.Id, effect.Params, "perCard", errors, allowNegative: false);
+            }
+
+            if (effect.Kind == EEffectKind.Sacrifice)
+            {
+                ValidateSacrificeParams(EContentCategory.Effect, effect.Id, effect.Params, errors);
             }
 
             ValidateCombatConditions(EContentCategory.Effect, effect.Id, effect.Conditions, errors);
@@ -937,6 +945,11 @@ public sealed class ContentDefinitionValidator
                 ValidateOrbTypeIdInParams(EContentCategory.SkillAction, action.Id, action.Params, store, errors);
             }
 
+            if (action.Kind == ESkillActionKind.Sacrifice)
+            {
+                ValidateSacrificeParams(EContentCategory.SkillAction, action.Id, action.Params, errors);
+            }
+
             ValidateScaledRuntimeParams(EContentCategory.SkillAction, action.Id, action.Params, errors);
             ValidateTargetFilterCondition(EContentCategory.SkillAction, action.Id, action.Params, errors);
         }
@@ -984,6 +997,16 @@ public sealed class ContentDefinitionValidator
         ValidateIntParam(category, definitionId, parameters, "costThreshold", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "perExcessCostStacks", errors, allowNegative: false, maximum: 100);
         ValidateNumberParam(category, definitionId, parameters, "perExcessCostDamageScale", errors, allowNegative: true);
+        // [祝福] 治疗倍率与颜色缩放 C 技系数：非数字 / 组大小非法都只会静默退化。
+        ValidateIntParam(category, definitionId, parameters, "blessingCostThreshold", errors, allowNegative: true);
+        ValidateNumberParam(category, definitionId, parameters, "blessingMultiplier", errors, allowNegative: false);
+        ValidateIntParam(category, definitionId, parameters, "scalePegGroupSize", errors, allowNegative: false);
+        ValidateNumberParam(category, definitionId, parameters, "perCCountPerPegGroupAttackScale", errors, allowNegative: true);
+        if (parameters.ContainsKey("scalePegGroupSize") && parameters["scalePegGroupSize"] is not null &&
+            GetIntParam(parameters, "scalePegGroupSize") is { } pegGroupSize && pegGroupSize < 1)
+        {
+            errors.Add(new ContentDefinitionValidationError(category, definitionId, "params.scalePegGroupSize must be >= 1."));
+        }
         foreach (var key in new[] { "stacks", "stackMultiplier" })
             if (parameters.ContainsKey(key) && ContentParameters.ReadInt(parameters, key, 0) is < 1 or > 100)
                 errors.Add(new(category, definitionId, $"{key} must be an integer in 1..100."));
@@ -1021,6 +1044,26 @@ public sealed class ContentDefinitionValidator
         ValidateDamageCategoryParams(category, definitionId, parameters, errors);
         ValidateOrbTiers(category, definitionId, parameters, errors);
         ValidateAttackScaleFromOrbs(category, definitionId, parameters, errors);
+    }
+
+    /// <summary>[献祭]：<c>params.percent</c> 必须是 0..100 的有限数值（缺失 / 非法时运行期只能按 0 处理而仍扣 1 点）。</summary>
+    private static void ValidateSacrificeParams(
+        EContentCategory category,
+        string definitionId,
+        Dictionary<string, object>? parameters,
+        List<ContentDefinitionValidationError> errors)
+    {
+        if (parameters is null ||
+            !parameters.TryGetValue("percent", out var value) ||
+            value is null ||
+            !ContentParameters.TryFloat(value, out var percent) ||
+            !float.IsFinite(percent) ||
+            percent < 0f ||
+            percent > 100f)
+        {
+            errors.Add(new ContentDefinitionValidationError(
+                category, definitionId, "Sacrifice requires params.percent as a finite number in 0..100."));
+        }
     }
 
     private static void ValidateDamageCategoryParams(

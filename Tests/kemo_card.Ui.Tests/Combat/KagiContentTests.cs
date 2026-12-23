@@ -100,27 +100,54 @@ public sealed class KagiContentTests
     }
 
     [Test]
-    public void Passive_p1_fires_red_diagonal_lasers_after_every_two_marble_settlements()
+    public void Passive_p1_fires_red_diagonal_lasers_after_every_two_marble_balls_settle()
     {
         using var sim = Build();
         sim.Buffs.Apply(sim, Player(), "kagi_passive_p1");
         sim.Presentation.Clear();
 
+        // 单纯调用整轮弹珠结算（无单颗弹珠离场）不得误触。
         sim.NormalAttacks.SettleMarblePhase(sim);
-        Assert.That(LaserEvents(sim), Is.Empty, "第 1 次弹珠结算不触发");
+        sim.NormalAttacks.SettleMarblePhase(sim);
+        Assert.That(LaserEvents(sim), Is.Empty, "整轮结算不触发 P1，必须按单颗弹珠结算计数");
 
-        sim.NormalAttacks.SettleMarblePhase(sim);
+        // 第 1 回合（2 颗球）：第 1 颗结算不触发，第 2 颗结算立即发射红元素斜下双镭射并计入本轮 Count。
+        Assert.That(sim.TryApply(new EndTurnCommand()).Success, Is.True);
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Marble));
+        Assert.That(sim.Marble.Queue.Count, Is.EqualTo(2));
+
+        LaunchAndSettleOneBall(sim);
+        Assert.That(LaserEvents(sim), Is.Empty, "第 1 颗弹珠结算不触发");
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Marble));
+
+        var countBeforeSecondBallSettle = sim.Marble.Count;
+        Assert.That(sim.TryApply(new LaunchMarbleCommand(MathF.PI * 0.5f)).Success, Is.True);
+        for (var i = 0; i < 1800 && sim.Phase == ECombatPhase.Marble; i++)
+            sim.StepMarble();
+
         var lasers = LaserEvents(sim);
         Assert.That(lasers.Select(l => l.Direction),
             Is.EqualTo(new[] { EMarbleLaserDirection.BottomLeft, EMarbleLaserDirection.BottomRight }));
         Assert.That(lasers.All(l => l.Color == MarbleColor.Red && l.Width == EMarbleLaserWidth.Normal), Is.True);
+        var countAfterSecondBall = sim.Marble.Count;
+        Assert.That(countAfterSecondBall, Is.GreaterThanOrEqualTo(countBeforeSecondBallSettle),
+            "第 2 颗球触发的镭射应在进入普攻结算前完成记分并并入本轮");
 
+        // 推进自动相位完成普攻结算，确认镭射得分进入本轮结算。
         sim.Presentation.Clear();
-        sim.NormalAttacks.SettleMarblePhase(sim);
-        Assert.That(LaserEvents(sim), Is.Empty, "第 3 次弹珠结算不触发");
+        sim.AdvanceAutomaticPhases();
+        Assert.That(sim.NormalAttacks.LastMarbleSettlement!.TotalCount, Is.EqualTo(MarbleBoard.FloorCount(countAfterSecondBall)));
 
-        sim.NormalAttacks.SettleMarblePhase(sim);
-        Assert.That(LaserEvents(sim).Length, Is.EqualTo(2), "第 4 次弹珠结算再次触发");
+        // 第 2 回合：第 3 颗结算不触发，第 4 颗结算再次触发（跨回合累计）。
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Player));
+        Assert.That(sim.TryApply(new EndTurnCommand()).Success, Is.True);
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Marble));
+
+        LaunchAndSettleOneBall(sim);
+        Assert.That(LaserEvents(sim), Is.Empty, "第 3 颗弹珠结算不触发");
+
+        LaunchAndSettleOneBall(sim);
+        Assert.That(LaserEvents(sim).Length, Is.EqualTo(2), "第 4 颗弹珠结算再次触发");
     }
 
     [Test]
@@ -157,8 +184,10 @@ public sealed class KagiContentTests
         sim.Buffs.Apply(sim, Player(), "kagi_passive_p4");
         sim.Presentation.Clear();
 
-        sim.NormalAttacks.SettleMarblePhase(sim);
-        sim.NormalAttacks.SettleMarblePhase(sim);
+        Assert.That(sim.TryApply(new EndTurnCommand()).Success, Is.True);
+        LaunchAndSettleOneBall(sim);
+        Assert.That(LaserEvents(sim), Is.Empty);
+        LaunchAndSettleOneBall(sim);
         var lasers = LaserEvents(sim);
         Assert.That(lasers.Length, Is.EqualTo(2));
         Assert.That(lasers.All(l => l.Width == EMarbleLaserWidth.XLarge), Is.True);
@@ -291,6 +320,14 @@ public sealed class KagiContentTests
             BaseGameContent.ReadOnlyRegistry,
             initialPhase: ECombatPhase.Player,
             runSeed: 20261009);
+    }
+
+    private static void LaunchAndSettleOneBall(CombatSimulation sim, float angle = MathF.PI * 0.5f)
+    {
+        Assert.That(sim.TryApply(new LaunchMarbleCommand(angle)).Success, Is.True);
+        for (var i = 0; i < 1800 && sim.Phase == ECombatPhase.Marble && sim.Marble.HasActiveSimulationBodies; i++)
+            sim.StepMarble();
+        Assert.That(sim.Marble.HasActiveSimulationBodies, Is.False, "单颗弹珠应在步数上限内完成离场结算");
     }
 
     private static MarbleLaserFiredEvent[] LaserEvents(CombatSimulation sim) =>

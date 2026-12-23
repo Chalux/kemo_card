@@ -37,6 +37,45 @@ public sealed partial class CombatSimulation : IDisposable
     private readonly List<DeferredFireLaser> _deferredFireLasers = [];
     private readonly List<CombatReplayEntry> _replayLog = [];
 
+    private readonly List<PendingLeapPlay> _pendingLeapPlays = [];
+    private bool _flushingLeapPlays;
+    private readonly record struct PendingLeapPlay(int CharacterIndex, CardDto Card, int SlotIndex, string? RuntimeInstanceId);
+
+    /// <summary>[跃迁]（<c>kw.leap</c>）：弃置后登记一张待免费自动打出的卡（弃牌归账 / onCardDiscarded 之后再统一结算）。</summary>
+    internal void EnqueueLeapPlay(int characterIndex, CardDto card, int slotIndex, string? runtimeInstanceId) =>
+        _pendingLeapPlays.Add(new PendingLeapPlay(characterIndex, card, slotIndex, runtimeInstanceId));
+
+    /// <summary>[跃迁]：顺序结算全部待自动打出的卡；重入时只入队，由最外层循环消费（配合 EffectExecutionBudget 防环）。</summary>
+    internal void FlushLeapPlays()
+    {
+        if (_flushingLeapPlays)
+            return;
+
+        // 整个队列共用一层预算作用域：即使从层级 0 进入，_depth 也保持 > 0，
+        // 跨卡累积步数直到预算耗尽，避免每张卡重置步数而无限循环。
+        using var flushScope = EffectBudget.TryEnter();
+        if (flushScope is null)
+        {
+            _pendingLeapPlays.Clear();
+            return;
+        }
+
+        _flushingLeapPlays = true;
+        try
+        {
+            while (_pendingLeapPlays.Count > 0)
+            {
+                var play = _pendingLeapPlays[0];
+                _pendingLeapPlays.RemoveAt(0);
+                CombatStateMachine.ResolveFreePlayedCard(this, play.CharacterIndex, play.Card, play.SlotIndex, play.RuntimeInstanceId);
+            }
+        }
+        finally
+        {
+            _flushingLeapPlays = false;
+        }
+    }
+
     private readonly record struct DeferredFireLaser(CombatTargetRef Source, IReadOnlyDictionary<string, object> Parameters);
 
     /// <summary>登记一条延迟到本轮弹珠阶段结束时统一发射的镭射（参数做快照，避免后续覆盖改动原字典）。</summary>
@@ -668,6 +707,25 @@ public sealed partial class CombatSimulation : IDisposable
         Marble.CpThresholdOffset = cpOffset;
         Marble.ScpThresholdOffset = scpOffset;
         Marble.ChainCountMultiplier = 1d + chainCountScale;
+        SyncRedPegScoreBonus();
+    }
+
+    /// <summary>
+    /// 红元素撞钉数值强化按<b>轮值角色</b>作用域同步（与 ExtraBlueBalls / ExtraRedBalls 同口径）：
+    /// 只读轮值角色自己的 <see cref="AttributeIds.RedPegScoreScale"/>，全队 Buff 每人各持一份、不会按人数叠乘。
+    /// </summary>
+    private void SyncRedPegScoreBonus()
+    {
+        var owner = Marble.OwnerSlotIndex;
+        var bonus = 0d;
+        if (owner >= 0 && owner < PlayerTeam.Characters.Count)
+        {
+            var raw = PlayerTeam.Characters[owner].Asc.GetCurrentValue(AttributeIds.RedPegScoreScale);
+            if (float.IsFinite(raw))
+                bonus = raw;
+        }
+
+        Marble.RedPegScoreBonus = bonus;
     }
 
     internal void SetLastSettledCard(CardDto? card, int ownerIndex)
@@ -753,6 +811,9 @@ public sealed partial class CombatSimulation : IDisposable
 
         public void OnChainTriggered(in MarbleChainTriggerContext context) =>
             simulation.Buffs.FireMarbleChainTriggered(simulation);
+
+        public void OnBallSettled(in MarbleBallSettledContext context) =>
+            simulation.Buffs.FireMarbleBallSettled(simulation);
     }
 
     /// <summary>

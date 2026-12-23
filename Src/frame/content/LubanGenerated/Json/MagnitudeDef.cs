@@ -37,6 +37,7 @@ public sealed partial class MagnitudeDef : Luban.BeanBase
         {if (_buf.TryGetProperty("step", out var _j) && _j.ValueKind != JsonValueKind.Null) { Step = _j.GetSingle(); } else { Step = null; } }
         {if (_buf.TryGetProperty("buffId", out var _j) && _j.ValueKind != JsonValueKind.Null) { BuffId = _j.GetString(); } else { BuffId = null; } }
         {if (_buf.TryGetProperty("valuePerStack", out var _j) && _j.ValueKind != JsonValueKind.Null) { ValuePerStack = _j.GetSingle(); } else { ValuePerStack = null; } }
+        {if (_buf.TryGetProperty("teamWide", out var _j) && _j.ValueKind != JsonValueKind.Null) { TeamWide = _j.GetBoolean(); } else { TeamWide = null; } }
     }
 
     public static MagnitudeDef DeserializeMagnitudeDef(JsonElement _buf)
@@ -124,6 +125,10 @@ public sealed partial class MagnitudeDef : Luban.BeanBase
     /// BuffStacksScaled：每层数值
     /// </summary>
     public readonly float? ValuePerStack;
+    /// <summary>
+    /// BuffStacksScaled：是否统计全队层数
+    /// </summary>
+    public readonly bool? TeamWide;
    
     public const int __ID__ = 454038517;
     public override int GetTypeId() => __ID__;
@@ -155,6 +160,7 @@ public sealed partial class MagnitudeDef : Luban.BeanBase
         + "step:" + Step + ","
         + "buffId:" + BuffId + ","
         + "valuePerStack:" + ValuePerStack + ","
+        + "teamWide:" + TeamWide + ","
         + "}";
     }
 }

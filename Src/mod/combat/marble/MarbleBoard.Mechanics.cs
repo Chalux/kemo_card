@@ -353,7 +353,7 @@ public sealed partial class MarbleBoard
         return picked.Count;
     }
 
-    public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect, bool nonSpecialOnly = false)
+    public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect, bool nonSpecialOnly = false, MarbleColor overrideColor = MarbleColor.None)
     {
         ArgumentNullException.ThrowIfNull(effect);
         if (count <= 0 || _pegs.Count == 0)
@@ -371,6 +371,8 @@ public sealed partial class MarbleBoard
             peg.AttachedEffect = effect.ChainSpec is { } chainSpec
                 ? effect with { ChainSpec = chainSpec.Clone() }
                 : effect;
+            if (overrideColor != MarbleColor.None)
+                peg.Color = overrideColor;
         }
         return picked.Count;
     }

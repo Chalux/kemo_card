@@ -53,6 +53,7 @@ public sealed partial class CombatSimulation
         }
         RefreshMarbleFocus();
         SyncMarbleThresholds();
+        SyncRedPegScoreBonus();
         TransitionTo(ECombatPhase.Marble);
         // 相位切换后再分发阶段开始钩子：钩子内可安全读取 Phase == Marble，且表现事件排在 PhaseChangedEvent 之后。
         Buffs.FireMarblePhaseStart(this);

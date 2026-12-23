@@ -743,33 +743,9 @@
     "effectRefs": []
   },
   {
-    "id": "cupid_act_energy",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"energy\",\"amount\":1,\"hookTargets\":\"allies\"}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
     "id": "cupid_act_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":55,\"healPowerScale\":1.5}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_c_dmg",
-    "kind": "Damage",
-    "paramsJson": "{\"damageGameplayEffectId\":\"blue_c_hp_damage\",\"amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_c_heal_eff",
-    "kind": "Heal",
-    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.05,\"cap\":45,\"hookTargets\":\"team\"}",
+    "paramsJson": "{\"amount\":16,\"healPowerScale\":2.0}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -777,81 +753,16 @@
   {
     "id": "cupid_ln_discount",
     "kind": "ModifyCardCost",
-    "paramsJson": "{\"scope\":\"handrandom\",\"delta\":-1,\"expiresTurnEnd\":true}",
+    "paramsJson": "{\"scope\":\"handrandom\",\"count\":1,\"delta\":-1,\"expiresTurnEnd\":false}",
     "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_ln_extra_shield",
-    "kind": "GainShield",
-    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perExtraCostAbove\":10,\"perExtraCostAboveThreshold\":1}",
-    "conditions": [
-      {
-        "kind": "PlayedCardCostAtLeast",
-        "paramsJson": "{\"cost\":2}"
-      }
-    ],
     "tags": [],
     "effectRefs": []
   },
   {
     "id": "cupid_ln_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":22,\"healPowerScale\":1.0}",
+    "paramsJson": "{\"amount\":4,\"healPowerScale\":0.5}",
     "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_lp_ball_2",
-    "kind": "EnqueueMarbleBall",
-    "paramsJson": "{\"count\":1,\"color\":\"Blue\",\"points\":1}",
-    "conditions": [
-      {
-        "kind": "PlayedCardCostExact",
-        "paramsJson": "{\"cost\":2}"
-      }
-    ],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_lp_ball_3",
-    "kind": "EnqueueMarbleBall",
-    "paramsJson": "{\"count\":1,\"color\":\"Blue\",\"points\":1}",
-    "conditions": [
-      {
-        "kind": "PlayedCardCostExact",
-        "paramsJson": "{\"cost\":3}"
-      }
-    ],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_lp_shield_2",
-    "kind": "GainShield",
-    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":15}",
-    "conditions": [
-      {
-        "kind": "PlayedCardCostExact",
-        "paramsJson": "{\"cost\":2}"
-      }
-    ],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_lp_shield_3",
-    "kind": "GainShield",
-    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":15}",
-    "conditions": [
-      {
-        "kind": "PlayedCardCostExact",
-        "paramsJson": "{\"cost\":3}"
-      }
-    ],
     "tags": [],
     "effectRefs": []
   },
@@ -865,8 +776,8 @@
   },
   {
     "id": "cupid_p1_high_cp",
-    "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"cupid_p1_cp_reduce\"}",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"ccount\",\"amount\":10}",
     "conditions": [
       {
         "kind": "PlayedCardCostAtLeast",
@@ -879,7 +790,7 @@
   {
     "id": "cupid_p1_high_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":12,\"healPowerScale\":0.5}",
+    "paramsJson": "{\"amount\":4,\"healPowerScale\":0.5}",
     "conditions": [
       {
         "kind": "PlayedCardCostAtLeast",
@@ -895,7 +806,7 @@
     "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
     "conditions": [
       {
-        "kind": "PlayedCardCostExact",
+        "kind": "PlayedCardCostAtMost",
         "paramsJson": "{\"cost\":0}"
       }
     ],
@@ -905,7 +816,7 @@
   {
     "id": "cupid_p2_bolt",
     "kind": "Damage",
-    "paramsJson": "{\"damageGameplayEffectId\":\"blue_hp_damage\",\"amount\":40,\"attackScale\":2.2,\"category\":\"Skill\"}",
+    "paramsJson": "{\"damageGameplayEffectId\":\"blue_hp_damage\",\"amount\":16,\"attackScale\":2.0,\"category\":\"Skill\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -913,7 +824,7 @@
   {
     "id": "cupid_p2_discount",
     "kind": "ModifyCardCost",
-    "paramsJson": "{\"scope\":\"handrandom\",\"delta\":-1,\"expiresTurnEnd\":true}",
+    "paramsJson": "{\"scope\":\"handrandom\",\"count\":2,\"delta\":-2,\"expiresTurnEnd\":true}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -927,79 +838,9 @@
     "effectRefs": []
   },
   {
-    "id": "cupid_p4_c_heal",
-    "kind": "Heal",
-    "paramsJson": "{\"amount\":12,\"healPowerScale\":0}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_ug_extra_cc",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"ccount\",\"amount\":0,\"perExtraCostAbove\":4,\"perExtraCostAboveThreshold\":3,\"hookTargets\":\"self\"}",
-    "conditions": [
-      {
-        "kind": "PlayedCardCostAtLeast",
-        "paramsJson": "{\"cost\":3}"
-      }
-    ],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_ug_extra_charge",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":0,\"perExtraCostAbove\":1,\"perExtraCostAboveThreshold\":3,\"hookTargets\":\"allies\"}",
-    "conditions": [
-      {
-        "kind": "PlayedCardCostAtLeast",
-        "paramsJson": "{\"cost\":3}"
-      }
-    ],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
     "id": "cupid_ug_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":28,\"healPowerScale\":1.0}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "cupid_ug_shield",
-    "kind": "GainShield",
-    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":18}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "einstein_p1_draw_on_hit",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1}",
-    "conditions": [
-      {
-        "kind": "TookDamageLastTurn"
-      }
-    ],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "einstein_p2_perm_peg",
-    "kind": "ModifyMarbleBoard",
-    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":1,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"einstein_peg_perm_photoelectric\",\"maxTriggersPerTurn\":1}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "einstein_p4_apply_aura",
-    "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"einstein_p4_ally_aura\",\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Yellow\"],\"raceAny\":[\"Human\",\"Academic\"]}}}}",
+    "paramsJson": "{\"amount\":16,\"healPowerScale\":2.0,\"blessingCostThreshold\":4,\"blessingMultiplier\":2.0}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -1008,26 +849,6 @@
     "id": "einstein_p4_discard_atk",
     "kind": "ApplyBuff",
     "paramsJson": "{\"buffId\":\"einstein_p4_atk_stack\"}",
-    "conditions": [],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "einstein_pe_cond_draw",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1,\"hookTargets\":\"self\"}",
-    "conditions": [
-      {
-        "kind": "ChargePegTriggeredLastTurn"
-      }
-    ],
-    "tags": [],
-    "effectRefs": []
-  },
-  {
-    "id": "einstein_pe_dmg",
-    "kind": "Damage",
-    "paramsJson": "{\"damageGameplayEffectId\":\"yellow_damage\",\"amount\":55,\"attackScale\":2.2,\"category\":\"Card\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -2683,7 +2504,7 @@
   {
     "id": "dracula_feast_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":20,\"healPowerScale\":1.0}",
+    "paramsJson": "{\"amount\":12,\"healPowerScale\":1.5}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -3095,6 +2916,232 @@
     "kind": "FireLaser",
     "paramsJson": "{\"direction\":\"Left\",\"width\":\"XXLarge\",\"color\":\"Blue\"}",
     "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_c_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.06}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_c_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"cupid_c_starlight\",\"hookTargets\":\"allies\",\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "cupid_lp_discount",
+    "kind": "ModifyCardCost",
+    "paramsJson": "{\"scope\":\"handrandom\",\"count\":1,\"delta\":1,\"expiresTurnEnd\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_active_pact",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"dracula_crimson_pact\",\"stacks\":2,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_active_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":16,\"healPowerScale\":2.0}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_active_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"dracula_blood_pact_aura\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_c_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.06}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_c_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"dracula_c_heal_aura\",\"hookTargets\":\"allies\",\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_blood_lance_sacrifice",
+    "kind": "Sacrifice",
+    "paramsJson": "{\"percent\":25}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_blood_lance_vuln_apply",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"dracula_blood_lance_vuln\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_bat_swarm_destruct",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":20,\"heal\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_bat_swarm_laser",
+    "kind": "FireLaser",
+    "paramsJson": "{\"direction\":\"Top\",\"width\":\"Thin\",\"color\":\"Pink\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_night_sovereign_shield_effect",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":24,\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_night_sovereign_atk_apply",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"dracula_night_sovereign_atk\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_night_sovereign_pact",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"dracula_crimson_pact\",\"stacks\":1,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_p1_turn_end_pact",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"dracula_crimson_pact\",\"stacks\":1,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_p1_extra_destruction",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":30}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_p2_laser",
+    "kind": "FireLaser",
+    "paramsJson": "{\"direction\":\"BottomLeft\",\"width\":\"Thin\",\"color\":\"Pink\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_p2_apply_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"dracula_p2_heal_aura\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_p4_destruction_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":16,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "dracula_p4_heal_destruction_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":16,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_p1_draw_third_card",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "conditions": [
+      {
+        "kind": "CardPlayedThisTurn",
+        "paramsJson": "{\"count\":3,\"teamWide\":true}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "einstein_p4_charge_counter",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":1,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "enigma_red_override_counter",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":0,\"attackScale\":20.0,\"category\":\"Counter\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "enigma_p2_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":16,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "enigma_p2_apply_stack",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"enigma_p2_na_stack\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "enigma_p4_apply_red_ball",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"enigma_p4_next_turn_red_ball\",\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "MarbleCountAtLeast",
+        "paramsJson": "{\"count\":100}"
+      }
+    ],
     "tags": [],
     "effectRefs": []
   }

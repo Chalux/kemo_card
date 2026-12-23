@@ -76,6 +76,10 @@ public static class BuiltinCombatConditions
     public const string TurnInCycle = "TurnInCycle";
     public const string PlayedCardCostExact = "PlayedCardCostExact";
     public const string PlayedCardCostAtLeast = "PlayedCardCostAtLeast";
+    /// <summary>「当前结算卡牌实际支付费用 ≤ cost」：参数 <c>{ cost: int }</c>（允许 0 与负数，供 [镜面]）。</summary>
+    public const string PlayedCardCostAtMost = "PlayedCardCostAtMost";
+    /// <summary>「本轮弹珠累计 Count（向下取整）≥ count」：参数 <c>{ count: int ≥ 0 }</c>。</summary>
+    public const string MarbleCountAtLeast = "MarbleCountAtLeast";
     public const string OrbQueueCount = "OrbQueueCount";
     public const string ChargePegPresent = "ChargePegPresent";
     public const string ChargePegTriggeredLastTurn = "ChargePegTriggeredLastTurn";
@@ -196,6 +200,29 @@ public static class BuiltinCombatConditions
             {
                 Passed = ctx.CurrentCardPaidCost >= args.Min,
                 Fill = [ctx.CurrentCardPaidCost, args.Min],
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, IntExactArgs>(
+            PlayedCardCostAtMost, "COND_PLAYED_COST_MAX_SHORT", "COND_PLAYED_COST_MAX_LONG",
+            (JsonElement args, string path, out IntExactArgs? parsed, out string? error) => TryParseIntExact(args, path, "cost", out parsed, out error),
+            (args, ctx) => new LeafEvalData
+            {
+                Passed = ctx.CurrentCardPaidCost <= args.Value,
+                Fill = [ctx.CurrentCardPaidCost, args.Value],
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, IntMinArgs>(
+            MarbleCountAtLeast, "COND_MARBLE_COUNT_MIN_SHORT", "COND_MARBLE_COUNT_MIN_LONG",
+            (JsonElement args, string path, out IntMinArgs? parsed, out string? error) => TryParseIntMin(args, path, "count", 0, out parsed, out error),
+            (args, ctx) =>
+            {
+                var count = ctx.MarbleCount;
+                return new LeafEvalData
+                {
+                    Passed = count >= args.Min,
+                    Fill = [count, args.Min],
+                    Progress = new ConditionProgress(Math.Min(count, args.Min), args.Min),
+                };
             }));
 
         registry.Register(CondTypeHandler.Create<ICombatCondContext, OrbQueueCountArgs>(
@@ -812,6 +839,30 @@ public static class BuiltinCombatConditions
     #region 新增机制条件（2026-12-07 重构）
 
     private sealed record IntMinArgs(int Min);
+
+    private sealed record IntExactArgs(int Value);
+
+    private static bool TryParseIntExact(
+        JsonElement args,
+        string sourcePath,
+        string key,
+        out IntExactArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object ||
+            !args.TryGetProperty(key, out var prop) ||
+            prop.ValueKind != JsonValueKind.Number ||
+            !prop.TryGetInt32(out var val))
+        {
+            error = $"{sourcePath}.{key}: 须为整数";
+            return false;
+        }
+
+        parsed = new IntExactArgs(val);
+        return true;
+    }
 
     private static bool TryParseIntMin(
         JsonElement args,

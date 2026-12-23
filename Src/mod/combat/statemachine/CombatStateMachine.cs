@@ -294,6 +294,129 @@ public sealed class CombatStateMachine
         return new CombatApplyResult(true);
     }
 
+    /// <summary>
+    /// [跃迁]（<c>kw.leap</c>）：手牌被弃置后立即免费自动打出该卡的 <see cref="CardDto.SkillRefs"/>。
+    /// 不扣能量、<c>paidCost = 0</c>；目标按卡牌 <c>TargetSide / TargetScope / TargetCount</c> 取默认合法目标
+    /// （Self → 自己，Team → 队伍账本，Enemy All → 全部存活敌人，Enemy Single/Random → 首个存活敌人 / 随机存活敌人，Ally → 自己）。
+    /// 保留并恢复外层 <c>CurrentDiscardChannel / CurrentCardPaidCost / CurrentCardType / CurrentCardSourceIndex</c>，
+    /// 递归由 <see cref="EffectExecutionBudget"/> 守护。
+    /// </summary>
+    internal static void ResolveFreePlayedCard(
+        CombatSimulation simulation,
+        int characterIndex,
+        CardDto card,
+        int slotIndex,
+        string? runtimeInstanceId)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        ArgumentNullException.ThrowIfNull(card);
+        if (characterIndex < 0 || characterIndex >= simulation.PlayerTeam.Characters.Count)
+            return;
+        if (simulation.Phase is ECombatPhase.Victory or ECombatPhase.Defeat)
+            return;
+
+        using var scope = simulation.EffectBudget.TryEnter();
+        if (scope is null)
+            return;
+
+        var source = new CombatTargetRef(ECombatSide.Player, characterIndex);
+        var targets = ResolveFreePlayedCardTargets(simulation, characterIndex, card);
+        var previousChannel = simulation.CurrentDiscardChannel;
+        var previousPaidCost = simulation.CurrentCardPaidCost;
+        simulation.RecordPlayedCard(card.Id, characterIndex);
+        simulation.Presentation.Emit(new CardSettleStartedEvent(characterIndex, slotIndex, card.Id, targets));
+        try
+        {
+            simulation.SetCurrentCardPaidCost(0);
+            using (simulation.EnterCardContext(card.CardType, characterIndex, card.Element, 0f))
+            {
+                foreach (var reference in card.SkillRefs)
+                {
+                    if (simulation.Definitions.Store.TryGetSkill(reference.SkillId, out var skill))
+                        SkillPayloadExecutor.Execute(simulation, skill, source, targets, reference.Params);
+                }
+            }
+
+            simulation.SetLastSettledCard(card, characterIndex);
+            simulation.Buffs.FireCardSettled(simulation, characterIndex);
+            simulation.Buffs.FireAnyAllyCardSettled(simulation, characterIndex);
+            simulation.SyncMarbleThresholds();
+            simulation.FlushOnDamagedHits();
+        }
+        finally
+        {
+            simulation.SetLastSettledCard(null, -1);
+            simulation.SetCurrentCardPaidCost(previousPaidCost);
+            simulation.SetDiscardChannel(previousChannel);
+        }
+
+        simulation.Presentation.Emit(new CardSettleEndedEvent(characterIndex, slotIndex, card.Id));
+    }
+
+    /// <summary>[跃迁] 自动打出的默认合法目标解析（不要求玩家点选；单体敌人取首个存活敌人）。</summary>
+    internal static IReadOnlyList<CombatTargetRef> ResolveFreePlayedCardTargets(
+        CombatSimulation simulation,
+        int characterIndex,
+        CardDto card)
+    {
+        var source = new CombatTargetRef(ECombatSide.Player, characterIndex);
+        if (card.TargetScope == ETargetScope.Team)
+            return [CombatTargetRef.PlayerTeam];
+        if (card.TargetScope == ETargetScope.Self || card.TargetSide == ETargetSide.Self)
+            return [source];
+
+        var livingEnemies = new List<CombatTargetRef>();
+        for (var i = 0; i < simulation.EnemyTeam.Enemies.Count; i++)
+        {
+            if (simulation.EnemyTeam.Enemies[i].IsAlive)
+                livingEnemies.Add(new CombatTargetRef(ECombatSide.Enemy, i));
+        }
+
+        var teamMembers = new List<CombatTargetRef>(simulation.PlayerTeam.Characters.Count);
+        for (var i = 0; i < simulation.PlayerTeam.Characters.Count; i++)
+            teamMembers.Add(new CombatTargetRef(ECombatSide.Player, i));
+
+        if (card.TargetSide == ETargetSide.Enemy)
+        {
+            if (card.TargetScope == ETargetScope.All)
+                return livingEnemies;
+            if (livingEnemies.Count == 0)
+                return [];
+            if (card.TargetScope == ETargetScope.RandomN)
+            {
+                var count = Math.Clamp(card.TargetCount, 1, livingEnemies.Count);
+                return CombatTargetResolver.PickRandomTargets(livingEnemies, count, simulation.RetargetRng);
+            }
+
+            return [livingEnemies[0]];
+        }
+
+        if (card.TargetSide == ETargetSide.Ally)
+        {
+            if (card.TargetScope == ETargetScope.All)
+                return teamMembers;
+            if (card.TargetScope == ETargetScope.RandomN)
+            {
+                var count = Math.Clamp(card.TargetCount, 1, teamMembers.Count);
+                return CombatTargetResolver.PickRandomTargets(teamMembers, count, simulation.RetargetRng);
+            }
+
+            return [source];
+        }
+
+        if (card.TargetScope == ETargetScope.All)
+            return [.. teamMembers, .. livingEnemies];
+        if (card.TargetScope == ETargetScope.RandomN)
+        {
+            var all = new List<CombatTargetRef>(teamMembers);
+            all.AddRange(livingEnemies);
+            var count = Math.Clamp(card.TargetCount, 1, all.Count);
+            return CombatTargetResolver.PickRandomTargets(all, count, simulation.RetargetRng);
+        }
+
+        return livingEnemies.Count > 0 ? [livingEnemies[0]] : [source];
+    }
+
     #region 主动技蓄力链（规格 §5）
 
     /// <summary>

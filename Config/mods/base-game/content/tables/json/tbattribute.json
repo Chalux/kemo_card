@@ -361,5 +361,14 @@
     "minValue": 0,
     "isMeta": false,
     "tags": []
+  },
+  {
+    "id": "RedPegScoreScale",
+    "displayNameId": "attr.red_peg_score_scale.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "minValue": 0,
+    "isMeta": false,
+    "tags": []
   }
 ]

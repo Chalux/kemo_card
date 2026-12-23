@@ -76,6 +76,12 @@ public readonly record struct MarbleChainTriggerContext(
     IReadOnlyList<string> HitPegIds,
     int? SourceBallId);
 
+/// <summary>单颗弹珠离场结算上下文（离盘 / 生命周期耗尽 / 困球回收，不含特殊碰撞物）。</summary>
+public readonly record struct MarbleBallSettledContext(
+    MarbleBoard Board,
+    MarbleBall Ball,
+    MarbleBodyRemovalReason Reason);
+
 /// <summary>
 /// 撞钉三段式钩子接口：
 /// 1) <see cref="OnPegStruckByBall"/>：撞钉被球撞击；
@@ -104,4 +110,7 @@ public interface IMarblePegHook
 
     /// <summary>弹珠连锁成功触发（至少命中 1 枚撞钉）后回调。</summary>
     void OnChainTriggered(in MarbleChainTriggerContext context) { }
+
+    /// <summary>单颗弹珠离场结算完成后回调（于当步撞钉结算与合并完成后统一派发）。</summary>
+    void OnBallSettled(in MarbleBallSettledContext context) { }
 }

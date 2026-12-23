@@ -632,4 +632,29 @@ UI_CODEX_BOOL_NO,否,No
 UI_CODEX_CHAR_DISABLED_BADGE,已屏蔽,Blocked
 KW_GLACIAL_DRAGON_MIGHT_TITLE,极寒龙威,Glacial Dragon Might
 KW_GLACIAL_DRAGON_MIGHT_DESC,克鲁克斯的专属成长状态。每层+2攻击，上限6层（2★被动可提升至12层并使每层额外+10队伍最大生命上限），持续至战斗结束。,"Chalux's signature growth status. Grants +2 Attack per stack (max 6; raised to 12 with +10 Team Max HP per stack by his 2-star passive) until combat ends."
-
+KW_CRIMSON_PACT_TITLE,猩红血契,Crimson Pact
+KW_CRIMSON_PACT_DESC,德古拉的专属成长状态。每层+2回复量、+20队伍最大生命上限，上限6层（2★被动可提升至10层），持续至战斗结束。,"Dracula's signature growth status. Grants +2 Heal Power and +20 Team Max HP per stack (max 6; raised to 10 by his 2-star passive) until combat ends."
+KW_BLESSING_TITLE,祝福,Blessing
+KW_BLESSING_DESC,当这张牌打出的时候费用大于等于X，则触发效果。,"Triggers its effect when this card is played with cost X or higher."
+KW_LIGHTWEIGHT_TITLE,轻盈,Lightweight
+KW_LIGHTWEIGHT_DESC,当这张牌打出的时候费用小于等于X，则触发效果。,"Triggers its effect when this card is played with cost X or lower."
+KW_ELATION_TITLE,欢愉,Elation
+KW_ELATION_DESC,当角色剩余的能量大于等于X时，用欢愉的效果代替原本的效果，并且消耗的费用变成X。,"When the caster has X or more remaining Energy, replaces the card's base effect with the Elation effect and changes the cost paid to X."
+KW_MIRROR_TITLE,镜面,Mirror
+KW_MIRROR_DESC,当卡牌被赋予这个词条的时候，消耗的费用翻转（从3费变为-3费）。此词条无法叠加。,"When granted to a card, flips its cost sign (e.g., 3 becomes -3). Cannot stack."
+KW_SACRIFICE_TITLE,献祭,Sacrifice
+KW_SACRIFICE_DESC,消耗队伍剩余生命的X%，向下取整，至少消耗1点。,"Consumes X% of the team's remaining HP, rounded down (minimum 1)."
+KW_LEAP_TITLE,跃迁,Leap
+KW_LEAP_DESC,丢弃这张牌时改为打出这张牌。,"When discarded, play this card instead."
+KW_CALAMITY_EROSION_TITLE,灾厄侵蚀,Calamity Erosion
+KW_CALAMITY_EROSION_DESC,灾厄的持续伤害（DOT）状态。每回合结束按层数造成绿元素持续伤害，可叠加并被特定技能提前结算。,"A Calamity DOT status. Deals Green damage at turn end based on stacks; stackable and can be settled early by certain skills."
+KW_PRIMORDIAL_DRAGON_BLOOD_TITLE,太古龙血,Primordial Dragon Blood
+KW_PRIMORDIAL_DRAGON_BLOOD_DESC,雷诺的专属成长状态。每层使队伍最大生命上限+20、己方全体+1攻击，上限6层（2★被动可提升至10层），持续至战斗结束。,"Reno's signature growth status. Grants +20 Team Max HP and +1 Attack to all allies per stack (max 6; raised to 10 by his 2-star passive) until combat ends."
+KW_DRAGON_SCALE_ARMOR_TITLE,龙鳞装甲,Dragon Scale Armor
+KW_DRAGON_SCALE_ARMOR_DESC,威龙的专属成长状态。每层+2防御、+15队伍最大生命上限，上限6层（2★被动可提升至10层），持续至战斗结束。,"Weilong's signature growth status. Grants +2 Defense and +15 Team Max HP per stack (max 6; raised to 10 by its 2-star passive) until combat ends."
+KW_TERMINUS_TITLE,终结,Terminus
+KW_TERMINUS_DESC,人马座A*的幻想持续伤害（DOT）状态。每回合结束按层数造成黄元素持续伤害，可通过高费联动叠层或由黑洞充能球提前结算。,"Sagittarius A*'s Fantasy DOT status. Deals Yellow damage at turn end based on stacks; scales with high-cost plays and can be settled early by Black Hole orbs."
+COND_PLAYED_COST_MAX_SHORT,费用过高,Cost too high
+COND_PLAYED_COST_MAX_LONG,打出卡牌费用需不超过 {0},Requires played card cost of at most {0}
+COND_MARBLE_COUNT_MIN_SHORT,弹珠计数不足,Marble Count too low
+COND_MARBLE_COUNT_MIN_LONG,本轮弹珠计数需要达到 {0},Requires marble count of at least {0}

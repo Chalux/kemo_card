@@ -6,6 +6,7 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Frame.Gas.Executions;
 using KemoCard.Mod.Combat.Gas;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Runtime;
 
 /// <summary>
@@ -30,21 +31,18 @@ internal static class DamageScaling
     public static float Combine(float dealtBonus, float takenBonus, float chainBonus) =>
         CombineBonuses(dealtBonus, takenBonus) * ChainMultiplier(chainBonus);
 
-    /// <summary>卡牌专属增伤：结算卡牌时只读实际出牌者；C 技显式携带 <c>extraCategories: ["Card"]</c> 时读取 C 技施放者。</summary>
+    /// <summary>
+    /// 卡牌专属增伤：结算卡牌时只读实际出牌者；效果 / 动作显式声明 <c>category: "Card"</c> 或
+    /// <c>extraCategories: ["Card"]</c>（非卡牌主动技 / C 技）时也读取效果来源本人。
+    /// 他人卡牌结算期间的被动触发仍被挡下，避免偷取当前出牌者的卡牌增伤。
+    /// </summary>
     public static float ResolveCardDamageBonus(CombatSimulation simulation, CombatTargetRef source)
     {
         if (source.Side != ECombatSide.Player || source.Index < 0)
             return 0f;
 
-        if (simulation.CurrentCardType is not null)
-        {
-            if (source.Index != simulation.CurrentCardSourceIndex)
-                return 0f;
-        }
-        else if (!simulation.IsInCSkillContext)
-        {
+        if (simulation.CurrentCardType is not null && source.Index != simulation.CurrentCardSourceIndex)
             return 0f;
-        }
 
         return CombatGasBridge.ResolveSourceAsc(simulation, source)?.GetCurrentValue(AttributeIds.CardDamageDealtScale) ?? 0f;
     }
@@ -147,6 +145,64 @@ internal static class DamageScaling
         }
 
         return total;
+    }
+
+    /// <summary>
+    /// [祝福] / [轻盈] 类治疗的费用阈值倍率：<c>params.blessingCostThreshold &gt; 0</c> 且
+    /// 实际支付费用（或预览费用）≥ 阈值时返回 <c>max(0, params.blessingMultiplier)</c>（缺省 2 = 治疗翻倍），
+    /// 否则返回 1。执行（<c>CombatEffectExecutor.ApplyHeal</c>）与预览（<c>CombatSkillValuePreview.PreviewHeal</c>）共用。
+    /// </summary>
+    public static float ResolveBlessingHealMultiplier(
+        CombatSimulation simulation,
+        IReadOnlyDictionary<string, object>? parameters,
+        int? paidCost = null)
+    {
+        if (parameters is null)
+            return 1f;
+
+        var threshold = ContentParameters.ReadInt(parameters, "blessingCostThreshold", 0);
+        if (threshold <= 0)
+            return 1f;
+
+        var cost = paidCost ?? simulation.CurrentCardPaidCost;
+        if (cost < threshold)
+            return 1f;
+
+        return MathF.Max(0f, ContentParameters.ReadFloat(parameters, "blessingMultiplier", 2f));
+    }
+
+    /// <summary>
+    /// 弹珠颜色缩放的 C 技攻击系数：同时声明 <c>scalePegColor</c> 与 <c>perCCountPerPegGroupAttackScale</c> 时返回
+    /// <c>CurrentCCount × floor(盘面该颜色撞钉数 / scalePegGroupSize) × 每档系数</c>，否则返回 0。
+    /// 与 <c>perCCountAttackScale</c> 加算叠加（恩尼格玛 C 技：10% + 1% × 红钉数/2）。
+    /// </summary>
+    public static float ResolvePerCCountPegColorAttackScaleBonus(
+        CombatSimulation simulation,
+        IReadOnlyDictionary<string, object>? parameters)
+    {
+        if (parameters is null ||
+            !parameters.ContainsKey("perCCountPerPegGroupAttackScale") ||
+            !parameters.TryGetValue("scalePegColor", out var colorValue) ||
+            colorValue is null)
+        {
+            return 0f;
+        }
+
+        var colorText = colorValue.ToString();
+        if (string.IsNullOrWhiteSpace(colorText) ||
+            !Enum.TryParse<MarbleColor>(colorText.Trim(), ignoreCase: true, out var color) ||
+            color == MarbleColor.None)
+        {
+            return 0f;
+        }
+
+        var perGroup = ContentParameters.ReadFloat(parameters, "perCCountPerPegGroupAttackScale", 0f);
+        if (perGroup == 0f || simulation.CurrentCCount == 0)
+            return 0f;
+
+        var groupSize = Math.Max(1, ContentParameters.ReadInt(parameters, "scalePegGroupSize", 1));
+        var groups = simulation.Marble.CountPegsByColor(color) / groupSize;
+        return groups > 0 ? simulation.CurrentCCount * groups * perGroup : 0f;
     }
 
     public static EDamageCategory ResolveDamageCategory(CombatSimulation simulation, IReadOnlyDictionary<string, object>? parameters)
@@ -285,6 +341,17 @@ internal static class DamageScaling
                 ? Convert.ToSingle(cur)
                 : ContentParameters.ReadFloat(parameters, "attackScale", 1f);
             setByCaller[DamageExecution.SetByCallerAttackScale] = baseScale + buffStackScaleBonus;
+        }
+
+        // 弹珠颜色缩放 C 技系数：attackScale += C-Count × floor(盘面该颜色撞钉数 / groupSize) × perCCountPerPegGroupAttackScale
+        // （如恩尼格玛 C 技「(10% + 1% × 红元素撞钉数/2) × C-Count」）。
+        var pegColorScaleBonus = ResolvePerCCountPegColorAttackScaleBonus(simulation, parameters);
+        if (pegColorScaleBonus != 0f)
+        {
+            var baseScale = setByCaller.TryGetValue(DamageExecution.SetByCallerAttackScale, out var cur)
+                ? Convert.ToSingle(cur)
+                : ContentParameters.ReadFloat(parameters, "attackScale", 1f);
+            setByCaller[DamageExecution.SetByCallerAttackScale] = baseScale + pegColorScaleBonus;
         }
 
         if (parameters.TryGetValue("perDiscardedBonus", out _))

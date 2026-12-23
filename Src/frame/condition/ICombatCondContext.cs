@@ -93,6 +93,9 @@ public interface ICombatCondContext
 
     int CurrentCardPaidCost => 0;
 
+    /// <summary>本轮弹珠累计 Count（向下取整）；无模拟上下文时为 0。</summary>
+    int MarbleCount => 0;
+
     int OrbQueueCount => 0;
 
     bool HasChargePeg => false;

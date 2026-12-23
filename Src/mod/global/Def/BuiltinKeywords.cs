@@ -44,5 +44,16 @@ public static class BuiltinKeywords
         catalog.Register(new KeywordEntry("virus", "KW_VIRUS_TITLE", "KW_VIRUS_DESC"));
         catalog.Register(new KeywordEntry("mark", "KW_MARK_TITLE", "KW_MARK_DESC"));
         catalog.Register(new KeywordEntry("glacial_dragon_might", "KW_GLACIAL_DRAGON_MIGHT_TITLE", "KW_GLACIAL_DRAGON_MIGHT_DESC"));
+        catalog.Register(new KeywordEntry("crimson_pact", "KW_CRIMSON_PACT_TITLE", "KW_CRIMSON_PACT_DESC"));
+        catalog.Register(new KeywordEntry("blessing", "KW_BLESSING_TITLE", "KW_BLESSING_DESC"));
+        catalog.Register(new KeywordEntry("lightweight", "KW_LIGHTWEIGHT_TITLE", "KW_LIGHTWEIGHT_DESC"));
+        catalog.Register(new KeywordEntry("elation", "KW_ELATION_TITLE", "KW_ELATION_DESC"));
+        catalog.Register(new KeywordEntry("mirror", "KW_MIRROR_TITLE", "KW_MIRROR_DESC"));
+        catalog.Register(new KeywordEntry("sacrifice", "KW_SACRIFICE_TITLE", "KW_SACRIFICE_DESC"));
+        catalog.Register(new KeywordEntry("leap", "KW_LEAP_TITLE", "KW_LEAP_DESC"));
+        catalog.Register(new KeywordEntry("calamity_erosion", "KW_CALAMITY_EROSION_TITLE", "KW_CALAMITY_EROSION_DESC"));
+        catalog.Register(new KeywordEntry("primordial_dragon_blood", "KW_PRIMORDIAL_DRAGON_BLOOD_TITLE", "KW_PRIMORDIAL_DRAGON_BLOOD_DESC"));
+        catalog.Register(new KeywordEntry("dragon_scale_armor", "KW_DRAGON_SCALE_ARMOR_TITLE", "KW_DRAGON_SCALE_ARMOR_DESC"));
+        catalog.Register(new KeywordEntry("terminus", "KW_TERMINUS_TITLE", "KW_TERMINUS_DESC"));
     }
 }

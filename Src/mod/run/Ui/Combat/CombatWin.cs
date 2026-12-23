@@ -524,6 +524,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         {
             _marbleAccumulator -= MarbleStepSeconds;
             steps++;
+            _marbleMain?.Board?.CapturePreStepPositions(simulation.Marble);
             simulation.StepMarble(_marbleStepEvents);
             if (simulation.Phase != ECombatPhase.Marble || simulation.Presentation.Pending.Count > 0)
                 break;
@@ -545,6 +546,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             // 先把普攻 / 敌方等自动相位一次推完，让结算事件进入表现日志，再决定盘面布局
             // （有结算过场时要保留主盘面作为背景），最后统一播放期间记录的表现事件。
             _marbleAccumulator = 0;
+            _marbleMain?.Board?.SetInterpolationAlpha(1f);
             simulation.AdvanceAutomaticPhases();
             SyncMarbleLayout(simulation);
             _ = PlayPendingAsync();
@@ -565,8 +567,15 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (simulation.Presentation.Pending.Count > 0)
         {
             _marbleAccumulator = 0;
+            _marbleMain?.Board?.SetInterpolationAlpha(1f);
             _ = PlayPendingAsync();
+            return;
         }
+
+        if (simulation.Marble.HasActiveSimulationBodies)
+            _marbleMain?.Board?.SetInterpolationAlpha((float)Math.Clamp(_marbleAccumulator / MarbleStepSeconds, 0d, 1d));
+        else
+            _marbleMain?.Board?.SetInterpolationAlpha(1f);
     }
 
     /// <summary>按当前相位切换「出牌布局」与「弹珠主盘布局」；幂等，相位未变时零操作。</summary>

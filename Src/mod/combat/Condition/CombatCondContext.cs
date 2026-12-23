@@ -1,5 +1,6 @@
 using KemoCard.Frame.Condition;
 using KemoCard.Mod.Combat.Buffs;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Combat.Condition;
@@ -127,6 +128,8 @@ internal sealed class CombatCondContext : ICombatCondContext
     public int? PreviousCardPaidCostThisTurn => _simulation.PreviousCardPaidCostThisTurn;
 
     public int CurrentCardPaidCost => _simulation.CurrentCardPaidCost;
+
+    public int MarbleCount => MarbleBoard.FloorCount(_simulation.Marble.Count);
 
     public int OrbQueueCount => _simulation.Orbs.Queue.Count;
 

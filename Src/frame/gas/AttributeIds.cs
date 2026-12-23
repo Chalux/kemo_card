@@ -160,6 +160,9 @@ public static class AttributeIds
     /// <summary>连锁获得 Count 的额外倍率（按全队累加；+1 表示增加 1 倍，即 2 倍）。</summary>
     public const string ChainCountScale = "ChainCountScale";
 
+    /// <summary>红元素撞钉记分数值强化（按轮值角色作用域；+0.5 = 红钉得分 ×1.5）。</summary>
+    public const string RedPegScoreScale = "RedPegScoreScale";
+
     /// <summary>普攻与追打无视目标防御比例（[0, 1]）。</summary>
     public const string NormalAttackIgnoreDefenseRatio = "NormalAttackIgnoreDefenseRatio";
 

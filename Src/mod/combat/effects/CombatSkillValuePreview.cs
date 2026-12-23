@@ -106,6 +106,7 @@ public static class CombatSkillValuePreview
         if (entry.Params.ContainsKey("perCCountAttackScale"))
             attackScale += simulation.CurrentCCount * ContentParameters.ReadFloat(entry.Params, "perCCountAttackScale", 0f);
         attackScale += DamageScaling.ResolvePerCCountBuffStackAttackScaleBonus(simulation, source, entry.Params);
+        attackScale += DamageScaling.ResolvePerCCountPegColorAttackScaleBonus(simulation, entry.Params);
         attackScale = MathF.Max(0f, attackScale);
 
         var flatBonus = 0f;
@@ -218,7 +219,8 @@ public static class CombatSkillValuePreview
         CombatSimulation simulation,
         int casterIndex,
         SkillDto skill,
-        SkillValueEntry entry)
+        SkillValueEntry entry,
+        int? effectiveCost = null)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(skill);
@@ -243,6 +245,8 @@ public static class CombatSkillValuePreview
             simulation.CurrentCCount * ContentParameters.ReadFloat(entry.Params, "perCCountHealPowerScale", 0f));
         var sourceHealPower = caster.Asc.GetCurrentValue(AttributeIds.HealPower) + selfDeltas.Get(AttributeIds.HealPower);
         amount = MathF.Max(0f, amount + sourceHealPower * healPowerScale);
+        // [祝福]：实际打出的卡牌费用达到阈值时治疗倍率（与 ApplyHeal 共用同一 helper）。
+        amount *= DamageScaling.ResolveBlessingHealMultiplier(simulation, entry.Params, effectiveCost);
 
         var healingDealtScale = caster.Asc.GetCurrentValue(AttributeIds.HealingDealtScale) +
             selfDeltas.Get(AttributeIds.HealingDealtScale);
@@ -280,7 +284,7 @@ public static class CombatSkillValuePreview
             return null;
 
         return valueKind == ESkillValueKind.Heal
-            ? PreviewHeal(simulation, casterIndex, skill, entry).ToString()
+            ? PreviewHeal(simulation, casterIndex, skill, entry, effectiveCost).ToString()
             : PreviewDamage(simulation, casterIndex, card, skill, entry, effectiveCost, target).ToString();
     }
 
@@ -454,11 +458,10 @@ public static class CombatSkillValuePreview
             switch (categories[i])
             {
                 case EDamageCategory.Card:
-                    if (card is not null)
-                    {
-                        scale += sourceAsc.GetCurrentValue(AttributeIds.CardDamageDealtScale) +
-                            selfDeltas.Get(AttributeIds.CardDamageDealtScale);
-                    }
+                    // 显式声明 category: "Card" / extraCategories: ["Card"] 的主动技 / C 技同样读取卡牌增伤
+                    // （执行侧 ResolveCardDamageBonus 同口径；预览的类别列表已由 card / 显式参数决定）。
+                    scale += sourceAsc.GetCurrentValue(AttributeIds.CardDamageDealtScale) +
+                        selfDeltas.Get(AttributeIds.CardDamageDealtScale);
                     break;
                 case EDamageCategory.Skill:
                     scale += sourceAsc.GetCurrentValue(AttributeIds.SkillDamageDealtScale) +

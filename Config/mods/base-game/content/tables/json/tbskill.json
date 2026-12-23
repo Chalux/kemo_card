@@ -915,17 +915,16 @@
     "descId": "skill.cupid_c_skill.desc",
     "effectRefs": [
       {
-        "effectId": "cupid_c_dmg"
+        "effectId": "cupid_c_heal"
       },
       {
-        "effectId": "cupid_c_heal_eff",
-        "paramsJson": "{\"hookTargets\":\"team\"}"
+        "effectId": "cupid_c_buff"
       }
     ],
     "actionRefs": [],
     "targetOverride": {
-      "side": "Enemy",
-      "scope": "Single",
+      "side": "Ally",
+      "scope": "Team",
       "targetCount": 1
     },
     "tags": [
@@ -942,9 +941,6 @@
         "paramsJson": "{\"hookTargets\":\"team\"}"
       },
       {
-        "effectId": "cupid_act_energy"
-      },
-      {
         "effectId": "cupid_act_cp_buff"
       },
       {
@@ -957,7 +953,9 @@
       "scope": "Team",
       "targetCount": 1
     },
-    "tags": []
+    "tags": [
+      "active"
+    ]
   },
   {
     "id": "cupid_golden_blessing",
@@ -970,9 +968,6 @@
       },
       {
         "actionId": "cupid_gb_charge"
-      },
-      {
-        "actionId": "cupid_gb_inflate_card"
       }
     ],
     "tags": []
@@ -986,16 +981,7 @@
         "effectId": "cupid_lp_weaken"
       },
       {
-        "effectId": "cupid_lp_shield_2"
-      },
-      {
-        "effectId": "cupid_lp_shield_3"
-      },
-      {
-        "effectId": "cupid_lp_ball_2"
-      },
-      {
-        "effectId": "cupid_lp_ball_3"
+        "effectId": "cupid_lp_discount"
       }
     ],
     "actionRefs": [],
@@ -1011,9 +997,6 @@
       },
       {
         "effectId": "cupid_ln_discount"
-      },
-      {
-        "effectId": "cupid_ln_extra_shield"
       }
     ],
     "actionRefs": [],
@@ -1025,16 +1008,7 @@
     "descId": "skill.cupid_united_guard.desc",
     "effectRefs": [
       {
-        "effectId": "cupid_ug_shield"
-      },
-      {
         "effectId": "cupid_ug_heal"
-      },
-      {
-        "effectId": "cupid_ug_extra_cc"
-      },
-      {
-        "effectId": "cupid_ug_extra_charge"
       }
     ],
     "actionRefs": [],
@@ -1052,7 +1026,7 @@
     ],
     "targetOverride": {
       "side": "Enemy",
-      "scope": "RandomN",
+      "scope": "Single",
       "targetCount": 1
     },
     "tags": [
@@ -1062,6 +1036,7 @@
   {
     "id": "einstein_charge_one",
     "cardPhaseOnly": true,
+    "enemyRandomTargetRepeats": 3,
     "displayNameId": "skill.einstein_charge_one.name",
     "descId": "skill.einstein_charge_one.desc",
     "effectRefs": [],
@@ -1095,7 +1070,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "einstein_condensate_pegs"
+        "actionId": "einstein_condensate_draw"
       }
     ],
     "tags": []
@@ -1115,6 +1090,7 @@
   {
     "id": "einstein_myriad_grace",
     "cardPhaseOnly": true,
+    "enemyRandomTargetRepeats": 2,
     "displayNameId": "skill.einstein_myriad_grace.name",
     "descId": "skill.einstein_myriad_grace.desc",
     "effectRefs": [],
@@ -1127,9 +1103,6 @@
       },
       {
         "actionId": "einstein_myriad_grace_hit"
-      },
-      {
-        "actionId": "einstein_myriad_grace_ball"
       }
     ],
     "targetOverride": {
@@ -1145,15 +1118,18 @@
     "id": "einstein_photoelectric",
     "displayNameId": "card.einstein_photoelectric.name",
     "descId": "skill.einstein_photoelectric.desc",
-    "effectRefs": [
+    "effectRefs": [],
+    "actionRefs": [
       {
-        "effectId": "einstein_pe_dmg"
+        "actionId": "einstein_pe_hit"
       },
       {
-        "effectId": "einstein_pe_cond_draw"
+        "actionId": "einstein_pe_draw"
+      },
+      {
+        "actionId": "einstein_pe_discard"
       }
     ],
-    "actionRefs": [],
     "tags": []
   },
   {
@@ -1166,7 +1142,10 @@
         "actionId": "einstein_rel_buff"
       },
       {
-        "actionId": "einstein_rel_balls"
+        "actionId": "einstein_rel_draw"
+      },
+      {
+        "actionId": "einstein_rel_discard"
       }
     ],
     "tags": []
@@ -3383,6 +3362,9 @@
     "actionRefs": [
       {
         "actionId": "enigma_cipher_blade_dmg"
+      },
+      {
+        "actionId": "enigma_cipher_blade_recolor"
       }
     ],
     "tags": []
@@ -3394,7 +3376,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "enigma_red_override_dmg"
+        "actionId": "enigma_red_override_apply"
       }
     ],
     "tags": []
@@ -3406,10 +3388,10 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "enigma_signal_burst_draw"
+        "actionId": "enigma_signal_burst_buff"
       },
       {
-        "actionId": "enigma_signal_burst_charge"
+        "actionId": "enigma_signal_burst_recolor"
       }
     ],
     "tags": []
@@ -3422,6 +3404,9 @@
     "actionRefs": [
       {
         "actionId": "enigma_execution_code_dmg"
+      },
+      {
+        "actionId": "enigma_execution_code_boost"
       }
     ],
     "tags": []
@@ -3433,13 +3418,18 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "enigma_active_dmg"
+        "actionId": "enigma_cipher_strike_charge"
+      },
+      {
+        "actionId": "enigma_cipher_strike_recolor"
+      },
+      {
+        "actionId": "enigma_cipher_strike_boost"
       }
     ],
     "targetOverride": {
-      "side": "Enemy",
-      "scope": "Single",
-      "targetCount": 1
+      "side": "Self",
+      "scope": "Self"
     },
     "tags": [
       "active"
@@ -3753,12 +3743,15 @@
     "id": "dracula_blood_lance",
     "displayNameId": "card.dracula_blood_lance.name",
     "descId": "skill.dracula_blood_lance.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "dracula_blood_lance_dmg"
+        "effectId": "dracula_blood_lance_sacrifice"
+      },
+      {
+        "effectId": "dracula_blood_lance_vuln_apply"
       }
     ],
+    "actionRefs": [],
     "tags": []
   },
   {
@@ -3777,51 +3770,54 @@
     "id": "dracula_bat_swarm",
     "displayNameId": "card.dracula_bat_swarm.name",
     "descId": "skill.dracula_bat_swarm.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "dracula_bat_swarm_draw"
+        "effectId": "dracula_bat_swarm_destruct"
       },
       {
-        "actionId": "dracula_bat_swarm_charge"
+        "effectId": "dracula_bat_swarm_laser"
       }
     ],
+    "actionRefs": [],
     "tags": []
   },
   {
     "id": "dracula_night_sovereign",
     "displayNameId": "card.dracula_night_sovereign.name",
     "descId": "skill.dracula_night_sovereign.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "dracula_night_sovereign_shield"
+        "effectId": "dracula_night_sovereign_shield_effect"
       },
       {
-        "actionId": "dracula_night_sovereign_draw"
+        "effectId": "dracula_night_sovereign_atk_apply"
+      },
+      {
+        "effectId": "dracula_night_sovereign_pact"
       }
     ],
+    "actionRefs": [],
     "tags": []
   },
   {
     "id": "dracula_blood_pact",
     "displayNameId": "skill.dracula_blood_pact.name",
     "descId": "skill.dracula_blood_pact.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "dracula_active_shield"
+        "effectId": "dracula_active_pact"
       },
       {
-        "actionId": "dracula_active_draw"
+        "effectId": "dracula_active_heal"
       },
       {
-        "actionId": "dracula_active_charge"
+        "effectId": "dracula_active_aura"
       }
     ],
+    "actionRefs": [],
     "targetOverride": {
-      "side": "Self",
-      "scope": "Self",
+      "side": "Ally",
+      "scope": "Team",
       "targetCount": 1
     },
     "tags": [
@@ -3832,18 +3828,18 @@
     "id": "dracula_c_skill",
     "displayNameId": "skill.dracula_c_skill.name",
     "descId": "skill.dracula_c_skill.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "dracula_c_dmg"
+        "effectId": "dracula_c_heal"
       },
       {
-        "actionId": "dracula_c_shield"
+        "effectId": "dracula_c_buff"
       }
     ],
+    "actionRefs": [],
     "targetOverride": {
-      "side": "Enemy",
-      "scope": "Single",
+      "side": "Ally",
+      "scope": "Team",
       "targetCount": 1
     },
     "tags": [
@@ -4348,5 +4344,74 @@
       }
     ],
     "tags": []
+  },
+  {
+    "id": "enigma_charge_one",
+    "displayNameId": "skill.enigma_charge_one.name",
+    "descId": "skill.enigma_charge_one.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "enigma_charge_one_charge"
+      },
+      {
+        "actionId": "enigma_charge_one_recolor"
+      },
+      {
+        "actionId": "enigma_charge_one_boost"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self"
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "enigma_charge_two",
+    "displayNameId": "skill.enigma_charge_two.name",
+    "descId": "skill.enigma_charge_two.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "enigma_charge_two_charge"
+      },
+      {
+        "actionId": "enigma_charge_two_recolor"
+      },
+      {
+        "actionId": "enigma_charge_two_boost"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self"
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "enigma_charge_three",
+    "displayNameId": "skill.enigma_charge_three.name",
+    "descId": "skill.enigma_charge_three.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "enigma_charge_three_convert"
+      },
+      {
+        "actionId": "enigma_charge_three_laser"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self"
+    },
+    "tags": [
+      "active"
+    ]
   }
 ]

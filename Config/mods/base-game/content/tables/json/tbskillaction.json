@@ -470,19 +470,13 @@
   {
     "id": "cupid_gb_charge",
     "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"God\",\"Angel\"]}}}}",
+    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":1,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"God\",\"Angel\"]}}}}",
     "actionRefs": []
   },
   {
     "id": "cupid_gb_energy",
     "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"energy\",\"amount\":1,\"hookTargets\":\"allies\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "cupid_gb_inflate_card",
-    "kind": "ModifyCardCost",
-    "paramsJson": "{\"scope\":\"handrandom\",\"delta\":1,\"expiresTurnEnd\":true,\"onPlayCpDelta\":-1,\"onPlayTeamSkillDamageBonus\":0.2}",
+    "paramsJson": "{\"resource\":\"Energy\",\"amount\":1,\"hookTargets\":\"allies\"}",
     "actionRefs": []
   },
   {
@@ -500,25 +494,19 @@
   {
     "id": "einstein_c_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"yellow_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1,\"perDiscardedBonus\":0.15,\"perDiscardedCap\":0.6}",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1,\"extraCategories\":[\"Card\"]}",
     "actionRefs": []
   },
   {
     "id": "einstein_charge_one_hit",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":55,\"attackScale\":2.2,\"AttackCountMinusDiscard\":4,\"AttackCountMin\":2,\"category\":\"Card\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":16,\"attackScale\":2.0,\"category\":\"Card\"}",
     "actionRefs": []
   },
   {
     "id": "einstein_charge_one_pegs",
     "kind": "ModifyMarbleBoard",
-    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":2,\"pegEffectKind\":\"Charge\",\"remainingTurns\":2,\"combatEffectId\":\"einstein_peg_photoelectric\",\"maxTriggersPerTurn\":2}",
-    "actionRefs": []
-  },
-  {
-    "id": "einstein_condensate_pegs",
-    "kind": "ModifyMarbleBoard",
-    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":2,\"pegEffectKind\":\"Charge\",\"remainingTurns\":2,\"combatEffectId\":\"einstein_peg_photoelectric\",\"maxTriggersPerTurn\":2}",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":2,\"nonSpecialOnly\":true,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"einstein_peg_photoelectric\",\"effectId\":\"peg.einstein_photoelectric\"}",
     "actionRefs": []
   },
   {
@@ -542,25 +530,13 @@
   {
     "id": "einstein_me_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":30,\"attackScale\":1.3,\"perDiscardedBonus\":0.2,\"perDiscardedCap\":0.8,\"category\":\"Card\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "einstein_myriad_grace_ball",
-    "kind": "EnqueueMarbleBall",
-    "paramsJson": "{\"count\":1,\"color\":\"Yellow\",\"points\":1}",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":4,\"attackScale\":0.5,\"perDiscardedBonus\":0.25,\"perDiscardedCap\":1.0,\"category\":\"Card\"}",
     "actionRefs": []
   },
   {
     "id": "einstein_myriad_grace_hit",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":45,\"attackScale\":1.8,\"AttackCount\":2,\"category\":\"Card\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "einstein_rel_balls",
-    "kind": "EnqueueMarbleBall",
-    "paramsJson": "{\"count\":2,\"color\":\"Yellow\",\"points\":1}",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":12,\"attackScale\":1.5,\"category\":\"Card\"}",
     "actionRefs": []
   },
   {
@@ -1676,7 +1652,7 @@
   {
     "id": "enigma_cipher_blade_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":20,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":4,\"attackScale\":0.5,\"category\":\"Card\"}",
     "actionRefs": []
   },
   {
@@ -1700,7 +1676,7 @@
   {
     "id": "enigma_execution_code_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":40,\"attackScale\":1.5,\"category\":\"Card\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":12,\"attackScale\":1.5,\"category\":\"Card\"}",
     "actionRefs": []
   },
   {
@@ -1712,7 +1688,7 @@
   {
     "id": "enigma_c_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "paramsJson": "{\"gameplayEffectId\":\"red_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1,\"scalePegColor\":\"Red\",\"scalePegGroupSize\":2,\"perCCountPerPegGroupAttackScale\":0.01}",
     "actionRefs": []
   },
   {
@@ -1867,66 +1843,6 @@
   },
   {
     "id": "hydra_c_shield",
-    "kind": "GainShield",
-    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_blood_lance_dmg",
-    "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":18,\"attackScale\":1.0,\"category\":\"Card\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_bat_swarm_draw",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_bat_swarm_charge",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_night_sovereign_shield",
-    "kind": "GainShield",
-    "paramsJson": "{\"amount\":20,\"hookTargets\":\"self\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_night_sovereign_draw",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_active_shield",
-    "kind": "GainShield",
-    "paramsJson": "{\"amount\":20,\"hookTargets\":\"allies\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_active_draw",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1,\"hookTargets\":\"team\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_active_charge",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_c_dmg",
-    "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
-    "actionRefs": []
-  },
-  {
-    "id": "dracula_c_shield",
     "kind": "GainShield",
     "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
     "actionRefs": []
@@ -2379,6 +2295,138 @@
     "id": "crocell_active_pegs",
     "kind": "ModifyMarbleBoard",
     "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":2,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"crocell_peg_charge_3\",\"effectId\":\"peg.crocell_charge_3\",\"maxTriggersPerTurn\":0,\"nonSpecialOnly\":true}",
+    "actionRefs": []
+  },
+  {
+    "id": "einstein_condensate_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":3}",
+    "actionRefs": []
+  },
+  {
+    "id": "einstein_rel_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":3}",
+    "actionRefs": []
+  },
+  {
+    "id": "einstein_rel_discard",
+    "kind": "Discard",
+    "paramsJson": "{\"count\":2,\"random\":true}",
+    "actionRefs": []
+  },
+  {
+    "id": "einstein_pe_hit",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"yellow_damage\",\"Amount\":16,\"attackScale\":2.0}",
+    "actionRefs": []
+  },
+  {
+    "id": "einstein_pe_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":2}",
+    "actionRefs": []
+  },
+  {
+    "id": "einstein_pe_discard",
+    "kind": "Discard",
+    "paramsJson": "{\"count\":1,\"random\":true}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_cipher_strike_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":12,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_cipher_strike_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":1,\"color\":\"Red\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_cipher_strike_boost",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"enigma_red_peg_boost_50\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_charge_one_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":18,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_charge_one_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":2,\"color\":\"Red\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_charge_one_boost",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"enigma_red_peg_boost_100\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_charge_two_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":24,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_charge_two_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":3,\"color\":\"Red\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_charge_two_boost",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"enigma_red_peg_boost_150\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_charge_three_convert",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":3,\"color\":\"Red\",\"nonSpecialOnly\":true,\"pegEffectKind\":\"Chain\",\"chainCharges\":1,\"chainTargets\":5,\"chainFilter\":\"Color\",\"chainColor\":\"Red\",\"chainCountMultiplier\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_charge_three_laser",
+    "kind": "FireLaser",
+    "paramsJson": "{\"deferUntilMarblePhaseEnd\":true,\"directions\":[\"Right\",\"BottomLeft\",\"Bottom\",\"BottomRight\"],\"width\":\"Normal\",\"color\":\"Red\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_cipher_blade_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":1,\"color\":\"Red\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_red_override_apply",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"enigma_red_override_buff\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_signal_burst_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"enigma_signal_red_ball\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_signal_burst_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":1,\"color\":\"Red\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "enigma_execution_code_boost",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"enigma_red_peg_boost_50\",\"hookTargets\":\"allies\"}",
     "actionRefs": []
   }
 ]

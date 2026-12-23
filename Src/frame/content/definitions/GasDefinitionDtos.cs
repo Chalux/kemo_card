@@ -135,6 +135,10 @@ public sealed class MagnitudeDefDto
     /// <summary><see cref="EMagnitudeKind.BuffStacksScaled"/>：每层数值。</summary>
     [JsonPropertyName("valuePerStack")]
     public float ValuePerStack { get; init; }
+
+    /// <summary><see cref="EMagnitudeKind.BuffStacksScaled"/>：是否汇总全队（所有玩家角色）的非休眠层数；缺省 false = 仅持有者。</summary>
+    [JsonPropertyName("teamWide")]
+    public bool TeamWide { get; init; }
 }
 
 public sealed class AttributeModifierDefDto

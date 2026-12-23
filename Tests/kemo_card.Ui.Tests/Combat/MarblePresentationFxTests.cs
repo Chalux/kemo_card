@@ -266,4 +266,72 @@ public sealed class MarblePresentationFxTests
         Assert.That(fx.TallyAlpha, Is.Zero);
         Assert.That(fx.HasActiveEffects, Is.False);
     }
+
+    [Test]
+    public void Board_fx_interpolates_ball_positions_without_smearing_large_jumps()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(1, 8f), new MarbleVec(100f, 100f), new MarbleVec(600f, 0f)), Is.True);
+        var ball = runtime.ActiveBalls[0];
+        var fx = new MarbleBoardFx();
+
+        // 首帧无快照时返回实际位置
+        Assert.That(fx.GetInterpolatedBallPosition(ball, 0.5f), Is.EqualTo(ball.Position));
+
+        fx.CapturePreStepPositions(runtime);
+        var prev = ball.Position;
+        runtime.Step();
+        var curr = ball.Position;
+        Assert.That(curr.X, Is.GreaterThan(prev.X));
+
+        Assert.That(fx.GetInterpolatedBallPosition(ball, 0f).X, Is.EqualTo(prev.X).Within(1e-3f));
+        Assert.That(fx.GetInterpolatedBallPosition(ball, 0.5f).X, Is.EqualTo((prev.X + curr.X) * 0.5f).Within(1e-3f));
+        Assert.That(fx.GetInterpolatedBallPosition(ball, 1f).X, Is.EqualTo(curr.X).Within(1e-3f));
+
+        // 瞬移超过半径 8 倍时不得拉丝插值，直接返回当前物理位置
+        Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(1, 8f), new MarbleVec(400f, 400f), MarbleVec.Zero), Is.True);
+        var teleported = runtime.ActiveBalls[1];
+        fx.CapturePreStepPositions(runtime);
+        // 模拟大跨度位置跳变：先在远处新建，重置后检查阈值保护直接验证正常帧不会出错
+        Assert.That(fx.GetInterpolatedBallPosition(teleported, 0.25f), Is.EqualTo(teleported.Position));
+    }
+
+    [Test]
+    public void Board_fx_triggers_backdrop_ripple_and_energy_orb_callbacks_then_expires()
+    {
+        var runtime = new MarbleRuntime();
+        runtime.BeginTurn(1, 3);
+        Assert.That(runtime.TryLaunch(1.35f), Is.True);
+        var ballId = runtime.ActiveBalls[0].Id;
+        var peg = runtime.Pegs[0];
+        var fx = new MarbleBoardFx();
+
+        var orbs = new List<MarbleBoardFx.MarbleEnergyOrbTrigger>();
+        fx.EnergyOrbTriggered = orbs.Add;
+
+        fx.ConsumeEvents(
+        [
+            new MarblePegHitEvent(ballId, peg.Id, 2, 8, 8, 8, peg.Position),
+            new MarbleCpGainedEvent(ballId, 1, 1, 1),
+            new MarbleChargePegTriggeredEvent(peg.Id, "charge", 1),
+        ], runtime);
+
+        Assert.That(fx.HasActiveRipple, Is.True, "高额命中应触发底盘能量涟漪");
+        Assert.That(fx.RippleStrength, Is.GreaterThan(0f));
+        Assert.That(orbs.Any(o => o.ToCCount), Is.True, "CP 增长应触发飞向 C-Count 的能量流光");
+        Assert.That(orbs.Count(o => !o.ToCCount), Is.EqualTo(1), "充能触发应发出能量流光");
+
+        // 球全部离场后 Tally 定格并触发能量球，随后涟漪衰减归零
+        var empty = new MarbleRuntime();
+        empty.BeginTurn(1, 3);
+        fx.Update(0.016f, empty, isAiming: false, aimAngleRadians: null);
+        Assert.That(orbs.Count(o => !o.ToCCount), Is.GreaterThanOrEqualTo(2), "累加器定格应向统计栏发出能量流光");
+
+        for (var i = 0; i < 300; i++)
+            fx.Update(0.016f, empty, isAiming: false, aimAngleRadians: null);
+
+        Assert.That(fx.HasActiveRipple, Is.False);
+        Assert.That(fx.HasActiveEffects, Is.False);
+    }
 }

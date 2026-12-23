@@ -316,6 +316,7 @@ public sealed class CombatEffectExecutor
             case EEffectKind.ModifyCardCost:
             case EEffectKind.ModifyCrescendo:
             case EEffectKind.DetonateBuff:
+            case EEffectKind.Sacrifice:
                 _skillActionExecutor.ExecuteLegacyAction(kind, effect, effectRef, mergedParams, simulation, source, targets, depth);
                 break;
             case EEffectKind.ApplyBuff:
@@ -583,6 +584,8 @@ public sealed class CombatEffectExecutor
         var sourceAsc = CombatGasBridge.ResolveTargetAsc(sim, source);
         var sourceHealPower = sourceAsc?.GetCurrentValue(AttributeIds.HealPower) ?? 0f;
         amount = MathF.Max(0f, amount + sourceHealPower * healPowerScale);
+        // [祝福]：实际打出的卡牌费用达到阈值时按 blessingMultiplier（缺省 2）放大治疗量。
+        amount *= DamageScaling.ResolveBlessingHealMultiplier(sim, parameters);
         // 治疗输出增加（HealingDealtScale，2026-10-06）：与 DamageDealtScale 对伤害的关系同构，
         // 作用域 = 施疗者；「队伍获得绿属性的恢复的效果 +50%」用它表达。
         var healingDealtScale = sourceAsc?.GetCurrentValue(AttributeIds.HealingDealtScale) ?? 0f;

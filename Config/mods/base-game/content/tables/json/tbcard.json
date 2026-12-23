@@ -786,7 +786,7 @@
     "displayNameId": "card.einstein_condensate.name",
     "element": 8,
     "costType": "Energy",
-    "cost": 1,
+    "cost": 4,
     "baseValue": 0,
     "skillRefs": [
       {
@@ -801,7 +801,8 @@
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
-      "exclusive"
+      "exclusive",
+      "kw.leap"
     ],
     "rarity": "Exclusive",
     "playConditions": [],
@@ -816,7 +817,7 @@
     "element": 8,
     "costType": "Energy",
     "cost": 1,
-    "baseValue": 6,
+    "baseValue": 4,
     "skillRefs": [
       {
         "skillId": "einstein_mass_energy"
@@ -845,7 +846,7 @@
     "element": 8,
     "costType": "Energy",
     "cost": 3,
-    "baseValue": 30,
+    "baseValue": 16,
     "skillRefs": [
       {
         "skillId": "einstein_photoelectric"
@@ -866,16 +867,7 @@
     "stats": {
       "attributes": "{\"Attack\":3,\"MaxHealth\":10}"
     },
-    "costModifiers": [
-      {
-        "delta": -1,
-        "conditions": [
-          {
-            "kind": "ChargePegTriggeredLastTurn"
-          }
-        ]
-      }
-    ]
+    "costModifiers": []
   },
   {
     "id": "einstein_relativity",
@@ -2710,9 +2702,9 @@
     ],
     "role": "Attack",
     "isExclusive": true,
-    "cardType": "Weak",
-    "targetSide": "Enemy",
-    "targetScope": "Single",
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [

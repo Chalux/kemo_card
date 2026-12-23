@@ -1090,6 +1090,7 @@ mod 侧统一入口是 `Src\mod\combat\effects\DamageScaling.cs`（直伤 / 普�
 - **领域 `domainBuffRefs`**：领域 GE 向双方个体投放独立持有者 Buff（必须 Permanent / Self / 非槽位），寿命由领域控制；领域收起 / 替换时按实例撤销，领域拥有的 Buff 不被普通同名投放覆盖，也不被普通驱散移除。（花伶）
 - **`DispelDebuffs`**：同时清除目标角色 Buff 容器与角色 ASC 内的可驱散负面 GE；负面分类为 `debuff` / `debuff.*` / `combat.state.sealed`；`buff.undispellable` 与领域持有实例不被驱散；Buff 与 GE 于驱散开始时快照，移除钩子新建的效果不会被同次驱散。（玄羽）
 - **`onMarbleLaunched`**：玩家成功发射一颗弹珠后，对全队角色各分发一次（`CombatSimulation.LaunchMarble` 在 `TryLaunch` 成功后触发）；发射失败不触发。（嘉极）
+- **`onMarbleBallSettled`**：单颗弹珠离场结算完成后（离盘 / 生命周期耗尽 / 困球回收，不含特殊碰撞物），于该物理步全部碰撞、特殊碰撞物及撞钉合并结束后，对全队角色各分发一次；`EndMarblesEarly` 提前结束不触发未打完的球。（嘉极被动 1）
 - **`triggerInterval: N`（钩子参数，N ≥ 1）**：同一 Buff 实例的同一钩子键每收到 N 次分发才真正执行一次效果；计数在整场战斗（跨回合 / 跨阶层）累计、不重置，与 `oncePerTurn` 等门闩互不影响。（嘉极）
 - **`LaserWidthBonus`（属性）**：镭射发射时按来源 ASC 的该属性整数级数平移 `EMarbleLaserWidth` 档位（四舍五入后累加，钳制在 `UltraThin`～`XXLarge`）；只影响带来源的镭射效果/动作，默认 0。（嘉极）
 - **`deferUntilMarblePhaseEnd`（`FireLaser` 动作可选参数，默认 `false`）**：为 `true` 且当前处于 `Player` / `Marble` 阶段时，不立即发射，而是登记为延迟镭射；在本轮弹珠阶段结束时（待发队列、活跃弹珠与特殊碰撞物全部清空，或玩家提前结束弹珠阶段）按登记顺序统一发射，命中记分写入当前弹珠轮并并入本轮结算。在其它阶段（如 `onMarbleSettled` 钩子）调用时不受影响，仍立即发射。（嘉极主动技）

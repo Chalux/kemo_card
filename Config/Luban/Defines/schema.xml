@@ -156,6 +156,7 @@
         <var name="step" type="float?" comment="每档队伍生命上限 / PegColorCountScaled 每档撞钉数（别名，perGroup 未配置时生效）"/>
         <var name="buffId" type="string?" comment="BuffStacksScaled：按层数取值的 Buff id"/>
         <var name="valuePerStack" type="float?" comment="BuffStacksScaled：每层数值"/>
+        <var name="teamWide" type="bool?" comment="BuffStacksScaled：是否统计全队层数"/>
     </bean>
     <bean name="AttributeModifierDef">
         <var name="attributeId" type="string?" comment="属性 id"/>
@@ -208,6 +209,7 @@
         <var name="onEnemyKilled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onEnemyKilled"/>
         <var name="onBeforeMarbleAttackSettle" type="(list#sep=|),EffectRef" comment="Buff 钩子 onBeforeMarbleAttackSettle"/>
         <var name="onMarbleSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleSettled"/>
+        <var name="onMarbleBallSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleBallSettled"/>
         <var name="onMarbleLaunched" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleLaunched"/>
         <var name="onCSkillSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCSkillSettled"/>
         <var name="onCardDiscarded" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCardDiscarded"/>
@@ -215,6 +217,8 @@
         <var name="onMarblePhaseStart" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarblePhaseStart"/>
         <var name="onMarbleChainTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleChainTriggered"/>
         <var name="onChargePegTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onChargePegTriggered"/>
+        <var name="onDestructionTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onDestructionTriggered"/>
+        <var name="onHealDestructionTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onHealDestructionTriggered"/>
     </bean>
     <bean name="WeightedEventRef">
         <var name="eventId" type="string?" comment="事件 id"/>

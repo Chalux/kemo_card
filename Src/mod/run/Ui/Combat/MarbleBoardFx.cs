@@ -26,6 +26,7 @@ public sealed class MarbleBoardFx
 
     private readonly Dictionary<string, PegFxState> _pegs = new(StringComparer.Ordinal);
     private readonly Dictionary<int, BallFxState> _balls = new();
+    private readonly Dictionary<int, MarbleVec> _prevSpecialPos = new();
     private readonly List<ShockwaveFx> _shockwaves = new(MaxShockwaves);
     private readonly List<SparkFx> _sparks = new(MaxSparks);
     private readonly List<ScorePopupFx> _popups = new(MaxPopups);
@@ -37,6 +38,8 @@ public sealed class MarbleBoardFx
     private readonly List<int> _deadBallScratch = [];
     private readonly List<string> _deadPegScratch = [];
     private uint _visualRng = 0x9E3779B9u;
+    private MarbleVec _lastHitPosition;
+    private float _lastBoardWidth = 520f;
 
     public float Clock { get; private set; }
     public float AimAlpha { get; private set; }
@@ -61,6 +64,32 @@ public sealed class MarbleBoardFx
 
     public float BottomGatePulse { get; private set; }
     public float BottomGateX { get; private set; } = 0.5f;
+
+    // ── 底盘能量涟漪（高额命中 / 合并 / 爆弹驱动 backdrop Shader） ──
+
+    public float RippleX { get; private set; }
+    public float RippleY { get; private set; }
+    public float RippleRadius { get; private set; }
+    public float RippleMaxRadius { get; private set; }
+    public float RippleAge { get; private set; }
+    public float RippleDuration { get; private set; }
+    public MarbleColor RippleColor { get; private set; }
+
+    public bool HasActiveRipple => RippleDuration > 0f && RippleAge < RippleDuration;
+
+    public float RippleStrength
+    {
+        get
+        {
+            if (!HasActiveRipple)
+                return 0f;
+            var t = Math.Clamp(RippleAge / RippleDuration, 0f, 1f);
+            return (1f - t) * (1f - t);
+        }
+    }
+
+    /// <summary>跨区能量流光回调（CP 增长、充能触发、本发累加定格时触发）。</summary>
+    public Action<MarbleEnergyOrbTrigger>? EnergyOrbTriggered { get; set; }
 
     // ── 单发伤害累加器（哥布林弹珠式：本发弹珠飞行期间的总得分滚动计数，落袋时「砸」一下定格） ──
 
@@ -144,6 +173,7 @@ public sealed class MarbleBoardFx
         ScreenFlashAlpha > 0.004f ||
         ComboPop > 0.004f ||
         BottomGatePulse > 0.004f ||
+        HasActiveRipple ||
         HeatLevel > 0.01f ||
         TallyLive ||
         _tallyHold > 0f ||
@@ -171,6 +201,7 @@ public sealed class MarbleBoardFx
     {
         _pegs.Clear();
         _balls.Clear();
+        _prevSpecialPos.Clear();
         _shockwaves.Clear();
         _sparks.Clear();
         _popups.Clear();
@@ -191,6 +222,14 @@ public sealed class MarbleBoardFx
         ScreenFlashTier = 0;
         ScreenFlashWhite = false;
         BottomGatePulse = 0f;
+        RippleX = 0f;
+        RippleY = 0f;
+        RippleRadius = 0f;
+        RippleMaxRadius = 0f;
+        RippleAge = 0f;
+        RippleDuration = 0f;
+        RippleColor = MarbleColor.None;
+        _lastHitPosition = default;
         TallyTarget = 0;
         TallyDisplay = 0f;
         HealTallyTarget = 0;
@@ -253,6 +292,7 @@ public sealed class MarbleBoardFx
             return;
 
         var config = runtime?.Config ?? MarblePhysicsConfig.Default;
+        _lastBoardWidth = config.Width;
         for (var i = 0; i < events.Count; i++)
         {
             switch (events[i])
@@ -297,7 +337,9 @@ public sealed class MarbleBoardFx
                     HandleChargePegTriggered(charge, runtime);
                     break;
                 case MarbleCpGainedEvent:
-                    // C-Count 数值由 CombatWin 直接刷新到每个角色的脚下；这里只保留音效入口。
+                    // C-Count 数值由 CombatWin 直接刷新到每个角色的脚下；同时发射流光球连携提示。
+                    if (_lastHitPosition.IsFinite)
+                        EnergyOrbTriggered?.Invoke(new MarbleEnergyOrbTrigger(_lastHitPosition, MarbleColor.Yellow, ToCCount: true));
                     break;
             }
         }
@@ -317,6 +359,7 @@ public sealed class MarbleBoardFx
         var pegY = peg?.Position.Y ?? hit.Position.Y;
         var pegRadius = peg?.Radius ?? (runtime?.Config.PegRadius ?? 12f);
         var effectColor = hit.IsHeal ? MarbleColor.Pink : (peg?.Color ?? hit.PegColor);
+        _lastHitPosition = hit.Position;
 
         // 撞钉弹性挤压与定向回弹。
         var pegState = GetOrCreatePeg(hit.PegId);
@@ -367,6 +410,11 @@ public sealed class MarbleBoardFx
         // 派生命中只点亮目标，避免整排撞钉同时覆盖主特效。
         if (hit.SourceKind == MarblePegHitSourceKind.Ball)
         {
+            var hitFxColor = hit.IsHeal
+                ? MarbleColor.Pink
+                : effectColor != MarbleColor.None
+                    ? effectColor
+                    : MarbleColor.Blue;
             AddShockwave(new ShockwaveFx
             {
                 X = hit.Position.X,
@@ -376,8 +424,24 @@ public sealed class MarbleBoardFx
                 IsFlash = true,
                 NormalX = -nx,
                 NormalY = -ny,
-                Color = hit.IsHeal ? MarbleColor.Pink : MarbleColor.Blue,
+                Color = hitFxColor,
             });
+            if (highGain)
+            {
+                AddShockwave(new ShockwaveFx
+                {
+                    X = hit.Position.X,
+                    Y = hit.Position.Y,
+                    StartRadius = MathF.Max(4f, pegRadius * 0.75f),
+                    EndRadius = pegRadius * (2.8f + MathF.Min(tier, 3) * 0.45f),
+                    Duration = 0.22f,
+                    Tier = tier,
+                    Thickness = 2.0f,
+                    IsDouble = tier >= 3,
+                    Color = hitFxColor,
+                });
+                TriggerRipple(hit.Position.X, hit.Position.Y, MathF.Max(110f, pegRadius * 8.5f), 0.42f, hitFxColor);
+            }
             for (var i = 0; i < (highGain ? 7 : 4); i++)
             {
                 var angle = MathF.Atan2(-ny, -nx) + (NextFloat() - 0.5f) * 2.8f;
@@ -391,7 +455,7 @@ public sealed class MarbleBoardFx
                     Duration = 0.15f + NextFloat() * 0.09f,
                     Size = 1.8f,
                     Gravity = 280f,
-                    Color = hit.IsHeal ? MarbleColor.Pink : MarbleColor.Blue,
+                    Color = hitFxColor,
                 });
             }
         }
@@ -505,6 +569,7 @@ public sealed class MarbleBoardFx
         ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.55f + tier * 0.06f);
         ScreenFlashTier = Math.Max(ScreenFlashTier, Math.Min(tier + 1, 4));
         ScreenFlashWhite = false;
+        TriggerRipple(bomb.Position.X, bomb.Position.Y, MathF.Max(radius * 1.45f, 160f), 0.58f, MarbleColor.Red);
         AddShake(2.6f + tier * 0.55f);
         TriggerHitStop(0.07f + tier * 0.012f);
     }
@@ -601,6 +666,7 @@ public sealed class MarbleBoardFx
         state.Flash = 1f;
         state.Lit = 1f;
         state.ChargePulse = 1f;
+        EnergyOrbTriggered?.Invoke(new MarbleEnergyOrbTrigger(peg.Position, peg.Color, ToCCount: false));
     }
 
     private void HandleWallHit(MarbleWallHitEvent wall)
@@ -685,6 +751,7 @@ public sealed class MarbleBoardFx
         }
 
         AddOrCoalescePopup(merged.Position.X, merged.Position.Y - merged.Radius, merged.Points, tier: 4, isMerge: true, merged.ResultColor, isHeal: false);
+        TriggerRipple(merged.Position.X, merged.Position.Y, MathF.Max(merged.Radius * 9f, 170f), 0.52f, merged.ResultColor);
         AddShake(5.5f);
         ScreenFlashAlpha = MathF.Max(ScreenFlashAlpha, 0.38f);
         ScreenFlashTier = 4;
@@ -901,6 +968,8 @@ public sealed class MarbleBoardFx
         }
 
         // 场上无活动体（弹珠或特殊碰撞物）时连击与热度缓慢冷却。
+        if (runtime is not null)
+            _lastBoardWidth = runtime.Config.Width;
         var hasActiveBodies = runtime?.HasActiveSimulationBodies == true;
 
         // 顿帧计时用真实时间推进（不受自身缩放影响）。
@@ -940,6 +1009,7 @@ public sealed class MarbleBoardFx
 
         UpdatePegStates(dt, runtime, hasActiveBodies);
         UpdateBallTrails(dt, runtime);
+        UpdateRipple(dt);
         UpdateShockwaves(dt);
         UpdateSparks(dt);
         UpdatePopups(dt);
@@ -983,10 +1053,15 @@ public sealed class MarbleBoardFx
         {
             if (!hasActiveBodies)
             {
-                // 本发全部落袋：定格砸落，停留后淡出。
+                // 本发全部落袋：定格砸落，停留后淡出，并向统计栏发送能量流光。
                 TallyLive = false;
                 TallySlam = 1f;
                 _tallyHold = 1.6f;
+                var tallyOrigin = new MarbleVec(_lastBoardWidth * 0.5f, 48f);
+                if (TallyTarget > 0d)
+                    EnergyOrbTriggered?.Invoke(new MarbleEnergyOrbTrigger(tallyOrigin, MarbleColor.Yellow, ToCCount: false));
+                if (HealTallyTarget > 0d)
+                    EnergyOrbTriggered?.Invoke(new MarbleEnergyOrbTrigger(tallyOrigin, MarbleColor.Pink, ToCCount: false));
                 if (TallyTarget + HealTallyTarget >= 18d)
                     AddShake(2.2f + TallyTier * 0.6f);
             }
@@ -1044,6 +1119,109 @@ public sealed class MarbleBoardFx
             _pegs.Remove(_deadPegScratch[i]);
     }
 
+    #region 物理渲染插值快照
+
+    /// <summary>在执行一次物理步之前记录当前活动体坐标，供顿帧与高刷屏线性插值渲染。</summary>
+    public void CapturePreStepPositions(MarbleRuntime? runtime)
+    {
+        if (runtime is null)
+            return;
+
+        foreach (var ball in runtime.ActiveBalls)
+        {
+            var state = GetOrCreateBall(ball.Id);
+            state.PrevPosition = ball.Position;
+            state.HasPrevPosition = true;
+        }
+
+        _deadBallScratch.Clear();
+        foreach (var id in _prevSpecialPos.Keys)
+        {
+            var alive = false;
+            var specials = runtime.SpecialObjects;
+            for (var i = 0; i < specials.Count; i++)
+            {
+                if (specials[i].Id == id)
+                {
+                    alive = true;
+                    break;
+                }
+            }
+            if (!alive)
+                _deadBallScratch.Add(id);
+        }
+        for (var i = 0; i < _deadBallScratch.Count; i++)
+            _prevSpecialPos.Remove(_deadBallScratch[i]);
+
+        foreach (var special in runtime.SpecialObjects)
+            _prevSpecialPos[special.Id] = special.Position;
+    }
+
+    /// <summary>获取弹珠在当前渲染帧的插值位置（首帧或大跨度瞬移时直接返回实际物理位置）。</summary>
+    public MarbleVec GetInterpolatedBallPosition(MarbleBall ball, float alpha)
+    {
+        if (alpha >= 0.999f || !_balls.TryGetValue(ball.Id, out var state) || !state.HasPrevPosition)
+            return ball.Position;
+
+        var dx = ball.Position.X - state.PrevPosition.X;
+        var dy = ball.Position.Y - state.PrevPosition.Y;
+        var maxDist = MathF.Max(16f, ball.Radius * 8f);
+        if (dx * dx + dy * dy > maxDist * maxDist)
+            return ball.Position;
+
+        var t = Math.Clamp(alpha, 0f, 1f);
+        return new MarbleVec(
+            state.PrevPosition.X + dx * t,
+            state.PrevPosition.Y + dy * t);
+    }
+
+    /// <summary>获取特殊碰撞物在当前渲染帧的插值位置。</summary>
+    public MarbleVec GetInterpolatedSpecialPosition(MarbleSpecialObject special, float alpha)
+    {
+        if (alpha >= 0.999f || !_prevSpecialPos.TryGetValue(special.Id, out var prev))
+            return special.Position;
+
+        var dx = special.Position.X - prev.X;
+        var dy = special.Position.Y - prev.Y;
+        var maxDist = MathF.Max(16f, special.Radius * 8f);
+        if (dx * dx + dy * dy > maxDist * maxDist)
+            return special.Position;
+
+        var t = Math.Clamp(alpha, 0f, 1f);
+        return new MarbleVec(prev.X + dx * t, prev.Y + dy * t);
+    }
+
+    private void TriggerRipple(float x, float y, float maxRadius, float duration, MarbleColor color)
+    {
+        RippleX = x;
+        RippleY = y;
+        RippleRadius = 0f;
+        RippleMaxRadius = MathF.Max(20f, maxRadius);
+        RippleAge = 0f;
+        RippleDuration = MathF.Max(0.1f, duration);
+        RippleColor = color;
+    }
+
+    private void UpdateRipple(float dt)
+    {
+        if (!HasActiveRipple)
+            return;
+
+        RippleAge += dt;
+        if (RippleAge >= RippleDuration)
+        {
+            RippleAge = RippleDuration;
+            RippleRadius = RippleMaxRadius;
+            return;
+        }
+
+        var t = Math.Clamp(RippleAge / RippleDuration, 0f, 1f);
+        var inv = 1f - t;
+        RippleRadius = RippleMaxRadius * (1f - inv * inv * inv);
+    }
+
+    #endregion
+
     private void UpdateBallTrails(float dt, MarbleRuntime? runtime)
     {
         _aliveBallScratch.Clear();
@@ -1053,6 +1231,11 @@ public sealed class MarbleBoardFx
             {
                 _aliveBallScratch.Add(ball.Id);
                 var state = GetOrCreateBall(ball.Id);
+                if (!state.HasPrevPosition)
+                {
+                    state.PrevPosition = ball.Position;
+                    state.HasPrevPosition = true;
+                }
                 state.Squash = MathF.Max(0f, state.Squash - dt * 7.5f);
                 state.GlowFlash = MathF.Max(0f, state.GlowFlash - dt * 6f);
 
@@ -1377,10 +1560,15 @@ public sealed class MarbleBoardFx
     public sealed class BallFxState
     {
         public List<MarbleVec> Trail { get; } = new(MaxTrailPoints);
+        public MarbleVec PrevPosition;
+        public bool HasPrevPosition;
         public float Squash;
         public float SquashAngle;
         public float GlowFlash;
     }
+
+    /// <summary>跨区能量流光事件参数（供 <see cref="MarblePanelCmp"/> 绘制飞往统计栏 / C-Count 列表的彗星）。</summary>
+    public readonly record struct MarbleEnergyOrbTrigger(MarbleVec Origin, MarbleColor Color, bool ToCCount);
 
     public struct ShockwaveFx
     {

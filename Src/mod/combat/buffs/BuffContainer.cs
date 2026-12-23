@@ -155,6 +155,12 @@ public sealed class BuffContainer
     }
 
     /// <summary>
+    /// 重算并重新注册本容器全部 <see cref="EMagnitudeKind.BuffStacksScaled"/> 修正（不按 Buff id 过滤）；
+    /// 供 <c>BuffRuntime</c> 在某角色层数 / 休眠变化时刷新全队容器（含 <c>teamWide: true</c>）。
+    /// </summary>
+    public void RefreshAllStackScaledModifiers() => RefreshStackScaledModifiers();
+
+    /// <summary>
     /// 重算并重新注册所有 <see cref="EMagnitudeKind.BuffStacksScaled"/> 修正（可按依赖的 Buff id 过滤）：
     /// 依赖 Buff 的层数/休眠/增删变化后必须调用，否则聚合器仍保留旧层数对应的幅度。
     /// </summary>

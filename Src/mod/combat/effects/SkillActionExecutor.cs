@@ -108,6 +108,7 @@ public sealed class SkillActionExecutor
                 EEffectKind.ModifyCardCost => ESkillActionKind.ModifyCardCost,
                 EEffectKind.ModifyCrescendo => ESkillActionKind.ModifyCrescendo,
                 EEffectKind.DetonateBuff => ESkillActionKind.DetonateBuff,
+                EEffectKind.Sacrifice => ESkillActionKind.Sacrifice,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             },
             ScriptPath = effect.ScriptPath,
@@ -171,6 +172,7 @@ public sealed class SkillActionExecutor
                     var discarded = ApplyDiscard(simulation, source, targets, ContentParameters.ReadInt(mergedParams, "count", 1), mergedParams, discardReference);
                     if (discarded > 0)
                         simulation.RecordDiscardedCards(Math.Max(0, source.Index), discarded);
+                    simulation.FlushLeapPlays();
                     break;
                 }
             case ESkillActionKind.DiscardAndRecord:
@@ -179,6 +181,7 @@ public sealed class SkillActionExecutor
                     simulation.SetLastDiscardCount(discarded);
                     if (discarded > 0)
                         simulation.RecordDiscardedCards(Math.Max(0, source.Index), discarded);
+                    simulation.FlushLeapPlays();
                     break;
                 }
             case ESkillActionKind.GainResource:
@@ -257,6 +260,9 @@ public sealed class SkillActionExecutor
                 break;
             case ESkillActionKind.DetonateBuff:
                 ExecuteDetonateBuff(simulation, source, targets, mergedParams);
+                break;
+            case ESkillActionKind.Sacrifice:
+                ExecuteSacrifice(simulation, source, mergedParams, action.Id);
                 break;
         }
     }
@@ -799,16 +805,24 @@ public sealed class SkillActionExecutor
             var character = characters[card.CharacterIndex];
             var slot = character.HandSlots.First(candidate => candidate.RuntimeInstanceId == card.RuntimeInstanceId);
             var evt = new CardDiscardedEvent(card.CharacterIndex, slot.SlotIndex, slot.CardId!, simulation.CurrentDiscardChannel, card.RuntimeInstanceId);
+            var discardedCardId = slot.CardId!;
             if (!character.MoveHandCardToGraveyard(card.RuntimeInstanceId))
                 continue;
 
             simulation.SelectedDiscardCards?.Remove(card);
             simulation.Presentation.Emit(evt);
             discarded++;
+            // [跃迁]：弃置后免费自动打出（回收完本批弃牌并归账之后再由 FlushLeapPlays 结算）。
+            if (simulation.Definitions.Store.TryGetCard(discardedCardId, out var discardedCard) && IsLeapCard(discardedCard))
+                simulation.EnqueueLeapPlay(card.CharacterIndex, discardedCard, slot.SlotIndex, card.RuntimeInstanceId);
         }
 
         return discarded;
     }
+
+    /// <summary>卡牌是否带 [跃迁] 词条（<c>CardDto.Tags</c> 含 <c>kw.leap</c>，忽略大小写与首尾空白）。</summary>
+    internal static bool IsLeapCard(CardDto card) =>
+        card.Tags.Any(tag => string.Equals(tag?.Trim(), "kw.leap", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>规格 §4.3：投放抽牌数量修正，供阶段开始公式取最大 ±N。</summary>
     /// <remarks>
@@ -1098,9 +1112,42 @@ public sealed class SkillActionExecutor
         var isHeal = parameters.TryGetValue("heal", out var hVal) &&
                      bool.TryParse(hVal?.ToString(), out var hFlag) && hFlag;
         if (isHeal)
+        {
             simulation.Marble.AddDestructionHealCount(amount);
+            simulation.Buffs.FireHealDestructionTriggered(simulation);
+        }
         else
+        {
             simulation.Marble.AddDestructionCount(amount);
+            simulation.Buffs.FireDestructionTriggered(simulation);
+        }
+    }
+
+    /// <summary>
+    /// [献祭]：直接扣除队伍剩余生命的 <c>params.percent</c>%（向下取整，至少 1 点），
+    /// 绕过护盾 / 伤害规则 / 受击钩子（<c>onDamaged</c> / 反击），只写队伍共享账本并做终局检查。
+    /// </summary>
+    private static void ExecuteSacrifice(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyDictionary<string, object> parameters,
+        string? effectId = null)
+    {
+        var team = simulation.PlayerTeam;
+        var teamHp = team.SharedHpExact;
+        if (teamHp <= 0f)
+            return;
+
+        var percent = ContentParameters.ReadFloat(parameters, "percent", 0f);
+        var rawLoss = Math.Max(1, (int)MathF.Floor(teamHp * percent / 100f));
+        var amount = MathF.Min(rawLoss, teamHp);
+        var before = teamHp;
+        team.ApplySharedDamage(amount);
+        var loss = MathF.Max(0f, before - team.SharedHpExact);
+        if (loss > 0f)
+            PresentationEmitter.EmitDamage(simulation, source, CombatTargetRef.PlayerTeam, loss,
+                EDamageKind.Elemental, EElement.None, effectId);
+        simulation.CheckEndConditions();
     }
 
     private const string DeferUntilMarblePhaseEndParam = "deferUntilMarblePhaseEnd";
@@ -1249,7 +1296,7 @@ public sealed class SkillActionExecutor
                     var nonSpecialOnly = parameters.TryGetValue("nonSpecialOnly", out var nsVal) &&
                                          bool.TryParse(nsVal?.ToString(), out var nsFlag) && nsFlag;
                     if (effect is not null)
-                        simulation.Marble.ConvertRandomPegsToEffect(count, effect, nonSpecialOnly);
+                        simulation.Marble.ConvertRandomPegsToEffect(count, effect, nonSpecialOnly, color);
                     break;
                 }
             case "recolorballs":

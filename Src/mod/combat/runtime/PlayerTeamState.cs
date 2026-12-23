@@ -65,7 +65,30 @@ public sealed class PlayerTeamState
         {
             character.BindPartyCountQuery(CountMatchingMembers);
             character.BindTeamMaxHealthQuery(() => MaxHp);
+            character.BindTeamBuffStacksQuery(CountTeamBuffStacks);
         }
+    }
+
+    /// <summary>全队所有角色身上指定 Buff 的非休眠层数之和（供 <c>BuffStacksScaled teamWide: true</c>）。</summary>
+    public int CountTeamBuffStacks(string buffId)
+    {
+        if (string.IsNullOrWhiteSpace(buffId))
+            return 0;
+
+        var total = 0;
+        foreach (var character in _characters)
+        {
+            foreach (var instance in character.Buffs.All)
+            {
+                if (!instance.IsDormant &&
+                    string.Equals(instance.Def.Id, buffId, StringComparison.Ordinal))
+                {
+                    total += instance.Stacks;
+                }
+            }
+        }
+
+        return total;
     }
 
     /// <summary>

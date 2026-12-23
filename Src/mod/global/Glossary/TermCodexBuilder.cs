@@ -49,9 +49,15 @@ public static class TermCodexBuilder
             ["seal"] = (ETermCategory.CombatBasics, ["action_count", "shared_hp", "normal_attack"]),
             ["action_count"] = (ETermCategory.CombatBasics, ["seal"]),
             ["domain"] = (ETermCategory.CombatBasics, ["character_passive"]),
+            ["sacrifice"] = (ETermCategory.CombatBasics, ["shared_hp"]),
 
             ["crescendo"] = (ETermCategory.CardAndCost, ["decrescendo"]),
             ["decrescendo"] = (ETermCategory.CardAndCost, ["crescendo"]),
+            ["blessing"] = (ETermCategory.CardAndCost, []),
+            ["lightweight"] = (ETermCategory.CardAndCost, []),
+            ["elation"] = (ETermCategory.CardAndCost, []),
+            ["mirror"] = (ETermCategory.CardAndCost, []),
+            ["leap"] = (ETermCategory.CardAndCost, []),
 
             ["normal_attack"] = (ETermCategory.MarbleAndCSkill, ["follow_up", "c_skill", "destruction"]),
             ["follow_up"] = (ETermCategory.MarbleAndCSkill, ["normal_attack"]),
@@ -77,6 +83,11 @@ public static class TermCodexBuilder
             ["virus"] = (ETermCategory.Status, ["dot"]),
             ["mark"] = (ETermCategory.Status, ["normal_attack"]),
             ["glacial_dragon_might"] = (ETermCategory.Status, ["normal_attack"]),
+            ["crimson_pact"] = (ETermCategory.Status, ["shared_hp"]),
+            ["calamity_erosion"] = (ETermCategory.Status, ["dot"]),
+            ["primordial_dragon_blood"] = (ETermCategory.Status, ["shared_hp"]),
+            ["dragon_scale_armor"] = (ETermCategory.Status, ["shared_hp"]),
+            ["terminus"] = (ETermCategory.Status, ["dot", "orb"]),
         };
 
     public static string GetCategoryLocaleKey(ETermCategory category) => category switch

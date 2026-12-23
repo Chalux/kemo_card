@@ -202,6 +202,10 @@ public sealed class BuffEffectHooksDto
     [JsonPropertyName("onMarbleSettled")]
     public List<EffectRefDto> OnMarbleSettled { get; init; } = [];
 
+    /// <summary>单颗弹珠离场结算完成后触发（离盘 / 生命周期耗尽 / 困球回收，全队角色各一次）。</summary>
+    [JsonPropertyName("onMarbleBallSettled")]
+    public List<EffectRefDto> OnMarbleBallSettled { get; init; } = [];
+
     /// <summary>玩家成功发射一颗弹珠后触发（全队角色各一次）。</summary>
     [JsonPropertyName("onMarbleLaunched")]
     public List<EffectRefDto> OnMarbleLaunched { get; init; } = [];
@@ -229,6 +233,14 @@ public sealed class BuffEffectHooksDto
     /// <summary>任意充能撞钉触发后触发（全队监听；配合 oncePerTurn / maxPerTurn 限制次数）。</summary>
     [JsonPropertyName("onChargePegTriggered")]
     public List<EffectRefDto> OnChargePegTriggered { get; init; } = [];
+
+    /// <summary>毁灭（<c>Destruction</c> 非治疗）触发后触发（全队监听，作用于各角色自身被动）。</summary>
+    [JsonPropertyName("onDestructionTriggered")]
+    public List<EffectRefDto> OnDestructionTriggered { get; init; } = [];
+
+    /// <summary>治疗毁灭（<c>Destruction</c> 且 <c>heal: true</c>）触发后触发（全队监听）。</summary>
+    [JsonPropertyName("onHealDestructionTriggered")]
+    public List<EffectRefDto> OnHealDestructionTriggered { get; init; } = [];
 }
 
 public sealed class BuffDto

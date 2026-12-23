@@ -416,8 +416,15 @@ public sealed class MarbleRuntime
     public int BoostRandomPegPoints(int count, int deltaPoints) =>
         _board.BoostRandomPegPoints(count, deltaPoints);
 
-    public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect, bool nonSpecialOnly = false) =>
-        _board.ConvertRandomPegsToEffect(count, effect, nonSpecialOnly);
+    public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect, bool nonSpecialOnly = false, MarbleColor overrideColor = MarbleColor.None) =>
+        _board.ConvertRandomPegsToEffect(count, effect, nonSpecialOnly, overrideColor);
+
+    /// <summary>红元素撞钉记分加成（0 = 无加成）；由 CombatSimulation 按轮值角色 RedPegScoreScale 同步。</summary>
+    public double RedPegScoreBonus
+    {
+        get => _board.RedPegScoreBonus;
+        set => _board.RedPegScoreBonus = value;
+    }
 
     public int CountPegsByColor(MarbleColor color) => _board.CountPegsByColor(color);
 

@@ -76,6 +76,10 @@ public partial class MarblePanelCmp : BaseCmp
     }
 
     private readonly MarbleAudioSynth _audio = new();
+    private readonly List<EnergyComet> _energyComets = [];
+    private MarbleQueueStripCmp? _queueStrip;
+    private Control? _panelVfx;
+    private Texture2D? _softGlowTex;
     private MarbleRuntime? _boundRuntime;
     private double _lastCount = -1d;
     private double _lastHealCount = -1d;
@@ -200,15 +204,160 @@ public partial class MarblePanelCmp : BaseCmp
 
     protected override void OnExitTree()
     {
+        if (_board is not null)
+            _board.Fx.EnergyOrbTriggered = null;
+        _energyComets.Clear();
         KillUiTweens();
     }
 
     protected override void OnReady()
     {
+        InitializeGraphicQueue();
+        InitializeEnergyVfxOverlay();
         ApplyCompact();
         ApplyCCountListVisibility();
         if (_lblTitle != null && !string.IsNullOrWhiteSpace(TitleKey))
             _lblTitle.Text = Localization.Tr(TitleKey);
+    }
+
+    private void InitializeGraphicQueue()
+    {
+        if (_queueStrip is not null || _queueScroll is null)
+            return;
+
+        // 保留 _lblQueue 节点与 Text/MaxLinesVisible 同步以兼容既有 UI 集成测试，
+        // 视觉显示由同级图形化弹珠条接管。
+        if (_lblQueue is not null)
+            _lblQueue.Visible = false;
+
+        _queueStrip = new MarbleQueueStripCmp
+        {
+            Name = "QueueStrip",
+            MouseFilter = MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+        };
+        _queueScroll.AddChild(_queueStrip);
+    }
+
+    private void InitializeEnergyVfxOverlay()
+    {
+        if (_panelVfx is not null)
+            return;
+
+        const string glowPath = "res://Resource/Asset/Theme/light_radial_soft.tres";
+        _softGlowTex = ResourceLoader.Exists(glowPath) ? GD.Load<Texture2D>(glowPath) : null;
+
+        _panelVfx = new Control
+        {
+            Name = "EnergyCometOverlay",
+            MouseFilter = MouseFilterEnum.Ignore,
+            ZIndex = 10,
+            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
+        };
+        _panelVfx.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _panelVfx.Draw += DrawEnergyComets;
+        AddChild(_panelVfx);
+
+        if (_board is not null)
+            _board.Fx.EnergyOrbTriggered = OnEnergyOrbTriggered;
+    }
+
+    private void OnEnergyOrbTriggered(MarbleBoardFx.MarbleEnergyOrbTrigger trigger)
+    {
+        if (Compact || !_renderEnabled || !IsVisibleInTree() || _board is null || _panelVfx is null)
+            return;
+
+        if (_energyComets.Count >= 16)
+            _energyComets.RemoveAt(0);
+
+        var startGlobal = _board.GetGlobalTransform() * _board.MapLogicToLocal(trigger.Origin);
+        Vector2 targetGlobal;
+        if (trigger.ToCCount && _ccountList is { Visible: true } && _ccountList.Size.X > 1f)
+            targetGlobal = _ccountList.GetGlobalTransform() * new Vector2(_ccountList.Size.X * 0.5f, 40f);
+        else
+            targetGlobal = StatsGlobalCenter;
+
+        var inv = _panelVfx.GetGlobalTransform().AffineInverse();
+        var start = inv * startGlobal;
+        var end = inv * targetGlobal;
+        var mid = (start + end) * 0.5f;
+        var control = mid + new Vector2(trigger.ToCCount ? 42f : -36f, -38f);
+
+        _energyComets.Add(new EnergyComet
+        {
+            Start = start,
+            Control = control,
+            End = end,
+            Color = MarbleBoardCmp.ResolveMarbleColor(trigger.Color),
+            Age = 0f,
+            Duration = 0.36f,
+        });
+        _panelVfx.QueueRedraw();
+    }
+
+    private void DrawEnergyComets()
+    {
+        if (_panelVfx is null || _energyComets.Count == 0)
+            return;
+
+        for (var i = 0; i < _energyComets.Count; i++)
+        {
+            var comet = _energyComets[i];
+            var t = Math.Clamp(comet.Age / comet.Duration, 0f, 1f);
+            var fade = 1f - t * t;
+
+            // 渐变尾迹
+            const int tailSteps = 6;
+            for (var s = 0; s < tailSteps; s++)
+            {
+                var st = MathF.Max(0f, t - s * 0.045f);
+                var pt = EvalBezier(comet.Start, comet.Control, comet.End, EaseOutCubic(st));
+                var ratio = 1f - s / (float)tailSteps;
+                var r = (2.2f + ratio * 4.4f) * (0.7f + 0.3f * fade);
+                var col = new Color(comet.Color.R * 1.4f, comet.Color.G * 1.4f, comet.Color.B * 1.4f, fade * ratio * 0.72f);
+                _panelVfx.DrawCircle(pt, r, col, true);
+            }
+
+            var head = EvalBezier(comet.Start, comet.Control, comet.End, EaseOutCubic(t));
+            if (_softGlowTex is not null)
+            {
+                var rect = new Rect2(head - new Vector2(18f, 18f), new Vector2(36f, 36f));
+                _panelVfx.DrawTextureRect(_softGlowTex, rect, false,
+                    new Color(comet.Color.R * 1.6f, comet.Color.G * 1.6f, comet.Color.B * 1.6f, fade * 0.85f));
+            }
+            _panelVfx.DrawCircle(head, 4.2f, new Color(1.7f, 1.7f, 1.8f, fade), true);
+
+            // 抵达终点瞬间的轻量耀斑
+            if (t >= 0.85f)
+            {
+                var bt = (t - 0.85f) / 0.15f;
+                var ringR = 6f + bt * 18f;
+                _panelVfx.DrawArc(comet.End, ringR, 0f, Mathf.Tau, 20,
+                    new Color(comet.Color.R * 1.5f, comet.Color.G * 1.5f, comet.Color.B * 1.5f, 1f - bt), 2.2f * (1f - bt), true);
+            }
+        }
+    }
+
+    private static Vector2 EvalBezier(Vector2 a, Vector2 b, Vector2 c, float t)
+    {
+        var inv = 1f - t;
+        return inv * inv * a + 2f * inv * t * b + t * t * c;
+    }
+
+    private static float EaseOutCubic(float t)
+    {
+        var inv = 1f - t;
+        return 1f - inv * inv * inv;
+    }
+
+    private struct EnergyComet
+    {
+        public Vector2 Start;
+        public Vector2 Control;
+        public Vector2 End;
+        public Color Color;
+        public float Age;
+        public float Duration;
     }
 
     public void SetCompact(bool compact)
@@ -221,6 +370,8 @@ public partial class MarblePanelCmp : BaseCmp
     public void ResetFx()
     {
         _board?.ResetFx();
+        _energyComets.Clear();
+        _panelVfx?.QueueRedraw();
         _lastCount = -1d;
         _lastHealCount = -1d;
         _lastQueueCount = -1;
@@ -240,6 +391,8 @@ public partial class MarblePanelCmp : BaseCmp
         if (!enabled)
         {
             _hovered = false;
+            _energyComets.Clear();
+            _panelVfx?.QueueRedraw();
             KillUiTweens();
             // 中断悬停位移后必须归位，否则重新启用时会保留半程偏移。
             OffsetTransformPosition = Vector2.Zero;
@@ -323,6 +476,7 @@ public partial class MarblePanelCmp : BaseCmp
                 _lblStats.Text = "";
             if (_lblQueue != null)
                 _lblQueue.Text = "";
+            _queueStrip?.Bind(null, Compact);
             return;
         }
 
@@ -364,6 +518,7 @@ public partial class MarblePanelCmp : BaseCmp
                 _queueNudgeTween = MarbleUiMotion.PlayQueueNudge(_queueScroll, deltaY);
             }
         }
+        _queueStrip?.Bind(runtime.Queue, Compact);
 
         _lastCount = runtime.Count;
         _lastHealCount = runtime.HealCount;
@@ -372,7 +527,25 @@ public partial class MarblePanelCmp : BaseCmp
 
     public override void _Process(double delta)
     {
-        if (!_renderEnabled || !Compact || !IsVisibleInTree())
+        if (!_renderEnabled || !IsVisibleInTree())
+            return;
+
+        if (_energyComets.Count > 0)
+        {
+            var dt = (float)Math.Clamp(delta, 0d, 0.05d);
+            for (var i = _energyComets.Count - 1; i >= 0; i--)
+            {
+                var comet = _energyComets[i];
+                comet.Age += dt;
+                if (comet.Age >= comet.Duration)
+                    _energyComets.RemoveAt(i);
+                else
+                    _energyComets[i] = comet;
+            }
+            _panelVfx?.QueueRedraw();
+        }
+
+        if (!Compact)
             return;
 
         var local = GetLocalMousePosition();
@@ -407,6 +580,7 @@ public partial class MarblePanelCmp : BaseCmp
         }
         if (_lblQueue != null)
             _lblQueue.MaxLinesVisible = Compact ? 2 : -1;
+        _queueStrip?.Bind(_boundRuntime?.Queue, Compact);
         if (_queueScroll != null)
         {
             _queueScroll.CustomMinimumSize = new Vector2(0, Compact ? 36 : 76);

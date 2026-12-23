@@ -135,13 +135,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -186,13 +189,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -239,13 +245,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -322,13 +331,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -376,13 +388,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -454,13 +469,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -508,13 +526,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -563,13 +584,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -620,13 +644,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -672,13 +699,16 @@
           "effectId": "anubis_soul_refund"
         }
       ],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active"
@@ -764,13 +794,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -823,13 +856,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -906,13 +942,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -960,13 +999,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -1087,13 +1129,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "slot.storm"
@@ -1204,13 +1249,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -1258,13 +1306,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -1317,13 +1368,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -1420,13 +1474,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.taunt"
@@ -1501,13 +1558,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -1693,13 +1753,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "slot.damage"
@@ -1796,13 +1859,16 @@
           "effectId": "carter_blood_resonance_shield"
         }
       ],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active"
@@ -1887,13 +1953,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active"
@@ -1943,13 +2012,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active"
@@ -1997,13 +2069,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active"
@@ -2233,13 +2308,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2315,13 +2393,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2370,13 +2451,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2433,13 +2517,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2488,13 +2575,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active"
@@ -2649,13 +2739,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2712,13 +2805,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2794,13 +2890,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2942,13 +3041,16 @@
           "effectId": "chalux_resolve_ball_step"
         }
       ],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active"
@@ -2985,7 +3087,7 @@
     "descId": "buff.cupid_cp_threshold_down.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
-    "duration": 1,
+    "duration": 2,
     "modifiers": [
       {
         "attributeId": "CpThresholdOffset",
@@ -3015,41 +3117,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.4,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
-        "attributeId": "SkillDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.3,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": []
-  },
-  {
-    "id": "cupid_p1_cp_reduce",
-    "displayNameId": "buff.cupid_p1_cp_reduce.name",
-    "descId": "buff.cupid_p1_cp_reduce.desc",
-    "maxStacks": 2,
-    "stackRule": "Add",
-    "durationType": "Turns",
-    "duration": 1,
-    "modifiers": [
-      {
-        "attributeId": "CpThresholdOffset",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": -1,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3071,7 +3139,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 5,
+          "scalar": 6,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3081,7 +3149,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 5,
+          "scalar": 6,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3091,7 +3159,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.3,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3153,13 +3221,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3211,13 +3282,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3238,19 +3312,19 @@
       "onTurnStart": [
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"turnInterval\":6,\"targetFilter\":{\"self\":true}}"
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true},\"turnInterval\":6}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}},\"turnInterval\":6}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"God\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"God\"]}}},\"turnInterval\":6}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Angel\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Angel\"]}}},\"turnInterval\":6}"
         }
       ],
       "onTurnEnd": [],
@@ -3294,13 +3368,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3348,18 +3425,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
-      "onCSkillSettled": [
-        {
-          "effectId": "cupid_p4_c_heal",
-          "paramsJson": "{\"hookTargets\":\"team\"}"
-        }
-      ],
+      "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3375,11 +3450,11 @@
     "duration": 2,
     "modifiers": [
       {
-        "attributeId": "Attack",
+        "attributeId": "DamageDealtScale",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -10,
+          "scalar": -0.25,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3433,22 +3508,27 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
   {
-    "id": "einstein_p4_ally_aura",
-    "displayNameId": "buff.einstein_p4_ally_aura.name",
-    "descId": "buff.einstein_p4_ally_aura.desc",
-    "stackRule": "Replace",
-    "durationType": "Permanent",
+    "id": "einstein_p4_atk_stack",
+    "displayNameId": "buff.einstein_p4_atk_stack.name",
+    "descId": "buff.einstein_p4_atk_stack.desc",
+    "maxStacks": 4,
+    "stackRule": "AddAndRefresh",
+    "durationType": "Turns",
+    "duration": 1,
     "modifiers": [
       {
         "attributeId": "Attack",
@@ -3456,33 +3536,6 @@
         "magnitude": {
           "kind": "Scalar",
           "scalar": 4,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": [
-      "buff.passive",
-      "buff.undispellable"
-    ]
-  },
-  {
-    "id": "einstein_p4_atk_stack",
-    "displayNameId": "buff.einstein_p4_atk_stack.name",
-    "descId": "buff.einstein_p4_atk_stack.desc",
-    "maxStacks": 4,
-    "stackRule": "Add",
-    "durationType": "Turns",
-    "duration": 2,
-    "modifiers": [
-      {
-        "attributeId": "Attack",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 3,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3498,27 +3551,74 @@
     "descId": "buff.einstein_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [
-      {
-        "attributeId": "DamageTakenScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": -0.15,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
+    "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [
         {
-          "effectId": "einstein_p1_draw_on_hit"
+          "effectId": "einstein_p1_draw_third_card",
+          "paramsJson": "{\"oncePerTurn\":true}"
         }
       ],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [
+        {
+          "effectId": "einstein_p4_discard_atk",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        }
+      ],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
+    },
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "einstein_passive_p2",
+    "displayNameId": "buff.einstein_passive_p2.name",
+    "descId": "buff.einstein_p2.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
@@ -3543,68 +3643,21 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
-    },
-    "tags": [
-      "buff.passive",
-      "buff.undispellable",
-      "trait.immune_seal"
-    ]
-  },
-  {
-    "id": "einstein_passive_p2",
-    "displayNameId": "buff.einstein_passive_p2.name",
-    "descId": "buff.einstein_p2.desc",
-    "stackRule": "Replace",
-    "durationType": "Permanent",
-    "modifiers": [],
-    "conditions": [],
-    "chainElementInject": [],
-    "hooks": {
-      "onApply": [],
-      "onTurnStart": [],
-      "onTurnEnd": [],
-      "onStackChanged": [],
-      "onRemove": [],
-      "onWaveStart": [
+      "onChargePegTriggered": [
         {
-          "effectId": "einstein_p2_perm_peg",
-          "paramsJson": "{\"hookTargets\":\"self\"}"
+          "effectId": "einstein_peg_perm_photoelectric",
+          "paramsJson": "{\"oncePerTurn\":true}"
         }
       ],
-      "onActiveSkillCast": [],
-      "onSlotCardPlayed": [],
-      "onSlotChargeTriggered": [],
-      "onEnemyEntered": [],
-      "onCardSettled": [],
-      "onOrbAutoTriggered": [],
-      "onStarburst": [],
-      "onShieldDepleted": [],
-      "onOrbTriggered": [],
-      "onOrbGranted": [],
-      "onDamaged": [],
-      "onBeforeFatalDamage": [],
-      "onAnyAllyActiveSkillCast": [],
-      "onAnyAllyCardSettled": [],
-      "onAnyAllyCounterattack": [],
-      "onAnyAllyShieldGained": [],
-      "onDebuffAppliedToEnemy": [],
-      "onEnemyKilled": [],
-      "onBeforeMarbleAttackSettle": [],
-      "onMarbleSettled": [],
-      "onMarbleLaunched": [],
-      "onCSkillSettled": [],
-      "onCardDiscarded": [],
-      "onMarbleCountMilestone": [],
-      "onMarblePhaseStart": [],
-      "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3681,13 +3734,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3700,15 +3756,22 @@
     "descId": "buff.einstein_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [],
+    "modifiers": [
+      {
+        "attributeId": "CardDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
-      "onApply": [
-        {
-          "effectId": "einstein_p4_apply_aura"
-        }
-      ],
+      "onApply": [],
       "onTurnStart": [],
       "onTurnEnd": [],
       "onStackChanged": [],
@@ -3734,18 +3797,21 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
-      "onCardDiscarded": [
-        {
-          "effectId": "einstein_p4_discard_atk",
-          "paramsJson": "{\"hookTargets\":\"self\"}"
-        }
-      ],
+      "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [
+        {
+          "effectId": "einstein_p4_charge_counter",
+          "paramsJson": "{\"maxPerTurn\":3}"
+        }
+      ],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3765,7 +3831,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.15,
+          "scalar": 0.25,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3821,13 +3887,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -3837,14 +3906,14 @@
     "descId": "buff.einstein_relativity_buff.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
-    "duration": 3,
+    "duration": 2,
     "modifiers": [
       {
         "attributeId": "Attack",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 10,
+          "scalar": 8,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3854,7 +3923,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.2,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3918,13 +3987,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "debuff"
@@ -3982,13 +4054,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4040,13 +4115,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4123,13 +4201,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4186,13 +4267,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4305,13 +4389,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4383,13 +4470,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -4474,13 +4564,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "debuff",
@@ -4544,13 +4637,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4654,13 +4750,16 @@
         }
       ],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -4802,13 +4901,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4860,13 +4962,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4943,13 +5048,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5001,13 +5109,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5099,13 +5210,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -5318,13 +5432,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5372,13 +5489,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5455,13 +5575,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5509,13 +5632,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5614,13 +5740,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.domain",
@@ -5811,7 +5940,8 @@
       "onDebuffAppliedToEnemy": [],
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
-      "onMarbleSettled": [
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [
         {
           "effectId": "kagi_p1_laser",
           "paramsJson": "{\"triggerInterval\":2}"
@@ -5823,7 +5953,9 @@
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5874,13 +6006,16 @@
       ],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5957,13 +6092,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6017,6 +6155,7 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [
         {
           "effectId": "kagi_p4_launch_destr"
@@ -6027,7 +6166,9 @@
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6302,13 +6443,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -6400,13 +6544,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6454,13 +6601,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6537,13 +6687,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6602,13 +6755,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6815,13 +6971,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6874,13 +7033,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6957,13 +7119,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -7015,13 +7180,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -7429,13 +7597,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -7487,13 +7658,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -7561,13 +7735,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -7751,13 +7928,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -7925,13 +8105,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -8099,13 +8282,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8158,13 +8344,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8233,13 +8422,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8298,13 +8490,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8432,13 +8627,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8490,13 +8688,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8573,13 +8774,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8715,13 +8919,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "debuff",
@@ -8818,13 +9025,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive"
@@ -9071,13 +9281,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9126,13 +9339,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9209,13 +9425,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9274,13 +9493,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9628,13 +9850,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9693,13 +9918,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9776,13 +10004,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9832,13 +10063,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9910,13 +10144,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -10077,13 +10314,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10134,13 +10374,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10217,13 +10460,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10291,13 +10537,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10437,13 +10686,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10492,13 +10744,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -10571,13 +10826,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10620,6 +10878,7 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
@@ -10631,7 +10890,9 @@
       ],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10708,13 +10969,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10766,13 +11030,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10982,13 +11249,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active",
@@ -11087,13 +11357,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active",
@@ -11195,13 +11468,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11254,13 +11530,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11329,13 +11608,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11387,13 +11669,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11436,13 +11721,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11485,13 +11773,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11534,13 +11825,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11583,13 +11877,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11602,44 +11899,23 @@
     "descId": "buff.enigma_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [],
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "PegColorCountScaled",
+          "countElementAny": [],
+          "countRaceAny": [],
+          "pegColor": "Red",
+          "perGroup": 5,
+          "valuePerStep": 4,
+          "maxValue": 12
+        }
+      }
+    ],
     "conditions": [],
     "chainElementInject": [],
-    "hooks": {
-      "onApply": [],
-      "onTurnStart": [],
-      "onTurnEnd": [],
-      "onStackChanged": [],
-      "onRemove": [],
-      "onWaveStart": [],
-      "onActiveSkillCast": [],
-      "onSlotCardPlayed": [],
-      "onSlotChargeTriggered": [],
-      "onEnemyEntered": [],
-      "onCardSettled": [],
-      "onOrbAutoTriggered": [],
-      "onStarburst": [],
-      "onShieldDepleted": [],
-      "onOrbTriggered": [],
-      "onOrbGranted": [],
-      "onDamaged": [],
-      "onBeforeFatalDamage": [],
-      "onAnyAllyActiveSkillCast": [],
-      "onAnyAllyCardSettled": [],
-      "onAnyAllyCounterattack": [],
-      "onAnyAllyShieldGained": [],
-      "onDebuffAppliedToEnemy": [],
-      "onEnemyKilled": [],
-      "onBeforeMarbleAttackSettle": [],
-      "onMarbleSettled": [],
-      "onMarbleLaunched": [],
-      "onCSkillSettled": [],
-      "onCardDiscarded": [],
-      "onMarbleCountMilestone": [],
-      "onMarblePhaseStart": [],
-      "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
-    },
     "tags": [
       "buff.passive",
       "buff.undispellable"
@@ -11661,7 +11937,14 @@
       "onStackChanged": [],
       "onRemove": [],
       "onWaveStart": [],
-      "onActiveSkillCast": [],
+      "onActiveSkillCast": [
+        {
+          "effectId": "enigma_p2_shield"
+        },
+        {
+          "effectId": "enigma_p2_apply_stack"
+        }
+      ],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
       "onEnemyEntered": [],
@@ -11681,13 +11964,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11705,11 +11991,45 @@
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"turnInterval\":6,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Machine\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Unknown\"]}}}}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
-      "onWaveStart": [],
+      "onWaveStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Machine\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Unknown\"]}}}}"
+        }
+      ],
       "onActiveSkillCast": [],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
@@ -11730,13 +12050,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11749,7 +12072,18 @@
     "descId": "buff.enigma_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [],
+    "modifiers": [
+      {
+        "attributeId": "NormalAttackIgnoreDefenseRatio",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
@@ -11778,14 +12112,21 @@
       "onDebuffAppliedToEnemy": [],
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
-      "onMarbleSettled": [],
+      "onMarbleSettled": [
+        {
+          "effectId": "enigma_p4_apply_red_ball"
+        }
+      ],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11828,13 +12169,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11877,13 +12221,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11926,13 +12273,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11975,13 +12325,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12024,13 +12377,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12073,13 +12429,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12122,13 +12481,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12171,13 +12533,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12220,13 +12585,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12269,13 +12637,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12318,13 +12689,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12367,13 +12741,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12392,7 +12769,11 @@
     "hooks": {
       "onApply": [],
       "onTurnStart": [],
-      "onTurnEnd": [],
+      "onTurnEnd": [
+        {
+          "effectId": "dracula_p1_turn_end_pact"
+        }
+      ],
       "onStackChanged": [],
       "onRemove": [],
       "onWaveStart": [],
@@ -12416,13 +12797,21 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [
+        {
+          "effectId": "dracula_p1_extra_destruction",
+          "paramsJson": "{\"oncePerTurn\":true}"
+        }
+      ]
     },
     "tags": [
       "buff.passive",
@@ -12439,7 +12828,11 @@
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
-      "onApply": [],
+      "onApply": [
+        {
+          "effectId": "dracula_p2_apply_aura"
+        }
+      ],
       "onTurnStart": [],
       "onTurnEnd": [],
       "onStackChanged": [],
@@ -12465,13 +12858,20 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
-      "onMarbleLaunched": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [
+        {
+          "effectId": "dracula_p2_laser"
+        }
+      ],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12489,11 +12889,45 @@
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Dragon\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Demon\"]}}}}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
-      "onWaveStart": [],
+      "onWaveStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Dragon\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Demon\"]}}}}"
+        }
+      ],
       "onActiveSkillCast": [],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
@@ -12514,13 +12948,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12563,14 +13000,28 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [
+        {
+          "effectId": "dracula_p4_destruction_shield",
+          "paramsJson": "{\"limitKey\":\"dracula_p4_shield\",\"maxPerTurn\":2}"
+        }
+      ],
+      "onHealDestructionTriggered": [
+        {
+          "effectId": "dracula_p4_heal_destruction_shield",
+          "paramsJson": "{\"limitKey\":\"dracula_p4_shield\",\"maxPerTurn\":2}"
+        }
+      ]
     },
+    "paramsJson": "{\"maxStacksOverrideBuffId\":\"dracula_crimson_pact\",\"maxStacksOverride\":10}",
     "tags": [
       "buff.passive",
       "buff.undispellable"
@@ -12612,6 +13063,7 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
@@ -12623,7 +13075,9 @@
           "effectId": "crocell_p1_charge_proc",
           "paramsJson": "{\"oncePerTurn\":true}"
         }
-      ]
+      ],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12666,6 +13120,7 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
@@ -12677,7 +13132,9 @@
           "effectId": "crocell_p2_charge_proc",
           "paramsJson": "{\"maxPerTurn\":3}"
         }
-      ]
+      ],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12754,13 +13211,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12814,13 +13274,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12863,13 +13326,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12912,13 +13378,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12961,13 +13430,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13010,13 +13482,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13070,13 +13545,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13123,13 +13601,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13206,13 +13687,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13255,6 +13739,7 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
@@ -13265,7 +13750,9 @@
           "effectId": "arion_p4_chain_heal"
         }
       ],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13308,13 +13795,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13357,13 +13847,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13406,13 +13899,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13455,13 +13951,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13504,13 +14003,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13553,13 +14055,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13602,13 +14107,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13651,13 +14159,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13788,6 +14299,7 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
@@ -13798,7 +14310,9 @@
         }
       ],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -13851,13 +14365,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -13909,13 +14426,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "paramsJson": "{\"cycleValues\":[3,5,6]}",
     "tags": []
@@ -13988,13 +14508,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -14051,13 +14574,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -14110,13 +14636,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -14162,13 +14691,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -14300,13 +14832,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": []
   },
@@ -14378,13 +14913,16 @@
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
       "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
       "onMarbleCountMilestone": [],
       "onMarblePhaseStart": [],
       "onMarbleChainTriggered": [],
-      "onChargePegTriggered": []
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
     },
     "tags": [
       "buff.active"
@@ -14705,5 +15243,414 @@
     "tags": [
       "buff.active"
     ]
+  },
+  {
+    "id": "cupid_c_starlight",
+    "displayNameId": "buff.cupid_c_starlight.name",
+    "descId": "buff.cupid_c_starlight.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [
+      {
+        "attributeId": "HealPower",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "Amount",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "IdentityMatch",
+        "paramsJson": "{\"elementAny\":[\"Blue\"],\"raceAny\":[\"God\",\"Angel\"]}"
+      }
+    ],
+    "chainElementInject": [],
+    "tags": []
+  },
+  {
+    "id": "dracula_crimson_pact",
+    "displayNameId": "buff.dracula_passive_p1.name",
+    "maxStacks": 6,
+    "stackRule": "Add",
+    "durationType": "Permanent",
+    "modifiers": [
+      {
+        "attributeId": "HealPower",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 2,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "MaxHealth",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 20,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "dracula_blood_pact_aura",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "HealingDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "dracula_c_heal_aura",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "HealPower",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "Amount",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "IdentityMatch",
+        "paramsJson": "{\"elementAny\":[\"Red\"],\"raceAny\":[\"Dragon\",\"Demon\"]}"
+      }
+    ],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "dracula_blood_lance_vuln",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "DamageTakenScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "debuff"
+    ]
+  },
+  {
+    "id": "dracula_night_sovereign_atk",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "dracula_p2_heal_aura",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "HealingDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "BuffStacksScaled",
+          "countElementAny": [],
+          "countRaceAny": [],
+          "perGroup": 3,
+          "valuePerStep": 0.25,
+          "cap": 0.5,
+          "buffId": "dracula_crimson_pact",
+          "teamWide": true
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "enigma_red_peg_boost_50",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "RedPegScoreScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "enigma_red_peg_boost_100",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "RedPegScoreScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "enigma_red_peg_boost_150",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "RedPegScoreScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "enigma_signal_red_ball",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "ExtraRedBalls",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "enigma_red_override_buff",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 3,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 6,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [
+        {
+          "effectId": "enigma_red_override_counter",
+          "paramsJson": "{\"hookTargets\":\"attacker\"}"
+        }
+      ],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
+    },
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "enigma_p2_na_stack",
+    "maxStacks": 4,
+    "stackRule": "AddAndRefresh",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "NormalAttackDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": []
+  },
+  {
+    "id": "enigma_p4_next_turn_red_ball",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "ExtraRedBalls",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": []
   }
 ]

@@ -171,6 +171,8 @@ public sealed class BuffRuntime
         }
 
         var instance = container.Add(def, parameters, BuildConditionContext(simulation, holder), applier);
+        if (holder.Side == ECombatSide.Player)
+            RefreshTeamStackScaledModifiers(simulation);
         simulation.Presentation.Emit(new BuffAppliedEvent(holderRef, def.Id, instance.Stacks));
         foreach (var removed in removedInstances)
         {
@@ -322,6 +324,21 @@ public sealed class BuffRuntime
         RefreshHolderDormancy(simulation, holder);
     }
 
+    /// <summary>
+    /// 战斗条件（持有者条件、盘面/层数联动等）变化后：重算全队所有角色的 <see cref="EMagnitudeKind.BuffStacksScaled"/> 修正，
+    /// 保证 <c>teamWide: true</c> 的修正即时读到其他角色层数 / 休眠变化。
+    /// </summary>
+    private static void RefreshTeamStackScaledModifiers(CombatSimulation simulation, string? changedBuffId = null)
+    {
+        foreach (var character in simulation.PlayerTeam.Characters)
+        {
+            if (changedBuffId is null)
+                character.Buffs.RefreshAllStackScaledModifiers();
+            else
+                character.Buffs.RefreshStackScaledModifiers(changedBuffId);
+        }
+    }
+
     /// <summary>按持有者当前状态重估其容器内全部 Buff 的休眠状态（属性/层数/标签变化后立即生效）。</summary>
     private void RefreshHolderDormancy(CombatSimulation simulation, CombatTargetRef holder)
     {
@@ -329,6 +346,8 @@ public sealed class BuffRuntime
         if (container is null)
             return;
         container.EvaluateDormancy(BuildConditionContext(simulation, holder));
+        if (holder.Side == ECombatSide.Player)
+            RefreshTeamStackScaledModifiers(simulation);
     }
 
     /// <summary>敌方标签/存活状态改变后立即同步存在条件，不提前重估出牌或回合条件。</summary>
@@ -343,6 +362,7 @@ public sealed class BuffRuntime
                 container.EvaluateDormancy(BuildConditionContext(simulation, holder), BuiltinCombatConditions.EnemyHasBuffTag);
         }
         finally { _refreshingEnemyPresence = false; }
+        RefreshTeamStackScaledModifiers(simulation);
         if (simulation.Phase == KemoCard.Mod.Combat.StateMachine.ECombatPhase.Player)
             simulation.EnemyIntents.RefreshAll();
     }
@@ -367,6 +387,7 @@ public sealed class BuffRuntime
                 FireHook(simulation, holder, instance, instance.Def.Hooks.OnTurnStart, gateTurnInterval: true);
             }
         }
+        RefreshTeamStackScaledModifiers(simulation);
     }
 
     /// <summary>
@@ -456,6 +477,10 @@ public sealed class BuffRuntime
     public void FireMarbleSettled(CombatSimulation simulation, int ownerSlotIndex) =>
         FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarbleSettled);
 
+    /// <summary>单颗弹珠离场结算完成后（离盘 / 过期 / 困球）：对全队角色各分发一次 onMarbleBallSettled。</summary>
+    public void FireMarbleBallSettled(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarbleBallSettled);
+
     /// <summary>玩家成功发射一颗弹珠后：对全队角色各分发一次 onMarbleLaunched。</summary>
     public void FireMarbleLaunched(CombatSimulation simulation) =>
         FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarbleLaunched);
@@ -486,6 +511,14 @@ public sealed class BuffRuntime
     /// <summary>任意充能撞钉触发后：对全队角色各分发一次 onChargePegTriggered。</summary>
     public void FireChargePegTriggered(CombatSimulation simulation) =>
         FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnChargePegTriggered);
+
+    /// <summary>毁灭（非治疗）结算后：对全队角色各分发一次 onDestructionTriggered。</summary>
+    public void FireDestructionTriggered(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnDestructionTriggered);
+
+    /// <summary>治疗毁灭（<c>heal: true</c>）结算后：对全队角色各分发一次 onHealDestructionTriggered。</summary>
+    public void FireHealDestructionTriggered(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnHealDestructionTriggered);
 
     internal void FireShieldDepleted(CombatSimulation simulation, int index)
     {
@@ -565,6 +598,7 @@ public sealed class BuffRuntime
                 RefreshHolderDormancy(simulation, holder);
             }
         }
+        RefreshTeamStackScaledModifiers(simulation);
         RefreshEnemyPresenceConditions(simulation);
     }
 

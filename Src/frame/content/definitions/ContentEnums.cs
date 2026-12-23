@@ -192,6 +192,8 @@ public enum EEffectKind
     ModifyCrescendo,
     /// <summary>引爆目标身上指定 Buff（立即按层数结算一次回合末伤害，默认不消耗层数）。</summary>
     DetonateBuff,
+    /// <summary>[献祭]：直接扣除队伍剩余生命的 params.percent%（向下取整，至少 1 点），无视护盾与受击钩子。</summary>
+    Sacrifice,
 }
 
 /// <summary>
@@ -275,6 +277,8 @@ public enum ESkillActionKind
     ModifyCrescendo,
     /// <summary>引爆目标身上指定 Buff（立即按层数结算一次回合末伤害，默认不消耗层数）。</summary>
     DetonateBuff,
+    /// <summary>[献祭]：直接扣除队伍剩余生命的 params.percent%（向下取整，至少 1 点），无视护盾与受击钩子。</summary>
+    Sacrifice,
 }
 
 /// <summary>伤害所属业务类别，用于分项增伤、分项受伤倍率与反击统计。</summary>

@@ -19,6 +19,7 @@ public sealed class CharacterBattleInstance
     private CardRuntimeEntry? _resolvingCard;
     private Func<int, int, bool, int>? _partyCountQuery;
     private Func<float>? _teamMaxHealthQuery;
+    private Func<string, int>? _teamBuffStacksQuery;
     private Func<Marble.MarbleColor, int>? _pegColorCountQuery;
     private readonly List<PendingNextCardCostModifier> _pendingCostMods = [];
 
@@ -159,6 +160,16 @@ public sealed class CharacterBattleInstance
         _pegColorCountQuery = query;
     }
 
+    /// <summary>
+    /// 绑定"全队某 Buff 非休眠层数之和"查询（由 <see cref="KemoCard.Mod.Combat.Runtime.PlayerTeamState"/> 注入），
+    /// 供 <see cref="EMagnitudeKind.BuffStacksScaled"/> 在 <c>teamWide: true</c> 时汇总全队层数；注入前取 0。
+    /// </summary>
+    public void BindTeamBuffStacksQuery(Func<string, int> query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        _teamBuffStacksQuery = query;
+    }
+
     internal void AddPendingCostModifier(int delta, int elementFlags = 0, int raceFlags = 0, int uses = 1, bool expiresTurnEnd = true)
     {
         if (delta == 0 || uses <= 0)
@@ -275,16 +286,30 @@ public sealed class CharacterBattleInstance
                         return 0f;
 
                     var stacks = 0;
-                    foreach (var instance in Buffs.All)
+                    if (magnitudeDef.TeamWide)
                     {
-                        if (!instance.IsDormant &&
-                            string.Equals(instance.Def.Id, magnitudeDef.BuffId, StringComparison.Ordinal))
+                        stacks = _teamBuffStacksQuery?.Invoke(magnitudeDef.BuffId) ?? 0;
+                    }
+                    else
+                    {
+                        foreach (var instance in Buffs.All)
                         {
-                            stacks += instance.Stacks;
+                            if (!instance.IsDormant &&
+                                string.Equals(instance.Def.Id, magnitudeDef.BuffId, StringComparison.Ordinal))
+                            {
+                                stacks += instance.Stacks;
+                            }
                         }
                     }
 
-                    return stacks * magnitudeDef.ValuePerStack;
+                    var perGroup = magnitudeDef.PerGroup > 0
+                        ? magnitudeDef.PerGroup
+                        : magnitudeDef.Step > 0f ? Math.Max(1, (int)MathF.Round(magnitudeDef.Step)) : 1;
+                    var groups = stacks / perGroup;
+                    var unitValue = magnitudeDef.ValuePerStep != 0f ? magnitudeDef.ValuePerStep : magnitudeDef.ValuePerStack;
+                    var raw = groups * unitValue;
+                    var cap = magnitudeDef.MaxValue > 0f ? magnitudeDef.MaxValue : magnitudeDef.Cap;
+                    return cap > 0f ? MathF.Min(cap, raw) : raw;
                 }
 
             default:
@@ -557,13 +582,18 @@ public sealed class CharacterBattleInstance
     public int DrawCards(int count) => _piles.Draw(count, rng: null, requiredOwner: _ownerIndex);
 
     /// <summary>从该角色的手牌中随机弃置最多指定张数。</summary>
-    public int DiscardRandomCards(int count, HostRng rng)
+    /// <remarks>
+    /// 传入 <paramref name="simulation"/> 时，被弃置的 [跃迁]（<c>kw.leap</c>）卡牌在全部弃牌移除完毕后
+    /// 免费自动打出（与 <c>SkillActionExecutor.DiscardFromPool</c> 同口径）；不传时仅弃置。
+    /// </remarks>
+    public int DiscardRandomCards(int count, HostRng rng, Runtime.CombatSimulation? simulation = null)
     {
         ArgumentNullException.ThrowIfNull(rng);
         if (count <= 0)
             return 0;
 
         var discarded = 0;
+        var leapPlays = simulation is null ? null : new List<(string CardId, int SlotIndex, string? RuntimeInstanceId)>();
         while (discarded < count)
         {
             var occupied = CollectOccupiedSlots();
@@ -571,9 +601,24 @@ public sealed class CharacterBattleInstance
                 break;
 
             var pick = occupied[rng.NextInt(0, occupied.Count)];
+            if (leapPlays is not null)
+                leapPlays.Add((pick.CardId!, pick.SlotIndex, pick.RuntimeInstanceId));
             _piles.Discard(new CardRuntimeEntry(pick.CardId!, pick.RuntimeInstanceId!, _ownerIndex));
             pick.ClearCard();
             discarded++;
+        }
+
+        if (simulation is not null && leapPlays is not null)
+        {
+            foreach (var play in leapPlays)
+            {
+                if (simulation.Definitions.Store.TryGetCard(play.CardId, out var card) &&
+                    KemoCard.Mod.Combat.Effects.SkillActionExecutor.IsLeapCard(card))
+                {
+                    simulation.EnqueueLeapPlay(_ownerIndex, card, play.SlotIndex, play.RuntimeInstanceId);
+                }
+            }
+            simulation.FlushLeapPlays();
         }
 
         return discarded;

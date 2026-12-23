@@ -2,7 +2,7 @@
 
 > Agent 请先读 [AGENT.md](AGENT.md)。本文列出活规格、进行中计划、导读与归档入口。
 
-**最后修订**：2026-12-23（补充首批屏蔽角色重做方案）
+**最后修订**：2026-12-23（完成第二批解除屏蔽，补充剩余 20 名屏蔽角色重做设计稿）
 
 ---
 
@@ -24,6 +24,8 @@
 ## 进行中计划（`Doc/superpowers/plans/`）
 
 - [首批屏蔽角色重做](superpowers/plans/2026-12-23-character-rework-01.md)（参宿四、卡特、克鲁克斯、克罗塞尔）。已完成实现、导出与全量测试（1560/1560），已解除屏蔽。
+- [第二批屏蔽角色重做](superpowers/plans/2026-12-23-character-rework-02.md)（丘比特、德古拉、爱因斯坦、恩尼格玛）。已完成实现、导出与全量测试（1647/1647），已解除屏蔽。
+- [第三批：剩余 20 名屏蔽角色重做设计稿](superpowers/plans/2026-12-23-character-rework-03-remaining-20.md)（海山二等 20 人，分 5 组）。首版设计与文案已更新，仍保持 `disabled: true`，待逐组审阅确认后实现。
 - [2026-11-30-combat-flow-audit-and-alignment-implementation-plan.md](superpowers/plans/2026-11-30-combat-flow-audit-and-alignment-implementation-plan.md)：战斗全链路审查与对齐，仍有未落地任务。
 
 新计划放此目录；完成后 `git mv` 至归档并更新引用。
