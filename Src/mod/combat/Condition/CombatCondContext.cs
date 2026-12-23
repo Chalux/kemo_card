@@ -151,6 +151,19 @@ internal sealed class CombatCondContext : ICombatCondContext
                character.Asc.GetCurrentValue(KemoCard.Frame.Gas.AttributeIds.Taunt) > 0f;
     }
 
+    public bool SubjectHasTaunt()
+    {
+        if (_subject.Side != ECombatSide.Player ||
+            _subject.Index < 0 ||
+            _subject.Index >= _simulation.PlayerTeam.Characters.Count)
+        {
+            return false;
+        }
+
+        return _simulation.PlayerTeam.Characters[_subject.Index].Asc
+            .GetCurrentValue(KemoCard.Frame.Gas.AttributeIds.Taunt) > 0f;
+    }
+
     public bool ActiveSkillCastThisTurn(bool selfOnly) =>
         _simulation.HasActiveSkillCastThisTurn(SourceCharacterIndex, selfOnly);
 

@@ -136,6 +136,94 @@ public sealed class CharacterCodexQueryTests
             Is.EqualTo(new[] { ECardFilterOp.Contains, ECardFilterOp.Exact }));
         Assert.That(CharacterCodexQuery.OpsForField(ECharFilterField.Role),
             Is.EqualTo(new[] { ECardFilterOp.Equal, ECardFilterOp.NotEqual }));
+        Assert.That(CharacterCodexQuery.OpsForField(ECharFilterField.Disabled),
+            Is.EqualTo(new[] { ECardFilterOp.Equal }));
         Assert.That(CharacterCodexQuery.PageSize, Is.EqualTo(8));
+    }
+
+    [Test]
+    public void GetAvailableFields_only_includes_disabled_when_requested()
+    {
+        Assert.That(CharacterCodexQuery.GetAvailableFields(includeDisabled: false),
+            Does.Not.Contain(ECharFilterField.Disabled));
+        Assert.That(CharacterCodexQuery.GetAvailableFields(includeDisabled: true),
+            Does.Contain(ECharFilterField.Disabled));
+    }
+
+    [Test]
+    public void MatchesCondition_disabled_bool()
+    {
+        var enabled = new CharacterDto { Id = "en", Disabled = false };
+        var disabled = new CharacterDto { Id = "dis", Disabled = true };
+        var wantDisabled = new CharFilterCondition(
+            ECharFilterField.Disabled, ECardFilterOp.Equal, CharacterCodexQuery.DisabledTrueValue, "");
+        var wantEnabled = new CharFilterCondition(
+            ECharFilterField.Disabled, ECardFilterOp.Equal, CharacterCodexQuery.DisabledFalseValue, "");
+
+        Assert.That(CharacterCodexQuery.MatchesCondition(disabled, wantDisabled), Is.True);
+        Assert.That(CharacterCodexQuery.MatchesCondition(enabled, wantDisabled), Is.False);
+        Assert.That(CharacterCodexQuery.MatchesCondition(enabled, wantEnabled), Is.True);
+        Assert.That(CharacterCodexQuery.MatchesCondition(disabled, wantEnabled), Is.False);
+    }
+
+    [Test]
+    public void Filter_hides_disabled_by_default_and_allows_explicit_filter_in_dev_mode()
+    {
+        var characters = new[]
+        {
+            Character(id: "en_red", element: EElement.Red, role: ERole.Attack),
+            new CharacterDto
+            {
+                Id = "dis_red",
+                DisplayNameId = "char.dis_red.name",
+                Element = EElement.Red,
+                Role = ERole.Attack,
+                Disabled = true,
+            },
+            new CharacterDto
+            {
+                Id = "dis_blue",
+                DisplayNameId = "char.dis_blue.name",
+                Element = EElement.Blue,
+                Role = ERole.Support,
+                Disabled = true,
+            },
+        };
+
+        // 默认（非开发者模式与开发者模式无已屏蔽条件）均不显示被屏蔽角色。
+        Assert.That(
+            CharacterCodexQuery.Filter(characters, [], "", _ => "", _ => null, allowDisabled: false)
+                .Select(c => c.Id),
+            Is.EqualTo(new[] { "en_red" }));
+        Assert.That(
+            CharacterCodexQuery.Filter(characters, [], "", _ => "", _ => null, allowDisabled: true)
+                .Select(c => c.Id),
+            Is.EqualTo(new[] { "en_red" }));
+
+        var wantDisabled = new CharFilterCondition(
+            ECharFilterField.Disabled, ECardFilterOp.Equal, CharacterCodexQuery.DisabledTrueValue, "");
+        var wantEnabled = new CharFilterCondition(
+            ECharFilterField.Disabled, ECardFilterOp.Equal, CharacterCodexQuery.DisabledFalseValue, "");
+        var wantRed = new CharFilterCondition(
+            ECharFilterField.Element, ECardFilterOp.Contains, nameof(EElement.Red), "");
+
+        // 开发者模式下可筛选已屏蔽角色，并与其他条件取且。
+        Assert.That(
+            CharacterCodexQuery.Filter(characters, [wantDisabled], "", _ => "", _ => null, allowDisabled: true)
+                .Select(c => c.Id),
+            Is.EqualTo(new[] { "dis_blue", "dis_red" }));
+        Assert.That(
+            CharacterCodexQuery.Filter(characters, [wantDisabled, wantRed], "", _ => "", _ => null, allowDisabled: true)
+                .Select(c => c.Id),
+            Is.EqualTo(new[] { "dis_red" }));
+        Assert.That(
+            CharacterCodexQuery.Filter(characters, [wantEnabled], "", _ => "", _ => null, allowDisabled: true)
+                .Select(c => c.Id),
+            Is.EqualTo(new[] { "en_red" }));
+
+        // 非开发者模式即使强行传入已屏蔽条件，也不会泄露被屏蔽角色。
+        Assert.That(
+            CharacterCodexQuery.Filter(characters, [wantDisabled], "", _ => "", _ => null, allowDisabled: false),
+            Is.Empty);
     }
 }

@@ -730,9 +730,10 @@ public partial class BaseCardItem : Control
             return;
         }
 
+        var resolveSkill = (string id) => store.TryGetSkill(id, out var skill) ? skill : null;
         var tip = CardSummaryBuilder.Build(
             _card,
-            id => store.TryGetSkill(id, out var skill) ? skill : null,
+            resolveSkill,
             Localization.Tr,
             cardId => CardSummaryBuilder.ResolveExclusiveCharacterName(store, cardId, Localization.Tr),
             store,
@@ -743,7 +744,10 @@ public partial class BaseCardItem : Control
             return;
         }
 
-        service.ShowCustomTips(this, [(tip.Title, tip.Body)], PreferTipSide);
+        var tips = new List<(string Title, string Desc)> { (tip.Title, tip.Body) };
+        var rawDesc = CardDescBuilder.Build(_card, resolveSkill, Localization.Tr, store, _valueResolver);
+        tips.AddRange(KeywordTipService.BuildKeywordEffectTips(rawDesc, KeywordCatalog.Shared, Localization.Tr));
+        service.ShowCustomTips(this, tips, PreferTipSide);
     }
 
     #endregion

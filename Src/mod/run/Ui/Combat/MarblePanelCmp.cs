@@ -177,6 +177,8 @@ public partial class MarblePanelCmp : BaseCmp
     {
         if (_board != null)
             _board.Interactive = _interactive && !_inputLocked;
+        if (_btnCollapse != null)
+            _btnCollapse.Disabled = _inputLocked;
     }
 
     internal void FocusToggle()

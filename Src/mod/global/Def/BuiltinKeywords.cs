@@ -43,5 +43,6 @@ public static class BuiltinKeywords
         catalog.Register(new KeywordEntry("poison", "KW_POISON_TITLE", "KW_POISON_DESC"));
         catalog.Register(new KeywordEntry("virus", "KW_VIRUS_TITLE", "KW_VIRUS_DESC"));
         catalog.Register(new KeywordEntry("mark", "KW_MARK_TITLE", "KW_MARK_DESC"));
+        catalog.Register(new KeywordEntry("glacial_dragon_might", "KW_GLACIAL_DRAGON_MIGHT_TITLE", "KW_GLACIAL_DRAGON_MIGHT_DESC"));
     }
 }

@@ -11,6 +11,7 @@ using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Condition;
 using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Gas;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
@@ -1163,4 +1164,491 @@ public sealed class BuffRuntimeTests
         Operation = EAttributeModifierOp.Add,
         Magnitude = new() { Kind = EMagnitudeKind.Scalar, Scalar = amount },
     };
+
+    private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
+
+    private static SkillActionDto SkillAction(string id, ESkillActionKind kind, Dictionary<string, object>? parameters = null) =>
+        new() { Id = id, Kind = kind, Params = parameters };
+
+    private static SkillDto SkillWithAction(string id, string actionId) =>
+        new() { Id = id, ActionRefs = [new SkillActionRefDto { ActionId = actionId }] };
+
+    #region 持有者条件即时重估（HasTaunt / BuffStacksAtLeast）
+
+    [Test]
+    public void HasTaunt_condition_checks_subject_taunt_attribute_and_toggles_dormancy()
+    {
+        var buff = new BuffDto
+        {
+            Id = "test.taunt_guard",
+            StackRule = EBuffStackRule.Replace,
+            DurationType = EBuffDurationType.Permanent,
+            Conditions = [new ConditionRefDto { Kind = BuiltinCombatConditions.HasTaunt }],
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.DamageTakenScale,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = -0.25f },
+                },
+            ],
+        };
+        var tauntBuff = new BuffDto
+        {
+            Id = "test.taunt_self",
+            StackRule = EBuffStackRule.Replace,
+            DurationType = EBuffDurationType.Turns,
+            Duration = 2,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.Taunt,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 4f },
+                },
+            ],
+        };
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(1, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(buff)
+            .WithBuff(tauntBuff)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+        var character = sim.PlayerTeam.Characters[0];
+
+        sim.Buffs.Apply(sim, Player(0), buff.Id);
+        Assert.That(character.Buffs.Find(buff.Id)!.IsDormant, Is.True, "无嘲讽时休眠");
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.DamageTakenScale), Is.EqualTo(0f).Within(0.001f));
+
+        sim.Buffs.Apply(sim, Player(0), tauntBuff.Id);
+        Assert.That(character.Buffs.Find(buff.Id)!.IsDormant, Is.False, "获得嘲讽后立即激活（无需等到回合开始）");
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.DamageTakenScale), Is.EqualTo(-0.25f).Within(0.001f));
+
+        sim.Buffs.Dispel(sim, Player(0), tauntBuff.Id);
+        Assert.That(character.Buffs.Find(buff.Id)!.IsDormant, Is.True, "嘲讽移除后立即重新休眠");
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.DamageTakenScale), Is.EqualTo(0f).Within(0.001f));
+    }
+
+    [Test]
+    public void BuffStacksAtLeast_condition_on_helper_buffs_reacts_to_stack_changes()
+    {
+        var might = new BuffDto
+        {
+            Id = "test.might_stacks",
+            MaxStacks = 12,
+            StackRule = EBuffStackRule.Add,
+            DurationType = EBuffDurationType.Permanent,
+        };
+        BuffDto BonusAt(int stacks, float bonus) => new()
+        {
+            Id = $"test.na_bonus_{stacks}",
+            StackRule = EBuffStackRule.Replace,
+            DurationType = EBuffDurationType.Permanent,
+            Conditions =
+            [
+                new ConditionRefDto
+                {
+                    Kind = BuiltinCombatConditions.BuffStacksAtLeast,
+                    Params = new Dictionary<string, object> { ["buffId"] = might.Id, ["stacks"] = stacks },
+                },
+            ],
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.NormalAttackDamageDealtScale,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = bonus },
+                },
+            ],
+        };
+        var bonus6 = BonusAt(6, 0.25f);
+        var bonus12 = BonusAt(12, 0.25f);
+
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(1, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(might)
+            .WithBuff(bonus6)
+            .WithBuff(bonus12)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+        var character = sim.PlayerTeam.Characters[0];
+        sim.Buffs.Apply(sim, Player(0), bonus6.Id);
+        sim.Buffs.Apply(sim, Player(0), bonus12.Id);
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.NormalAttackDamageDealtScale), Is.EqualTo(0f).Within(0.001f));
+
+        for (var i = 0; i < 5; i++)
+            sim.Buffs.Apply(sim, Player(0), might.Id);
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.NormalAttackDamageDealtScale), Is.EqualTo(0f).Within(0.001f));
+
+        sim.Buffs.Apply(sim, Player(0), might.Id); // 6 层
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.NormalAttackDamageDealtScale), Is.EqualTo(0.25f).Within(0.001f));
+        Assert.That(character.Buffs.Find(bonus6.Id)!.IsDormant, Is.False);
+        Assert.That(character.Buffs.Find(bonus12.Id)!.IsDormant, Is.True);
+
+        for (var i = 0; i < 6; i++)
+            sim.Buffs.Apply(sim, Player(0), might.Id); // 12 层
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.NormalAttackDamageDealtScale), Is.EqualTo(0.5f).Within(0.001f),
+            "两个 +25% 档位合计 +50%");
+
+        sim.Buffs.Dispel(sim, Player(0), might.Id);
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.NormalAttackDamageDealtScale), Is.EqualTo(0f).Within(0.001f),
+            "层数来源移除后阈值辅助 Buff 立即休眠");
+    }
+
+    #endregion
+
+    #region 动态层数上限与按层数缩放的属性修正
+
+    [Test]
+    public void MaxStacksOverride_raises_effective_cap_for_add_addandrefresh_and_independent()
+    {
+        var key = new BuffDto
+        {
+            Id = "test.key",
+            MaxStacks = 6,
+            StackRule = EBuffStackRule.Add,
+            DurationType = EBuffDurationType.Permanent,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.Attack,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 2f },
+                },
+            ],
+        };
+        var refreshKey = new BuffDto
+        {
+            Id = "test.refresh_key",
+            MaxStacks = 2,
+            StackRule = EBuffStackRule.AddAndRefresh,
+            DurationType = EBuffDurationType.Permanent,
+        };
+        var independentKey = new BuffDto
+        {
+            Id = "test.independent_key",
+            MaxStacks = 1,
+            StackRule = EBuffStackRule.Independent,
+            DurationType = EBuffDurationType.Permanent,
+        };
+        var overrideBuff = new BuffDto
+        {
+            Id = "test.override",
+            DurationType = EBuffDurationType.Permanent,
+            Params = new Dictionary<string, object>
+            {
+                ["maxStacksOverrideBuffId"] = "test.key",
+                ["maxStacksOverride"] = 12,
+            },
+        };
+        var refreshOverride = new BuffDto
+        {
+            Id = "test.refresh_override",
+            DurationType = EBuffDurationType.Permanent,
+            Params = new Dictionary<string, object>
+            {
+                ["maxStacksOverrideBuffId"] = "test.refresh_key",
+                ["maxStacksOverride"] = 3,
+            },
+        };
+        var independentOverride = new BuffDto
+        {
+            Id = "test.independent_override",
+            DurationType = EBuffDurationType.Permanent,
+            Params = new Dictionary<string, object>
+            {
+                ["maxStacksOverrideBuffId"] = "test.independent_key",
+                ["maxStacksOverride"] = 2,
+            },
+        };
+
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(1, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(key)
+            .WithBuff(refreshKey)
+            .WithBuff(independentKey)
+            .WithBuff(overrideBuff)
+            .WithBuff(refreshOverride)
+            .WithBuff(independentOverride)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+        var character = sim.PlayerTeam.Characters[0];
+
+        sim.Buffs.Apply(sim, Player(0), overrideBuff.Id);
+        sim.Buffs.Apply(sim, Player(0), refreshOverride.Id);
+        sim.Buffs.Apply(sim, Player(0), independentOverride.Id);
+
+        for (var i = 0; i < 14; i++)
+            sim.Buffs.Apply(sim, Player(0), key.Id);
+        var keyInstance = character.Buffs.Find(key.Id)!;
+        Assert.That(keyInstance.Stacks, Is.EqualTo(12), "覆盖后上限 6 → 12");
+        Assert.That(keyInstance.EffectiveMaxStacks, Is.EqualTo(12));
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f + 24f).Within(0.01f));
+
+        for (var i = 0; i < 5; i++)
+            sim.Buffs.Apply(sim, Player(0), refreshKey.Id);
+        Assert.That(character.Buffs.Find(refreshKey.Id)!.Stacks, Is.EqualTo(3), "AddAndRefresh 使用覆盖上限 3");
+
+        for (var i = 0; i < 4; i++)
+            sim.Buffs.Apply(sim, Player(0), independentKey.Id);
+        Assert.That(character.Buffs.All.Count(i => i.Def.Id == independentKey.Id), Is.EqualTo(2),
+            "Independent 允许新建到覆盖上限 2 个实例");
+
+        sim.Buffs.Dispel(sim, Player(0), overrideBuff.Id);
+        Assert.That(keyInstance.EffectiveMaxStacks, Is.EqualTo(6), "覆盖来源移除后回落到定义上限");
+    }
+
+    [Test]
+    public void MaxStacksOverride_refreshes_when_override_buff_dormancy_changes()
+    {
+        var key = new BuffDto
+        {
+            Id = "test.key",
+            MaxStacks = 6,
+            StackRule = EBuffStackRule.Add,
+            DurationType = EBuffDurationType.Permanent,
+        };
+        var overrideBuff = new BuffDto
+        {
+            Id = "test.override_cond",
+            DurationType = EBuffDurationType.Permanent,
+            Conditions = [new ConditionRefDto { Kind = BuiltinCombatConditions.HasTaunt }],
+            Params = new Dictionary<string, object>
+            {
+                ["maxStacksOverrideBuffId"] = "test.key",
+                ["maxStacksOverride"] = 12,
+            },
+        };
+        var tauntBuff = new BuffDto
+        {
+            Id = "test.taunt_self",
+            StackRule = EBuffStackRule.Replace,
+            DurationType = EBuffDurationType.Turns,
+            Duration = 2,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.Taunt,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 4f },
+                },
+            ],
+        };
+
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(1, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(key)
+            .WithBuff(overrideBuff)
+            .WithBuff(tauntBuff)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+        var character = sim.PlayerTeam.Characters[0];
+
+        sim.Buffs.Apply(sim, Player(0), overrideBuff.Id);
+        sim.Buffs.Apply(sim, Player(0), key.Id);
+        var keyInstance = character.Buffs.Find(key.Id)!;
+        Assert.That(character.Buffs.Find(overrideBuff.Id)!.IsDormant, Is.True);
+        Assert.That(keyInstance.EffectiveMaxStacks, Is.EqualTo(6), "覆盖 Buff 休眠时不生效");
+
+        sim.Buffs.Apply(sim, Player(0), tauntBuff.Id);
+        Assert.That(keyInstance.EffectiveMaxStacks, Is.EqualTo(12), "覆盖 Buff 唤醒后立即刷新上限");
+
+        sim.Buffs.Dispel(sim, Player(0), tauntBuff.Id);
+        Assert.That(keyInstance.EffectiveMaxStacks, Is.EqualTo(6), "覆盖 Buff 重新休眠后上限回落");
+    }
+
+    [Test]
+    public void BuffStacksScaled_modifier_adds_team_max_hp_per_stack_and_refreshes_on_stack_change()
+    {
+        var might = new BuffDto
+        {
+            Id = "test.might",
+            MaxStacks = 6,
+            StackRule = EBuffStackRule.Add,
+            DurationType = EBuffDurationType.Permanent,
+        };
+        var p4 = new BuffDto
+        {
+            Id = "test.p4",
+            StackRule = EBuffStackRule.Replace,
+            DurationType = EBuffDurationType.Permanent,
+            Params = new Dictionary<string, object>
+            {
+                ["maxStacksOverrideBuffId"] = "test.might",
+                ["maxStacksOverride"] = 12,
+            },
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.MaxHealth,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto
+                    {
+                        Kind = EMagnitudeKind.BuffStacksScaled,
+                        BuffId = "test.might",
+                        ValuePerStack = 10f,
+                    },
+                },
+            ],
+        };
+
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(2, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(might)
+            .WithBuff(p4)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+        var chars = sim.PlayerTeam.Characters;
+        Assert.That(sim.PlayerTeam.MaxHp, Is.EqualTo(500));
+
+        sim.Buffs.Apply(sim, Player(0), p4.Id);
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(250f).Within(0.01f));
+        Assert.That(sim.PlayerTeam.MaxHp, Is.EqualTo(500));
+
+        for (var i = 0; i < 3; i++)
+            sim.Buffs.Apply(sim, Player(0), might.Id);
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(280f).Within(0.01f),
+            "3 层 × +10 = +30 自身最大生命（仅持有者 p4 生效，不按人数翻倍）");
+        Assert.That(chars[1].Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(250f).Within(0.01f));
+        Assert.That(sim.PlayerTeam.MaxHp, Is.EqualTo(530));
+
+        for (var i = 0; i < 9; i++)
+            sim.Buffs.Apply(sim, Player(0), might.Id);
+        Assert.That(chars[0].Buffs.Find(might.Id)!.Stacks, Is.EqualTo(12), "p4 把极寒龙威上限从 6 抬到 12");
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(370f).Within(0.01f));
+        Assert.That(sim.PlayerTeam.MaxHp, Is.EqualTo(620));
+
+        sim.Buffs.Dispel(sim, Player(0), might.Id);
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.MaxHealth), Is.EqualTo(250f).Within(0.01f));
+        Assert.That(sim.PlayerTeam.MaxHp, Is.EqualTo(500), "层数来源移除后修正同步回落");
+    }
+
+    #endregion
+
+    #region PegColorCountScaled step / cap 别名与盘面变化即时刷新
+
+    [Test]
+    public void PegColorCountScaled_accepts_step_and_cap_aliases_for_red_orb_damage_scale()
+    {
+        var redOrbScale = new BuffDto
+        {
+            Id = "test.red_orb_scale",
+            DurationType = EBuffDurationType.Permanent,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.OrbDamageScale,
+                    Operation = EAttributeModifierOp.Add,
+                    ElementMask = (int)EElement.Red,
+                    Magnitude = new MagnitudeDefDto
+                    {
+                        Kind = EMagnitudeKind.PegColorCountScaled,
+                        PegColor = "Red",
+                        Step = 5f,
+                        ValuePerStep = 0.25f,
+                        Cap = 0.5f,
+                    },
+                },
+            ],
+        };
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(1, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(redOrbScale)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+        var character = sim.PlayerTeam.Characters[0];
+        var redScaleKey = AttributeIds.OrbDamageScaleFor(EElement.Red);
+        var allOrbKey = AttributeIds.OrbDamageScale;
+
+        sim.Buffs.Apply(sim, Player(0), redOrbScale.Id);
+        SetRedPegs(sim, 4);
+        Assert.That(character.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0f).Within(0.001f));
+
+        SetRedPegs(sim, 5);
+        Assert.That(character.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0.25f).Within(0.001f));
+        SetRedPegs(sim, 10);
+        Assert.That(character.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0.5f).Within(0.001f));
+        SetRedPegs(sim, 15);
+        Assert.That(character.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0.5f).Within(0.001f), "cap 0.50 封顶");
+        Assert.That(character.Asc.GetCurrentValue(allOrbKey), Is.EqualTo(0f).Within(0.001f),
+            "elementMask 1 只写入 OrbDamageScale:Red，不污染全球键");
+    }
+
+    [Test]
+    public void ModifyMarbleBoard_refreshes_peg_color_scaled_modifiers_immediately()
+    {
+        var redOrbScale = new BuffDto
+        {
+            Id = "test.red_orb_scale_live",
+            DurationType = EBuffDurationType.Permanent,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.OrbDamageScale,
+                    Operation = EAttributeModifierOp.Add,
+                    ElementMask = (int)EElement.Red,
+                    Magnitude = new MagnitudeDefDto
+                    {
+                        Kind = EMagnitudeKind.PegColorCountScaled,
+                        PegColor = "Red",
+                        PerGroup = 5,
+                        ValuePerStep = 0.25f,
+                        MaxValue = 0.5f,
+                    },
+                },
+            ],
+        };
+        var recolorAction = SkillAction("test.recolor_red", ESkillActionKind.ModifyMarbleBoard, new Dictionary<string, object>
+        {
+            ["op"] = "recolorpegs",
+            ["count"] = 5,
+            ["color"] = "Red",
+        });
+        var recolorSkill = SkillWithAction("test.recolor", "test.recolor_red");
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(1, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(redOrbScale)
+            .WithSkillAction(recolorAction)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+        var character = sim.PlayerTeam.Characters[0];
+        sim.Marble.ResetBoard(
+            Enumerable.Range(0, 5)
+                .Select(i => new MarblePegDefinition($"y-{i}", new MarbleVec(80f + i * 60f, 200f), 12f, 1, color: MarbleColor.Yellow))
+                .ToArray());
+        sim.Buffs.Apply(sim, Player(0), redOrbScale.Id);
+        var redKey = AttributeIds.OrbDamageScaleFor(EElement.Red);
+        Assert.That(character.Asc.GetCurrentValue(redKey), Is.EqualTo(0f).Within(0.001f));
+
+        SkillPayloadExecutor.Execute(sim, recolorSkill, Player(0), [Player(0)]);
+        Assert.That(character.Asc.GetCurrentValue(redKey), Is.EqualTo(0.25f).Within(0.001f),
+            "盘面染色后无需等到下回合，PegColorCountScaled 立即按 5 枚红钉计 1 档");
+    }
+
+    private static void SetRedPegs(CombatSimulation sim, int count)
+    {
+        var pegs = Enumerable.Range(0, count)
+            .Select(i => new MarblePegDefinition(
+                $"red-{i}", new MarbleVec(60f + (i % 5) * 60f, 120f + (i / 5) * 60f), 12f, 1, color: MarbleColor.Red))
+            .ToArray();
+        sim.Marble.ResetBoard(pegs);
+        sim.Buffs.FireTurnStart(sim);
+    }
+
+    #endregion
 }

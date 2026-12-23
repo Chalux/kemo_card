@@ -13,6 +13,10 @@
 *.suo
 *.cs.uid
 
+# 原生 DLL 热替换临时文件（Windows）
+**/~*.dll
+**/*.TMP
+
 # Beckett MCP plugin & local config (kept local, not version-controlled)
 /addons/beckett/
 /.beckett/

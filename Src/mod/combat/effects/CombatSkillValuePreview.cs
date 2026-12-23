@@ -105,6 +105,7 @@ public static class CombatSkillValuePreview
             attackScale = orbScale;
         if (entry.Params.ContainsKey("perCCountAttackScale"))
             attackScale += simulation.CurrentCCount * ContentParameters.ReadFloat(entry.Params, "perCCountAttackScale", 0f);
+        attackScale += DamageScaling.ResolvePerCCountBuffStackAttackScaleBonus(simulation, source, entry.Params);
         attackScale = MathF.Max(0f, attackScale);
 
         var flatBonus = 0f;
@@ -246,6 +247,14 @@ public static class CombatSkillValuePreview
         var healingDealtScale = caster.Asc.GetCurrentValue(AttributeIds.HealingDealtScale) +
             selfDeltas.Get(AttributeIds.HealingDealtScale);
         amount *= MathF.Max(0f, 1f + healingDealtScale + simulation.CurrentOrbHealingBonus);
+        var crescendoPerLevel = ContentParameters.ReadFloat(entry.Params, "crescendoMultiplierPerLevel", 0f);
+        if (crescendoPerLevel > 0f && simulation.CrescendoLevel > 0)
+            amount *= 1f + (simulation.CrescendoLevel * crescendoPerLevel);
+        var roundUp = entry.Params.TryGetValue("roundUp", out var roundVal) &&
+                      roundVal is not null &&
+                      bool.TryParse(roundVal.ToString(), out var roundFlag) && roundFlag;
+        if (roundUp)
+            amount = MathF.Ceiling(amount);
         var cap = ContentParameters.ReadFloat(entry.Params, "cap", 0f);
         if (cap > 0f)
             amount = MathF.Min(amount, cap);

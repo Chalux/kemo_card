@@ -69,7 +69,7 @@ public sealed partial class RunDebugService
         [.. Store.Cards.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => ToOption(kv.Key, kv.Value.DisplayNameId))];
 
     public IReadOnlyList<RunDebugOption> ListCharacters() =>
-        [.. Store.Characters.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => ToOption(kv.Key, kv.Value.DisplayNameId))];
+        [.. Store.Characters.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => ToCharacterOption(kv.Value))];
 
     public IReadOnlyList<RunDebugOption> ListBattles() =>
         [.. Store.Battles.OrderBy(kv => kv.Key, StringComparer.Ordinal)
@@ -81,6 +81,14 @@ public sealed partial class RunDebugService
 
     private static RunDebugOption ToOption(string id, string displayNameId) =>
         new(id, string.IsNullOrWhiteSpace(displayNameId) ? id : $"{id}（{displayNameId}）");
+
+    private static RunDebugOption ToCharacterOption(CharacterDto character)
+    {
+        var option = ToOption(character.Id, character.DisplayNameId);
+        return character.Disabled
+            ? option with { Label = $"{option.Label} [已屏蔽]" }
+            : option;
+    }
 
     /// <summary>当前战斗模拟（非战斗阶段为 null）。</summary>
     public CombatSimulation? Simulation => _run.Simulation;

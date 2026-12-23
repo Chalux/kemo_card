@@ -130,6 +130,23 @@ public sealed partial class RunDebugService
         return RunDebugResult.Success($"角色 {slotIndex + 1} 的 C-Count = {simulation.Marble.GetCCount(slotIndex)}。");
     }
 
+    /// <summary>给指定角色增加技能进度（S，调试用；不超过角色上限）。</summary>
+    public RunDebugResult AddSkillProgress(int slotIndex, int amount)
+    {
+        var simulation = Simulation;
+        if (simulation is null)
+            return RunDebugResult.Failure("当前不在战斗中。");
+        if (slotIndex < 0 || slotIndex >= simulation.PlayerTeam.Characters.Count)
+            return RunDebugResult.Failure($"角色槽位 {slotIndex} 越界。");
+        if (amount <= 0)
+            return RunDebugResult.Failure("技能进度增量必须为正数。");
+
+        var character = simulation.PlayerTeam.Characters[slotIndex];
+        character.GainSkillCounter(amount);
+        return RunDebugResult.Success(
+            $"角色 {slotIndex + 1} 的技能进度 = {character.SkillCounter}/{character.SkillCounterCap}。");
+    }
+
     /// <summary>立即结算所有角色的 C 技（会清空各自 C-Count）。</summary>
     public RunDebugResult SettleCSkills()
     {

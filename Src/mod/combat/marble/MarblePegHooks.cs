@@ -69,6 +69,13 @@ public readonly record struct MarbleBurningPegContext(
     MarblePeg Peg,
     MarblePegEffect Effect);
 
+/// <summary>弹珠连锁成功触发（至少命中 1 枚撞钉）上下文。</summary>
+public readonly record struct MarbleChainTriggerContext(
+    MarbleBoard Board,
+    MarblePeg SourcePeg,
+    IReadOnlyList<string> HitPegIds,
+    int? SourceBallId);
+
 /// <summary>
 /// 撞钉三段式钩子接口：
 /// 1) <see cref="OnPegStruckByBall"/>：撞钉被球撞击；
@@ -94,4 +101,7 @@ public interface IMarblePegHook
 
     /// <summary>本轮累计普攻 Count 发生变化（供「每累计 X 点 Count 触发」类被动监听）。</summary>
     void OnCountChanged(MarbleBoard board, double oldCount, double newCount) { }
+
+    /// <summary>弹珠连锁成功触发（至少命中 1 枚撞钉）后回调。</summary>
+    void OnChainTriggered(in MarbleChainTriggerContext context) { }
 }

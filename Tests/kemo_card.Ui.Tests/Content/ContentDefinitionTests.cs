@@ -464,4 +464,30 @@ public sealed class ContentDefinitionTests
         Assert.That(CombatContentValidator.TryValidateMarbleActiveSkills(badRegistry, out var discardError), Is.False);
         Assert.That(discardError, Does.Contain("skill.unmarked_discard"));
     }
+
+    [Test]
+    public void CharacterDto_disabled_round_trips_and_EnabledCharacters_filters()
+    {
+        var defaultDto = JsonSerializer.Deserialize<CharacterDto>("""{ "id": "en" }""", ContentDefinitionJson.Options);
+        var disabledDto = JsonSerializer.Deserialize<CharacterDto>("""{ "id": "dis", "disabled": true }""", ContentDefinitionJson.Options);
+
+        Assert.That(defaultDto, Is.Not.Null);
+        Assert.That(defaultDto!.Disabled, Is.False);
+        Assert.That(disabledDto, Is.Not.Null);
+        Assert.That(disabledDto!.Disabled, Is.True);
+
+        using var root = new TempTestDirectory("kemo_mod_tests");
+        var modDir = ContentModTestHelper.CreateModFolder(root, "base", "base.game");
+        ContentModTestHelper.AddCharacter(modDir, "en", """{ "displayNameId": "char.en.name" }""");
+        ContentModTestHelper.AddCharacter(modDir, "dis", """{ "displayNameId": "char.dis.name", "disabled": true }""");
+
+        var bundle = ContentModTestHelper.CreateBundleFromFolder(root, "base.game");
+        var registry = new GameDefinitionRegistry();
+        registry.Rebuild([bundle], out var report);
+
+        Assert.That(report.ValidationErrors, Is.Empty);
+        Assert.That(registry.Store.Characters["en"].Disabled, Is.False);
+        Assert.That(registry.Store.Characters["dis"].Disabled, Is.True);
+        Assert.That(registry.Store.EnabledCharacters.Select(c => c.Id), Is.EqualTo(new[] { "en" }));
+    }
 }

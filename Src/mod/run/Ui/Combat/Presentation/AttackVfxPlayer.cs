@@ -2,7 +2,11 @@ using Godot;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
-public enum AttackVfx { DimensionSlash, GlassShatter, ThunderSeal, Eclipse, Meteor }
+public enum AttackVfx
+{
+    DimensionSlash, GlassShatter, ThunderSeal, Eclipse, Meteor, SolarPillar, PhantomFang,
+    IceTornado, ChainRupture, ButterflyRequiem
+}
 
 /// <summary>一次性演出层。坐标为 viewport 逻辑像素；无需等待完成，随调用方离树释放。</summary>
 public partial class AttackVfxPlayer : CanvasLayer

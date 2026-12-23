@@ -36,18 +36,6 @@
     "actionRefs": []
   },
   {
-    "id": "anubis_active_balls",
-    "kind": "EnqueueMarbleBall",
-    "paramsJson": "{\"count\":2,\"color\":\"Red\",\"points\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "anubis_active_cannon",
-    "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":60,\"AttackScale\":4.0,\"category\":\"Skill\"}",
-    "actionRefs": []
-  },
-  {
     "id": "anubis_fang_hit",
     "kind": "ApplyGameplayEffect",
     "paramsJson": "{\"gameplayEffectId\":\"red_damage\",\"Amount\":6,\"AttackScale\":0.5,\"extraCategories\":[\"Skill\"]}",
@@ -72,15 +60,9 @@
     "actionRefs": []
   },
   {
-    "id": "bach_cantata_charge",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":0,\"perCardPlayed\":1,\"cap\":3,\"hookTargets\":\"self\"}",
-    "actionRefs": []
-  },
-  {
     "id": "bach_cantata_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"green_damage\",\"Amount\":40,\"attackScale\":1.6,\"category\":\"Card\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"green_damage\",\"Amount\":15,\"attackScale\":1.0,\"category\":\"Card\",\"extraCategories\":[\"Skill\"]}",
     "actionRefs": []
   },
   {
@@ -90,45 +72,15 @@
     "actionRefs": []
   },
   {
-    "id": "bach_hymn_charge",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "bach_t1_card_buff",
-    "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"bach_t1_card_boost\",\"hookTargets\":\"self\"}",
-    "actionRefs": []
-  },
-  {
     "id": "bach_t1_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"green_damage\",\"Amount\":90,\"attackScale\":3.0,\"category\":\"Skill\",\"hookTargets\":\"allEnemies\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "bach_t1_energy",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"energy\",\"amount\":1,\"hookTargets\":\"self\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "bach_t2_ally_buff",
-    "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"bach_t2_ally_aura\",\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Human\",\"God\"]}}}}",
-    "actionRefs": []
-  },
-  {
-    "id": "bach_t2_cost_down",
-    "kind": "ModifyCardCost",
-    "paramsJson": "{\"scope\":\"nextcard\",\"delta\":-1,\"uses\":2,\"expiresTurnEnd\":true,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"green_damage\",\"Amount\":24,\"attackScale\":2.0,\"category\":\"Skill\",\"hookTargets\":\"allEnemies\"}",
     "actionRefs": []
   },
   {
     "id": "bach_t2_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"green_damage\",\"Amount\":160,\"attackScale\":5.0,\"category\":\"Skill\",\"hookTargets\":\"allEnemies\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"green_damage\",\"Amount\":30,\"attackScale\":2.5,\"category\":\"Skill\",\"hookTargets\":\"allEnemies\"}",
     "actionRefs": []
   },
   {
@@ -344,19 +296,19 @@
   {
     "id": "carter_blood_ladder_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"amount\":25}",
+    "paramsJson": "{\"amount\":20,\"perCrescendo\":5}",
     "actionRefs": []
   },
   {
     "id": "carter_c_def",
     "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"carter_c_melody_guard\",\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Melody\",\"Animal\"]}}},\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true}",
+    "paramsJson": "{\"buffId\":\"carter_c_melody_guard\",\"hookTargets\":\"allies\"}",
     "actionRefs": []
   },
   {
     "id": "carter_c_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"red_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "paramsJson": "{\"gameplayEffectId\":\"red_c_def_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
     "actionRefs": []
   },
   {
@@ -398,7 +350,7 @@
   {
     "id": "carter_heaven_gate_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"amount\":20}",
+    "paramsJson": "{\"amount\":16}",
     "actionRefs": []
   },
   {
@@ -440,13 +392,13 @@
   {
     "id": "chalux_active_might",
     "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"chalux_dragon_might\",\"hookTargets\":\"self\",\"stacks\":3}",
+    "paramsJson": "{\"buffId\":\"chalux_dragon_might\",\"hookTargets\":\"self\",\"stacks\":2}",
     "actionRefs": []
   },
   {
     "id": "chalux_c_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1,\"scaleBuffId\":\"chalux_dragon_might\",\"perCCountPerBuffStackAttackScale\":0.01}",
     "actionRefs": []
   },
   {
@@ -464,7 +416,7 @@
   {
     "id": "chalux_orca_hit",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":20,\"AttackScale\":1.5}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":12,\"attackScale\":1.5}",
     "actionRefs": []
   },
   {
@@ -488,7 +440,7 @@
   {
     "id": "chalux_path_hit",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":25,\"AttackScale\":1.2}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":8,\"attackScale\":1.0}",
     "actionRefs": []
   },
   {
@@ -512,7 +464,7 @@
   {
     "id": "chalux_sword_might",
     "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"chalux_dragon_might\",\"stacks\":2}",
+    "paramsJson": "{\"buffId\":\"chalux_dragon_might\",\"stacks\":1}",
     "actionRefs": []
   },
   {
@@ -858,15 +810,9 @@
     "actionRefs": []
   },
   {
-    "id": "kagi_active_destr",
-    "kind": "Destruction",
-    "paramsJson": "{\"amount\":20}",
-    "actionRefs": []
-  },
-  {
     "id": "kagi_active_laser",
     "kind": "FireLaser",
-    "paramsJson": "{\"direction\":8,\"width\":\"Normal\",\"color\":\"Red\"}",
+    "paramsJson": "{\"direction\":2,\"width\":\"XXLarge\",\"color\":\"Red\",\"deferUntilMarblePhaseEnd\":true}",
     "actionRefs": []
   },
   {
@@ -879,12 +825,6 @@
     "id": "kagi_ambush_charge",
     "kind": "GainResource",
     "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":2}",
-    "actionRefs": []
-  },
-  {
-    "id": "kagi_apply_hunters_atk",
-    "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"kagi_hunters_atk\",\"hookTargets\":\"self\"}",
     "actionRefs": []
   },
   {
@@ -1994,55 +1934,31 @@
   {
     "id": "crocell_ward_script_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"amount\":12,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"amount\":16,\"hookTargets\":\"self\"}",
     "actionRefs": []
   },
   {
     "id": "crocell_frost_theorem_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":16,\"attackScale\":1.0,\"category\":\"Card\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "crocell_arcane_lattice_shield",
-    "kind": "GainShield",
-    "paramsJson": "{\"amount\":15,\"hookTargets\":\"self\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "crocell_arcane_lattice_draw",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "crocell_abyssal_proof_dmg",
-    "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":30,\"attackScale\":1.4,\"category\":\"Card\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_def_damage\",\"Amount\":12,\"attackScale\":1.5,\"category\":\"Card\"}",
     "actionRefs": []
   },
   {
     "id": "crocell_active_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"amount\":25,\"hookTargets\":\"self\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "crocell_active_draw",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1}",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"allies\"}",
     "actionRefs": []
   },
   {
     "id": "crocell_c_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_c_def_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
     "actionRefs": []
   },
   {
     "id": "crocell_c_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "paramsJson": "{\"amount\":0,\"perCCount\":0.5,\"cap\":15,\"hookTargets\":\"allies\"}",
     "actionRefs": []
   },
   {
@@ -2101,66 +2017,6 @@
   },
   {
     "id": "raphael_c_shield",
-    "kind": "GainShield",
-    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_sea_verse_dmg",
-    "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":18,\"attackScale\":1.0,\"category\":\"Card\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_tidal_chorus_draw",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_tidal_chorus_charge",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_heroic_anthem_shield",
-    "kind": "GainShield",
-    "paramsJson": "{\"amount\":20,\"hookTargets\":\"self\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_heroic_anthem_draw",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_active_shield",
-    "kind": "GainShield",
-    "paramsJson": "{\"amount\":20,\"hookTargets\":\"allies\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_active_draw",
-    "kind": "Draw",
-    "paramsJson": "{\"count\":1,\"hookTargets\":\"team\"}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_active_charge",
-    "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_c_dmg",
-    "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_c_hp_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
-    "actionRefs": []
-  },
-  {
-    "id": "arion_c_shield",
     "kind": "GainShield",
     "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
     "actionRefs": []
@@ -2283,6 +2139,246 @@
     "id": "anubis_decree_skill_up",
     "kind": "ApplyBuff",
     "paramsJson": "{\"buffId\":\"anubis_decree_skill_up\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_sea_verse_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"arion_sea_verse_buff\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_tidal_chorus_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"arion_tidal_chorus_buff\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "arion_heroic_anthem_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"arion_heroic_anthem_buff\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "bach_t2_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":6,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "anubis_active_red_balls_act",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"anubis_active_red_balls\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t1_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":25,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t1_stance",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"betelgeuse_t1_taunt_stance\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t1_orbs",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"red\",\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t2_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t2_stance",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"betelgeuse_t1_taunt_stance\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t2_orbs",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"red\",\"count\":2}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t2_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":3,\"color\":\"Red\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t3_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":30,\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t3_def",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"betelgeuse_t3_def_aura\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t3_orbs",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"red\",\"count\":4}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_t3_spawn",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"spawnpeg\",\"count\":2,\"color\":\"Red\",\"points\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"red_c_def_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_c_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"hookTargets\":\"self\",\"amount\":0,\"perCCount\":1,\"cap\":25}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_kc_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_kc_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_cm_def",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"betelgeuse_cm_def_aura\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_cm_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":3,\"color\":\"Red\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_occ_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":25,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_occ_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"red\",\"count\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "betelgeuse_dth_stance",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"betelgeuse_dth_stance_buff\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "carter_frenzied_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":40}",
+    "actionRefs": []
+  },
+  {
+    "id": "carter_frenzied_counter_apply",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_frenzied_counter\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "carter_c_def_stacks",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"carter_c_melody_guard_stacks\",\"hookTargets\":\"allies\",\"perCCountDivisor\":2,\"minStacks\":0,\"maxStacks\":10}",
+    "actionRefs": []
+  },
+  {
+    "id": "carter_heaven_gate_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"team\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "chalux_active_sword",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"chalux_sword_buff\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "chalux_active_blue_balls",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"chalux_active_blue_balls\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "chalux_path_blue_balls",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"chalux_resplendent_blue_balls\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_ward_script_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_frost_theorem_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":2,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_arcane_lattice_def",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"crocell_arcane_lattice_guard\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_arcane_lattice_pegs",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":1,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"crocell_peg_charge_3\",\"effectId\":\"peg.crocell_charge_3\",\"maxTriggersPerTurn\":0,\"nonSpecialOnly\":true}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_abyssal_proof_weak",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"crocell_abyssal_proof_debuff\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_abyssal_proof_balls",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"crocell_abyssal_proof_blue_balls\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_active_def",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"crocell_active_guard\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "crocell_active_pegs",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"convertpegstoeffect\",\"count\":2,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"crocell_peg_charge_3\",\"effectId\":\"peg.crocell_charge_3\",\"maxTriggersPerTurn\":0,\"nonSpecialOnly\":true}",
     "actionRefs": []
   }
 ]

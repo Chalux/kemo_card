@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxPreview.cs" id="3_attack"]
 
-[node name="RunDebugDlg" type="Control" node_paths=PackedStringArray("_tabs", "_btnClose", "_slotOption", "_panel", "_dragHandle", "_resizeGrip", "_cardFilter", "_cardList", "_btnGrantCard", "_btnRevokeCard", "_charFilter", "_charList", "_btnGrantCharacter", "_btnDeployCharacter", "_btnFillParty", "_battleList", "_battleSeedInput", "_battleRandomSeedCheck", "_btnStartBattle", "_btnEndWin", "_btnEndLose", "_eventList", "_btnTriggerEvent", "_goldInput", "_btnAddGold", "_ringInput", "_btnSetRing", "_phaseOption", "_btnSetPhase", "_statusLabel", "_log", "_btnInspectBattle", "_orbOption", "_orbCountInput", "_btnGrantOrb", "_btnTriggerOrbs", "_bombSizeOption", "_btnTriggerBomb", "_laserDirectionOption", "_laserWidthOption", "_laserColorOption", "_btnTriggerLaser", "_btnTriggerChain", "_btnSpawnChargePeg", "_btnTriggerChargePeg", "_ccountSlotOption", "_ccountAmountInput", "_btnAddCCount", "_btnSettleCSkills", "_crescendoInput", "_btnSetCrescendo", "_cornCountInput", "_btnAddCornNextBall")]
+[node name="RunDebugDlg" type="Control" node_paths=PackedStringArray("_tabs", "_btnClose", "_slotOption", "_panel", "_dragHandle", "_resizeGrip", "_cardFilter", "_cardList", "_btnGrantCard", "_btnRevokeCard", "_charFilter", "_charList", "_btnGrantCharacter", "_btnDeployCharacter", "_btnFillParty", "_battleList", "_battleSeedInput", "_battleRandomSeedCheck", "_btnStartBattle", "_btnEndWin", "_btnEndLose", "_eventList", "_btnTriggerEvent", "_goldInput", "_btnAddGold", "_ringInput", "_btnSetRing", "_phaseOption", "_btnSetPhase", "_statusLabel", "_log", "_btnInspectBattle", "_orbOption", "_orbCountInput", "_btnGrantOrb", "_btnTriggerOrbs", "_bombSizeOption", "_btnTriggerBomb", "_laserDirectionOption", "_laserWidthOption", "_laserColorOption", "_btnTriggerLaser", "_btnTriggerChain", "_btnSpawnChargePeg", "_btnTriggerChargePeg", "_ccountSlotOption", "_ccountAmountInput", "_btnAddCCount", "_btnSettleCSkills", "_skillSlotOption", "_skillAmountInput", "_btnAddSkillProgress", "_crescendoInput", "_btnSetCrescendo", "_cornCountInput", "_btnAddCornNextBall")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -62,6 +62,9 @@ _ccountSlotOption = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CC
 _ccountAmountInput = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow/CCountAmountInput")
 _btnAddCCount = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow/BtnAddCCount")
 _btnSettleCSkills = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CCountRow/BtnSettleCSkills")
+_skillSlotOption = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/SkillRow/SkillSlotOption")
+_skillAmountInput = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/SkillRow/SkillAmountInput")
+_btnAddSkillProgress = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/SkillRow/BtnAddSkillProgress")
 _crescendoInput = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CrescendoRow/CrescendoInput")
 _btnSetCrescendo = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CrescendoRow/BtnSetCrescendo")
 _cornCountInput = NodePath("Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/CornRow/CornCountInput")
@@ -501,6 +504,30 @@ script = ExtResource("2_kbtn")
 custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
 text = "UI_DEBUG_SETTLE_CSKILL"
+script = ExtResource("2_kbtn")
+
+[node name="SkillRow" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SkillLabel" type="Label" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/SkillRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "UI_DEBUG_SKILL_LABEL"
+
+[node name="SkillSlotOption" type="OptionButton" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/SkillRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="SkillAmountInput" type="LineEdit" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/SkillRow"]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+text = "1"
+
+[node name="BtnAddSkillProgress" type="Button" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent/SkillRow"]
+custom_minimum_size = Vector2(170, 40)
+layout_mode = 2
+text = "UI_DEBUG_ADD_SKILL_PROGRESS"
 script = ExtResource("2_kbtn")
 
 [node name="CrescendoRow" type="HFlowContainer" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]

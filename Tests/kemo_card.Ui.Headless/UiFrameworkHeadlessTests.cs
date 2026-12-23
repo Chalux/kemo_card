@@ -86,6 +86,8 @@ public partial class UiFrameworkHeadlessTests : Node
             (nameof(AllyActionsSurviveStateSyncAsync), AllyActionsSurviveStateSyncAsync),
             (nameof(CombatHandDragAsync), CombatHandDragAsync),
             (nameof(CombatMarblePreviewAsync), CombatMarblePreviewAsync),
+            (nameof(CombatCardPhaseLaserAsync), CombatCardPhaseLaserAsync),
+            (nameof(CombatCardPhaseKagiLaserAsync), CombatCardPhaseKagiLaserAsync),
             (nameof(MarbleCCountGlintAsync), MarbleCCountGlintAsync),
             (nameof(LocalizedHpBarAsync), LocalizedHpBarAsync),
             (nameof(CombatMarblePhaseAsync), CombatMarblePhaseAsync),

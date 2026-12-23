@@ -132,8 +132,8 @@ public sealed class CombatSkillValuePreviewTests
         return sim;
     }
 
-    [TestCase(false, "敌方单体6+50%攻击力点红属性伤害，同时视为技能伤害。", "自身3回合攻击+10；对敌方全体造成60+400%攻击力红技能伤害；追加2颗红弹珠。", "回血 22+100%回复量。", "获得3个黄充能球；队伍回复45+150%回复量的生命；己方全体2回合[攻击+6、充能球伤害+30%]。")]
-    [TestCase(true, "Deal 6 + 50% Attack Red damage to one enemy; also counts as Skill damage.", "Self +10 Attack for 3 turns; deal 60 + 400% Attack Red skill damage to all enemies; enqueue 2 Red marbles.", "Heal 22 + 100% Heal Power.", "Gain 3 Yellow Charge Orbs; heal the team for 45 + 150% Heal Power; all allies gain [Attack +6, Charge Orb damage +30%] for 2 turns.")]
+    [TestCase(false, "敌方单体6+50%攻击力点红元素伤害，同时视为技能伤害。", "自身3回合[+12攻击力]，己方全体1回合[获得额外2颗红元素弹珠]。", "队伍恢复6+50%回复量点生命。", "获得3个黄充能球；队伍回复24+200%回复量的生命。")]
+    [TestCase(true, "Deal 6 + 50% Attack Red damage to one enemy; also counts as Skill damage.", "Self gains [+12 Attack] for 3 turns; all allies gain [2 extra Red marbles] for 1 turn.", "Heal the team for 6 + 50% Heal Power.", "Gain 3 Yellow Charge Orbs; heal the team for 24 + 200% Heal Power.")]
     public void Out_of_combat_expands_formula_placeholders_and_preserves_plain_text(
         bool english,
         string expectedFang,
@@ -233,35 +233,22 @@ public sealed class CombatSkillValuePreviewTests
     }
 
     [Test]
-    public void Anubis_active_preview_counts_preceding_attack_buff_once_and_updates_active_tip()
+    public void Anubis_active_preview_reflects_updated_buff_and_red_ball_text()
     {
         using var sim = BuildSim("anubis", attack: 20f, enemyMaxHp: 2000, enemyDefense: 0f, applyPassives: true);
         var store = sim.Definitions.Store;
         var tr = CreateTranslator(false);
         var ch = sim.PlayerTeam.Characters[0];
-        var skill = store.Skills["anubis_tomb_officiant"];
-        var entry = SkillPayloadInspector.CollectEntries(store, skill)[0];
         SkillDto? ResolveSkill(string id) => store.TryGetSkill(id, out var s) ? s : null;
 
-        // 未持 anubis_active_atk 时：(60 + 4 * (20 + 10)) * 1.5 = 270
-        var beforeBuffPreview = CombatSkillValuePreview.PreviewDamage(sim, 0, null, skill, entry);
-        Assert.That(beforeBuffPreview, Is.EqualTo(270));
-
         var tipText = CombatActiveSkillTips.BuildTip(ch, ResolveSkill, tr, simulation: sim, characterIndex: 0, store: store);
-        Assert.That(tipText, Does.Contain("270"));
+        Assert.That(tipText, Does.Contain("+12攻击力"));
+        Assert.That(tipText, Does.Contain("获得额外2颗红元素弹珠"));
 
-        // 已持 anubis_active_atk（Replace，当前攻击已为 30）：不重复叠加 +10
-        sim.Buffs.Apply(sim, Player(0), "anubis_active_atk");
-        Assert.That(ch.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(30f));
-        var afterBuffPreview = CombatSkillValuePreview.PreviewDamage(sim, 0, null, skill, entry);
-        Assert.That(afterBuffPreview, Is.EqualTo(270));
-
-        // 对比实际释放（无 P2 干扰）
-        sim.Buffs.Dispel(sim, Player(0), "anubis_passive_p2");
-        ch.Buffs.Remove(ch.Buffs.Find("anubis_passive_p2")!);
         ch.GainSkillCounter(8);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
-        Assert.That(2000 - sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(270));
+        Assert.That(ch.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(32f));
+        Assert.That(ch.Asc.GetCurrentValue(AttributeIds.ExtraRedBalls), Is.EqualTo(2f));
     }
 
     [Test]
@@ -713,5 +700,90 @@ public sealed class CombatSkillValuePreviewTests
 
         Assert.That(Convert.ToSingle(entry.Params["Amount"]), Is.EqualTo(20f), "链容器参数不得覆盖子动作参数");
         Assert.That(CombatSkillValuePreview.PreviewDamage(sim, 0, null, skill, entry), Is.EqualTo(20));
+    }
+
+    private static SkillActionDto Action(string id, ESkillActionKind kind, Dictionary<string, object>? parameters = null) =>
+        new() { Id = id, Kind = kind, Params = parameters };
+
+    private static Dictionary<string, float> CharacterAttrs(float maxHealth = 250f, float attack = 20f) => new(StringComparer.Ordinal)
+    {
+        [AttributeIds.MaxHealth] = maxHealth,
+        [AttributeIds.Attack] = attack,
+        [AttributeIds.MaxEnergy] = 10f,
+        [AttributeIds.InitialEnergy] = 10f,
+    };
+
+    [Test]
+    public void C_skill_attack_scale_adds_c_count_times_buff_stacks_times_per_stack_and_preview_matches()
+    {
+        var might = new BuffDto
+        {
+            Id = "test.might",
+            MaxStacks = 12,
+            StackRule = EBuffStackRule.Add,
+            DurationType = EBuffDurationType.Permanent,
+        };
+        var cAction = Action("test.c_dmg", ESkillActionKind.ApplyGameplayEffect, new Dictionary<string, object>
+        {
+            ["gameplayEffectId"] = "test.blue_c_damage",
+            ["Amount"] = 0,
+            ["attackScale"] = 0,
+            ["perCCountAttackScale"] = 0.1f,
+            ["scaleBuffId"] = "test.might",
+            ["perCCountPerBuffStackAttackScale"] = 0.01f,
+            ["category"] = "CSkill",
+            ["extraCategories"] = new List<object> { "Skill" },
+        });
+        var cSkill = new SkillDto
+        {
+            Id = "test.c_skill",
+            ActionRefs = [new SkillActionRefDto { ActionId = "test.c_dmg" }],
+            Tags = ["c_skill"],
+        };
+        var cDamage = new GameplayEffectDefDto
+        {
+            Id = "test.blue_c_damage",
+            DurationPolicy = EDurationPolicy.Instant,
+            Executions =
+            [
+                new ExecutionDefDto
+                {
+                    Kind = "Damage",
+                    DamageType = "Physical",
+                    Element = "Blue",
+                    AttackScale = 0f,
+                },
+            ],
+        };
+
+        var cCharacter = CharacterBattleInstance.CreateForTests(
+            "c0", CharacterAttrs(250f, 20f), skillCounterCap: 20, cSkillId: cSkill.Id);
+        using var cSim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(cCharacter)
+            .WithSharedMaxHp(250)
+            .WithEnemies(1, maxHp: 2000)
+            .WithBuff(might)
+            .WithSkill(cSkill)
+            .WithSkillAction(cAction)
+            .WithGameplayEffect(cDamage)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+
+        for (var i = 0; i < 3; i++)
+            cSim.Buffs.Apply(cSim, Player(0), might.Id);
+
+        var entries = SkillPayloadInspector.CollectEntries(cSim.Definitions.Store, cSkill);
+        var entry = entries.Single(e => e.Kind == ESkillValueKind.Damage);
+        using (cSim.EnterCSkillContext(10, 1f))
+        {
+            // (10% + 1% × 3 层) × C-Count 10 = 1.30 → 攻击 20 × 1.30 = 26
+            Assert.That(CombatSkillValuePreview.PreviewDamage(cSim, 0, null, cSkill, entry, target: Enemy(0)),
+                Is.EqualTo(26));
+        }
+
+        cSim.Marble.AddCCount(0, 10);
+        cSim.NormalAttacks.SettleMarblePhase(cSim);
+        Assert.That(cSim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(2000f - 26f).Within(0.05f),
+            "实际 C 技结算与预览同口径");
     }
 }

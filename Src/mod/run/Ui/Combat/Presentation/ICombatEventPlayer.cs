@@ -9,4 +9,15 @@ namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 public interface ICombatEventPlayer
 {
     Task PlayAsync(CombatPresentationEvent presentationEvent);
+
+    /// <summary>
+    /// 批量播放连续的 <see cref="MarbleFxEvent"/>（如一次镭射触发产生的撞钉命中 + 多方向光束）。
+    /// 默认按顺序退回逐条 <see cref="PlayAsync"/>，保持既有实现兼容。
+    /// </summary>
+    async Task PlayMarbleFxBatchAsync(IReadOnlyList<MarbleFxEvent> batch)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        for (var i = 0; i < batch.Count; i++)
+            await PlayAsync(batch[i]);
+    }
 }

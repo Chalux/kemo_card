@@ -42,6 +42,12 @@ public enum EMagnitudeKind
 
     /// <summary>按队伍最大生命上限整档缩放：floor(TeamMaxHealth / step) * valuePerStep。</summary>
     TeamMaxHealthStepScaled,
+
+    /// <summary>
+    /// 按持有者身上指定 Buff 的非休眠层数缩放：<c>buffId</c> 的当前层数 × <c>valuePerStack</c>。
+    /// 用于「每层[极寒龙威]使队伍最大生命上限 +10」这类叠层联动修正（层数变化时自动重注册）。
+    /// </summary>
+    BuffStacksScaled,
 }
 
 public enum EAttributeCapture
@@ -103,19 +109,32 @@ public sealed class MagnitudeDefDto
 
     /// <summary><see cref="EMagnitudeKind.PegColorCountScaled"/>：每多少枚撞钉记 1 档（如 5）。</summary>
     [JsonPropertyName("perGroup")]
-    public int PerGroup { get; init; } = 5;
+    public int PerGroup { get; init; }
 
     /// <summary><see cref="EMagnitudeKind.PegColorCountScaled"/> / <see cref="EMagnitudeKind.TeamMaxHealthStepScaled"/>：每档数值。</summary>
     [JsonPropertyName("valuePerStep")]
     public float ValuePerStep { get; init; }
 
-    /// <summary><see cref="EMagnitudeKind.PegColorCountScaled"/>：总数值上限（<= 0 表示无上限）。</summary>
+    /// <summary><see cref="EMagnitudeKind.PegColorCountScaled"/>：总数值上限（&lt;= 0 表示无上限）。</summary>
     [JsonPropertyName("maxValue")]
     public float MaxValue { get; init; }
 
-    /// <summary><see cref="EMagnitudeKind.TeamMaxHealthStepScaled"/>：每档队伍生命上限（如 100）。</summary>
+    /// <summary><see cref="EMagnitudeKind.PegColorCountScaled"/>：总数值上限的别名（<see cref="MaxValue"/> 未配置时生效）。</summary>
+    [JsonPropertyName("cap")]
+    public float Cap { get; init; }
+
+    /// <summary><see cref="EMagnitudeKind.TeamMaxHealthStepScaled"/>：每档队伍生命上限（如 100）；
+    /// 同时作为 <see cref="EMagnitudeKind.PegColorCountScaled"/> 的 <c>perGroup</c> 别名（perGroup 未配置时取整使用）。</summary>
     [JsonPropertyName("step")]
-    public float Step { get; init; } = 100f;
+    public float Step { get; init; }
+
+    /// <summary><see cref="EMagnitudeKind.BuffStacksScaled"/>：按层数取值的 Buff id。</summary>
+    [JsonPropertyName("buffId")]
+    public string? BuffId { get; init; }
+
+    /// <summary><see cref="EMagnitudeKind.BuffStacksScaled"/>：每层数值。</summary>
+    [JsonPropertyName("valuePerStack")]
+    public float ValuePerStack { get; init; }
 }
 
 public sealed class AttributeModifierDefDto

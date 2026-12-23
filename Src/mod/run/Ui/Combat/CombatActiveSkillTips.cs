@@ -179,10 +179,12 @@ public static class CombatActiveSkillTips
             return false;
         }
 
-        KeywordTipService.Current?.ShowCustomTips(
-            anchor,
-            [(Localization.Tr(ActiveSkillTextBuilder.TitleKey), body)],
-            preferSide);
+        var tips = new List<(string Title, string Desc)>
+        {
+            (Localization.Tr(ActiveSkillTextBuilder.TitleKey), body),
+        };
+        tips.AddRange(KeywordTipService.BuildKeywordEffectTips(body, KeywordCatalog.Shared, Localization.Tr));
+        KeywordTipService.Current?.ShowCustomTips(anchor, tips, preferSide);
         return true;
     }
 }

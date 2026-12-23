@@ -76,6 +76,9 @@ public partial class RunDebugDlg : BaseDlg
     [Export] private LineEdit? _ccountAmountInput;
     [Export] private Button? _btnAddCCount;
     [Export] private Button? _btnSettleCSkills;
+    [Export] private OptionButton? _skillSlotOption;
+    [Export] private LineEdit? _skillAmountInput;
+    [Export] private Button? _btnAddSkillProgress;
     [Export] private LineEdit? _crescendoInput;
     [Export] private Button? _btnSetCrescendo;
     [Export] private LineEdit? _cornCountInput;
@@ -261,6 +264,8 @@ public partial class RunDebugDlg : BaseDlg
             OnClicks(_btnAddCCount, OnAddCCount);
         if (_btnSettleCSkills != null)
             OnClicks(_btnSettleCSkills, OnSettleCSkills);
+        if (_btnAddSkillProgress != null)
+            OnClicks(_btnAddSkillProgress, OnAddSkillProgress);
         if (_btnSetCrescendo != null)
             OnClicks(_btnSetCrescendo, OnSetCrescendo);
         if (_btnAddCornNextBall != null)

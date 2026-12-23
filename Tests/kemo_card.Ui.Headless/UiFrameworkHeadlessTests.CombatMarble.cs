@@ -1,10 +1,18 @@
 using System.Reflection;
+using System.Text.Json;
 using Godot;
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Condition;
+using KemoCard.Frame.UI;
+using KemoCard.Frame.UI.Def;
+using KemoCard.Mod.Combat.Condition;
+using KemoCard.Mod.Global.Condition;
+using KemoCard.Mod.Global.Ui;
 using KemoCard.Frame.Gas;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
+using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
@@ -202,6 +210,305 @@ public partial class UiFrameworkHeadlessTests
         finally
         {
             viewport.GuiCancelDrag();
+            viewport.QueueFree();
+            await NextFramesAsync();
+            current.SetValue(null, previous);
+            TranslationServer.SetLocale(previousLocale);
+        }
+    }
+
+    private static IReadOnlyList<ActiveSkillChainEntryDto> RequireKagiChain(
+        GameDefinitionRegistry definitions,
+        KemoCard.Frame.Content.ContentLoadReport report)
+    {
+        if (definitions.Store.Characters.TryGetValue("Kagi", out var kagi))
+            return kagi.ActiveSkillChain;
+        var errors = string.Join("; ", report.RemovedValidationErrors.Select(e => $"{e.DefinitionId}:{e.Message}"));
+        throw new InvalidOperationException($"Kagi missing after validation: {errors}");
+    }
+
+    /// <summary>
+    /// 出货内容嘉极主动技（施加标记 + 正下激烈镭射）在卡牌阶段同样走弹珠盘展示。
+    /// </summary>
+    private async Task CombatCardPhaseKagiLaserAsync()
+    {
+        var modFolder = ProjectSettings.GlobalizePath("res://Config/mods/base-game");
+        var manifest = JsonSerializer.Deserialize<ContentModManifestDto>(
+            File.ReadAllText(Path.Combine(modFolder, "mod.json")),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        var bundle = ContentModLoader.Load(new DiscoveredModEntry(modFolder, manifest));
+        BuiltinPersistentConditions.RegisterAll(ConditionDomains.Persistent);
+        BuiltinCombatConditions.RegisterAll(ConditionDomains.Combat);
+        var definitions = new GameDefinitionRegistry();
+        definitions.Rebuild([new ModContentBundle(manifest.ModId, bundle.Definitions)], out var report);
+
+        var attributes = new Dictionary<string, float>
+        {
+            [AttributeIds.MaxHealth] = 250,
+            [AttributeIds.MaxEnergy] = 8,
+            [AttributeIds.InitialEnergy] = 8,
+            [AttributeIds.Attack] = 20,
+        };
+        var kagiChain = RequireKagiChain(definitions, report);
+        var party = new[]
+        {
+            CharacterBattleInstance.CreateForTests("ally_before", attributes),
+            CharacterBattleInstance.CreateForTests("Kagi", attributes, activeSkillChain: kagiChain),
+            CharacterBattleInstance.CreateForTests("ally_after", attributes),
+        };
+        using var run = new RunController(new RunMod());
+        var simulation = new CombatSimulation(
+            new PlayerTeamState(party, 1000),
+            new EnemyTeamState([new EnemyUnit("e0", "slime", 1000)]),
+            new CombatRuleEngine([]),
+            definitions,
+            initialPhase: ECombatPhase.Player);
+        simulation.Marble.BeginTurn(1, 3);
+
+        var current = typeof(RunRuntime).GetField("_current", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var previous = current.GetValue(null);
+        typeof(RunController)
+            .GetField("_simulation", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(run, simulation);
+
+        var window = GD.Load<PackedScene>("res://Src/mod/run/Ui/Combat/CombatWin.tscn")
+            .Instantiate<CombatWin>();
+        var viewport = new SubViewport { Size = new Vector2I(1280, 720) };
+        AddChild(viewport);
+        var previousLocale = TranslationServer.GetLocale();
+        try
+        {
+            TranslationServer.SetLocale("en");
+            current.SetValue(null, run);
+            viewport.AddChild(window);
+            var lifecycle = (IUILifecycleInvoker)window;
+            lifecycle.InvokeInitEvent();
+            lifecycle.InvokeOpen();
+            await NextFramesAsync();
+
+            var preview = window.GetNode<Control>("MarblePreview");
+            var large = window.GetNode<MarblePanelCmp>("MarblePreview/Center/Panel");
+            var previewBoard = large.GetNode<MarbleBoardCmp>("Margin/VBox/Board");
+            // 等待施加标记的 buff 弹入动画播完、输入锁解除。
+            await ToSignal(GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
+            // 模拟调试面板「增加技能进度」：进度变更后由 SyncDebugState 对账刷新释放按钮。
+            party[1].GainSkillCounter(8);
+            window.SyncDebugState();
+            await NextFramesAsync();
+            if (_registry.Get(GlobalUiIds.Alert) is null)
+            {
+                _registry.Register(new UIRuntimeEntry
+                {
+                    Id = GlobalUiIds.Alert,
+                    OwnerModId = "tests",
+                    Dir = "Src/mod/global/Ui",
+                    Type = EUIType.Dlg,
+                    BaseOpenOpt = DefaultUIOpenOpt.ForType(EUIType.Dlg),
+                });
+            }
+            // 嘉极不在操控槽：点左侧队员卡的释放按钮。
+            var bench = window.GetNode<Control>("FitScale/Root/Middle/PartyRail/BenchScroll/Bench");
+            var kagiMember = bench.GetChild<PartyMemberCmp>(0);
+            var releaseButton = kagiMember.GetNode<Button>("Margin/VBox/Header/Release/BtnRelease");
+            Require(!releaseButton.Disabled, "Kagi release button was not enabled after gaining skill progress");
+            var releasePoint = releaseButton.GetGlobalTransformWithCanvas() * (releaseButton.Size / 2f);
+            viewport.PushInput(new InputEventMouseMotion { Position = releasePoint, GlobalPosition = releasePoint }, true);
+            foreach (var down in new[] { true, false })
+            {
+                viewport.PushInput(
+                    new InputEventMouseButton
+                    {
+                        Position = releasePoint,
+                        GlobalPosition = releasePoint,
+                        ButtonIndex = MouseButton.Left,
+                        Pressed = down,
+                        ButtonMask = down ? MouseButtonMask.Left : 0,
+                    },
+                    true);
+            }
+            AlertDlg? alert = null;
+            for (var i = 0; i < 60 && alert is null; i++)
+            {
+                await NextFramesAsync();
+                alert = UIManager.Instance?.GetWin<AlertDlg>(GlobalUiIds.Alert);
+            }
+            Require(alert is not null, "release skill confirmation dialog did not open");
+            alert!.GetNode<Button>("BaseDlgComp/BtnRow/BtnOk").EmitSignal(BaseButton.SignalName.Pressed);
+            await NextFramesAsync();
+            var enemy = window.GetEnemyUnit(0)!;
+            var enemyPoint = enemy.GetGlobalTransformWithCanvas() * (enemy.Size / 2f);
+            viewport.PushInput(new InputEventMouseMotion { Position = enemyPoint, GlobalPosition = enemyPoint }, true);
+            foreach (var down in new[] { true, false })
+            {
+                viewport.PushInput(
+                    new InputEventMouseButton
+                    {
+                        Position = enemyPoint,
+                        GlobalPosition = enemyPoint,
+                        ButtonIndex = MouseButton.Left,
+                        Pressed = down,
+                        ButtonMask = down ? MouseButtonMask.Left : 0,
+                    },
+                    true);
+            }
+            await NextFramesAsync();
+            Require(party[1].SkillCounter == 0, "Kagi active skill was not cast");
+            Require(simulation.EnemyTeam.Enemies[0].Buffs.HasTag(BuiltinBuffTags.Marked), "Kagi active did not apply mark");
+            await ToSignal(GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
+
+            // 主动技镭射延迟到全部弹珠结算完毕后：卡牌阶段不立即发射，也不提前展开预览。
+            Require(!preview.Visible, "deferred laser must not open the preview immediately");
+            Require(window.GetNode<MarblePanelCmp>("MarbleMainLayer/MarbleMain").Board!.Fx.Lasers.Count == 0,
+                "deferred laser must not fire during card phase");
+
+            var applyCommand = typeof(CombatWin)
+                .GetMethod("ApplyCommand", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Require((bool)applyCommand.Invoke(window, [new EndTurnCommand()])!, "end turn did not enter marble phase");
+            await NextFramesAsync();
+            Require(simulation.Phase == ECombatPhase.Marble, "phase did not enter marble");
+            var mainBoard = window.GetNode<MarblePanelCmp>("MarbleMainLayer/MarbleMain").Board!;
+            Require(mainBoard.Fx.Lasers.Count == 0, "deferred laser fired before marbles settled");
+
+            Require((bool)applyCommand.Invoke(window, [new EndMarbleCommand()])!, "early end did not finish marble phase");
+            await NextFramesAsync();
+            Require(!preview.Visible, "deferred laser should play on the open main board");
+            Require(mainBoard.Fx.Lasers.Count > 0, "deferred laser did not fire after all marbles settled");
+        }
+        finally
+        {
+            viewport.QueueFree();
+            await NextFramesAsync();
+            current.SetValue(null, previous);
+            TranslationServer.SetLocale(previousLocale);
+        }
+    }
+
+    /// <summary>
+    /// 卡牌阶段释放带镭射的主动技：放大弹珠盘 → 等待 1 秒 → 发射镭射 → 等待 1 秒 → 关闭弹珠盘。
+    /// </summary>
+    private async Task CombatCardPhaseLaserAsync()
+    {
+        var buff = new BuffDto
+        {
+            Id = "test.laser_mark",
+            DurationType = EBuffDurationType.Turns,
+            Duration = 2,
+        };
+        var markAction = new SkillActionDto
+        {
+            Id = "test.apply_mark",
+            Kind = ESkillActionKind.ApplyBuff,
+            Params = new Dictionary<string, object> { ["buffId"] = buff.Id },
+        };
+        var action = new SkillActionDto
+        {
+            Id = "test.laser",
+            Kind = ESkillActionKind.FireLaser,
+            Params = new Dictionary<string, object>
+            {
+                ["direction"] = 2,
+                ["width"] = "XXLarge",
+                ["color"] = "Red",
+            },
+        };
+        var skill = new SkillDto
+        {
+            Id = "test.laser_skill",
+            ActionRefs =
+            [
+                new SkillActionRefDto { ActionId = markAction.Id },
+                new SkillActionRefDto { ActionId = action.Id },
+            ],
+            TargetOverride = new TargetSpecDto { Side = ETargetSide.Enemy, Scope = ETargetScope.Single, TargetCount = 1 },
+        };
+        var definitions = new GameDefinitionRegistry();
+        definitions.Rebuild(
+        [
+            new ModContentBundle("test.mod", ModDefinitionsBundle.Empty with
+            {
+                Buffs = new Dictionary<string, BuffDto> { [buff.Id] = buff },
+                SkillActions = new Dictionary<string, SkillActionDto>
+                {
+                    [markAction.Id] = markAction,
+                    [action.Id] = action,
+                },
+                Skills = new Dictionary<string, SkillDto> { [skill.Id] = skill },
+            }),
+        ], out _);
+
+        var attributes = new Dictionary<string, float>
+        {
+            [AttributeIds.MaxHealth] = 20,
+            [AttributeIds.MaxEnergy] = 5,
+            [AttributeIds.InitialEnergy] = 5,
+        };
+        var party = Enumerable.Range(0, 3)
+            .Select(index => CharacterBattleInstance.CreateForTests(
+                $"owner{index}",
+                attributes,
+                activeSkillChain: index == 0
+                    ? [new ActiveSkillChainEntryDto { SkillId = skill.Id, Cooldown = 3 }]
+                    : null))
+            .ToArray();
+        party[0].GainSkillCounter(3);
+        using var run = new RunController(new RunMod());
+        var simulation = new CombatSimulation(
+            new PlayerTeamState(party, 50),
+            new EnemyTeamState([new EnemyUnit("e0", "enemy", 20)]),
+            new CombatRuleEngine([]),
+            definitions,
+            initialPhase: ECombatPhase.Player);
+        simulation.Marble.BeginTurn(1, 3);
+
+        var current = typeof(RunRuntime).GetField("_current", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var previous = current.GetValue(null);
+        typeof(RunController)
+            .GetField("_simulation", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(run, simulation);
+
+        var window = GD.Load<PackedScene>("res://Src/mod/run/Ui/Combat/CombatWin.tscn")
+            .Instantiate<CombatWin>();
+        var viewport = new SubViewport { Size = new Vector2I(1280, 720) };
+        AddChild(viewport);
+        var previousLocale = TranslationServer.GetLocale();
+        try
+        {
+            TranslationServer.SetLocale("en");
+            current.SetValue(null, run);
+            viewport.AddChild(window);
+            var lifecycle = (IUILifecycleInvoker)window;
+            lifecycle.InvokeInitEvent();
+            lifecycle.InvokeOpen();
+            await NextFramesAsync();
+
+            var preview = window.GetNode<Control>("MarblePreview");
+            var large = window.GetNode<MarblePanelCmp>("MarblePreview/Center/Panel");
+            var previewBoard = large.GetNode<MarbleBoardCmp>("Margin/VBox/Board");
+            Require(!preview.Visible, "preview must start hidden during card play");
+
+            typeof(CombatWin)
+                .GetMethod("CastActiveSkill", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(window, [0]);
+            typeof(CombatWin)
+                .GetMethod("OnTargetPicked", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(window, [new CombatTargetRef(ECombatSide.Enemy, 0)]);
+            Require(party[0].SkillCounter == 0, "laser active skill was not cast");
+            // 先播施加标记的 buff 弹入，再进入镭射展示。
+            await ToSignal(GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
+            Require(preview.Visible, "laser skill did not open the marble board showcase");
+            Require(previewBoard.Fx.Lasers.Count == 0, "laser must wait 1 second before firing");
+
+            await ToSignal(GetTree().CreateTimer(1.0), SceneTreeTimer.SignalName.Timeout);
+            Require(preview.Visible && previewBoard.Fx.Lasers.Count > 0,
+                "laser did not fire after the 1 second pre-delay");
+            Require(large.GetNode<Button>("Margin/VBox/Header/BtnToggle").IsVisibleInTree() == false,
+                "programmatic showcase must hide the preview toggle");
+
+            await ToSignal(GetTree().CreateTimer(1.15), SceneTreeTimer.SignalName.Timeout);
+            Require(!preview.Visible, "marble board showcase did not close after the 1 second post-delay");
+        }
+        finally
+        {
             viewport.QueueFree();
             await NextFramesAsync();
             current.SetValue(null, previous);

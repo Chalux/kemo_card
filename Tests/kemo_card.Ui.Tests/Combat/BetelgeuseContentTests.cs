@@ -22,8 +22,58 @@ public sealed class BetelgeuseContentTests
     private const string Occultation = "betelgeuse_occulation";
     private const string Devour = "betelgeuse_devour_the_heavens";
 
+    private const string P1 = "betelgeuse_passive_p1";
+    private const string P2 = "betelgeuse_passive_p2";
+    private const string P3 = "betelgeuse_passive_p3";
+    private const string P4 = "betelgeuse_passive_p4";
+
+    private const string OrionAlpha = "betelgeuse_orion_alpha";
+    private const string ChargeTwo = "betelgeuse_charge_two";
+    private const string ChargeThree = "betelgeuse_charge_three";
+    private const string DevourStance = "betelgeuse_dth_stance_buff";
+
     [Test]
-    public void C_skill_deals_red_defense_damage_and_grants_capped_shield()
+    public void Definition_is_unblocked_with_reworked_chain_passives_and_preserved_cards()
+    {
+        var definitions = BaseGameContent.Load();
+        var character = definitions.Characters[CharacterId];
+
+        Assert.That(character.Disabled, Is.False, "参宿四重做完成后应解除屏蔽");
+        Assert.That(
+            character.ActiveSkillChain.Select(tier => (tier.SkillId, tier.Cooldown)).ToArray(),
+            Is.EqualTo(new[]
+            {
+                (OrionAlpha, 5),
+                (ChargeTwo, 5),
+                (ChargeThree, 5),
+            }),
+            "三档主动技统一 CD 5（累计进度 5 / 10 / 15）");
+        Assert.That(character.CSkillId, Is.EqualTo("betelgeuse_c_skill"));
+        Assert.That(
+            character.Passives.Select(passive => passive.BuffId).ToArray(),
+            Is.EqualTo(new[] { P1, P2, P3, P4 }));
+        Assert.That(
+            character.Passives.Select(passive => passive.RequiredStars).ToArray(),
+            Is.EqualTo(new[] { 1, 1, 2, 2 }));
+        Assert.That(
+            character.Cards,
+            Is.EqualTo(new[] { CrimsonMatrix, Occultation, Devour, KeyClosure }));
+
+        // Card costs/types/targets/stats stay unchanged by the rework.
+        Assert.That(definitions.Cards[KeyClosure].Cost, Is.EqualTo(1));
+        Assert.That(definitions.Cards[CrimsonMatrix].Cost, Is.EqualTo(2));
+        Assert.That(definitions.Cards[Occultation].Cost, Is.EqualTo(2));
+        Assert.That(definitions.Cards[Devour].Cost, Is.EqualTo(2));
+        foreach (var cardId in new[] { KeyClosure, CrimsonMatrix, Occultation, Devour })
+        {
+            Assert.That(definitions.Cards[cardId].CardType, Is.EqualTo(ECardType.Guard));
+            Assert.That(definitions.Cards[cardId].TargetSide, Is.EqualTo(ETargetSide.Self));
+            Assert.That(definitions.Cards[cardId].TargetScope, Is.EqualTo(ETargetScope.Self));
+        }
+    }
+
+    [Test]
+    public void C_skill_grants_capped_per_ccount_shield_and_red_defense_damage()
     {
         using var sim = BuildSim();
         sim.PlayerTeam.Characters[0].Asc.SetBaseValue(AttributeIds.Defense, 20f);
@@ -32,101 +82,196 @@ public sealed class BetelgeuseContentTests
         Assert.That(sim.TryApply(new EndMarbleCommand()).Success, Is.True);
         sim.AdvancePhase();
 
-        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(240f), "10% * 20 * 30 = 60");
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(25f), "1 * 30 capped at 25");
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(240f),
+            "10% * 20 Defense * 30 C-Count = 60");
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(25f),
+            "30 C-Count shield capped at 25");
     }
 
     [Test]
-    public void Active_three_tiers_apply_cumulative_thresholds_and_effects()
+    public void Active_tier_one_grants_25_shield_4_taunt_and_one_red_orb()
     {
         using var sim = BuildSim(reserves: 10);
         var c0 = sim.PlayerTeam.Characters[0];
         c0.GainSkillCounter(5);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
-        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(4f));
-        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(8f));
-        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(2));
 
-        using var sim3 = BuildSim(reserves: 10);
-        var t3Char = sim3.PlayerTeam.Characters[0];
-        t3Char.GainSkillCounter(14);
-        Assert.That(sim3.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
-        Assert.That(t3Char.SkillCounter, Is.EqualTo(4), "T3 refunds 4 skill counter");
-        Assert.That(t3Char.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(45f));
-        Assert.That(sim3.PlayerTeam.Characters.All(c =>
-            Math.Abs(c.Asc.GetCurrentValue(AttributeIds.Defense) - 12f) < 0.01f &&
-            Math.Abs(c.Asc.GetCurrentValue(AttributeIds.DamageTakenScale) - (-0.15f)) < 0.001f), Is.True);
-        // fillToCap grants Red orbs up to cap (triggers auto-burst if 7 reached, or fills up to 7)
-        Assert.That(sim3.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.LessThan(300f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(25f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(4f));
+        Assert.That(sim.PlayerTeam.Characters[1].Asc.GetCurrentValue(AttributeIds.Shield), Is.Zero,
+            "T1 shield is self-only");
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(1));
+        Assert.That(sim.Orbs.Queue.Orbs[0].OrbTypeId, Is.EqualTo("red"));
     }
 
     [Test]
-    public void Four_exclusive_cards_and_counters_execute_properly()
+    public void Active_tier_two_shields_all_allies_taunts_self_grants_orbs_and_recolors_pegs()
+    {
+        using var sim = BuildSim(reserves: 10);
+        var c0 = sim.PlayerTeam.Characters[0];
+        var ally = sim.PlayerTeam.Characters[1];
+        SetPegs(sim, MarbleColor.Yellow, 5);
+        c0.GainSkillCounter(10);
+        Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
+
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(20f));
+        Assert.That(ally.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(20f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(4f));
+        Assert.That(ally.Asc.GetCurrentValue(AttributeIds.Taunt), Is.Zero, "taunt is self-only");
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(2));
+        Assert.That(sim.Marble.CountPegsByColor(MarbleColor.Red), Is.EqualTo(3));
+    }
+
+    [Test]
+    public void Active_tier_three_shields_all_allies_buffs_defense_grants_four_orbs_and_spawns_red_pegs()
+    {
+        using var sim = BuildSim(reserves: 10);
+        var c0 = sim.PlayerTeam.Characters[0];
+        var ally = sim.PlayerTeam.Characters[1];
+        SetPegs(sim, MarbleColor.Yellow, 5);
+        c0.GainSkillCounter(15);
+        Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
+
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(30f));
+        Assert.That(ally.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(30f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(8f));
+        Assert.That(ally.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(8f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Taunt), Is.Zero);
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(4));
+        Assert.That(sim.Marble.CountPegsByColor(MarbleColor.Red), Is.EqualTo(2));
+        Assert.That(sim.Marble.Pegs.Count, Is.EqualTo(7), "5 existing pegs + 2 spawned Red pegs");
+    }
+
+    [Test]
+    public void Four_exclusive_cards_apply_reworked_shield_defense_taunt_draw_orb_and_recolor()
     {
         using var sim = BuildSim([KeyClosure, CrimsonMatrix, Occultation, Devour], reserves: 10);
-        // Pre-fill 5 Red orbs so Occultation (+2 Red) auto-bursts 7 orbs while KeyClosure's watcher is active
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Red, 0, 5);
+        SetPegs(sim, MarbleColor.Yellow, 5);
+        var c0 = sim.PlayerTeam.Characters[0];
+        var ally = sim.PlayerTeam.Characters[1];
+
         for (var i = 0; i < 4; i++)
             Assert.That(sim.TryApply(new PlayCardCommand(0, i, [])).Success, Is.True);
         sim.TransitionTo(ECombatPhase.CardExecution);
         sim.AdvancePhase();
 
-        var c0 = sim.PlayerTeam.Characters[0];
-        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(6f + 8f + 10f));
-        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(5f));
-        // 25 (Occultation) + 28 (4*7 orb watcher capped at 28) = 53
-        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(53f));
-        Assert.That(c0.ComputeDrawCount(), Is.GreaterThanOrEqualTo(2));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(45f), "20 (Key Closure) + 25 (Occultation)");
+        Assert.That(ally.Asc.GetCurrentValue(AttributeIds.Shield), Is.Zero);
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(18f), "8 (Crimson Matrix) + 10 (Devour)");
+        Assert.That(ally.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(8f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(4f));
+        Assert.That(ally.Asc.GetCurrentValue(AttributeIds.Taunt), Is.Zero);
+        Assert.That(sim.Marble.CountPegsByColor(MarbleColor.Red), Is.EqualTo(3));
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(1));
+        Assert.That(sim.Orbs.Queue.Orbs[0].OrbTypeId, Is.EqualTo("red"));
+        Assert.That(c0.DrawPile.Count, Is.EqualTo(9), "Key Closure draws 1 from the 10-card reserve pile");
 
-        // Enemy attack triggers Devour stance counter (20 + 2.0 * Def)
-        sim.TransitionTo(ECombatPhase.Enemy);
-        sim.AdvancePhase();
-        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.LessThan(300f));
-        Assert.That(sim.Orbs.Queue.Count, Is.GreaterThanOrEqualTo(1));
+        // Devour the Heavens stance: first hit per turn grants 1 Red orb (once per turn, not per hit).
+        Assert.That(c0.Buffs.Find(DevourStance), Is.Not.Null);
+        var enemy = new CombatTargetRef(ECombatSide.Enemy, 0);
+        sim.Buffs.FireOnDamagedHits(sim, 0, 3, enemy);
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(2), "3 hits in the same turn -> only 1 orb");
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(300f),
+            "Devour stance only grants a Red orb without counterattack (counter comes from 2★ p3)");
+
+        sim.Buffs.FireTurnStart(sim);
+        sim.Buffs.FireOnDamagedHits(sim, 0, 1, enemy);
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(3), "new turn -> first hit grants another orb");
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(300f));
     }
 
     [Test]
-    public void Passives_wire_taunt_progress_ondamaged_and_peg_count_orb_scale()
+    public void Passives_p1_and_p2_grant_defense_taunt_and_emit_cadence_progress()
     {
         using var sim = BuildSim();
         var c0 = sim.PlayerTeam.Characters[0];
-        sim.Buffs.Apply(sim, new(ECombatSide.Player, 0), "betelgeuse_passive_p1");
-        sim.Buffs.Apply(sim, new(ECombatSide.Player, 0), "betelgeuse_passive_p2");
-        sim.Buffs.Apply(sim, new(ECombatSide.Player, 0), "betelgeuse_passive_p3");
-        sim.Buffs.Apply(sim, new(ECombatSide.Player, 0), "betelgeuse_passive_p4");
+        var ally = sim.PlayerTeam.Characters[1];
+        sim.Buffs.Apply(sim, new(ECombatSide.Player, 0), P1);
+        sim.Buffs.Apply(sim, new(ECombatSide.Player, 0), P2);
 
-        // P1: Immune seal + permanent Taunt +5
-        Assert.That(c0.Buffs.HasTag(BuiltinBuffTags.TraitImmuneSeal), Is.True);
-        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(5f));
-
-        // P2: WaveStart progress (+2 self, +1 ally matching Red|Astronomy|Unknown)
-        sim.Buffs.FireWaveStart(sim);
-        Assert.That(sim.PlayerTeam.Characters.Select(c => c.SkillCounter).ToArray(), Is.EqualTo(new[] { 2, 1 }));
-
-        // P4: Base Def +4 and 10 Red pegs -> +0.30 Red OrbDamageScale (elementMask 1)
         Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(4f));
-        sim.Marble.ResetBoard(Enumerable.Range(0, 10).Select(i => new MarblePegDefinition(
-            $"p{i}",
-            new MarbleVec(100 + i * 20, 100),
-            10f,
-            1,
-            null,
-            MarbleColor.Red)));
-        sim.Buffs.FireTurnStart(sim);
-        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.OrbDamageScaleFor(EElement.Red)), Is.EqualTo(0.30f).Within(0.001f));
-        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.OrbDamageScaleFor(EElement.Blue)), Is.Zero);
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Taunt), Is.EqualTo(4f));
 
-        // P3: Enemy hits c0 -> heals 12, counters, gains 1 Red orb
-        sim.PlayerTeam.ApplySharedDamage(50f);
-        var beforeHp = sim.PlayerTeam.SharedHp;
-        sim.TransitionTo(ECombatPhase.Enemy);
-        sim.AdvancePhase();
-        var allDmg = sim.Presentation.Drain().OfType<DamageDealtEvent>().ToArray();
-        var damage = (int)allDmg.Where(e => e.Target.Side == ECombatSide.Player).Sum(e => e.Amount);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(beforeHp - damage + 12));
-        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health),
-            Is.EqualTo(300f - (15f + 1.8f * 4f + c0.Asc.GetCurrentValue(AttributeIds.Damage))).Within(0.01f));
+        // P2 wave start: self +2, allied Red / Astronomy / Unknown each +1 (stacking).
+        sim.Buffs.FireWaveStart(sim);
+        Assert.That(c0.SkillCounter, Is.EqualTo(2));
+        Assert.That(ally.SkillCounter, Is.EqualTo(1), "Blue Astronomy ally matches Astronomy only (+1)");
+
+        // P2 in-wave cadence: every 8th turn start only.
+        sim.IncrementTurnsIntoWave();
+        sim.Buffs.FireTurnStart(sim);
+        Assert.That(c0.SkillCounter, Is.EqualTo(2), "turn 1 is not a multiple of 8");
+        Assert.That(ally.SkillCounter, Is.EqualTo(1));
+
+        for (var i = 0; i < 7; i++)
+            sim.IncrementTurnsIntoWave();
+        sim.Buffs.FireTurnStart(sim);
+        Assert.That(c0.SkillCounter, Is.EqualTo(4), "turn 8: self +2");
+        Assert.That(ally.SkillCounter, Is.EqualTo(2), "turn 8: Astronomy ally +1");
+    }
+
+    [Test]
+    public void Passive_p3_counters_first_hit_per_turn_and_grants_one_red_orb()
+    {
+        using var sim = BuildSim();
+        var c0 = sim.PlayerTeam.Characters[0];
+        sim.Buffs.Apply(sim, new(ECombatSide.Player, 0), P1);
+        sim.Buffs.Apply(sim, new(ECombatSide.Player, 0), P3);
+        var attacker = new CombatTargetRef(ECombatSide.Enemy, 0);
+
+        sim.Buffs.FireOnDamagedHits(sim, 0, 1, attacker);
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(276f),
+            "16 + 200% * 4 Defense = 24 counter damage to the attacker");
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(1));
         Assert.That(sim.Orbs.Queue.Orbs[0].OrbTypeId, Is.EqualTo("red"));
+
+        // Same turn second hit is blocked by oncePerTurn on the whole ChainEffects payload.
+        sim.Buffs.FireOnDamagedHits(sim, 0, 1, attacker);
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(276f));
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(1));
+
+        // Next turn resets the once-per-turn gate.
+        sim.Buffs.FireTurnStart(sim);
+        sim.Buffs.FireOnDamagedHits(sim, 0, 1, attacker);
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(252f));
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void Passive_p4_grants_starburst_shield_to_all_allies_and_scales_red_orb_damage_by_red_pegs()
+    {
+        using var sim = BuildSim();
+        var c0 = sim.PlayerTeam.Characters[0];
+        var ally = sim.PlayerTeam.Characters[1];
+        var redScaleKey = AttributeIds.OrbDamageScaleFor(EElement.Red);
+
+        // 5 Red pegs -> +25% on every ally (helper buff applied to all allies via p4 onApply).
+        SetPegs(sim, MarbleColor.Red, 5);
+        sim.Buffs.Apply(sim, new(ECombatSide.Player, 0), P4);
+        Assert.That(c0.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0.25f).Within(0.001f));
+        Assert.That(ally.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0.25f).Within(0.001f));
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.OrbDamageScaleFor(EElement.Blue)), Is.Zero,
+            "elementMask 1 only boosts Red orbs");
+
+        // 10 Red pegs -> +50% cap; 15 Red pegs stays capped at +50%.
+        SetPegs(sim, MarbleColor.Red, 10);
+        sim.Buffs.FireTurnStart(sim);
+        Assert.That(c0.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0.5f).Within(0.001f));
+        Assert.That(ally.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0.5f).Within(0.001f));
+
+        SetPegs(sim, MarbleColor.Red, 15);
+        sim.Buffs.FireTurnStart(sim);
+        Assert.That(c0.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0.5f).Within(0.001f));
+        Assert.That(ally.Asc.GetCurrentValue(redScaleKey), Is.EqualTo(0.5f).Within(0.001f));
+
+        // Each Starburst grants 20 Shield to every ally (p4 itself is Self-scoped on Betelgeuse only).
+        sim.Buffs.FireStarburst(sim);
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(20f));
+        Assert.That(ally.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(20f));
+
+        sim.Buffs.FireStarburst(sim);
+        Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(40f));
+        Assert.That(ally.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(40f));
     }
 
     [Test]
@@ -137,6 +282,19 @@ public sealed class BetelgeuseContentTests
         Assert.That(tackle.TargetOverride, Is.Not.Null);
         Assert.That(tackle.TargetOverride!.Side, Is.EqualTo(ETargetSide.Enemy));
         Assert.That(tackle.TargetOverride.Scope, Is.EqualTo(ETargetScope.Single));
+    }
+
+    private static void SetPegs(CombatSimulation sim, MarbleColor color, int count)
+    {
+        sim.Marble.ResetBoard(
+            Enumerable.Range(0, count)
+                .Select(i => new MarblePegDefinition(
+                    $"peg-{i}",
+                    new MarbleVec(80f + (i % 5) * 60f, 100f + (i / 5) * 60f),
+                    12f,
+                    1,
+                    color: color))
+                .ToArray());
     }
 
     private static CombatSimulation BuildSim(string[]? cards = null, int reserves = 0)

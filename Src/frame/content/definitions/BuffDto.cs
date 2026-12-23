@@ -217,6 +217,18 @@ public sealed class BuffEffectHooksDto
     /// <summary>弹珠累计 Count 跨越里程碑步长（默认 15）时触发。</summary>
     [JsonPropertyName("onMarbleCountMilestone")]
     public List<EffectRefDto> OnMarbleCountMilestone { get; init; } = [];
+
+    /// <summary>弹珠阶段开始、全部额外弹珠入队后触发。</summary>
+    [JsonPropertyName("onMarblePhaseStart")]
+    public List<EffectRefDto> OnMarblePhaseStart { get; init; } = [];
+
+    /// <summary>弹珠连锁成功触发（至少命中 1 枚撞钉）后触发。</summary>
+    [JsonPropertyName("onMarbleChainTriggered")]
+    public List<EffectRefDto> OnMarbleChainTriggered { get; init; } = [];
+
+    /// <summary>任意充能撞钉触发后触发（全队监听；配合 oncePerTurn / maxPerTurn 限制次数）。</summary>
+    [JsonPropertyName("onChargePegTriggered")]
+    public List<EffectRefDto> OnChargePegTriggered { get; init; } = [];
 }
 
 public sealed class BuffDto

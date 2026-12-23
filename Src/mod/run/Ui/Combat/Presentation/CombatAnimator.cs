@@ -1,6 +1,7 @@
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Mod.Combat;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
@@ -414,11 +415,19 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         return Task.CompletedTask;
     }
 
-    private Task PlayMarbleFx(MarbleFxEvent evt)
+    public Task PlayMarbleFxBatchAsync(IReadOnlyList<MarbleFxEvent> batch)
     {
-        _view?.PlayMarbleFxEvent(evt.Event);
-        return Task.CompletedTask;
+        if (_view is null || !IsInsideTree() || batch.Count == 0)
+            return Task.CompletedTask;
+
+        var events = new MarbleEvent[batch.Count];
+        for (var i = 0; i < batch.Count; i++)
+            events[i] = batch[i].Event;
+        return _view.PlayMarbleFxBatchAsync(events);
     }
+
+    private Task PlayMarbleFx(MarbleFxEvent evt) =>
+        _view?.PlayMarbleFxBatchAsync([evt.Event]) ?? Task.CompletedTask;
 
     private async Task PlayCSkillTriggeredAsync(CSkillTriggeredEvent evt)
     {

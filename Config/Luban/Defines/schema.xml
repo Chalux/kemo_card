@@ -152,7 +152,10 @@
         <var name="perGroup" type="int?" comment="每档撞钉数"/>
         <var name="valuePerStep" type="float?" comment="每档数值"/>
         <var name="maxValue" type="float?" comment="数值上限"/>
-        <var name="step" type="float?" comment="每档队伍生命上限"/>
+        <var name="cap" type="float?" comment="数值上限（别名，maxValue 为空时生效）"/>
+        <var name="step" type="float?" comment="每档队伍生命上限 / PegColorCountScaled 每档撞钉数（别名，perGroup 未配置时生效）"/>
+        <var name="buffId" type="string?" comment="BuffStacksScaled：按层数取值的 Buff id"/>
+        <var name="valuePerStack" type="float?" comment="BuffStacksScaled：每层数值"/>
     </bean>
     <bean name="AttributeModifierDef">
         <var name="attributeId" type="string?" comment="属性 id"/>
@@ -209,6 +212,9 @@
         <var name="onCSkillSettled" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCSkillSettled"/>
         <var name="onCardDiscarded" type="(list#sep=|),EffectRef" comment="Buff 钩子 onCardDiscarded"/>
         <var name="onMarbleCountMilestone" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleCountMilestone"/>
+        <var name="onMarblePhaseStart" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarblePhaseStart"/>
+        <var name="onMarbleChainTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onMarbleChainTriggered"/>
+        <var name="onChargePegTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onChargePegTriggered"/>
     </bean>
     <bean name="WeightedEventRef">
         <var name="eventId" type="string?" comment="事件 id"/>
@@ -242,6 +248,7 @@
         <var name="initialEnergy" type="int?" comment="初始能量"/>
         <var name="portraits" type="CharacterPortraits?" comment="立绘配置"/>
         <var name="presentation" type="CharacterPresentation?" comment="表现配置"/>
+        <var name="disabled" type="bool?" comment="是否屏蔽"/>
     </bean>
     <bean name="EnemyDef">
         <var name="id" type="string" comment="敌人 id"/>

@@ -15,8 +15,11 @@ public sealed class ActiveSkillTextBuilderTests
     {
         "UI_CHARACTER_ACTIVE_SKILL_TITLE" => "主动技",
         "UI_CHARACTER_ACTIVE_SKILL_THRESHOLD" => "（技能 {0}）",
+        "UI_CHARACTER_C_SKILL_TITLE" => "C技",
         "skill.glacial.name" => "冰川溢出",
         "skill.glacial.desc" => "自身 3 回合物理攻击 +6。",
+        "skill.c.name" => "双星光辉",
+        "skill.c.desc" => "回复队伍生命。",
         _ => key,
     };
 
@@ -105,5 +108,46 @@ public sealed class ActiveSkillTextBuilderTests
         var character = new CharacterDto();
         Assert.That(ActiveSkillTextBuilder.Entries(character, _ => null, Translate), Is.Empty);
         Assert.That(ActiveSkillTextBuilder.Block(character, _ => null, Translate), Is.Empty);
+    }
+
+    [Test]
+    public void CSkillBlock_formats_valid_c_skill_and_returns_empty_when_missing()
+    {
+        var character = new CharacterDto { CSkillId = "c" };
+        var block = ActiveSkillTextBuilder.CSkillBlock(
+            character,
+            id => id == "c" ? Skill("skill.c") : null,
+            Translate);
+        Assert.That(block, Is.EqualTo("[b]C技[/b]\n回复队伍生命。"));
+
+        Assert.That(ActiveSkillTextBuilder.CSkillBlock(new CharacterDto(), _ => null, Translate), Is.Empty);
+        Assert.That(ActiveSkillTextBuilder.CSkillBlock(character, _ => null, Translate), Is.Empty);
+    }
+
+    [Test]
+    public void CharacterSkillsBlock_combines_active_and_c_skill_blocks()
+    {
+        SkillDto? Resolve(string id) => id switch
+        {
+            "glacial" => Skill("skill.glacial"),
+            "c" => Skill("skill.c"),
+            _ => null,
+        };
+
+        var both = new CharacterDto
+        {
+            ActiveSkillChain = [new ActiveSkillChainEntryDto { SkillId = "glacial", Cooldown = 8 }],
+            CSkillId = "c",
+        };
+        Assert.That(
+            ActiveSkillTextBuilder.CharacterSkillsBlock(both, Resolve, Translate),
+            Is.EqualTo("[b]主动技[/b]\n[font_size=16]冰川溢出[/font_size]（技能 8）\n自身 3 回合物理攻击 +6。\n\n[b]C技[/b]\n回复队伍生命。"));
+
+        var onlyC = new CharacterDto { CSkillId = "c" };
+        Assert.That(
+            ActiveSkillTextBuilder.CharacterSkillsBlock(onlyC, Resolve, Translate),
+            Is.EqualTo("[b]C技[/b]\n回复队伍生命。"));
+
+        Assert.That(ActiveSkillTextBuilder.CharacterSkillsBlock(new CharacterDto(), Resolve, Translate), Is.Empty);
     }
 }

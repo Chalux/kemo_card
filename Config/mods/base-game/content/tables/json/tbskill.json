@@ -43,9 +43,6 @@
       },
       {
         "effectId": "ac_active_heal"
-      },
-      {
-        "effectId": "ac_active_aura"
       }
     ],
     "actionRefs": [],
@@ -99,9 +96,6 @@
     "effectRefs": [
       {
         "effectId": "anubis_c_dmg_10"
-      },
-      {
-        "effectId": "anubis_c_dmg_bonus3"
       }
     ],
     "actionRefs": [],
@@ -136,15 +130,13 @@
         "actionId": "anubis_active_atk_act"
       },
       {
-        "actionId": "anubis_active_cannon"
-      },
-      {
-        "actionId": "anubis_active_balls"
+        "actionId": "anubis_active_red_balls_act"
       }
     ],
     "targetOverride": {
-      "side": "Enemy",
-      "scope": "All"
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
     },
     "tags": [
       "active"
@@ -184,15 +176,12 @@
     "effectRefs": [
       {
         "effectId": "bach_c_dmg"
-      },
-      {
-        "effectId": "bach_c_dmg_bonus"
       }
     ],
     "actionRefs": [],
     "targetOverride": {
       "side": "Enemy",
-      "scope": "All",
+      "scope": "Single",
       "targetCount": 1
     },
     "tags": [
@@ -207,9 +196,6 @@
     "actionRefs": [
       {
         "actionId": "bach_cantata_dmg"
-      },
-      {
-        "actionId": "bach_cantata_charge"
       }
     ],
     "tags": []
@@ -224,10 +210,7 @@
         "actionId": "bach_t2_dmg"
       },
       {
-        "actionId": "bach_t2_ally_buff"
-      },
-      {
-        "actionId": "bach_t2_cost_down"
+        "actionId": "bach_t2_charge"
       }
     ],
     "targetOverride": {
@@ -243,9 +226,6 @@
     "descId": "skill.bach_fugue.desc",
     "effectRefs": [
       {
-        "effectId": "bach_fugue_dmg"
-      },
-      {
         "effectId": "bach_fugue_cond_charge"
       }
     ],
@@ -260,12 +240,6 @@
     "actionRefs": [
       {
         "actionId": "bach_t1_dmg"
-      },
-      {
-        "actionId": "bach_t1_card_buff"
-      },
-      {
-        "actionId": "bach_t1_energy"
       }
     ],
     "targetOverride": {
@@ -283,9 +257,6 @@
     "actionRefs": [
       {
         "actionId": "bach_hymn_buff"
-      },
-      {
-        "actionId": "bach_hymn_charge"
       }
     ],
     "tags": []
@@ -297,9 +268,6 @@
     "effectRefs": [
       {
         "effectId": "bach_trio_base_hits"
-      },
-      {
-        "effectId": "bach_trio_bonus_hit"
       }
     ],
     "actionRefs": [],
@@ -588,10 +556,10 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "bg_c_dmg"
+        "actionId": "betelgeuse_c_dmg"
       },
       {
-        "actionId": "bg_c_shield"
+        "actionId": "betelgeuse_c_shield"
       }
     ],
     "targetOverride": {
@@ -610,19 +578,16 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "bg_t3_draw"
+        "actionId": "betelgeuse_t3_shield"
       },
       {
-        "actionId": "bg_t3_ally_aura"
+        "actionId": "betelgeuse_t3_def"
       },
       {
-        "actionId": "bg_t3_shield"
+        "actionId": "betelgeuse_t3_orbs"
       },
       {
-        "actionId": "bg_t3_fill_orbs"
-      },
-      {
-        "actionId": "bg_t3_refund"
+        "actionId": "betelgeuse_t3_spawn"
       }
     ],
     "targetOverride": {
@@ -639,19 +604,16 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "bg_t2_draw"
+        "actionId": "betelgeuse_t2_shield"
       },
       {
-        "actionId": "bg_t2_ally_def"
+        "actionId": "betelgeuse_t2_stance"
       },
       {
-        "actionId": "bg_t2_shield"
+        "actionId": "betelgeuse_t2_orbs"
       },
       {
-        "actionId": "bg_t2_orbs"
-      },
-      {
-        "actionId": "bg_t2_spawn_pegs"
+        "actionId": "betelgeuse_t2_recolor"
       }
     ],
     "targetOverride": {
@@ -668,13 +630,10 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "bg_cm_def"
+        "actionId": "betelgeuse_cm_def"
       },
       {
-        "actionId": "bg_cm_draw"
-      },
-      {
-        "actionId": "bg_cm_pegs"
+        "actionId": "betelgeuse_cm_recolor"
       }
     ],
     "tags": []
@@ -686,7 +645,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "bg_dth_stance"
+        "actionId": "betelgeuse_dth_stance"
       }
     ],
     "tags": []
@@ -698,10 +657,10 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "bg_kc_ally_def"
+        "actionId": "betelgeuse_kc_shield"
       },
       {
-        "actionId": "bg_kc_watch"
+        "actionId": "betelgeuse_kc_draw"
       }
     ],
     "tags": []
@@ -710,21 +669,15 @@
     "id": "betelgeuse_occulation",
     "displayNameId": "card.betelgeuse_occulation.name",
     "descId": "skill.betelgeuse_occulation.desc",
-    "effectRefs": [
+    "effectRefs": [],
+    "actionRefs": [
       {
-        "effectId": "bg_occ_shield"
+        "actionId": "betelgeuse_occ_shield"
       },
       {
-        "effectId": "bg_occ_draw"
-      },
-      {
-        "effectId": "bg_occ_orb"
-      },
-      {
-        "effectId": "bg_occ_bonus_orb"
+        "actionId": "betelgeuse_occ_orb"
       }
     ],
-    "actionRefs": [],
     "tags": []
   },
   {
@@ -734,13 +687,13 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "bg_t1_draw"
+        "actionId": "betelgeuse_t1_shield"
       },
       {
-        "actionId": "bg_t1_stance"
+        "actionId": "betelgeuse_t1_stance"
       },
       {
-        "actionId": "bg_t1_orbs"
+        "actionId": "betelgeuse_t1_orbs"
       }
     ],
     "targetOverride": {
@@ -756,19 +709,13 @@
     "descId": "skill.carter_aishi_rescue.desc",
     "effectRefs": [
       {
-        "effectId": "carter_aishi_guard_eff"
-      },
-      {
         "effectId": "carter_aishi_shield_eff"
       },
       {
         "effectId": "carter_aishi_balls_eff"
       },
       {
-        "effectId": "carter_aishi_energy_c3"
-      },
-      {
-        "effectId": "carter_aishi_draw_c3"
+        "effectId": "carter_aishi_draw"
       }
     ],
     "actionRefs": [],
@@ -782,12 +729,6 @@
     "actionRefs": [
       {
         "actionId": "carter_blood_ladder_shield"
-      },
-      {
-        "actionId": "carter_blood_ladder_draw"
-      },
-      {
-        "actionId": "carter_blood_ladder_apply_res"
       }
     ],
     "tags": []
@@ -802,10 +743,10 @@
         "actionId": "carter_c_dmg"
       },
       {
-        "actionId": "carter_c_shield"
+        "actionId": "carter_c_def"
       },
       {
-        "actionId": "carter_c_def"
+        "actionId": "carter_c_def_stacks"
       }
     ],
     "targetOverride": {
@@ -824,16 +765,13 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "carter_frenzied_taunt"
-      },
-      {
-        "actionId": "carter_open_frenzied_domain"
-      },
-      {
-        "actionId": "carter_frenzied_draw"
-      },
-      {
         "actionId": "carter_crescendo_plus_1"
+      },
+      {
+        "actionId": "carter_frenzied_shield"
+      },
+      {
+        "actionId": "carter_frenzied_counter_apply"
       }
     ],
     "targetOverride": {
@@ -854,7 +792,7 @@
         "actionId": "carter_heaven_gate_shield"
       },
       {
-        "actionId": "carter_heaven_gate_apply_mending"
+        "actionId": "carter_heaven_gate_draw"
       }
     ],
     "tags": []
@@ -867,12 +805,6 @@
     "actionRefs": [
       {
         "actionId": "carter_radio_guard"
-      },
-      {
-        "actionId": "carter_radio_apply_counter"
-      },
-      {
-        "actionId": "carter_radio_draw"
       }
     ],
     "tags": []
@@ -883,9 +815,6 @@
     "descId": "skill.chalux_resolve.desc",
     "effectRefs": [],
     "actionRefs": [
-      {
-        "actionId": "chalux_resolve_watch_act"
-      },
       {
         "actionId": "chalux_resolve_fu_act"
       }
@@ -915,9 +844,6 @@
     "actionRefs": [
       {
         "actionId": "chalux_c_dmg"
-      },
-      {
-        "actionId": "chalux_c_stack_might"
       }
     ],
     "targetOverride": {
@@ -939,10 +865,10 @@
         "actionId": "chalux_active_might"
       },
       {
-        "actionId": "chalux_active_def_zero"
+        "actionId": "chalux_active_sword"
       },
       {
-        "actionId": "chalux_active_blue_expand"
+        "actionId": "chalux_active_blue_balls"
       }
     ],
     "targetOverride": {
@@ -964,9 +890,6 @@
       },
       {
         "actionId": "chalux_orca_might"
-      },
-      {
-        "actionId": "chalux_orca_ball"
       }
     ],
     "tags": []
@@ -981,10 +904,7 @@
         "actionId": "chalux_path_hit"
       },
       {
-        "actionId": "chalux_path_atk"
-      },
-      {
-        "actionId": "chalux_path_balls"
+        "actionId": "chalux_path_blue_balls"
       }
     ],
     "tags": []
@@ -1857,7 +1777,7 @@
         "effectId": "kagi_c_dmg"
       },
       {
-        "effectId": "kagi_c_shred"
+        "effectId": "kagi_c_atk_buff"
       }
     ],
     "actionRefs": [],
@@ -1878,9 +1798,6 @@
     "actionRefs": [
       {
         "actionId": "kagi_apply_hunters_mark"
-      },
-      {
-        "actionId": "kagi_apply_hunters_atk"
       }
     ],
     "tags": []
@@ -1917,9 +1834,6 @@
     "actionRefs": [
       {
         "actionId": "kagi_apply_target_mark"
-      },
-      {
-        "actionId": "kagi_active_destr"
       },
       {
         "actionId": "kagi_active_laser"
@@ -3944,6 +3858,9 @@
     "actionRefs": [
       {
         "actionId": "crocell_ward_script_shield"
+      },
+      {
+        "actionId": "crocell_ward_script_draw"
       }
     ],
     "tags": []
@@ -3956,6 +3873,9 @@
     "actionRefs": [
       {
         "actionId": "crocell_frost_theorem_dmg"
+      },
+      {
+        "actionId": "crocell_frost_theorem_draw"
       }
     ],
     "tags": []
@@ -3967,10 +3887,10 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "crocell_arcane_lattice_shield"
+        "actionId": "crocell_arcane_lattice_def"
       },
       {
-        "actionId": "crocell_arcane_lattice_draw"
+        "actionId": "crocell_arcane_lattice_pegs"
       }
     ],
     "tags": []
@@ -3982,7 +3902,10 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "crocell_abyssal_proof_dmg"
+        "actionId": "crocell_abyssal_proof_weak"
+      },
+      {
+        "actionId": "crocell_abyssal_proof_balls"
       }
     ],
     "tags": []
@@ -3997,7 +3920,10 @@
         "actionId": "crocell_active_shield"
       },
       {
-        "actionId": "crocell_active_draw"
+        "actionId": "crocell_active_def"
+      },
+      {
+        "actionId": "crocell_active_pegs"
       }
     ],
     "targetOverride": {
@@ -4016,10 +3942,10 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "crocell_c_dmg"
+        "actionId": "crocell_c_shield"
       },
       {
-        "actionId": "crocell_c_shield"
+        "actionId": "crocell_c_dmg"
       }
     ],
     "targetOverride": {
@@ -4139,7 +4065,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "arion_sea_verse_dmg"
+        "actionId": "arion_sea_verse_buff"
       }
     ],
     "tags": []
@@ -4163,10 +4089,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "arion_tidal_chorus_draw"
-      },
-      {
-        "actionId": "arion_tidal_chorus_charge"
+        "actionId": "arion_tidal_chorus_buff"
       }
     ],
     "tags": []
@@ -4178,10 +4101,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "arion_heroic_anthem_shield"
-      },
-      {
-        "actionId": "arion_heroic_anthem_draw"
+        "actionId": "arion_heroic_anthem_buff"
       }
     ],
     "tags": []
@@ -4190,21 +4110,18 @@
     "id": "arion_dolphin_song",
     "displayNameId": "skill.arion_dolphin_song.name",
     "descId": "skill.arion_dolphin_song.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "arion_active_shield"
+        "effectId": "arion_active_crescendo"
       },
       {
-        "actionId": "arion_active_draw"
-      },
-      {
-        "actionId": "arion_active_charge"
+        "effectId": "arion_active_heal"
       }
     ],
+    "actionRefs": [],
     "targetOverride": {
-      "side": "Self",
-      "scope": "Self",
+      "side": "Ally",
+      "scope": "Team",
       "targetCount": 1
     },
     "tags": [
@@ -4215,18 +4132,21 @@
     "id": "arion_c_skill",
     "displayNameId": "skill.arion_c_skill.name",
     "descId": "skill.arion_c_skill.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "arion_c_dmg"
+        "effectId": "arion_c_heal"
       },
       {
-        "actionId": "arion_c_shield"
+        "effectId": "arion_c_next_crescendo"
+      },
+      {
+        "effectId": "arion_c_ally_charge"
       }
     ],
+    "actionRefs": [],
     "targetOverride": {
-      "side": "Enemy",
-      "scope": "Single",
+      "side": "Ally",
+      "scope": "Team",
       "targetCount": 1
     },
     "tags": [

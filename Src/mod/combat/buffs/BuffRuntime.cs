@@ -91,6 +91,9 @@ public sealed class BuffRuntime
             return new BuffApplyResult(true);
 
         var instance = StackOrAdd(simulation, container, holder, def, parameters, applier ?? holder);
+        // 新挂 / 叠层的 Buff 可能立刻满足或打破其它持有者条件（如 HasTaunt、BuffStacksAtLeast），
+        // 必须当场重估休眠，而不是等到下个回合开始。
+        RefreshHolderDormancy(simulation, holder);
         RefreshEnemyPresenceConditions(simulation);
         if (holder.Side == ECombatSide.Enemy && def.EffectiveTags.Any(BuiltinBuffTags.IsDebuffTag))
             FireDebuffAppliedToEnemy(simulation, holder);
@@ -127,14 +130,18 @@ public sealed class BuffRuntime
         var existing = container.All.FirstOrDefault(instance => !instance.IsDomainOwned && instance.Def.Id == def.Id);
         if (existing is not null)
         {
+            var effectiveMaxStacks = container.ResolveEffectiveMaxStacks(def);
+            existing.EffectiveMaxStacks = effectiveMaxStacks;
             switch (def.StackRule)
             {
                 case EBuffStackRule.Add:
                     var stacksBefore = existing.Stacks;
-                    existing.AddStack(def.MaxStacks);
+                    existing.AddStack(effectiveMaxStacks);
                     if (existing.Stacks != stacksBefore)
                     {
                         existing.RegisterModifiers(GetAsc(simulation, holder));
+                        container.RefreshStackScaledModifiers(def.Id);
+                        RefreshHolderDormancy(simulation, holder);
                         simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, def.Id, existing.Stacks));
                         if (!existing.IsDormant)
                             FireHook(simulation, holder, existing, def.Hooks.OnStackChanged);
@@ -142,10 +149,12 @@ public sealed class BuffRuntime
                     return existing;
                 case EBuffStackRule.AddAndRefresh:
                     var prevStacks = existing.Stacks;
-                    existing.AddStackAndRefresh(def.MaxStacks);
+                    existing.AddStackAndRefresh(effectiveMaxStacks);
                     if (existing.Stacks != prevStacks)
                     {
                         existing.RegisterModifiers(GetAsc(simulation, holder));
+                        container.RefreshStackScaledModifiers(def.Id);
+                        RefreshHolderDormancy(simulation, holder);
                         simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, def.Id, existing.Stacks));
                         if (!existing.IsDormant)
                             FireHook(simulation, holder, existing, def.Hooks.OnStackChanged);
@@ -155,7 +164,7 @@ public sealed class BuffRuntime
                     existing.RefreshDuration();
                     return existing;
                 case EBuffStackRule.Independent:
-                    if (container.All.Count(item => !item.IsDomainOwned && item.Def.Id == def.Id) >= Math.Max(1, def.MaxStacks))
+                    if (container.All.Count(item => !item.IsDomainOwned && item.Def.Id == def.Id) >= effectiveMaxStacks)
                         return existing;
                     break;
             }
@@ -196,6 +205,7 @@ public sealed class BuffRuntime
                 FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
         }
 
+        RefreshHolderDormancy(simulation, holder);
         RefreshEnemyPresenceConditions(simulation);
         return removedCount;
     }
@@ -225,6 +235,7 @@ public sealed class BuffRuntime
         }
         foreach (var handle in effects)
             if (asc.RemoveActiveEffect(handle)) removed++;
+        RefreshHolderDormancy(simulation, holder);
         RefreshEnemyPresenceConditions(simulation);
         return removed;
     }
@@ -308,6 +319,16 @@ public sealed class BuffRuntime
         simulation.Presentation.Emit(new BuffRemovedEvent(new BuffHolderRef(holder), instance.Def.Id));
         if (!instance.IsDormant)
             FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
+        RefreshHolderDormancy(simulation, holder);
+    }
+
+    /// <summary>按持有者当前状态重估其容器内全部 Buff 的休眠状态（属性/层数/标签变化后立即生效）。</summary>
+    private void RefreshHolderDormancy(CombatSimulation simulation, CombatTargetRef holder)
+    {
+        var container = TryResolveContainer(simulation, holder);
+        if (container is null)
+            return;
+        container.EvaluateDormancy(BuildConditionContext(simulation, holder));
     }
 
     /// <summary>敌方标签/存活状态改变后立即同步存在条件，不提前重估出牌或回合条件。</summary>
@@ -454,6 +475,18 @@ public sealed class BuffRuntime
             FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarbleCountMilestone);
     }
 
+    /// <summary>弹珠阶段开始（全部额外弹珠已入队）：对全队角色各分发一次 onMarblePhaseStart。</summary>
+    public void FireMarblePhaseStart(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarblePhaseStart);
+
+    /// <summary>弹珠连锁成功触发（至少命中 1 枚撞钉）后：对全队角色各分发一次 onMarbleChainTriggered。</summary>
+    public void FireMarbleChainTriggered(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnMarbleChainTriggered);
+
+    /// <summary>任意充能撞钉触发后：对全队角色各分发一次 onChargePegTriggered。</summary>
+    public void FireChargePegTriggered(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnChargePegTriggered);
+
     internal void FireShieldDepleted(CombatSimulation simulation, int index)
     {
         var character = simulation.PlayerTeam.Characters[index];
@@ -505,10 +538,15 @@ public sealed class BuffRuntime
                 // 否则聚合器里还留着旧层数的幅度（例：两层 +6 掉成一层后仍按 +12 结算）。
                 var stacksBefore = instance.Stacks;
                 instance.TickTurnEnd();
-                if (!instance.IsExpired && instance.Stacks != stacksBefore)
+                if (!instance.IsExpired && (instance.Stacks != stacksBefore || instance.HasTurnDependentModifiers))
                 {
                     instance.RegisterModifiers(GetAsc(simulation, holder));
-                    simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, instance.Def.Id, instance.Stacks));
+                    if (instance.Stacks != stacksBefore)
+                    {
+                        container.RefreshStackScaledModifiers(instance.Def.Id);
+                        RefreshHolderDormancy(simulation, holder);
+                        simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, instance.Def.Id, instance.Stacks));
+                    }
                 }
             }
 
@@ -524,6 +562,7 @@ public sealed class BuffRuntime
                 simulation.Presentation.Emit(new BuffRemovedEvent(holderRef, instance.Def.Id));
                 if (!instance.IsDormant)
                     FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
+                RefreshHolderDormancy(simulation, holder);
             }
         }
         RefreshEnemyPresenceConditions(simulation);
@@ -649,6 +688,7 @@ public sealed class BuffRuntime
                 simulation.Presentation.Emit(new BuffRemovedEvent(new BuffHolderRef(holder), instance.Def.Id));
                 if (!instance.IsDormant)
                     FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
+                RefreshHolderDormancy(simulation, holder);
             }
         }
     }

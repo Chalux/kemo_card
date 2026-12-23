@@ -592,7 +592,8 @@ public sealed class ContentDefinitionValidator
             foreach (var modifier in buff.Modifiers)
                 if (modifier.Magnitude.Kind is not (EMagnitudeKind.Scalar or EMagnitudeKind.SetByCaller or
                     EMagnitudeKind.PartyCountScaled or EMagnitudeKind.TeamMaxHealthScaled or
-                    EMagnitudeKind.PegColorCountScaled or EMagnitudeKind.TeamMaxHealthStepScaled))
+                    EMagnitudeKind.PegColorCountScaled or EMagnitudeKind.TeamMaxHealthStepScaled or
+                    EMagnitudeKind.BuffStacksScaled))
                     errors.Add(new(EContentCategory.Buff, buff.Id, $"Unsupported buff magnitude kind '{modifier.Magnitude.Kind}'."));
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnApply, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnTurnStart, store, errors);
@@ -627,6 +628,9 @@ public sealed class ContentDefinitionValidator
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCSkillSettled, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCardDiscarded, store, errors);
             ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleCountMilestone, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarblePhaseStart, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleChainTriggered, store, errors);
+            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnChargePegTriggered, store, errors);
 
             // 持有者条件（2026-09-26 统一为战斗条件列表）与连携属性注入：
             // 条件写错 = buff 永远休眠，注入写错 = 连携统计静默缺属性，都必须拦下。

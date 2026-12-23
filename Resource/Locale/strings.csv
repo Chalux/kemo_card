@@ -218,6 +218,11 @@ UI_DEBUG_FX_GLASS,镜界破碎,Glass Shatter
 UI_DEBUG_FX_THUNDER,雷印天罚,Thunder Seal
 UI_DEBUG_FX_ECLIPSE,星蚀坍缩,Eclipse
 UI_DEBUG_FX_METEOR,陨火轰坠,Meteor
+UI_DEBUG_FX_PILLAR,天穹裁决,Solar Pillar
+UI_DEBUG_FX_FANG,幽冥噬咬,Phantom Fang
+UI_DEBUG_FX_ICE_TORNADO,冰龙卷,Ice Tornado
+UI_DEBUG_FX_CHAIN,断罪锁链,Chain Rupture
+UI_DEBUG_FX_BUTTERFLY,绯蝶葬花,Butterfly Requiem
 UI_DEBUG_FX_POWER,力度,Force
 UI_DEBUG_FX_SPEED,倍速,Speed
 UI_DEBUG_FX_FLASH,闪屏,Flash
@@ -242,6 +247,8 @@ UI_DEBUG_TRIGGER_CHARGE_PEG,触发充能钉,Trigger Charge Peg
 UI_DEBUG_CCOUNT_LABEL,C-Count,C-Count
 UI_DEBUG_ADD_CCOUNT,增加 C-Count,Add C-Count
 UI_DEBUG_SETTLE_CSKILL,结算 C 技,Settle C-Skills
+UI_DEBUG_SKILL_LABEL,技能进度,Skill Progress
+UI_DEBUG_ADD_SKILL_PROGRESS,增加技能进度,Add Skill Progress
 UI_DEBUG_CRESCENDO_LABEL,渐强,Crescendo
 UI_DEBUG_SET_CRESCENDO,设置渐强,Set Crescendo
 UI_DEBUG_CORN_LABEL,玉米粒数,Corn Count
@@ -275,6 +282,7 @@ UI_CHARACTER_PASSIVE_STAR_PREFIX,[{0}星],[{0}-Star]
 UI_CHARACTER_PASSIVE_LOCKED_SUFFIX,（未解锁）,(Locked)
 UI_CHARACTER_ACTIVE_SKILL_TITLE,主动技,Active Skill
 UI_CHARACTER_ACTIVE_SKILL_THRESHOLD,（技能 {0}）, (Skill {0})
+UI_CHARACTER_C_SKILL_TITLE,C技,C-Skill
 UI_CHARACTER_ATTRS_TITLE,属性,Attributes
 UI_CARD_NAME,卡牌名,Card Name
 UI_CARD_DESC,卡牌描述,Card Description
@@ -512,6 +520,8 @@ COND_CHARGE_PEG_LAST_TURN_SHORT,未触发充能撞钉,Charge peg not triggered
 COND_CHARGE_PEG_LAST_TURN_LONG,上一回合需要触发过充能撞钉,Requires triggering a charge peg last turn
 COND_HAS_SHIELD_OR_TAUNT_SHORT,无护盾或嘲讽,No shield or taunt
 COND_HAS_SHIELD_OR_TAUNT_LONG,持有者需要拥有护盾或嘲讽,Requires holder to have Shield or Taunt
+COND_HAS_TAUNT_SHORT,未处于嘲讽,Not taunting
+COND_HAS_TAUNT_LONG,持有者需要处于嘲讽状态,Requires holder to be taunting
 COND_ACTIVE_SKILL_CAST_SHORT,未施放主动技,Active skill not cast
 COND_ACTIVE_SKILL_CAST_LONG,本回合需要施放过主动技能,Requires casting an active skill this turn
 COND_BUFF_STACKS_SHORT,层数不足,Not enough stacks
@@ -616,3 +626,10 @@ UI_SKILL_FORMULA_HEAL,{0}+{1}%回复量,{0} + {1}% Heal Power
 UI_SKILL_FORMULA_HEAL_ONLY,{0}%回复量,{0}% Heal Power
 UI_SKILL_FORMULA_DEF,{0}+{1}%防御力,{0} + {1}% Defense
 UI_SKILL_FORMULA_DEF_ONLY,{0}%防御力,{0}% Defense
+UI_CODEX_FILTER_DISABLED,已屏蔽,Blocked
+UI_CODEX_BOOL_YES,是,Yes
+UI_CODEX_BOOL_NO,否,No
+UI_CODEX_CHAR_DISABLED_BADGE,已屏蔽,Blocked
+KW_GLACIAL_DRAGON_MIGHT_TITLE,极寒龙威,Glacial Dragon Might
+KW_GLACIAL_DRAGON_MIGHT_DESC,克鲁克斯的专属成长状态。每层+2攻击，上限6层（2★被动可提升至12层并使每层额外+10队伍最大生命上限），持续至战斗结束。,"Chalux's signature growth status. Grants +2 Attack per stack (max 6; raised to 12 with +10 Team Max HP per stack by his 2-star passive) until combat ends."
+

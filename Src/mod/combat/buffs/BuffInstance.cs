@@ -32,6 +32,12 @@ public sealed class BuffInstance
     public CombatTargetRef? Applier { get; }
 
     public int Stacks { get; private set; } = 1;
+
+    /// <summary>
+    /// 生效的最大层数上限：缺省 = <see cref="BuffDto.MaxStacks"/>，可被持有者身上带
+    /// <c>maxStacksOverrideBuffId</c> / <c>maxStacksOverride</c> 参数的生效 Buff 抬高（由 <see cref="BuffRuntime"/> 同步）。
+    /// </summary>
+    public int EffectiveMaxStacks { get; internal set; } = 1;
     private bool _deferFirstTurnEnd;
 
     /// <summary>领域生命周期持有的独立实例，普通同名投放和驱散不得覆盖它。</summary>
@@ -60,6 +66,9 @@ public sealed class BuffInstance
     public bool IsDormant { get; private set; }
 
     public bool IsExpired => RemainingTurns is <= 0;
+
+    /// <summary>是否持有随回合数轮换的属性修正（如 <c>cycleValues</c> 数组），回合末需重算聚合值。</summary>
+    public bool HasTurnDependentModifiers => Params is not null && Params.ContainsKey("cycleValues");
 
     /// <summary>充能计数（<see cref="BuiltinBuffTags.SlotCharge"/>）：打出一张牌递减，归零触发并重置。</summary>
     public int ChargeCounter { get; private set; }
@@ -91,6 +100,7 @@ public sealed class BuffInstance
     {
         ArgumentNullException.ThrowIfNull(def);
         Def = def;
+        EffectiveMaxStacks = Math.Max(1, def.MaxStacks);
         Applier = applier;
         _deferFirstTurnEnd = def.DeferFirstTurnEnd;
         _magnitudeResolver = magnitudeResolver;
@@ -336,12 +346,14 @@ public sealed class BuffInstance
                 return magnitudeDef.Scalar;
             case EMagnitudeKind.SetByCaller when Params is not null &&
                 !string.IsNullOrWhiteSpace(magnitudeDef.CallerName) &&
-                Params.TryGetValue(magnitudeDef.CallerName, out var value) &&
-                KemoCard.Frame.Content.ContentParameters.TryFloat(value, out var parsed):
-                return parsed;
+                Params.TryGetValue(magnitudeDef.CallerName, out var value):
+                if (TryEvaluateCyclingValue(value, out var cycled))
+                    return cycled;
+                return KemoCard.Frame.Content.ContentParameters.TryFloat(value, out var parsed) ? parsed : 0f;
             case EMagnitudeKind.PartyCountScaled:
             case EMagnitudeKind.PegColorCountScaled:
             case EMagnitudeKind.TeamMaxHealthStepScaled:
+            case EMagnitudeKind.BuffStacksScaled:
                 return _magnitudeResolver?.Invoke(magnitudeDef) ?? 0f;
             case EMagnitudeKind.TeamMaxHealthScaled:
                 // 快照语义：第一次求值（挂载/结算当场）取值一次，之后队伍生命上限变化不影响本实例。
@@ -367,6 +379,29 @@ public sealed class BuffInstance
             .Where(pair => pair.Key is not ("hookTargets" or "targetFilter" or "turnInterval" or "triggerInterval" or "oncePerTurn" or "anyProducer" or "maxPerTurn" or "oncePerWave" or "oncePerCombat" or "limitKey"))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         return filtered.Count > 0 ? filtered : null;
+    }
+
+    private bool TryEvaluateCyclingValue(object? value, out float result)
+    {
+        result = 0f;
+        var elapsed = Math.Max(0, FullDuration - (RemainingTurns ?? FullDuration));
+        if (value is System.Text.Json.JsonElement json && json.ValueKind == System.Text.Json.JsonValueKind.Array)
+        {
+            var count = json.GetArrayLength();
+            if (count <= 0)
+                return false;
+            var item = json[elapsed % count];
+            return KemoCard.Frame.Content.ContentParameters.TryFloat(item, out result);
+        }
+
+        if (value is System.Collections.IList list)
+        {
+            if (list.Count <= 0)
+                return false;
+            return KemoCard.Frame.Content.ContentParameters.TryFloat(list[elapsed % list.Count], out result);
+        }
+
+        return false;
     }
 
     private int? ReadIntParam(string key)

@@ -18,7 +18,7 @@ public sealed class AlphaCentauriContentTests
     private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
 
     [Test]
-    public void C_skill_heals_by_heal_power_and_buffs_yellow_or_astronomy_allies()
+    public void C_skill_heals_by_heal_power_and_buffs_yellow_astronomy_academic_heal_power_only()
     {
         using var sim = NewSimulation();
         sim.PlayerTeam.ApplySharedDamage(500);
@@ -29,29 +29,26 @@ public sealed class AlphaCentauriContentTests
         sim.AdvancePhase();
 
         Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(512).Within(0.01), "6% * 20 * 10 = 12");
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(25));
-        Assert.That(sim.PlayerTeam.Characters[1].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(25), "Yellow Human matches Yellow");
-        Assert.That(sim.PlayerTeam.Characters[2].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(25), "Blue Astronomy matches Astronomy");
-        Assert.That(sim.PlayerTeam.Characters[3].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20), "Green Animal does not match");
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(25));
+        Assert.That(sim.PlayerTeam.Characters[1].Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(11), "Yellow Human matches Yellow (+5)");
+        Assert.That(sim.PlayerTeam.Characters[2].Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(11), "Blue Astronomy matches Astronomy (+5)");
+        Assert.That(sim.PlayerTeam.Characters[3].Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(6), "Green Animal does not match");
+        // Attack should NOT be increased
+        Assert.That(sim.PlayerTeam.Characters.All(c => Math.Abs(c.Asc.GetCurrentValue(AttributeIds.Attack) - 20f) < 0.01f), Is.True);
     }
 
     [Test]
-    public void Active_grants_three_yellow_orbs_heals_and_buffs_team_for_two_turns()
+    public void Active_grants_three_yellow_orbs_and_heals_without_team_buff()
     {
         using var sim = NewSimulation();
         sim.PlayerTeam.ApplySharedDamage(500);
         Cast(sim);
 
         Assert.That(sim.Orbs.Queue.Orbs.Select(o => o.OrbTypeId), Is.EqualTo(new[] { "yellow", "yellow", "yellow" }));
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(554).Within(0.01), "45 + 1.5 * 6 = 54");
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(536).Within(0.01), "24 + 2.0 * 6 = 36");
         Assert.That(sim.PlayerTeam.Characters.All(c =>
-            Math.Abs(c.Asc.GetCurrentValue(AttributeIds.Attack) - 26f) < 0.01f &&
-            Math.Abs(c.Asc.GetCurrentValue(AttributeIds.OrbDamageScale) - 0.3f) < 0.01f), Is.True);
-
-        sim.Buffs.FireTurnEnd(sim);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(26));
-        sim.Buffs.FireTurnEnd(sim);
-        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20));
+            Math.Abs(c.Asc.GetCurrentValue(AttributeIds.Attack) - 20f) < 0.01f &&
+            Math.Abs(c.Asc.GetCurrentValue(AttributeIds.OrbDamageScale)) < 0.01f), Is.True);
     }
 
     [Test]
@@ -70,8 +67,8 @@ public sealed class AlphaCentauriContentTests
         Mark(sim, 2);
         Mark(sim, 3);
 
-        // 南天星光：22 + 100% 回复量 = 28 治疗；其余三张不再治疗。
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(500 + 28).Within(0.01));
+        // 南天星光：6 + 50% 回复量 = 9 治疗；其余三张不再治疗。
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(500 + 9).Within(0.01));
         // 1 + 1 + 2 + 3 = 7 费，移除临时能量后无返还。
         Assert.That(sim.PlayerTeam.Characters[0].AvailableEnergy, Is.EqualTo(10 - 7));
         // 半人马引航改为对己方单体 +2 技能进度，不再奖励自身能量。

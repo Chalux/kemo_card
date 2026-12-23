@@ -73,8 +73,12 @@ public static class CodexFilterDefinitions
         ECharFilterField.Element => "UI_CODEX_FILTER_ELEMENT",
         ECharFilterField.Role => "UI_CODEX_FILTER_ROLE",
         ECharFilterField.Race => "UI_CODEX_FILTER_RACE",
+        ECharFilterField.Disabled => "UI_CODEX_FILTER_DISABLED",
         _ => field.ToString(),
     };
+
+    public static string GetBoolLocaleKey(bool value) =>
+        value ? "UI_CODEX_BOOL_YES" : "UI_CODEX_BOOL_NO";
 
     public static bool TryGetRaceLocaleKey(ERace race, out string key)
     {

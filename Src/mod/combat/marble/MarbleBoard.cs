@@ -79,6 +79,9 @@ public sealed partial class MarbleBoard
     /// <summary>本轮 SCP 阈值偏移（负数为降低需求）。</summary>
     public int ScpThresholdOffset { get; set; }
 
+    /// <summary>连锁命中获得 Count 的倍率（1 = 默认，2 = 增加 1 倍）。</summary>
+    public double ChainCountMultiplier { get; set; } = 1d;
+
     /// <summary>本轮蓝弹珠撞钉时额外使撞钉膨胀 1 次（克鲁克斯主动技）。</summary>
     public bool ExpandPegOnBlueHit { get; set; }
 
@@ -1163,6 +1166,8 @@ public sealed partial class MarbleBoard
         var pegColor = peg.Color;
         var isHeal = MarbleColorRules.IsPinkInteraction(sourceColor, pegColor);
         var gained = ComputeGained(multiplierPoints, pegPoints, sourceColor, pegColor);
+        if (sourceKind == MarblePegHitSourceKind.Chain && ChainCountMultiplier != 1d)
+            gained = SaturateToCount(gained * Math.Max(0d, ChainCountMultiplier));
         if (isHeal)
             HealCount = SaturateToCount(HealCount + gained);
         else
@@ -1256,6 +1261,8 @@ public sealed partial class MarbleBoard
             else if (attached.Kind == EMarblePegEffectKind.Chain && attached.ChainSpec is { RemainingCharges: > 0 } chain)
             {
                 chain.RemainingCharges--;
+                if (chain.RemainingCharges <= 0 && !attached.Persistent)
+                    peg.AttachedEffect = null;
                 TriggerChain(peg, chain, multiplierPoints, sourceColor, ballId, events);
             }
         }

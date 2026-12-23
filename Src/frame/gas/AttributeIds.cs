@@ -151,6 +151,15 @@ public static class AttributeIds
     /// <summary>全队基础弹珠发射数加成（按所有友方累加）。</summary>
     public const string TeamBaseBallsBonus = "TeamBaseBallsBonus";
 
+    /// <summary>本回合额外发射的蓝元素弹珠数（轮值角色作用域，在弹珠阶段开始时入队）。</summary>
+    public const string ExtraBlueBalls = "ExtraBlueBalls";
+
+    /// <summary>本回合额外发射的红元素弹珠数（轮值角色作用域，在弹珠阶段开始时入队）。</summary>
+    public const string ExtraRedBalls = "ExtraRedBalls";
+
+    /// <summary>连锁获得 Count 的额外倍率（按全队累加；+1 表示增加 1 倍，即 2 倍）。</summary>
+    public const string ChainCountScale = "ChainCountScale";
+
     /// <summary>普攻与追打无视目标防御比例（[0, 1]）。</summary>
     public const string NormalAttackIgnoreDefenseRatio = "NormalAttackIgnoreDefenseRatio";
 

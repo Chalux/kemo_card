@@ -73,4 +73,19 @@ public static class CombatAnimationTiming
 
     /// <summary>结算面板收束退场时长（秒）。</summary>
     public const float MarbleSettlementExit = 0.22f;
+
+    /// <summary>镭射发射前展开弹珠盘后的等待时长（秒）。</summary>
+    public const float MarbleLaserPreDelay = 1.0f;
+
+    /// <summary>镭射发射后关闭弹珠盘前的等待时长（秒）。</summary>
+    public const float MarbleLaserPostDelay = 1.0f;
+
+    /// <summary>弹珠盘已展开时等待镭射特效播完的最短结算时长（秒）。</summary>
+    public const float MarbleLaserSettleDelay = 0.6f;
+
+    /// <summary>轮询盘面活跃镭射特效是否结束的间隔（秒）。</summary>
+    public const float MarbleLaserPollInterval = 0.05f;
+
+    /// <summary>等待盘面活跃镭射特效结束的最大保护时长（秒）。</summary>
+    public const float MarbleLaserMaxWait = 1.5f;
 }

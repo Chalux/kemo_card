@@ -48,9 +48,9 @@ public sealed class ContentModLoaderTests
 
         Assert.That(binary.Cards["alpha_centauri_binary_resonance"].SkillRefs[0].SkillId,
             Is.EqualTo(json.Cards["alpha_centauri_binary_resonance"].SkillRefs[0].SkillId));
-        Assert.That(binary.Effects["ac_active_aura"].Params, Is.Not.Null);
-        Assert.That(binary.Effects["ac_active_aura"].Params!.Count,
-            Is.EqualTo(json.Effects["ac_active_aura"].Params!.Count));
+        Assert.That(binary.Effects["ac_active_heal"].Params, Is.Not.Null);
+        Assert.That(binary.Effects["ac_active_heal"].Params!.Count,
+            Is.EqualTo(json.Effects["ac_active_heal"].Params!.Count));
         Assert.That(binary.OrbTypes, Has.Count.EqualTo(json.OrbTypes.Count));
     }
 

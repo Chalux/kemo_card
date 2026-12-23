@@ -140,7 +140,7 @@ public sealed class AnubisContentTests
     }
 
     [Test]
-    public void Active_buffs_attack_first_lasts_3_turns_and_p1_grants_200_followup_without_seal_immunity()
+    public void Active_buffs_attack_12_for_3_turns_and_grants_team_2_extra_red_balls_for_1_turn()
     {
         using var sim = BuildTeamSim(out var chars);
         Assert.That(chars[0].Buffs.HasTag(BuiltinBuffTags.TraitImmuneSeal), Is.False);
@@ -148,28 +148,40 @@ public sealed class AnubisContentTests
         chars[0].GainSkillCounter(8);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
 
-        // 先 +10 攻击(20->30)，再造成 60 + 400%*30 = 180，乘 P4 技能伤 1.5 = 270
-        // 同时触发 P2 对随机(优先标记)敌方轰出 (60 + 250%*30) * 1.5 = 202.5
-        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(30f));
-        var totalDamage = (2000 - sim.EnemyTeam.Enemies[0].CurrentHp) + (2000 - sim.EnemyTeam.Enemies[1].CurrentHp);
-        Assert.That(totalDamage, Is.EqualTo(270 + 270 + 202).Or.EqualTo(270 + 270 + 203));
+        // 自身 3 回合 +12 攻击力 (20->32)
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(32f));
+        // 己方全体 1 回合追加 2 颗红元素弹珠
+        Assert.That(chars.All(c => Math.Abs(c.Asc.GetCurrentValue(AttributeIds.ExtraRedBalls) - 2f) < 0.01f), Is.True);
+        var queueBefore = sim.Marble.Queue.Count;
+        sim.BeginMarblePhase();
+        Assert.That(sim.Marble.Queue.Count, Is.EqualTo(queueBefore + 2));
+        Assert.That(sim.Marble.Queue.Items.Count(b => b.Color == KemoCard.Mod.Combat.Marble.MarbleColor.Red), Is.EqualTo(2));
 
-        // P1：1 回合 200% 追打
-        Assert.That(FollowUpAttack.ResolvePercent(chars[0]), Is.EqualTo(200f));
-        Assert.That(FollowUpAttack.ResolveOwnerMultiplier(chars[0]), Is.EqualTo(2f));
-
-        // 第 1 回合结束：追打到期，攻击 buff 剩 2 回合
+        // 第 1 回合结束：追打到期，额外红弹珠 buff 到期，攻击 buff 剩 2 回合
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(FollowUpAttack.ResolvePercent(chars[0]), Is.EqualTo(0f));
-        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(30f));
+        Assert.That(chars.All(c => Math.Abs(c.Asc.GetCurrentValue(AttributeIds.ExtraRedBalls)) < 0.01f), Is.True);
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(32f));
 
         // 第 2 回合结束：攻击 buff 剩 1 回合
         sim.Buffs.FireTurnEnd(sim);
-        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(30f));
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(32f));
 
         // 第 3 回合结束：攻击 buff 到期回到 20
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f));
+    }
+
+    [Test]
+    public void C_skill_deals_10_percent_attack_times_c_count_red_damage_and_counts_as_skill_damage()
+    {
+        using var sim = BuildTeamSim(out var chars, applyAnubisPassives: false);
+        chars[0].Asc.SetBaseValue(AttributeIds.SkillDamageDealtScale, 0.5f);
+        sim.Marble.AddCCount(0, 10);
+        sim.NormalAttacks.SettleMarblePhase(sim);
+
+        // 10% * 20 * 10 = 20; * (1 + 0.5) = 30
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(2000f - 30f).Within(0.05f));
     }
 
     [Test]

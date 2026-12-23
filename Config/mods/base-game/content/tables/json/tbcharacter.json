@@ -135,7 +135,7 @@
       },
       {
         "skillId": "bach_charge_two",
-        "cooldown": 4
+        "cooldown": 6
       }
     ],
     "cSkillId": "bach_c_skill",
@@ -180,7 +180,7 @@
       },
       {
         "skillId": "betelgeuse_charge_two",
-        "cooldown": 4
+        "cooldown": 5
       },
       {
         "skillId": "betelgeuse_charge_three",
@@ -337,7 +337,8 @@
     ],
     "race": "God, Angel",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "einstein",
@@ -382,7 +383,8 @@
     ],
     "race": "Human, Academic",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "eta_carinae",
@@ -423,7 +425,8 @@
     ],
     "race": "Astronomy, Calamity",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "fomalhaut",
@@ -464,7 +467,8 @@
     ],
     "race": "Astronomy, Unknown",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "hualing",
@@ -505,7 +509,8 @@
     ],
     "race": "Machine, Human",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "mother_machine",
@@ -546,7 +551,8 @@
     ],
     "race": "Machine, Academic",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "perseus",
@@ -587,7 +593,8 @@
     ],
     "race": "Human, God",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "reinhardt",
@@ -628,7 +635,8 @@
     ],
     "race": "Animal, Hero",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "reno",
@@ -669,7 +677,8 @@
     ],
     "race": "Dragon",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "sagittarius_a_star",
@@ -722,7 +731,8 @@
     ],
     "race": "Astronomy, Fantasy",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "turing",
@@ -763,7 +773,8 @@
     ],
     "race": "Human, Academic",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "von_neumann",
@@ -804,7 +815,8 @@
     ],
     "race": "Human, Academic",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "weilong",
@@ -849,7 +861,8 @@
     ],
     "race": "Machine, Dragon",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "xuanyu",
@@ -890,7 +903,8 @@
     ],
     "race": "Machine, Animal",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "zeus",
@@ -935,7 +949,8 @@
     ],
     "race": "God",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "xihe",
@@ -976,7 +991,8 @@
     ],
     "race": "Astronomy, God",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "enigma",
@@ -1017,7 +1033,8 @@
     ],
     "race": "Machine, Unknown",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "salamander",
@@ -1058,7 +1075,8 @@
     ],
     "race": "Academic, Dragon",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "paganini",
@@ -1099,7 +1117,8 @@
     ],
     "race": "Melody, Demon",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "hydra",
@@ -1140,7 +1159,8 @@
     ],
     "race": "Dragon, Calamity",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "dracula",
@@ -1181,7 +1201,8 @@
     ],
     "race": "Dragon, Demon",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "crocell",
@@ -1263,7 +1284,8 @@
     ],
     "race": "Angel, Plant",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "arion",
@@ -1274,7 +1296,7 @@
     "activeSkillChain": [
       {
         "skillId": "arion_dolphin_song",
-        "cooldown": 8
+        "cooldown": 5
       }
     ],
     "cSkillId": "arion_c_skill",
@@ -1345,7 +1367,8 @@
     ],
     "race": "Dragon, Hero",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   },
   {
     "id": "morpheus",
@@ -1386,6 +1409,7 @@
     ],
     "race": "Fantasy, God",
     "maxEnergy": 8,
-    "initialEnergy": 3
+    "initialEnergy": 3,
+    "disabled": true
   }
 ]

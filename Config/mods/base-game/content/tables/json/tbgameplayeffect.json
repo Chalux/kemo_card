@@ -1139,5 +1139,49 @@
     "immunityTags": [],
     "removeEffectsWithTags": [],
     "domainBuffRefs": []
+  },
+  {
+    "id": "blue_c_def_damage",
+    "displayNameId": "ge.blue_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue",
+        "attackScale": 0,
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "blue_def_damage",
+    "displayNameId": "ge.blue_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue",
+        "attackScale": 0,
+        "attackAttribute": "Defense"
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
   }
 ]

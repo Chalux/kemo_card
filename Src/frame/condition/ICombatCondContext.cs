@@ -104,6 +104,9 @@ public interface ICombatCondContext
 
     bool SubjectHasShieldOrTaunt() => false;
 
+    /// <summary>条件主体当前嘲讽属性值是否大于 0（供 <c>HasTaunt</c> 条件用）。</summary>
+    bool SubjectHasTaunt() => false;
+
     bool ActiveSkillCastThisTurn(bool selfOnly) => false;
 
     int GetBuffStacks(string buffId, bool teamWide) => 0;

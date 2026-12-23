@@ -3,7 +3,7 @@
 （原「内容 Mod 管道」规格；2026-09-21 并入两份内容 DTO 与角色/战斗实例规格）
 
 **日期**：2026-05-17  
-**最后修订**：2026-12-18（移除角色 `tags` 字段与角色图鉴 Tag 筛选；记录本轮角色内容调整与新增角色）  
+**最后修订**：2026-12-22（新增 §21 内容描述文案规范）  
 **状态**：已定稿（对话评审合并；2026-07-30 单轨合并修订；2026-09-21 内容与数据域下级规格合并；2026-12-11 精简）  
 **关系**：服从 [总规格](2026-05-11-kemo-card-design.md)。本文是**内容与数据域**的唯一权威文档 —— **内容 Mod 管道 + 内容定义 DTO + 角色/战斗实例**。战斗运行时（阶段机 / 伤害 / GAS 结算）归 [战斗规格](2026-07-21-combat-system-design.md)；Buff 运行时与连携归 [战斗规格](2026-07-21-combat-system-design.md) §13；条件域与 CondType 归 [UI 与运行时规格](2026-05-15-ui-manager-design.md) §16；Mod 脚本宿主归 [jsenv-mod-scripting](2026-05-15-ui-manager-design.md)；普通攻击运行时归 [普通攻击规格](2026-07-21-combat-system-design.md)。  
 **范围**：① 磁盘内容包 Mod 的发现、启用、依赖排序、冲突合并、定义注册表刷新（原「内容 Mod 管道」职责）；② 卡牌 / 技能 / Buff / 效果 / 角色 / 敌人 / 战斗 / 事件 / 道具 / 故事的内容定义 DTO、枚举、加载与校验；③ `CharacterInstance` / `HandSlot` / `CharacterBattleInstance` 及直接依赖类型；④ 内容域的收敛事实（种族 / 稀有度档名 / 字段移除）与卡组属性预算。与 C# 功能 Mod 分界；不含脚本宿主细节与 Mod 设置 UI 具体实现。  
@@ -26,6 +26,7 @@
 - **2026-09-21**：并入三份下级规格（两份内容 DTO 规格 + 角色实例规格，见上表）为本文 §12–§14；并入「莱因哈特套件与战斗机制扩展」的**内容域**章节为本文 §15（种族收敛、`CharacterDto.buffRefs` 移除、卡组属性预算、`ERarity` 收敛、`CharacterDto.descId` 移除）。原规格段号经各小节标题的「（原 §N）」仍可定位。
 - **2026-12-11**：精简。删除段号映射表与自检 / 合并冲突等过程性记录；清理已失效内容（`requiredPotential`、`HandSlotEffectRef`、四人队、固定 5 手牌槽、遗物投放指路、`kemo.json` 示例等），并按代码现状校正枚举与字段口径（`EElement` / `ERole` / `EItemKind` / `requiredStars`）。
 - **2026-12-18**：移除 `CharacterDto.tags` 与角色图鉴的 Tag 筛选（§13.5.1 / §19）；记录角色定位/颜色调整与新增角色（§19），同步种族参考文档的现有角色名录。
+- **2026-12-22**：新增 §21「内容描述文案规范」，统一治疗与己方全体增益的描述写法。
 
 ---
 
@@ -885,3 +886,36 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 - **角色内容调整**：`perseus` 定位改为 `Support`、`turing` 定位改为 `Defense`、`reinhardt` 定位改为 `Defense`、`xuanyu` 定位改为 `Support`；`xuanyu` 颜色改为 `Green`。`reinhardt` 种族为 `Animal, Hero`，`xuanyu` 为 `Machine, Animal`。
 - **新增角色**（占位技能与卡牌，后续重新设计）：`xihe`、`enigma`、`salamander`、`paganini`、`hydra`、`dracula`、`crocell`、`raphael`、`arion`、`yinglong`、`morpheus`。
 - 角色当前名录与种族分布见 [种族特色设计参考](../../race-design-reference.md) §2，以 `Config/mods/base-game/content/tables/json/tbcharacter.json` 为准。
+
+---
+
+## 20. 角色屏蔽开关 `disabled`（2026-12-22）
+
+- **`CharacterDto.disabled`（`bool`，默认 `false`）**：标记尚未重做完成的角色；已同步写入 `schema.xml`（`CharacterDef.disabled`）、`characters.xlsx`、`tbcharacter.json` / `tbcharacter.bytes` 与 `CharacterDto.Disabled`。
+- **数据保留策略**：被屏蔽角色仍保留在 `GameDefinitionStore.Characters` 中，供全量内容校验、测试、调试面板与开发者图鉴查看；对外查询可使用 `GameDefinitionStore.EnabledCharacters` 与 `CollectDisabledExclusiveCardIds()`。
+
+---
+
+## 21. 内容描述文案规范（2026-12-22）
+
+面向玩家的技能 / 卡牌 / 被动描述（`descId` → mod 的 `translations/strings.csv`）统一使用下列口径；**新增或修改内容时必须遵守**，改到存量条目时一并对齐。英文列同步使用对应英文模板。
+
+### 21.1 治疗
+
+- 统一模板：`队伍恢复{heal}点生命。`（英文 `Heal the team for {heal}.`）
+- 展开示例：`队伍恢复6+50%回复量点生命。`（`{heal}` 由数值预览展开为 `6+50%回复量`）
+- 治疗只作用于队伍共享生命，不用「回血」「回复队伍」「回复……的生命」等变体，也不要省略「点生命」。
+
+### 21.2 己方全体增益
+
+- 统一模板：`己方全体{N}回合[+{X}攻击，充能球伤害+{Y}%]。`
+- 展开示例：`己方全体2回合[+6攻击，充能球伤害+25%]。`
+- 群体目标统一写「己方全体」，不写「全队」；持续回合紧跟在主语后；效果集中写在方括号 `[...]` 内，多项以中文逗号「，」分隔；属性写法用 `+6攻击`，不写 `攻 +6`。
+- 方括号是描述正文而非 BBCode，`CardSummaryBuilder.StripRichText` 会原样保留。
+
+### 21.3 延迟 / 触发式群体效果
+
+- 作用对象统一写「己方全体」；效果本体连同触发时机写在方括号 `[...]` 内；有持续回合的写在主语后（`己方全体{N}回合[...]`），无回合限制的被动写 `己方全体[...]`。
+- 示例：
+  - 主动技：`敌方单体3回合[受到普攻伤害+100%，防御变为0]；己方全体1回合[所有弹珠结算完毕后，发射激烈镭射（正下）]。`
+  - 被动：`己方全体[每2次弹珠结算后，发射红元素镭射（左斜下+右斜下）]。`

@@ -44,6 +44,11 @@ public partial class AttackVfxPreview : HFlowContainer
         _effect.AddItem("UI_DEBUG_FX_THUNDER");
         _effect.AddItem("UI_DEBUG_FX_ECLIPSE");
         _effect.AddItem("UI_DEBUG_FX_METEOR");
+        _effect.AddItem("UI_DEBUG_FX_PILLAR");
+        _effect.AddItem("UI_DEBUG_FX_FANG");
+        _effect.AddItem("UI_DEBUG_FX_ICE_TORNADO");
+        _effect.AddItem("UI_DEBUG_FX_CHAIN");
+        _effect.AddItem("UI_DEBUG_FX_BUTTERFLY");
         AddChild(_effect);
         AddChild(new Label { Text = "UI_DEBUG_FX_POWER" });
         AddChild(_strength);

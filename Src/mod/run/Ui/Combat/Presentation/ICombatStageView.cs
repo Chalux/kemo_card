@@ -24,6 +24,14 @@ public interface ICombatStageView
     /// <summary>把技能动作直接产生的弹珠表现事件交给当前可见的弹珠面板。</summary>
     void PlayMarbleFxEvent(MarbleEvent evt) { }
 
+    /// <summary>批量播放连续的弹珠表现事件（默认逐条委托给 <see cref="PlayMarbleFxEvent"/>）。</summary>
+    Task PlayMarbleFxBatchAsync(IReadOnlyList<MarbleEvent> events)
+    {
+        for (var i = 0; i < events.Count; i++)
+            PlayMarbleFxEvent(events[i]);
+        return Task.CompletedTask;
+    }
+
     EnemyUnitCmp? GetEnemyUnit(int enemyIndex);
 
     HpBarCmp? SharedHpBar { get; }

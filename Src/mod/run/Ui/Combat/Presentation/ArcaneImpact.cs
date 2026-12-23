@@ -28,8 +28,9 @@ internal sealed partial class ArcaneImpact
     internal float Duration { get; }
     internal static SlashPalette DefaultPalette(AttackVfx effect) => effect switch
     {
-        AttackVfx.ThunderSeal => SlashPalette.Frost,
-        AttackVfx.Eclipse => SlashPalette.Orchid,
+        AttackVfx.ThunderSeal or AttackVfx.IceTornado => SlashPalette.Frost,
+        AttackVfx.Eclipse or AttackVfx.ButterflyRequiem => SlashPalette.Orchid,
+        AttackVfx.PhantomFang => SlashPalette.Jade,
         _ => SlashPalette.Amber
     };
 
@@ -48,6 +49,11 @@ internal sealed partial class ArcaneImpact
             AttackVfx.ThunderSeal => (ThunderHit,1.05f),
             AttackVfx.Eclipse => (EclipseHit,.98f),
             AttackVfx.Meteor => (.30f,1.18f),
+            AttackVfx.SolarPillar => (.28f,1.12f),
+            AttackVfx.PhantomFang => (.35f,1.01f),
+            AttackVfx.IceTornado => (.36f,1.22f),
+            AttackVfx.ChainRupture => (.46f,1.16f),
+            AttackVfx.ButterflyRequiem => (.40f,1.24f),
             _ => throw new ArgumentOutOfRangeException(nameof(effect))
         };
         (_edge,_body,_rim) = palette ?? DefaultPalette(effect);
@@ -56,6 +62,8 @@ internal sealed partial class ArcaneImpact
                 1+3.5f*rng.NextSingle(), rng.NextSingle());
 
         if (_effect == AttackVfx.Meteor) PrepareMeteor();
+        if (_effect is AttackVfx.SolarPillar or AttackVfx.PhantomFang)
+            PrepareShader(_effect.ToString());
         if (!IsThunder) return;
         // 从命中点反向生成主干，靠近屏幕上沿时改从画面下方引雷。
         float vertical = hit.Y < size.Y*.28f ? (size.Y-hit.Y)/_scale : -hit.Y/_scale;
@@ -125,12 +133,15 @@ internal sealed partial class ArcaneImpact
 
     internal void Draw(float t,Texture2D frame)
     {
-        _fire?.SetShaderParameter("age",t-_contact);
+        float age = t-_contact;
+        bool heavy = _effect is AttackVfx.SolarPillar or AttackVfx.PhantomFang
+            or AttackVfx.IceTornado or AttackVfx.ChainRupture or AttackVfx.ButterflyRequiem;
+        float pose = heavy ? StrikeAge(age) : age;
+        _elementShader?.SetShaderParameter("age",pose);
         if (t<=0 || t>=Duration) return;
-        float contact = _contact;
-        float age = t-contact;
         // 只对快照做瞬时推近与回弹。四周留出震动余量，不移动相机或界面节点。
-        if (age>=0 && age<.15f)
+        if (heavy) StrikeRecoil(frame,age);
+        else if (age>=0 && age<.15f)
         {
             float kick = Fade(0,.15f,age)*_scale;
             float zoom = (_effect is AttackVfx.Eclipse or AttackVfx.Meteor ? .095f : .055f)*kick;
@@ -138,17 +149,23 @@ internal sealed partial class ArcaneImpact
             var margin = _size*(zoom*.5f)+Vector2.One*(10*kick);
             _canvas.DrawTextureRect(frame,new Rect2(offset-margin,_size+2*margin),false,Alpha(Colors.White,Fade(.09f,.15f,age)));
         }
-        float dim = Mathf.SmoothStep(0,contact*.6f,t)*Fade(contact+.05f,contact+.38f,t);
-        _canvas.DrawRect(new Rect2(Vector2.Zero,_size),Alpha(Void,dim*.63f));
+        float dim = .63f*Mathf.SmoothStep(0,_contact*.6f,t)*Fade(_contact+.05f,_contact+.38f,t);
+        if (heavy) dim += .27f*Mathf.SmoothStep(-.085f,-.02f,age)*Fade(0,.08f,age);
+        _canvas.DrawRect(new Rect2(Vector2.Zero,_size),Alpha(Void,dim));
         Local();
         switch (_effect)
         {
             case AttackVfx.ThunderSeal: Thunder(t,age); break;
             case AttackVfx.Eclipse: Eclipse(t,age); break;
             case AttackVfx.Meteor: Meteor(t,age); break;
+            case AttackVfx.SolarPillar: SolarPillar(t,pose); break;
+            case AttackVfx.PhantomFang: PhantomFang(t,pose); break;
+            case AttackVfx.IceTornado: IceTornado(pose); break;
+            case AttackVfx.ChainRupture: ChainRupture(pose,age); break;
+            case AttackVfx.ButterflyRequiem: ButterflyRequiem(pose); break;
         }
         _canvas.DrawSetTransform(Vector2.Zero);
-        if (_flash && age>=0 && age<.045f)
+        if (_flash && !heavy && age>=0 && age<.045f)
             _canvas.DrawRect(new Rect2(Vector2.Zero,_size),Alpha(_edge,.32f*Fade(0,.045f,age)));
     }
 

@@ -548,4 +548,75 @@ public sealed class CombatEffectExecutorTests
         Operation = EAttributeModifierOp.Add,
         Magnitude = new() { Kind = EMagnitudeKind.Scalar, Scalar = amount },
     };
+
+    private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
+    private static CombatTargetRef Enemy(int index = 0) => new(ECombatSide.Enemy, index);
+
+    private static SkillActionDto Action(string id, ESkillActionKind kind, Dictionary<string, object>? parameters = null) =>
+        new() { Id = id, Kind = kind, Params = parameters };
+
+    private static SkillDto SkillWithAction(string id, string actionId) =>
+        new() { Id = id, ActionRefs = [new SkillActionRefDto { ActionId = actionId }] };
+
+    #region Crescendo scaling
+
+    [Test]
+    public void GainShield_perCrescendo_adds_five_per_level_and_has_no_cap_when_omitted()
+    {
+        using var sim = CombatSimulationTestBuilder.PlayerPhaseWithHand(handSize: 0, deckSize: 10);
+        sim.Definitions.Store.SkillActionsMutable["test.blood_ladder_shield"] = Action(
+            "test.blood_ladder_shield", ESkillActionKind.GainShield,
+            new Dictionary<string, object> { ["amount"] = 20, ["perCrescendo"] = 5f });
+        var skill = SkillWithAction("test.blood_ladder", "test.blood_ladder_shield");
+
+        sim.AdvanceCrescendo(3);
+        SkillPayloadExecutor.Execute(sim, skill, Player(0), [Player(0)]);
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(35f).Within(0.01f),
+            "20 + 5 × Crescendo 3 = 35");
+
+        sim.AdvanceCrescendo(10); // 渐强 13：20 + 65 = 85，未配置 cap 不应封顶
+        SkillPayloadExecutor.Execute(sim, skill, Player(0), [Player(0)]);
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(120f).Within(0.01f),
+            "无 cap 时继续按 5/层累加");
+    }
+
+    [Test]
+    public void Draw_perCrescendo_draws_two_per_level_and_keeps_default_count_one_when_omitted()
+    {
+        using var sim = CombatSimulationTestBuilder.PlayerPhaseWithHand(handSize: 0, characterCount: 1, deckSize: 30);
+        sim.Definitions.Store.SkillActionsMutable["test.aishi_draw"] = Action(
+            "test.aishi_draw", ESkillActionKind.Draw,
+            new Dictionary<string, object> { ["perCrescendo"] = 2f });
+        sim.Definitions.Store.SkillActionsMutable["test.default_draw"] = Action(
+            "test.default_draw", ESkillActionKind.Draw);
+        var perCrescendoSkill = SkillWithAction("test.aishi", "test.aishi_draw");
+        var defaultSkill = SkillWithAction("test.default", "test.default_draw");
+        var hand = sim.PlayerTeam.Characters[0].HandSlots;
+
+        sim.AdvanceCrescendo(3);
+        SkillPayloadExecutor.Execute(sim, perCrescendoSkill, Player(0), [Player(0)]);
+        Assert.That(hand.Count(slot => !slot.IsEmpty), Is.EqualTo(6), "perCrescendo 2 × 渐强 3 = 抽 6 张（基础 count 缺省 0）");
+
+        SkillPayloadExecutor.Execute(sim, defaultSkill, Player(0), [Player(0)]);
+        Assert.That(hand.Count(slot => !slot.IsEmpty), Is.EqualTo(7), "未声明 perCrescendo 时保持默认抽 1 张");
+    }
+
+    [Test]
+    public void Card_settlement_updates_crescendo_before_its_payload_runs()
+    {
+        using var sim = CombatSimulationTestBuilder.PlayerPhaseWithHand(cost: 2, energy: 5, handSize: 1, characterCount: 1, deckSize: 2);
+        sim.Definitions.Store.SkillActionsMutable["test.card_shield"] = Action(
+            "test.card_shield", ESkillActionKind.GainShield,
+            new Dictionary<string, object> { ["amount"] = 20, ["perCrescendo"] = 5f });
+        sim.Definitions.Store.SkillsMutable["skill.markable"] = SkillWithAction("skill.markable", "test.card_shield");
+
+        var runtimeId = sim.PlayerTeam.Characters[0].HandSlots.First(slot => !slot.IsEmpty).RuntimeInstanceId!;
+        var result = sim.TryApply(new KemoCard.Mod.Combat.Commands.PlayCardCommand(0, 0, [Enemy(0)], runtimeId));
+        Assert.That(result.Success, Is.True, result.Error);
+        Assert.That(sim.CrescendoLevel, Is.EqualTo(1));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(25f).Within(0.01f),
+            "打牌时先更新渐强（首张=1），再执行卡牌载荷 → 20 + 5×1");
+    }
+
+    #endregion
 }

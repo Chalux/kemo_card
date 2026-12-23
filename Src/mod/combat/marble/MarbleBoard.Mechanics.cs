@@ -203,13 +203,14 @@ public sealed partial class MarbleBoard
             selected = PickRandomPegs(candidates, chain.TargetCount);
         }
 
+        var effectiveMultiplier = SaturateToInt((long)multiplierPoints * chain.CountMultiplier);
         var hitIds = new List<string>(selected.Count);
         foreach (var target in selected)
         {
             if (TryTriggerPegHit(
                 target.Id,
                 MarblePegHitSourceKind.Chain,
-                multiplierPoints,
+                effectiveMultiplier,
                 target.Position,
                 sourceId: sourcePeg.Id,
                 events: events,
@@ -222,6 +223,12 @@ public sealed partial class MarbleBoard
 
         ApplyDeferredHitGrowth(hitIds, events);
         events?.Add(new MarbleChainTriggeredEvent(sourcePeg.Id, hitIds, sourceBallId));
+        if (hitIds.Count > 0 && _pegHooks.Count > 0)
+        {
+            var triggerContext = new MarbleChainTriggerContext(this, sourcePeg, hitIds, sourceBallId);
+            foreach (var hook in _pegHooks.ToArray())
+                hook.OnChainTriggered(in triggerContext);
+        }
     }
 
     /// <summary>

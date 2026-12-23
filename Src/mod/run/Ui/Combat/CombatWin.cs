@@ -93,6 +93,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     private bool _marbleLayoutActive;
     private bool _marbleExitPending;
     private bool _marbleRevealPreDelayPlayed;
+    private bool _marblePreviewShowcaseActive;
 
     /// <summary>弹珠结算过场的绘制层级：高于 MarbleMainLayer（z_index = 4），保证保留盘面时过场仍在其上。</summary>
     private const int MarbleSettlementFxZIndex = 6;
@@ -328,6 +329,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         SetMarblePreview(false);
         _marbleLayoutActive = false;
         // 关窗时不再等待结算过场：强制收起主盘并回收临时 FX，避免缓存界面后残留叠层 / 卡住布局。
+        _marblePreviewShowcaseActive = false;
+        _marblePreviewPanel?.SetToggleVisible(true);
         _marbleExitPending = false;
         ApplyMarbleLayout(false);
         _director.Clear();
@@ -407,7 +410,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         GetViewport().SetInputAsHandled();
         if (_marblePreview?.Visible == true)
         {
-            SetMarblePreview(false);
+            if (!_marblePreviewShowcaseActive)
+                SetMarblePreview(false);
             return;
         }
         if (_ui is { HasPending: true })
@@ -521,7 +525,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _marbleAccumulator -= MarbleStepSeconds;
             steps++;
             simulation.StepMarble(_marbleStepEvents);
-            if (simulation.Phase != ECombatPhase.Marble)
+            if (simulation.Phase != ECombatPhase.Marble || simulation.Presentation.Pending.Count > 0)
                 break;
         }
 
@@ -556,6 +560,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
             // 球位移由盘面自行重绘；计数、回收或时限改变时更新伤害预览与操作。
             _marbleMain?.Bind(simulation.Marble);
             RefreshMarbleControls(simulation);
+        }
+
+        if (simulation.Presentation.Pending.Count > 0)
+        {
+            _marbleAccumulator = 0;
+            _ = PlayPendingAsync();
         }
     }
 
@@ -1199,13 +1209,26 @@ public partial class CombatWin : BaseWin, ICombatStageView
     /// 缩略盘面 / 大屏预览切换。预览只读状态；打开时先取消进行中的拖拽，
     /// 避免拖放层与待选目标压在预览下方。
     /// </summary>
-    private void SetMarblePreview(bool open)
+    private void SetMarblePreview(bool open) => SetMarblePreview(open, programmatic: false);
+
+    private void SetMarblePreview(bool open, bool programmatic)
     {
-        if (_marblePreview is null || _marblePreview.Visible == open)
+        if (_marblePreview is null)
             return;
 
-        if (open && (_ui?.InputLocked != false || Simulation?.Phase != ECombatPhase.Player))
+        if (_marblePreview.Visible == open)
+        {
+            if (programmatic && !open)
+            {
+                _marblePreviewShowcaseActive = false;
+                _marblePreviewPanel?.SetToggleVisible(true);
+            }
             return;
+        }
+
+        if (!programmatic && open && (_ui?.InputLocked != false || Simulation?.Phase != ECombatPhase.Player))
+            return;
+        _marblePreviewShowcaseActive = programmatic && open;
         if (open)
             CancelCardDrag();
         if (_combatLayout != null)
@@ -1220,11 +1243,21 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _marblePreview.Visible = open;
         if (open)
         {
+            _marblePreviewPanel?.SetToggleVisible(!programmatic);
+            if (programmatic)
+                _marblePreviewPanel?.ResetFx();
             _marblePreviewPanel?.Bind(Simulation?.Marble);
             if (_marblePreviewPanel is not null && IsInsideTree())
                 _marblePreviewTween = MarbleUiMotion.PlaySheetEnter(_marblePreviewPanel, previewScrim, offsetY: 30f, duration: 0.34f);
         }
-        (open ? _marblePreviewPanel : _marble)?.FocusToggle();
+        else
+        {
+            _marblePreviewPanel?.SetToggleVisible(true);
+            if (programmatic)
+                _marblePreviewPanel?.ResetFx();
+        }
+        if (!programmatic && _ui?.InputLocked != true)
+            (open ? _marblePreviewPanel : _marble)?.FocusToggle();
     }
 
     private bool TryGetControlledCharacter(CombatSimulation simulation, out CharacterBattleInstance character)
@@ -1285,6 +1318,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         ClearPendingState();
         if (_marbleMain?.Board is { HasAim: true } board)
             board.CancelAim();
+        _marblePreviewShowcaseActive = false;
+        _marblePreviewPanel?.SetToggleVisible(true);
         SetMarblePreview(false);
         _marbleAccumulator = 0;
         _marbleLayoutActive = false;

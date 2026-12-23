@@ -12,7 +12,9 @@ public static partial class CardSummaryBuilder
     [GeneratedRegex(@"\[url=[^\]]*\](.*?)\[/url\]", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex UrlTagRegex();
 
-    [GeneratedRegex(@"\[/?[^\]]+\]")]
+    [GeneratedRegex(
+        @"\[(?:/(?:b|i|u|s|code|center|left|right|fill|indent|url|hint|img|font|font_size|dropcap|opentype_features|lang|color|bgcolor|fgcolor|outline_size|outline_color|p|br|ul|ol|table|cell|meta|pulse|wave|tornado|shake|fade|rainbow)|(?:b|i|u|s|code|center|left|right|fill|indent|url|hint|img|font|font_size|dropcap|opentype_features|lang|color|bgcolor|fgcolor|outline_size|outline_color|p|br|ul|ol|table|cell|meta|pulse|wave|tornado|shake|fade|rainbow)(?:=[^\]]*|\s+[a-z_][a-z0-9_]*=[^\]]*)?)\]",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OtherTagRegex();
 
     public static CardSummaryTip Build(
@@ -68,7 +70,9 @@ public static partial class CardSummaryBuilder
         try
         {
             var withoutUrl = UrlTagRegex().Replace(text, "$1");
-            return OtherTagRegex().Replace(withoutUrl, "");
+            return OtherTagRegex().Replace(withoutUrl, "")
+                .Replace("[lb]", "[", StringComparison.OrdinalIgnoreCase)
+                .Replace("[rb]", "]", StringComparison.OrdinalIgnoreCase);
         }
         catch
         {

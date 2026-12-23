@@ -1,7 +1,9 @@
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Marble;
+using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
 using NUnit.Framework;
@@ -104,4 +106,231 @@ public sealed class MarblePhaseTests
         Assert.That(sim.Marble.ActiveBalls, Is.Empty);
         Assert.That(sim.Marble.Queue.Count, Is.Zero);
     }
+
+    private static CombatTargetRef Player(int index = 0) => new(ECombatSide.Player, index);
+
+    #region 额外元素弹珠（ExtraBlueBalls / ExtraRedBalls）
+
+    [Test]
+    public void AllAllies_ExtraBlueBalls_counts_once_regardless_of_which_teammate_is_rotating()
+    {
+        var teamBlue = new BuffDto
+        {
+            Id = "test.team_blue_ball",
+            StackRule = EBuffStackRule.Add,
+            DurationType = EBuffDurationType.Turns,
+            Duration = 1,
+            ApplyScope = EBuffApplyScope.AllAllies,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.ExtraBlueBalls,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 1f },
+                },
+            ],
+        };
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(3, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(teamBlue)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+
+        sim.Buffs.Apply(sim, Player(0), teamBlue.Id);
+        Assert.That(sim.PlayerTeam.Characters.All(c => c.Asc.GetCurrentValue(AttributeIds.ExtraBlueBalls) == 1f), Is.True,
+            "AllAllies 展开到每个队友各 +1");
+
+        for (var turn = 1; turn <= 3; turn++)
+        {
+            sim.Marble.BeginTurn(turn, 3);
+            var baseBalls = sim.Marble.Queue.Count;
+            sim.BeginMarblePhase();
+            Assert.That(sim.Marble.Queue.Count, Is.EqualTo(baseBalls + 1),
+                $"轮值槽位 {(turn - 1) % 3} 时只多出 1 颗蓝弹珠（不重复计数）");
+            Assert.That(sim.Marble.Queue.Items.Count(b => b.Color == MarbleColor.Blue), Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public void SelfOnly_ExtraBlueBalls_does_not_apply_when_teammate_is_rotating()
+    {
+        var selfBlue = new BuffDto
+        {
+            Id = "test.self_blue_ball",
+            StackRule = EBuffStackRule.Add,
+            DurationType = EBuffDurationType.Turns,
+            Duration = 1,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.ExtraBlueBalls,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = 1f },
+                },
+            ],
+        };
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(2, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(selfBlue)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+
+        sim.Buffs.Apply(sim, Player(0), selfBlue.Id);
+        sim.Marble.BeginTurn(2, 2); // 轮值槽位 1
+        var baseBalls = sim.Marble.Queue.Count;
+        sim.BeginMarblePhase();
+        Assert.That(sim.Marble.Queue.Count, Is.EqualTo(baseBalls),
+            "仅 Self 生效的额外弹珠只在本人轮值时计入：全队效果应使用 applyScope: AllAllies 或 hookTargets: allies");
+    }
+
+    #endregion
+
+    #region onChargePegTriggered 钩子
+
+    [Test]
+    public void OnChargePegTriggered_fires_for_any_charge_peg_and_respects_once_and_max_per_turn()
+    {
+        var shield16 = new EffectDto
+        {
+            Id = "test.eff_shield16",
+            Kind = EEffectKind.GainShield,
+            Params = new Dictionary<string, object> { ["amount"] = 16 },
+        };
+        var shield5 = new EffectDto
+        {
+            Id = "test.eff_shield5",
+            Kind = EEffectKind.GainShield,
+            Params = new Dictionary<string, object> { ["amount"] = 5 },
+        };
+        var maxThreeListener = new BuffDto
+        {
+            Id = "test.charge_max3",
+            DurationType = EBuffDurationType.Permanent,
+            Hooks = new BuffEffectHooksDto
+            {
+                OnChargePegTriggered =
+                [
+                    new EffectRefDto
+                    {
+                        EffectId = shield16.Id,
+                        Params = new Dictionary<string, object> { ["maxPerTurn"] = 3 },
+                    },
+                ],
+            },
+        };
+        var onceListener = new BuffDto
+        {
+            Id = "test.charge_once",
+            DurationType = EBuffDurationType.Permanent,
+            Hooks = new BuffEffectHooksDto
+            {
+                OnChargePegTriggered =
+                [
+                    new EffectRefDto
+                    {
+                        EffectId = shield5.Id,
+                        Params = new Dictionary<string, object> { ["oncePerTurn"] = true },
+                    },
+                ],
+            },
+        };
+
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(1, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(maxThreeListener)
+            .WithBuff(onceListener)
+            .WithEffect(shield16)
+            .WithEffect(shield5)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+        var character = sim.PlayerTeam.Characters[0];
+        sim.Buffs.Apply(sim, Player(0), maxThreeListener.Id);
+        sim.Buffs.Apply(sim, Player(0), onceListener.Id);
+
+        sim.Marble.ResetBoard(
+        [
+            new MarblePegDefinition(
+                "p_charge", new MarbleVec(200f, 300f), 12f, 1,
+                effect: new MarblePegEffect("peg.charge", Kind: EMarblePegEffectKind.Charge)),
+        ]);
+
+        // 无 CombatEffectId 的充能撞钉同样触发监听；5 次实际触发：maxPerTurn 3 + oncePerTurn 1
+        for (var i = 0; i < 5; i++)
+            Assert.That(sim.Marble.TryTriggerChargePeg("p_charge"), Is.True);
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(3 * 16 + 5).Within(0.01f));
+
+        // 新回合清空每回合门闩后重新计数
+        sim.Buffs.FireTurnStart(sim);
+        for (var i = 0; i < 5; i++)
+            Assert.That(sim.Marble.TryTriggerChargePeg("p_charge"), Is.True);
+        Assert.That(character.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(2 * (3 * 16 + 5)).Within(0.01f));
+    }
+
+    #endregion
+
+    #region 延迟镭射刷新
+
+    [Test]
+    public void Deferred_lasers_enqueued_by_hook_during_flush_are_also_fired()
+    {
+        var deferredLaser = new EffectDto
+        {
+            Id = "test.deferred_laser",
+            Kind = EEffectKind.FireLaser,
+            Params = new Dictionary<string, object>
+            {
+                ["direction"] = "Top",
+                ["width"] = "Normal",
+                ["color"] = "None",
+                ["deferUntilMarblePhaseEnd"] = true,
+            },
+        };
+        var chainLaserHook = new BuffDto
+        {
+            Id = "test.chain_laser_hook",
+            DurationType = EBuffDurationType.Permanent,
+            Hooks = new BuffEffectHooksDto
+            {
+                OnMarbleChainTriggered = [new EffectRefDto { EffectId = deferredLaser.Id }],
+            },
+        };
+        using var sim = CombatSimulationTestBuilder.Create()
+            .WithCharacters(1, maxHp: 250, attack: 20)
+            .WithEnemies(1, maxHp: 1000)
+            .WithBuff(chainLaserHook)
+            .WithEffect(deferredLaser)
+            .WithInitialPhase(ECombatPhase.Player)
+            .Build();
+        sim.Buffs.Apply(sim, Player(0), chainLaserHook.Id);
+
+        var centerX = sim.Marble.Config.Width * 0.5f;
+        sim.Marble.ResetBoard(
+        [
+            new MarblePegDefinition("chain", new MarbleVec(centerX, 200f), 12f, 1,
+                effect: new MarblePegEffect("peg.chain", Kind: EMarblePegEffectKind.Chain,
+                    ChainSpec: new MarbleChainSpec(1, 1, EMarbleChainTargetFilter.Random))),
+            new MarblePegDefinition("target", new MarbleVec(centerX, 300f), 12f, 1),
+        ]);
+
+        // 玩家阶段登记第一条延迟镭射；提前结束弹珠阶段时统一发射。
+        sim.EffectExecutor.ExecuteEffectRef(new EffectRefDto { EffectId = deferredLaser.Id }, sim, Player(0), [Player(0)]);
+        sim.Marble.BeginTurn(1, 1);
+        sim.BeginMarblePhase();
+        Assert.That(sim.TryApply(new EndMarbleCommand()).Success, Is.True);
+
+        var laserEvents = sim.Presentation.Pending
+            .OfType<MarbleFxEvent>()
+            .Select(e => e.Event)
+            .OfType<MarbleLaserFiredEvent>()
+            .ToArray();
+        Assert.That(laserEvents, Has.Length.EqualTo(2),
+            "第一条镭射命中连锁钉触发钩子再次登记延迟镭射，应在同一次刷新中继续发射");
+    }
+
+    #endregion
 }

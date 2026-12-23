@@ -1,3 +1,4 @@
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 using NUnit.Framework;
@@ -110,5 +111,156 @@ public sealed class CombatPresentationDirectorTests
         director.Clear();
 
         Assert.That(director.PendingCount, Is.Zero);
+    }
+
+    private sealed class BatchRecordingPlayer : ICombatEventPlayer
+    {
+        public List<CombatPresentationEvent> SingleEvents { get; } = [];
+        public List<IReadOnlyList<MarbleFxEvent>> Batches { get; } = [];
+        public List<string> Order { get; } = [];
+        public Func<IReadOnlyList<MarbleFxEvent>, Task>? OnPlayBatch { get; set; }
+
+        public Task PlayAsync(CombatPresentationEvent presentationEvent)
+        {
+            SingleEvents.Add(presentationEvent);
+            Order.Add(presentationEvent.GetType().Name);
+            return Task.CompletedTask;
+        }
+
+        public async Task PlayMarbleFxBatchAsync(IReadOnlyList<MarbleFxEvent> batch)
+        {
+            Batches.Add(batch.ToArray());
+            Order.Add($"MarbleFxBatch({batch.Count})");
+            if (OnPlayBatch is not null)
+                await OnPlayBatch(batch);
+        }
+    }
+
+    private static MarbleLaserFiredEvent CreateLaser(EMarbleLaserDirection direction) =>
+        new(direction, EMarbleLaserWidth.Normal, MarbleColor.Red, new MarbleVec(0f, 0f), new MarbleVec(100f, 100f), []);
+
+    private static MarblePegHitEvent CreatePegHit(string pegId) =>
+        new(
+            BallId: -1,
+            PegId: pegId,
+            BallPoints: 1,
+            PegPoints: 1,
+            Gained: 1.5,
+            TotalCount: 1.5,
+            Position: new MarbleVec(10f, 10f),
+            SourceKind: MarblePegHitSourceKind.Laser,
+            SourceId: "laser:7",
+            IsHeal: false,
+            TotalHealCount: 0d,
+            SourceColor: MarbleColor.Red,
+            PegColor: MarbleColor.Red);
+
+    [Test]
+    public async Task Contiguous_marble_fx_events_are_batched_together()
+    {
+        var director = new CombatPresentationDirector();
+        var player = new BatchRecordingPlayer();
+        director.Enqueue(
+        [
+            new MarbleFxEvent(CreatePegHit("p1")),
+            new MarbleFxEvent(CreateLaser(EMarbleLaserDirection.TopLeft)),
+            new MarbleFxEvent(CreateLaser(EMarbleLaserDirection.TopRight)),
+            new MarbleCalculationRevealEvent(12, 3),
+        ]);
+
+        await director.PlayAsync(player);
+
+        Assert.That(player.Batches, Has.Count.EqualTo(1));
+        Assert.That(player.Batches[0], Has.Count.EqualTo(3));
+        Assert.That(player.Batches[0][0].Event, Is.TypeOf<MarblePegHitEvent>());
+        Assert.That(player.Batches[0][1].Event, Is.TypeOf<MarbleLaserFiredEvent>());
+        Assert.That(player.Batches[0][2].Event, Is.TypeOf<MarbleLaserFiredEvent>());
+        Assert.That(player.Order, Is.EqualTo(new[] { "MarbleFxBatch(3)", nameof(MarbleCalculationRevealEvent) }));
+    }
+
+    [Test]
+    public async Task Non_contiguous_marble_fx_events_split_into_separate_batches()
+    {
+        var director = new CombatPresentationDirector();
+        var player = new BatchRecordingPlayer();
+        director.Enqueue(
+        [
+            new MarbleFxEvent(CreateLaser(EMarbleLaserDirection.Left)),
+            new WaveStartedEvent(1),
+            new MarbleFxEvent(CreateLaser(EMarbleLaserDirection.Right)),
+            new MarbleFxEvent(CreatePegHit("p2")),
+        ]);
+
+        await director.PlayAsync(player);
+
+        Assert.That(player.Batches, Has.Count.EqualTo(2));
+        Assert.That(player.Batches[0], Has.Count.EqualTo(1));
+        Assert.That(player.Batches[1], Has.Count.EqualTo(2));
+        Assert.That(player.Order, Is.EqualTo(new[] { "MarbleFxBatch(1)", nameof(WaveStartedEvent), "MarbleFxBatch(2)" }));
+    }
+
+    [Test]
+    public async Task Calculation_reveal_waits_for_laser_batch_completion()
+    {
+        var director = new CombatPresentationDirector();
+        var gate = new TaskCompletionSource();
+        var player = new BatchRecordingPlayer
+        {
+            OnPlayBatch = _ => gate.Task,
+        };
+        director.Enqueue(
+        [
+            new MarbleFxEvent(CreateLaser(EMarbleLaserDirection.Bottom)),
+            new MarbleCalculationRevealEvent(20, 0),
+        ]);
+
+        var playTask = director.PlayAsync(player);
+        Assert.That(player.Batches, Has.Count.EqualTo(1));
+        Assert.That(player.SingleEvents, Is.Empty, "镭射未播完前不得提前播放 Count 计算展示");
+
+        gate.SetResult();
+        await playTask;
+
+        Assert.That(player.SingleEvents, Has.Count.EqualTo(1));
+        Assert.That(player.SingleEvents[0], Is.TypeOf<MarbleCalculationRevealEvent>());
+    }
+
+    [Test]
+    public async Task Default_player_falls_back_to_playing_batched_marble_fx_in_order()
+    {
+        var director = new CombatPresentationDirector();
+        var player = new RecordingPlayer();
+        var e1 = new MarbleFxEvent(CreatePegHit("p1"));
+        var e2 = new MarbleFxEvent(CreateLaser(EMarbleLaserDirection.Top));
+        director.Enqueue([e1, e2, new WaveStartedEvent(2)]);
+
+        await director.PlayAsync(player);
+
+        Assert.That(player.Played, Has.Count.EqualTo(3));
+        Assert.That(player.Played[0], Is.SameAs(e1));
+        Assert.That(player.Played[1], Is.SameAs(e2));
+        Assert.That(player.Played[2], Is.EqualTo(new WaveStartedEvent(2)));
+    }
+
+    [Test]
+    public async Task Marble_fx_batch_exception_does_not_stop_the_queue()
+    {
+        var director = new CombatPresentationDirector();
+        var player = new BatchRecordingPlayer
+        {
+            OnPlayBatch = _ => throw new InvalidOperationException("laser boom"),
+        };
+        director.Enqueue(
+        [
+            new MarbleFxEvent(CreateLaser(EMarbleLaserDirection.Top)),
+            new MarbleCalculationRevealEvent(5, 0),
+        ]);
+
+        await director.PlayAsync(player);
+
+        Assert.That(player.Batches, Has.Count.EqualTo(1));
+        Assert.That(player.SingleEvents, Has.Count.EqualTo(1));
+        Assert.That(player.SingleEvents[0], Is.TypeOf<MarbleCalculationRevealEvent>());
+        Assert.That(director.IsPlaying, Is.False);
     }
 }

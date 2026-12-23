@@ -22,6 +22,7 @@ public sealed class RunDebugServiceTests
     private const string ScriptEventId = "event.script";
     private const string DataEventId = "event.data";
     private const string PassiveBuffId = "buff.debug_passive";
+    private const string ActiveSkillId = "skill.debug_active";
     private const string OrbId = "blue";
     private const int Seed = 20260915;
 
@@ -535,6 +536,32 @@ public sealed class RunDebugServiceTests
     }
 
     [Test]
+    public void AddSkillProgress_grants_and_clamps_to_character_cap()
+    {
+        var (service, controller, _) = Build();
+
+        Assert.That(service.AddSkillProgress(0, 1).Ok, Is.False, "未开战时报明原因");
+
+        foreach (var hero in HeroIds)
+            service.GrantCharacter(hero);
+        service.StartBattle(BattleId);
+
+        Assert.That(service.AddSkillProgress(0, 0).Ok, Is.False, "增量必须为正");
+        Assert.That(service.AddSkillProgress(99, 1).Ok, Is.False, "越界槽位");
+
+        var character = controller.Simulation!.PlayerTeam.Characters[1];
+        var before = character.SkillCounter;
+        var result = service.AddSkillProgress(1, 2);
+        Assert.That(result.Ok, Is.True, result.Message);
+        Assert.That(character.SkillCounter, Is.EqualTo(before + 2));
+        Assert.That(result.Message, Does.Contain($"{character.SkillCounter}/{character.SkillCounterCap}"));
+
+        var capped = service.AddSkillProgress(1, 10);
+        Assert.That(capped.Ok, Is.True, capped.Message);
+        Assert.That(character.SkillCounter, Is.EqualTo(character.SkillCounterCap), "不超过 Cap");
+    }
+
+    [Test]
     public void AddCornOnNextBallFirstHit_requires_battle_and_queued_ball()
     {
         var (service, _, _) = Build();
@@ -627,6 +654,9 @@ public sealed class RunDebugServiceTests
                 Passives = hero == HeroIds[0]
                     ? [new PassiveRefDto { BuffId = PassiveBuffId }]
                     : [],
+                ActiveSkillChain = hero == HeroIds[1]
+                    ? [new ActiveSkillChainEntryDto { SkillId = ActiveSkillId, Cooldown = 5 }]
+                    : [],
             };
         }
 
@@ -636,6 +666,11 @@ public sealed class RunDebugServiceTests
             {
                 // hero.a 的被动目标 buff：不注册的话内容校验会把整个角色定义剔除。
                 [PassiveBuffId] = new() { Id = PassiveBuffId, DurationType = EBuffDurationType.Permanent },
+            },
+            Skills = new Dictionary<string, SkillDto>(StringComparer.Ordinal)
+            {
+                // hero.b 的主动技链引用：用于验证调试面板增加技能进度。
+                [ActiveSkillId] = new() { Id = ActiveSkillId },
             },
             OrbTypes = new Dictionary<string, OrbTypeDto>(StringComparer.Ordinal)
             {

@@ -34,10 +34,28 @@ public sealed partial class CombatSimulation
             var bonus = Math.Clamp((int)totalBonus, 0, MarblePhysicsConfig.MaxActiveBallsLimit);
             for (var i = 0; i < bonus; i++)
                 Marble.EnqueueBall(Marble.BaseBallSpec);
+
+            var rawExtraBlue = PlayerTeam.Characters[owner].Asc.GetCurrentValue(AttributeIds.ExtraBlueBalls);
+            var extraBlue = Math.Clamp(
+                (int)(float.IsFinite(rawExtraBlue) ? MathF.Max(0f, rawExtraBlue) : 0f),
+                0,
+                MarblePhysicsConfig.MaxActiveBallsLimit);
+            for (var i = 0; i < extraBlue; i++)
+                Marble.EnqueueBall(Marble.BaseBallSpec.WithColor(MarbleColor.Blue));
+
+            var rawExtraRed = PlayerTeam.Characters[owner].Asc.GetCurrentValue(AttributeIds.ExtraRedBalls);
+            var extraRed = Math.Clamp(
+                (int)(float.IsFinite(rawExtraRed) ? MathF.Max(0f, rawExtraRed) : 0f),
+                0,
+                MarblePhysicsConfig.MaxActiveBallsLimit);
+            for (var i = 0; i < extraRed; i++)
+                Marble.EnqueueBall(Marble.BaseBallSpec.WithColor(MarbleColor.Red));
         }
         RefreshMarbleFocus();
         SyncMarbleThresholds();
         TransitionTo(ECombatPhase.Marble);
+        // 相位切换后再分发阶段开始钩子：钩子内可安全读取 Phase == Marble，且表现事件排在 PhaseChangedEvent 之后。
+        Buffs.FireMarblePhaseStart(this);
         FinishIfMarblesEmpty();
     }
 
@@ -81,8 +99,12 @@ public sealed partial class CombatSimulation
 
     private void FinishIfMarblesEmpty()
     {
-        if (Marble.Queue.Count == 0 && !Marble.HasActiveSimulationBodies)
-            TransitionTo(ECombatPhase.CardExecution);
+        if (Marble.Queue.Count != 0 || Marble.HasActiveSimulationBodies)
+            return;
+
+        // 延迟镭射在全部弹珠 / 特殊碰撞物结束之后、进入结算之前发射，命中记分并入本轮结算。
+        FlushDeferredFireLasers();
+        TransitionTo(ECombatPhase.CardExecution);
     }
 
     internal CombatApplyResult EndMarblesEarly()
@@ -90,6 +112,7 @@ public sealed partial class CombatSimulation
         // 弹珠阶段随时可以提前结束（首次发射前的提示由界面负责，不进逻辑判定）。
         if (Phase != ECombatPhase.Marble)
             return new(false, "UI_COMBAT_MARBLE_ACTION_INVALID");
+        FlushDeferredFireLasers();
         TransitionTo(ECombatPhase.CardExecution);
         return new(true);
     }

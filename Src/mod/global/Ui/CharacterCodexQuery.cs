@@ -10,6 +10,7 @@ public enum ECharFilterField
     Element,
     Role,
     Race,
+    Disabled,
 }
 
 public readonly record struct CharFilterCondition(
@@ -21,12 +22,20 @@ public readonly record struct CharFilterCondition(
 public static class CharacterCodexQuery
 {
     public const int PageSize = 8;
+    public const string DisabledTrueValue = "true";
+    public const string DisabledFalseValue = "false";
+
+    public static IReadOnlyList<ECharFilterField> GetAvailableFields(bool includeDisabled) =>
+        includeDisabled
+            ? [ECharFilterField.Element, ECharFilterField.Role, ECharFilterField.Race, ECharFilterField.Disabled]
+            : [ECharFilterField.Element, ECharFilterField.Role, ECharFilterField.Race];
 
     public static IReadOnlyList<ECardFilterOp> OpsForField(ECharFilterField field) => field switch
     {
         ECharFilterField.Role => [ECardFilterOp.Equal, ECardFilterOp.NotEqual],
         ECharFilterField.Element or ECharFilterField.Race =>
             [ECardFilterOp.Contains, ECardFilterOp.Exact],
+        ECharFilterField.Disabled => [ECardFilterOp.Equal],
         _ => [ECardFilterOp.Equal],
     };
 
@@ -37,6 +46,7 @@ public static class CharacterCodexQuery
             ECharFilterField.Element => MatchFlags((int)character.Element, condition, EElement.None),
             ECharFilterField.Race => MatchFlags((int)character.Race, condition, ERace.None),
             ECharFilterField.Role => MatchEnum(character.Role, condition),
+            ECharFilterField.Disabled => MatchBool(character.Disabled, condition),
             _ => false,
         };
     }
@@ -46,10 +56,16 @@ public static class CharacterCodexQuery
         IReadOnlyList<CharFilterCondition> conditions,
         string textQuery,
         Func<string, string> translate,
-        Func<string, SkillDto?> tryGetSkill)
+        Func<string, SkillDto?> tryGetSkill,
+        bool allowDisabled = false)
     {
         var query = textQuery?.Trim() ?? "";
-        return characters
+        var hasDisabledCondition = allowDisabled && conditions.Any(static cond => cond.Field == ECharFilterField.Disabled);
+        var source = hasDisabledCondition
+            ? characters
+            : characters.Where(static c => !c.Disabled);
+
+        return source
             .Where(c => conditions.All(cond => MatchesCondition(c, cond)))
             .Where(c => string.IsNullOrEmpty(query) || MatchesText(c, query, translate, tryGetSkill))
             .OrderBy(c => c.Id, StringComparer.Ordinal)
@@ -130,6 +146,21 @@ public static class CharacterCodexQuery
         {
             ECardFilterOp.Equal => EqualityComparer<T>.Default.Equals(actual, expected),
             ECardFilterOp.NotEqual => !EqualityComparer<T>.Default.Equals(actual, expected),
+            _ => false,
+        };
+    }
+
+    private static bool MatchBool(bool actual, CharFilterCondition condition)
+    {
+        if (!bool.TryParse(condition.ValueId, out var expected))
+        {
+            return false;
+        }
+
+        return condition.Op switch
+        {
+            ECardFilterOp.Equal => actual == expected,
+            ECardFilterOp.NotEqual => actual != expected,
             _ => false,
         };
     }

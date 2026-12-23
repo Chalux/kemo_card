@@ -21,23 +21,82 @@ public sealed class KagiContentTests
     private static CombatTargetRef Enemy(int i = 0) => new(ECombatSide.Enemy, i);
 
     [Test]
-    public void Active_applies_mark_triggers_destruction_and_fires_laser()
+    public void Active_applies_mark_with_na_taken_100_def_zero_and_fires_xxlarge_bottom_laser()
     {
         using var sim = Build();
         var caster = sim.PlayerTeam.Characters[0];
+        sim.EnemyTeam.Enemies[1].Asc.SetBaseValue(AttributeIds.Defense, 25f);
         caster.GainSkillCounter(8);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [Enemy(1)])).Success, Is.True);
         Assert.That(caster.SkillCounter, Is.Zero);
         var target = sim.EnemyTeam.Enemies[1];
         Assert.That(target.Buffs.HasTag(BuiltinBuffTags.Marked), Is.True);
-        Assert.That(target.Asc.GetCurrentValue(AttributeIds.NormalAttackDamageTakenScale), Is.EqualTo(0.5f));
-        Assert.That(target.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(-10f));
-        Assert.That(sim.Marble.Count, Is.GreaterThanOrEqualTo(20));
+        Assert.That(target.Asc.GetCurrentValue(AttributeIds.NormalAttackDamageTakenScale), Is.EqualTo(1.0f).Within(0.001f));
+        Assert.That(target.Asc.GetCurrentValue(AttributeIds.Defense), Is.EqualTo(0f).Within(0.001f));
+        Assert.That(sim.Definitions.Store.Skills["kagi_target_lock"].ActionRefs.Any(a => a.ActionId == "kagi_active_destr"),
+            Is.False, "Destruction 20 removed from Kagi active");
 
+        Assert.That(LaserEvents(sim), Is.Empty, "Active laser must wait until all marbles settle");
+        var countBeforeLaser = sim.Marble.Count;
+        Assert.That(sim.TryApply(new EndTurnCommand()).Success, Is.True);
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Marble));
+        Assert.That(LaserEvents(sim), Is.Empty, "Marble phase still in progress");
+        Assert.That(sim.TryApply(new EndMarbleCommand()).Success, Is.True);
         var laser = LaserEvents(sim).Single();
-        Assert.That(laser.Direction, Is.EqualTo(EMarbleLaserDirection.Top));
-        Assert.That(laser.Width, Is.EqualTo(EMarbleLaserWidth.Normal));
+        Assert.That(sim.Marble.Count, Is.GreaterThan(countBeforeLaser), "Laser hits pegs and adds Count before settlement");
+        Assert.That(laser.Direction, Is.EqualTo(EMarbleLaserDirection.Bottom));
+        Assert.That(laser.Width, Is.EqualTo(EMarbleLaserWidth.XXLarge));
         Assert.That(laser.Color, Is.EqualTo(MarbleColor.Red));
+    }
+
+    [Test]
+    public void Active_laser_cast_during_marble_phase_fires_after_all_marbles_finish()
+    {
+        using var sim = Build();
+        Assert.That(sim.TryApply(new EndTurnCommand()).Success, Is.True);
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Marble));
+
+        sim.PlayerTeam.Characters[0].GainSkillCounter(8);
+        Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [Enemy(0)])).Success, Is.True);
+        Assert.That(LaserEvents(sim), Is.Empty, "镭射在弹珠未结束前不得发射");
+
+        MarblePhaseTests.ShootQueuedBalls(sim);
+        Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.CardExecution));
+        var laser = LaserEvents(sim).Single();
+        Assert.That(laser.Direction, Is.EqualTo(EMarbleLaserDirection.Bottom));
+        Assert.That(laser.Color, Is.EqualTo(MarbleColor.Red));
+    }
+
+    [Test]
+    public void C_skill_keeps_damage_and_buffs_red_animal_demon_allies_attack_by_c_count()
+    {
+        var chars = new[]
+        {
+            CharacterBattleInstance.CreateForTests("kagi", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 20 }, element: EElement.Red, race: ERace.Animal | ERace.Demon, cSkillId: "kagi_c_skill"),
+            CharacterBattleInstance.CreateForTests("ally_red", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 20 }, element: EElement.Red, race: ERace.Human),
+            CharacterBattleInstance.CreateForTests("ally_blue_animal", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 20 }, element: EElement.Blue, race: ERace.Animal),
+            CharacterBattleInstance.CreateForTests("ally_green_machine", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.Attack] = 20 }, element: EElement.Green, race: ERace.Machine),
+        };
+        using var sim = new CombatSimulation(
+            new PlayerTeamState(chars, 1000),
+            new EnemyTeamState([new EnemyUnit("e0", "slime", 2000)]),
+            new CombatRuleEngine([]),
+            BaseGameContent.ReadOnlyRegistry,
+            initialPhase: ECombatPhase.Player,
+            runSeed: 20261222);
+
+        sim.Marble.AddCCount(0, 10);
+        sim.NormalAttacks.SettleMarblePhase(sim);
+
+        // C-Skill buffs settle before damage: Attack 20 -> 30, so damage = 12% * 30 * 10 = 36
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(2000 - 36).Within(0.1));
+        // Attack buff: +10 to Red/Animal/Demon, +0 to Green/Machine
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(30f).Within(0.01f));
+        Assert.That(chars[1].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(30f).Within(0.01f));
+        Assert.That(chars[2].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(30f).Within(0.01f));
+        Assert.That(chars[3].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f).Within(0.01f));
+        sim.Buffs.FireTurnEnd(sim);
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f).Within(0.01f));
     }
 
     [Test]
@@ -53,7 +112,7 @@ public sealed class KagiContentTests
         sim.NormalAttacks.SettleMarblePhase(sim);
         var lasers = LaserEvents(sim);
         Assert.That(lasers.Select(l => l.Direction),
-            Is.EqualTo(new[] { EMarbleLaserDirection.TopLeft, EMarbleLaserDirection.TopRight }));
+            Is.EqualTo(new[] { EMarbleLaserDirection.BottomLeft, EMarbleLaserDirection.BottomRight }));
         Assert.That(lasers.All(l => l.Color == MarbleColor.Red && l.Width == EMarbleLaserWidth.Normal), Is.True);
 
         sim.Presentation.Clear();
@@ -71,18 +130,23 @@ public sealed class KagiContentTests
         sim.Buffs.Apply(sim, Player(), "kagi_passive_p4");
         Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.LaserWidthBonus), Is.EqualTo(2f));
 
-        // 主动技的基础宽度是 Normal(3)，+2 档后为 XLarge(5)。
+        // 主动技的基础宽度已是 XXLarge(6)，+2 档仍钳制为 XXLarge(6)；镭射延迟到弹珠阶段结束。
         sim.Presentation.Clear();
         sim.PlayerTeam.Characters[0].GainSkillCounter(8);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [Enemy(1)])).Success, Is.True);
-        Assert.That(LaserEvents(sim).Single().Width, Is.EqualTo(EMarbleLaserWidth.XLarge));
+        Assert.That(sim.TryApply(new EndTurnCommand()).Success, Is.True);
+        Assert.That(LaserEvents(sim), Is.Empty);
 
         // 每次发射弹珠触发毁灭 50（直接累加本轮普攻 Count）。
-        sim.BeginMarblePhase();
         var countBefore = sim.Marble.Count;
         Assert.That(sim.TryApply(new LaunchMarbleCommand(0f)).Success, Is.True);
         Assert.That(sim.Marble.Count, Is.EqualTo(countBefore + 50d).Within(0.001));
         Assert.That(sim.Marble.Queue.Count, Is.EqualTo(1));
+
+        // 弹珠阶段结束后延迟镭射发射：+2 档仍钳制为 XXLarge(6)。
+        Assert.That(LaserEvents(sim), Is.Empty);
+        Assert.That(sim.TryApply(new EndMarbleCommand()).Success, Is.True);
+        Assert.That(LaserEvents(sim).Single().Width, Is.EqualTo(EMarbleLaserWidth.XXLarge));
     }
 
     [Test]
@@ -114,17 +178,33 @@ public sealed class KagiContentTests
             Assert.That(sim.Marble.Queue.Items.Last().Color, Is.EqualTo(MarbleColor.Red));
         }
 
-        // 威慑低吼：3 费，自身获得 2 回合追打。
+        // 血踪烙印：1 费，施加 2 回合猎踪（受到普攻伤害 +25%），不再增加自身攻击。
+        using (var sim = BuildWithHand("kagi_hunters_mark"))
+        {
+            var attacker = sim.PlayerTeam.Characters[0];
+            var target = sim.EnemyTeam.Enemies[0];
+            var energyBefore = attacker.AvailableEnergy;
+            Assert.That(sim.TryApply(new PlayCardCommand(0, 0, [Enemy()])).Success, Is.True);
+            Assert.That(attacker.AvailableEnergy, Is.EqualTo(energyBefore - 1));
+            var mark = target.Buffs.Find("kagi_hunters_mark_buff");
+            Assert.That(mark, Is.Not.Null);
+            Assert.That(mark!.RemainingTurns, Is.EqualTo(2));
+            Assert.That(target.Asc.GetCurrentValue(AttributeIds.NormalAttackDamageTakenScale), Is.EqualTo(0.25f).Within(0.001f));
+            Assert.That(attacker.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f).Within(0.001f));
+            Assert.That(attacker.Buffs.Find("kagi_hunters_atk"), Is.Null);
+        }
+
+        // 狂牙连噬：3 费，自身获得 3 回合 200% 追打。
         using (var sim = BuildWithHand("kagi_intimidating_roar"))
         {
             var attacker = sim.PlayerTeam.Characters[0];
             var energyBefore = attacker.AvailableEnergy;
             Assert.That(sim.TryApply(new PlayCardCommand(0, 0, [])).Success, Is.True);
             Assert.That(attacker.AvailableEnergy, Is.EqualTo(energyBefore - 3));
-            Assert.That(FollowUpAttack.ResolvePercent(attacker), Is.EqualTo(100f));
+            Assert.That(FollowUpAttack.ResolvePercent(attacker), Is.EqualTo(200f));
             var followUp = attacker.Buffs.Find("kagi_follow_up_2t");
             Assert.That(followUp, Is.Not.Null);
-            Assert.That(followUp!.RemainingTurns, Is.EqualTo(2));
+            Assert.That(followUp!.RemainingTurns, Is.EqualTo(3));
         }
 
         // 伏击准备：2 费，触发毁灭 30。

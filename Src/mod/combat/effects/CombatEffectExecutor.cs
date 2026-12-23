@@ -591,6 +591,14 @@ public sealed class CombatEffectExecutor
             amount *= 1f + sim.CurrentChainBonus;
         if (sim.IsInCSkillContext)
             amount *= MathF.Max(0f, sim.CurrentCSkillPowerScale);
+        var crescendoPerLevel = ContentParameters.ReadFloat(parameters, "crescendoMultiplierPerLevel", 0f);
+        if (crescendoPerLevel > 0f && sim.CrescendoLevel > 0)
+            amount *= 1f + (sim.CrescendoLevel * crescendoPerLevel);
+        var roundUp = parameters.TryGetValue("roundUp", out var roundVal) &&
+                      roundVal is not null &&
+                      bool.TryParse(roundVal.ToString(), out var roundFlag) && roundFlag;
+        if (roundUp)
+            amount = MathF.Ceiling(amount);
         var cap = ContentParameters.ReadFloat(parameters, "cap", 0f);
         if (cap > 0f)
             amount = MathF.Min(amount, cap);

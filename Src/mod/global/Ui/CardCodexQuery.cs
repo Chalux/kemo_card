@@ -65,11 +65,12 @@ public static class CardCodexQuery
         IReadOnlyList<CardFilterCondition> conditions,
         string textQuery,
         Func<string, string> translate,
-        Func<string, SkillDto?> tryGetSkill)
+        Func<string, SkillDto?> tryGetSkill,
+        IReadOnlySet<string>? excludedCardIds = null)
     {
         var query = textQuery?.Trim() ?? "";
         return cards
-            .Where(c => !c.HideInDex)
+            .Where(c => !c.HideInDex && (excludedCardIds is null || !excludedCardIds.Contains(c.Id)))
             .Where(c => conditions.All(cond => MatchesCondition(c, cond)))
             .Where(c => string.IsNullOrEmpty(query) || MatchesText(c, query, translate, tryGetSkill))
             .OrderBy(c => c.Id, StringComparer.Ordinal)
@@ -139,9 +140,11 @@ public static class CardCodexQuery
         return (itemCount + pageSize - 1) / pageSize;
     }
 
-    public static IReadOnlyList<string> CollectTags(IEnumerable<CardDto> cards) =>
+    public static IReadOnlyList<string> CollectTags(
+        IEnumerable<CardDto> cards,
+        IReadOnlySet<string>? excludedCardIds = null) =>
         cards
-            .Where(c => !c.HideInDex)
+            .Where(c => !c.HideInDex && (excludedCardIds is null || !excludedCardIds.Contains(c.Id)))
             .SelectMany(c => c.Tags)
             .Where(t => !string.IsNullOrWhiteSpace(t))
             .Distinct(StringComparer.Ordinal)

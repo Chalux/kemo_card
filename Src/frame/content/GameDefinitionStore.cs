@@ -52,6 +52,34 @@ public sealed class GameDefinitionStore
 
     public IReadOnlyDictionary<string, CharacterDto> Characters => _characters;
 
+    /// <summary>未屏蔽（重做完成）的可展示角色。</summary>
+    public IEnumerable<CharacterDto> EnabledCharacters => _characters.Values.Where(static c => !c.Disabled);
+
+    /// <summary>
+    /// 收集仅归属于已屏蔽角色的专属卡 ID：
+    /// 若某张专属卡同时出现在未屏蔽角色的卡列表中，则不会被隐藏。
+    /// </summary>
+    public HashSet<string> CollectDisabledExclusiveCardIds()
+    {
+        var disabledCards = new HashSet<string>(StringComparer.Ordinal);
+        var enabledCards = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var character in _characters.Values)
+        {
+            var target = character.Disabled ? disabledCards : enabledCards;
+            foreach (var cardId in character.Cards)
+            {
+                if (_cards.TryGetValue(cardId, out var card) && card.IsExclusive)
+                {
+                    target.Add(cardId);
+                }
+            }
+        }
+
+        disabledCards.ExceptWith(enabledCards);
+        return disabledCards;
+    }
+
     public IReadOnlyDictionary<string, EnemyDto> Enemies => _enemies;
 
     public IReadOnlyDictionary<string, BattleDto> Battles => _battles;

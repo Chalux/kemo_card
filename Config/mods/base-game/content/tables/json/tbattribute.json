@@ -334,5 +334,32 @@
     "allowNegative": false,
     "isMeta": false,
     "tags": []
+  },
+  {
+    "id": "ExtraBlueBalls",
+    "displayNameId": "attr.extra_blue_balls.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "minValue": 0,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "ChainCountScale",
+    "displayNameId": "attr.chain_count_scale.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "minValue": 0,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "ExtraRedBalls",
+    "displayNameId": "attr.extra_red_balls.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "minValue": 0,
+    "isMeta": false,
+    "tags": []
   }
 ]

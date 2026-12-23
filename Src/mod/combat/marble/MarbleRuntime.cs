@@ -345,6 +345,12 @@ public sealed class MarbleRuntime
         set => _board.ExpandPegOnBlueHit = value;
     }
 
+    public double ChainCountMultiplier
+    {
+        get => _board.ChainCountMultiplier;
+        set => _board.ChainCountMultiplier = value;
+    }
+
     public bool ChargePegTriggeredThisTurn => _board.ChargePegTriggeredThisTurn;
 
     public void AddCCount(int delta) => _board.AddCCount(delta);

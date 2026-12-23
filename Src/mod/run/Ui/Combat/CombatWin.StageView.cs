@@ -41,8 +41,139 @@ public partial class CombatWin
 
     public void PlayMarbleFxEvent(MarbleEvent evt)
     {
-        var target = _marbleMain is { Visible: true } ? _marbleMain : _marble;
-        target?.OnMarbleStepEvents([evt]);
+        var target = ResolveExpandedMarblePanel() ?? _marble;
+        if (target is not null)
+            DispatchMarbleFxBatchToPanel(target, [evt]);
+    }
+
+    public async Task PlayMarbleFxBatchAsync(IReadOnlyList<MarbleEvent> events)
+    {
+        if (events.Count == 0 || !GodotObject.IsInstanceValid(this) || !IsInsideTree())
+            return;
+
+        var hasLaser = false;
+        for (var i = 0; i < events.Count; i++)
+        {
+            if (events[i] is MarbleLaserFiredEvent)
+            {
+                hasLaser = true;
+                break;
+            }
+        }
+
+        if (!hasLaser)
+        {
+            var target = ResolveExpandedMarblePanel() ?? _marble;
+            if (target is not null)
+                DispatchMarbleFxBatchToPanel(target, events);
+            return;
+        }
+
+        var generation = _simulationGeneration;
+        var expandedPanel = ResolveExpandedMarblePanel();
+        if (expandedPanel is not null)
+        {
+            DispatchMarbleFxBatchToPanel(expandedPanel, events);
+            await WaitForLaserSettleAsync(expandedPanel, generation, CombatAnimationTiming.MarbleLaserSettleDelay);
+            return;
+        }
+
+        if (_marbleMain is { Visible: true, IsCollapsed: true })
+        {
+            _marbleMain.SetCollapsed(false);
+            try
+            {
+                await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleLaserPreDelay);
+                if (!IsPlaybackValid(generation))
+                    return;
+
+                DispatchMarbleFxBatchToPanel(_marbleMain, events);
+                await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleLaserPostDelay);
+            }
+            finally
+            {
+                if (IsPlaybackValid(generation) && !(_marbleExitPending && _director.HasPending(IsMarbleSettlementReveal)))
+                    _marbleMain.SetCollapsed(true);
+            }
+
+            return;
+        }
+
+        if (_marblePreview is not null && _marblePreviewPanel is not null)
+        {
+            SetMarblePreview(true, programmatic: true);
+            try
+            {
+                await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleLaserPreDelay);
+                if (!IsPlaybackValid(generation))
+                    return;
+
+                DispatchMarbleFxBatchToPanel(_marblePreviewPanel, events);
+                await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleLaserPostDelay);
+            }
+            finally
+            {
+                if (IsPlaybackValid(generation))
+                    SetMarblePreview(false, programmatic: true);
+            }
+
+            return;
+        }
+
+        if (_marble is not null)
+            DispatchMarbleFxBatchToPanel(_marble, events);
+        await WaitForLaserSettleAsync(_marble, generation, CombatAnimationTiming.MarbleLaserSettleDelay);
+    }
+
+    private MarblePanelCmp? ResolveExpandedMarblePanel()
+    {
+        if (_marbleMain is { Visible: true, IsCollapsed: false })
+            return _marbleMain;
+        if (_marblePreview is { Visible: true } && _marblePreviewPanel is not null)
+            return _marblePreviewPanel;
+        return null;
+    }
+
+    private bool IsPlaybackValid(int generation) =>
+        GodotObject.IsInstanceValid(this) && IsInsideTree() && _simulationGeneration == generation;
+
+    private void DispatchMarbleFxBatchToPanel(MarblePanelCmp panel, IReadOnlyList<MarbleEvent> events)
+    {
+        panel.OnMarbleStepEvents(events);
+        if (Simulation is { } simulation)
+        {
+            panel.Bind(simulation.Marble);
+            RefreshAllyCCounts(simulation);
+            if (simulation.Phase == ECombatPhase.Marble)
+                RefreshMarbleControls(simulation);
+        }
+    }
+
+    private async Task WaitForLaserSettleAsync(MarblePanelCmp? panel, int generation, float minWaitSeconds)
+    {
+        if (minWaitSeconds > 0f)
+        {
+            await UnitTweens.WaitAsync(this, minWaitSeconds);
+            if (!IsPlaybackValid(generation))
+                return;
+        }
+
+        await WaitForActiveLasersAsync(panel, generation);
+    }
+
+    private async Task WaitForActiveLasersAsync(MarblePanelCmp? panel, int generation)
+    {
+        if (panel?.Board is not { } board)
+            return;
+
+        var waited = 0f;
+        while (board.Fx.Lasers.Count > 0 && waited < CombatAnimationTiming.MarbleLaserMaxWait)
+        {
+            await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleLaserPollInterval);
+            if (!IsPlaybackValid(generation))
+                return;
+            waited += CombatAnimationTiming.MarbleLaserPollInterval;
+        }
     }
 
     public AllyUnitCmp? GetAllyUnit(int slotIndex) => _allyPool.GetActive(slotIndex);
@@ -124,18 +255,23 @@ public partial class CombatWin
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
             return;
 
+        var generation = _simulationGeneration;
         var sourcePanel = _marbleMain is { Visible: true } && _marbleMain.Modulate.A > 0.5f
             ? _marbleMain
             : _marble is { Visible: true } && _marble.Modulate.A > 0.5f
                 ? _marble
                 : null;
+        await WaitForActiveLasersAsync(sourcePanel, generation);
+        if (!IsPlaybackValid(generation))
+            return;
+
         // 收起盘面时统计行也被隐藏；结算计算展示必须让 Count / HealCount 可见。
         if (sourcePanel == _marbleMain && _marbleMain is { IsCollapsed: true })
             _marbleMain.SetCollapsed(false);
         sourcePanel?.ShowSettlementCount(evt.TotalCount, evt.TotalHealCount);
 
         await UnitTweens.WaitAsync(this, 1f);
-        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+        if (!IsPlaybackValid(generation))
             return;
 
         // 计算结果停留 1 秒后收起/回收弹珠主盘，后续 C 技等表现不再需要盘面。
@@ -159,6 +295,7 @@ public partial class CombatWin
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
             return;
 
+        var generation = _simulationGeneration;
         // 结算过场期间主盘面会保留作背景：优先在可见的主盘面上暂留本轮最终 Count / HealCount。
         // 同回合连播治疗 + 普攻两段过场时，只在第一段前等待 MarbleSettlementPreDelay，第二段紧接开播。
         var sourcePanel = _marbleMain is { Visible: true } && _marbleMain.Modulate.A > 0.5f
@@ -166,12 +303,16 @@ public partial class CombatWin
             : _marble is { Visible: true } && _marble.Modulate.A > 0.5f
                 ? _marble
                 : null;
+        await WaitForActiveLasersAsync(sourcePanel, generation);
+        if (!IsPlaybackValid(generation))
+            return;
+
         sourcePanel?.ShowSettlementCount(count, healCount, isHeal);
         if (!_marbleRevealPreDelayPlayed)
         {
             _marbleRevealPreDelayPlayed = true;
             await UnitTweens.WaitAsync(this, CombatAnimationTiming.MarbleSettlementPreDelay);
-            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+            if (!IsPlaybackValid(generation))
                 return;
         }
 

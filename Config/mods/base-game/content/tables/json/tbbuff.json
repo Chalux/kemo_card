@@ -41,16 +41,6 @@
     "duration": 1,
     "modifiers": [
       {
-        "attributeId": "Attack",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "SetByCaller",
-          "callerName": "Amount",
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
         "attributeId": "HealPower",
         "operation": "Add",
         "magnitude": {
@@ -64,42 +54,9 @@
     "conditions": [
       {
         "kind": "IdentityMatch",
-        "paramsJson": "{\"elementAny\":[\"Yellow\"],\"raceAny\":[\"Astronomy\"]}"
+        "paramsJson": "{\"elementAny\":[\"Yellow\"],\"raceAny\":[\"Astronomy\",\"Academic\"]}"
       }
     ],
-    "chainElementInject": [],
-    "tags": []
-  },
-  {
-    "id": "ac_centaur_aura",
-    "displayNameId": "buff.ac_centaur_aura.name",
-    "descId": "buff.ac_centaur_aura.desc",
-    "stackRule": "Replace",
-    "durationType": "Turns",
-    "duration": 2,
-    "modifiers": [
-      {
-        "attributeId": "OrbDamageScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.3,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
-        "attributeId": "Attack",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 6,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
     "chainElementInject": [],
     "tags": []
   },
@@ -181,7 +138,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -229,7 +189,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -279,7 +242,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -359,7 +325,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -410,7 +379,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -430,7 +402,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 10,
+          "scalar": 12,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -485,7 +457,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -536,7 +511,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -588,7 +566,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -642,7 +623,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -691,7 +675,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.active"
@@ -703,14 +690,14 @@
     "descId": "buff.bach_hymn_boost.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
-    "duration": 2,
+    "duration": 3,
     "modifiers": [
       {
         "attributeId": "Attack",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 8,
+          "scalar": 12,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -720,31 +707,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.25,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": []
-  },
-  {
-    "id": "bach_p1_chord_stack",
-    "displayNameId": "buff.bach_p1_chord_stack.name",
-    "descId": "buff.bach_p1_chord_stack.desc",
-    "maxStacks": 4,
-    "stackRule": "Add",
-    "durationType": "Turns",
-    "duration": 1,
-    "modifiers": [
-      {
-        "attributeId": "CardDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.1,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -760,7 +723,18 @@
     "descId": "buff.bach_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [],
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 12,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
@@ -774,12 +748,7 @@
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
       "onEnemyEntered": [],
-      "onCardSettled": [
-        {
-          "effectId": "bach_p1_card_stack",
-          "paramsJson": "{\"hookTargets\":\"self\"}"
-        }
-      ],
+      "onCardSettled": [],
       "onOrbAutoTriggered": [],
       "onStarburst": [],
       "onShieldDepleted": [],
@@ -798,12 +767,14 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
-      "buff.undispellable",
-      "trait.immune_poison"
+      "buff.undispellable"
     ]
   },
   {
@@ -855,7 +826,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -935,7 +909,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -948,96 +925,53 @@
     "descId": "buff.bach_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [
-      {
-        "attributeId": "CardDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.2,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
-        "attributeId": "SkillDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.2,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [
-      {
-        "kind": "PartyCountAtLeast",
-        "paramsJson": "{\"count\":2,\"elementAny\":[\"Green\"],\"raceAny\":[\"Human\"]}"
-      }
-    ],
+    "modifiers": [],
+    "conditions": [],
     "chainElementInject": [],
-    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [
+        {
+          "effectId": "bach_p4_turn_stack",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        }
+      ],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
     "tags": [
       "buff.passive",
       "buff.undispellable"
     ]
-  },
-  {
-    "id": "bach_t1_card_boost",
-    "displayNameId": "buff.bach_t1_card_boost.name",
-    "descId": "buff.bach_t1_card_boost.desc",
-    "stackRule": "Replace",
-    "durationType": "Turns",
-    "duration": 2,
-    "modifiers": [
-      {
-        "attributeId": "CardDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.25,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": []
-  },
-  {
-    "id": "bach_t2_ally_aura",
-    "displayNameId": "buff.bach_t2_ally_aura.name",
-    "descId": "buff.bach_t2_ally_aura.desc",
-    "stackRule": "Replace",
-    "durationType": "Turns",
-    "duration": 2,
-    "modifiers": [
-      {
-        "attributeId": "CardDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.35,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
-        "attributeId": "SkillDamageDealtScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 0.35,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": []
   },
   {
     "id": "bear_armor_break",
@@ -1156,7 +1090,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "slot.storm"
@@ -1170,11 +1107,21 @@
     "durationType": "Permanent",
     "modifiers": [
       {
+        "attributeId": "Defense",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
         "attributeId": "Taunt",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 5,
+          "scalar": 4,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -1184,9 +1131,7 @@
     "chainElementInject": [],
     "tags": [
       "buff.passive",
-      "buff.undispellable",
-      "trait.immune_seal",
-      "buff.taunt"
+      "buff.undispellable"
     ]
   },
   {
@@ -1262,7 +1207,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -1297,16 +1245,8 @@
       "onOrbGranted": [],
       "onDamaged": [
         {
-          "effectId": "bg_p3_heal",
-          "paramsJson": "{\"maxPerTurn\":3}"
-        },
-        {
-          "effectId": "bg_p3_counter",
-          "paramsJson": "{\"hookTargets\":\"attacker\"}"
-        },
-        {
-          "effectId": "bg_p3_first_orb",
-          "paramsJson": "{\"hookTargets\":\"self\",\"oncePerTurn\":true}"
+          "effectId": "betelgeuse_p3_first_hit",
+          "paramsJson": "{\"oncePerTurn\":true,\"hookTargets\":\"attacker\"}"
         }
       ],
       "onBeforeFatalDamage": [],
@@ -1321,7 +1261,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -1334,40 +1277,54 @@
     "descId": "buff.betelgeuse_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [
-      {
-        "attributeId": "Defense",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 4,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
-        "attributeId": "OrbDamageScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "PegColorCountScaled",
-          "countElementAny": [],
-          "countRaceAny": [],
-          "pegColor": "Red",
-          "perGroup": 5,
-          "valuePerStep": 0.15,
-          "maxValue": 0.6
-        },
-        "elementMask": 1
-      }
-    ],
-    "conditions": [
-      {
-        "kind": "IdentityMatch",
-        "paramsJson": "{\"elementAny\":[\"Red\"],\"raceAny\":[\"Astronomy\",\"Unknown\"]}"
-      }
-    ],
+    "modifiers": [],
+    "conditions": [],
     "chainElementInject": [],
-    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [
+        {
+          "effectId": "betelgeuse_p4_apply_scale",
+          "paramsJson": "{\"hookTargets\":\"allies\"}"
+        }
+      ],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [
+        {
+          "effectId": "betelgeuse_p4_starburst_shield",
+          "paramsJson": "{\"hookTargets\":\"allies\"}"
+        }
+      ],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
     "tags": [
       "buff.passive",
       "buff.undispellable"
@@ -1466,7 +1423,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.taunt"
@@ -1544,7 +1504,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -1733,7 +1696,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "slot.damage"
@@ -1743,16 +1709,16 @@
     "id": "carter_aishi_balls",
     "displayNameId": "buff.carter_aishi_balls.name",
     "descId": "buff.carter_aishi_balls.desc",
-    "stackRule": "Add",
+    "stackRule": "Replace",
     "durationType": "Turns",
     "duration": 1,
     "modifiers": [
       {
-        "attributeId": "NormalAttackCount",
+        "attributeId": "ExtraRedBalls",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 1,
+          "scalar": 2,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -1833,7 +1799,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.active"
@@ -1843,7 +1812,7 @@
     "id": "carter_c_melody_guard",
     "displayNameId": "buff.carter_c_melody_guard.name",
     "descId": "buff.carter_c_melody_guard.desc",
-    "stackRule": "Add",
+    "stackRule": "Replace",
     "durationType": "Turns",
     "duration": 1,
     "modifiers": [
@@ -1851,10 +1820,11 @@
         "attributeId": "Defense",
         "operation": "Add",
         "magnitude": {
-          "kind": "SetByCaller",
-          "callerName": "Amount",
+          "kind": "BuffStacksScaled",
           "countElementAny": [],
-          "countRaceAny": []
+          "countRaceAny": [],
+          "buffId": "carter_c_melody_guard_stacks",
+          "valuePerStack": 1
         }
       }
     ],
@@ -1920,7 +1890,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.active"
@@ -1973,7 +1946,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.active"
@@ -2024,7 +2000,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.active"
@@ -2246,10 +2225,6 @@
         {
           "effectId": "carter_p1_c2",
           "paramsJson": "{\"oncePerTurn\":true}"
-        },
-        {
-          "effectId": "carter_p1_c3",
-          "paramsJson": "{\"oncePerTurn\":true}"
         }
       ],
       "onAnyAllyCounterattack": [],
@@ -2261,7 +2236,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2281,19 +2259,19 @@
       "onTurnStart": [
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
+          "paramsJson": "{\"amount\":2,\"turnInterval\":6,\"targetFilter\":{\"self\":true}}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Animal\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Animal\"]}}}}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Melody\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Melody\"]}}}}"
         }
       ],
       "onTurnEnd": [],
@@ -2340,7 +2318,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2359,34 +2340,10 @@
       "onApply": [],
       "onTurnStart": [
         {
-          "effectId": "carter_p3_apply_def_1"
+          "effectId": "carter_p3_gain_ccount"
         },
         {
-          "effectId": "carter_p3_apply_cnt_1"
-        },
-        {
-          "effectId": "carter_p3_apply_def_2"
-        },
-        {
-          "effectId": "carter_p3_apply_cnt_2"
-        },
-        {
-          "effectId": "carter_p3_apply_def_3"
-        },
-        {
-          "effectId": "carter_p3_apply_cnt_3"
-        },
-        {
-          "effectId": "carter_p3_apply_def_4"
-        },
-        {
-          "effectId": "carter_p3_apply_cnt_4"
-        },
-        {
-          "effectId": "carter_p3_t4_pegs"
-        },
-        {
-          "effectId": "carter_p3_t4_draw"
+          "effectId": "carter_p3_crescendo"
         }
       ],
       "onTurnEnd": [],
@@ -2416,7 +2373,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2430,11 +2390,11 @@
     "durationType": "Permanent",
     "modifiers": [
       {
-        "attributeId": "Taunt",
+        "attributeId": "CounterDamageDealtScale",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 5,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -2443,7 +2403,11 @@
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
-      "onApply": [],
+      "onApply": [
+        {
+          "effectId": "carter_p4_apply_taunt_guard"
+        }
+      ],
       "onTurnStart": [],
       "onTurnEnd": [],
       "onStackChanged": [],
@@ -2468,15 +2432,14 @@
       "onDebuffAppliedToEnemy": [],
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
-      "onMarbleSettled": [
-        {
-          "effectId": "carter_p4_shield"
-        }
-      ],
+      "onMarbleSettled": [],
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2528,7 +2491,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.active"
@@ -2538,26 +2504,16 @@
     "id": "carter_radio_guard",
     "displayNameId": "buff.carter_radio_guard.name",
     "descId": "buff.carter_radio_guard.desc",
-    "stackRule": "Refresh",
+    "stackRule": "Replace",
     "durationType": "Turns",
-    "duration": 2,
+    "duration": 6,
     "modifiers": [
       {
         "attributeId": "Defense",
         "operation": "Add",
         "magnitude": {
-          "kind": "Scalar",
-          "scalar": 8,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
-        "attributeId": "DamageTakenScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": -0.1,
+          "kind": "SetByCaller",
+          "callerName": "cycleValues",
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -2565,6 +2521,7 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "paramsJson": "{\"cycleValues\":[4,6,8]}",
     "tags": [
       "buff.active"
     ]
@@ -2624,9 +2581,9 @@
     "id": "chalux_dragon_might",
     "displayNameId": "buff.chalux_dragon_might.name",
     "descId": "buff.chalux_dragon_might.desc",
-    "maxStacks": 15,
+    "maxStacks": 6,
     "stackRule": "Add",
-    "durationType": "Permanent",
+    "durationType": "Combat",
     "modifiers": [
       {
         "attributeId": "Attack",
@@ -2634,16 +2591,6 @@
         "magnitude": {
           "kind": "Scalar",
           "scalar": 2,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
-        "attributeId": "MaxHealth",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 10,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -2665,7 +2612,14 @@
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
-      "onApply": [],
+      "onApply": [
+        {
+          "effectId": "chalux_p1_apply_tier6"
+        },
+        {
+          "effectId": "chalux_p1_apply_tier12"
+        }
+      ],
       "onTurnStart": [],
       "onTurnEnd": [
         {
@@ -2698,7 +2652,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2712,11 +2669,11 @@
     "durationType": "Permanent",
     "modifiers": [
       {
-        "attributeId": "NormalAttackTeamMaxHpScale",
+        "attributeId": "NormalAttackIgnoreDefenseRatio",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.03,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -2724,6 +2681,45 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [
+        {
+          "effectId": "chalux_p2_apply_team_blue_ball"
+        }
+      ],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
     "tags": [
       "buff.passive",
       "buff.undispellable"
@@ -2742,19 +2738,19 @@
       "onTurnStart": [
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true},\"turnInterval\":8}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}},\"turnInterval\":8}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Animal\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Animal\"]}}},\"turnInterval\":8}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Dragon\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Dragon\"]}}},\"turnInterval\":8}"
         }
       ],
       "onTurnEnd": [],
@@ -2801,7 +2797,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -2815,34 +2814,20 @@
     "durationType": "Permanent",
     "modifiers": [
       {
-        "attributeId": "Attack",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 4,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
         "attributeId": "MaxHealth",
         "operation": "Add",
         "magnitude": {
-          "kind": "Scalar",
-          "scalar": 25,
+          "kind": "BuffStacksScaled",
           "countElementAny": [],
-          "countRaceAny": []
+          "countRaceAny": [],
+          "buffId": "chalux_dragon_might",
+          "valuePerStack": 10
         }
       }
     ],
-    "conditions": [
-      {
-        "kind": "IdentityMatch",
-        "paramsJson": "{\"elementAny\":[\"Blue\"],\"raceAny\":[\"Animal\",\"Dragon\"]}"
-      }
-    ],
+    "conditions": [],
     "chainElementInject": [],
-    "applyScope": "AllAllies",
+    "paramsJson": "{\"maxStacksOverrideBuffId\":\"chalux_dragon_might\",\"maxStacksOverride\":12}",
     "tags": [
       "buff.passive",
       "buff.undispellable"
@@ -2904,13 +2889,12 @@
     "descId": "buff.chalux_resolve_fu.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
-    "duration": 1,
+    "duration": 2,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
-    "paramsJson": "{\"percent\":75}",
+    "paramsJson": "{\"percent\":150}",
     "tags": [
-      "buff.active",
       "trait.follow_up"
     ]
   },
@@ -2961,7 +2945,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.active"
@@ -2976,21 +2963,11 @@
     "duration": 2,
     "modifiers": [
       {
-        "attributeId": "Attack",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 10,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
         "attributeId": "NormalAttackDamageDealtScale",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.35,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -3179,7 +3156,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3234,7 +3214,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3314,7 +3297,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3370,7 +3356,10 @@
         }
       ],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3447,7 +3436,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -3554,7 +3546,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3606,7 +3601,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3686,7 +3684,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3741,7 +3742,10 @@
           "paramsJson": "{\"hookTargets\":\"self\"}"
         }
       ],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -3820,7 +3824,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -3914,7 +3921,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "debuff"
@@ -3975,7 +3985,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4030,7 +4043,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4110,7 +4126,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4170,7 +4189,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4286,7 +4308,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4361,7 +4386,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -4449,7 +4477,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "debuff",
@@ -4516,7 +4547,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4623,7 +4657,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -4768,7 +4805,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4823,7 +4863,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4903,7 +4946,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -4958,7 +5004,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5053,7 +5102,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -5269,7 +5321,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5320,7 +5375,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5400,7 +5458,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5451,7 +5512,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5553,7 +5617,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.domain",
@@ -5596,56 +5663,6 @@
     ]
   },
   {
-    "id": "kagi_c_def_shred",
-    "displayNameId": "buff.kagi_c_def_shred.name",
-    "descId": "buff.kagi_c_def_shred.desc",
-    "stackRule": "Add",
-    "durationType": "Turns",
-    "duration": 1,
-    "modifiers": [
-      {
-        "attributeId": "Defense",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "SetByCaller",
-          "callerName": "Amount",
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": [
-      "debuff"
-    ]
-  },
-  {
-    "id": "kagi_hunters_atk",
-    "displayNameId": "buff.kagi_hunters_atk.name",
-    "descId": "buff.kagi_hunters_atk.desc",
-    "stackRule": "Replace",
-    "durationType": "Turns",
-    "duration": 2,
-    "modifiers": [
-      {
-        "attributeId": "Attack",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": 4,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [],
-    "chainElementInject": [],
-    "tags": [
-      "buff.active"
-    ]
-  },
-  {
     "id": "kagi_hunters_mark_buff",
     "displayNameId": "buff.kagi_hunters_mark_buff.name",
     "descId": "buff.kagi_hunters_mark_buff.desc",
@@ -5658,7 +5675,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.3,
+          "scalar": 0.25,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -5803,7 +5820,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5857,7 +5877,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5937,7 +5960,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -5998,7 +6024,10 @@
       ],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6043,17 +6072,17 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.5,
+          "scalar": 1,
           "countElementAny": [],
           "countRaceAny": []
         }
       },
       {
         "attributeId": "Defense",
-        "operation": "Add",
+        "operation": "Override",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -10,
+          "scalar": 0,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -6276,7 +6305,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -6371,7 +6403,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6422,7 +6457,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6502,7 +6540,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6564,7 +6605,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6774,7 +6818,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6830,7 +6877,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6910,7 +6960,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -6965,7 +7018,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -7376,7 +7432,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -7431,7 +7490,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -7502,7 +7564,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -7689,7 +7754,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -7860,7 +7928,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -8031,7 +8102,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8087,7 +8161,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8159,7 +8236,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8221,7 +8301,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8352,7 +8435,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8407,7 +8493,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8487,7 +8576,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -8626,7 +8718,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "debuff",
@@ -8726,7 +8821,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive"
@@ -8976,7 +9074,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9028,7 +9129,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9108,7 +9212,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9170,7 +9277,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9521,7 +9631,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9583,7 +9696,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9663,7 +9779,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9716,7 +9835,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -9791,7 +9913,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -9955,7 +10080,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10009,7 +10137,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10089,7 +10220,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10160,7 +10294,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10303,7 +10440,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10355,7 +10495,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": []
   },
@@ -10431,7 +10574,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10482,7 +10628,10 @@
           "effectId": "xuanyu_p2_milestone_salvo",
           "paramsJson": "{\"hookTargets\":\"allEnemies\",\"maxPerTurn\":2}"
         }
-      ]
+      ],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10562,7 +10711,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10617,7 +10769,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -10830,7 +10985,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.active",
@@ -10932,7 +11090,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.active",
@@ -11037,7 +11198,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11093,7 +11257,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11165,7 +11332,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11220,7 +11390,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11266,7 +11439,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11312,7 +11488,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11358,7 +11537,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11404,7 +11586,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11450,7 +11635,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11496,7 +11684,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11542,7 +11733,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11588,7 +11782,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11634,7 +11831,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11680,7 +11880,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11726,7 +11929,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11772,7 +11978,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11818,7 +12027,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11864,7 +12076,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11910,7 +12125,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -11956,7 +12174,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12002,7 +12223,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12048,7 +12272,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12094,7 +12321,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12140,7 +12370,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12186,7 +12419,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12232,7 +12468,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12278,7 +12517,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12324,7 +12566,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12370,7 +12615,15 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [
+        {
+          "effectId": "crocell_p1_charge_proc",
+          "paramsJson": "{\"oncePerTurn\":true}"
+        }
+      ]
     },
     "tags": [
       "buff.passive",
@@ -12416,7 +12669,15 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [
+        {
+          "effectId": "crocell_p2_charge_proc",
+          "paramsJson": "{\"maxPerTurn\":3}"
+        }
+      ]
     },
     "tags": [
       "buff.passive",
@@ -12434,11 +12695,45 @@
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Academic\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Demon\"]}}}}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
-      "onWaveStart": [],
+      "onWaveStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Academic\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Demon\"]}}}}"
+        }
+      ],
       "onActiveSkillCast": [],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
@@ -12462,7 +12757,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12475,7 +12773,18 @@
     "descId": "buff.crocell_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [],
+    "modifiers": [
+      {
+        "attributeId": "DamageTakenScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": -0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
@@ -12508,7 +12817,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12554,7 +12866,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12600,7 +12915,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12646,7 +12964,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12692,7 +13013,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12705,7 +13029,18 @@
     "descId": "buff.arion_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [],
+    "modifiers": [
+      {
+        "attributeId": "ChainCountScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
@@ -12738,7 +13073,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12756,7 +13094,11 @@
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "arion_p2_chain_peg"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
@@ -12784,7 +13126,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12802,11 +13147,45 @@
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":5,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":5,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":5,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Melody\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":5,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Hero\"]}}}}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
-      "onWaveStart": [],
+      "onWaveStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Melody\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Hero\"]}}}}"
+        }
+      ],
       "onActiveSkillCast": [],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
@@ -12830,7 +13209,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12876,7 +13258,14 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [
+        {
+          "effectId": "arion_p4_chain_heal"
+        }
+      ],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12922,7 +13311,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -12968,7 +13360,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13014,7 +13409,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13060,7 +13458,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13106,7 +13507,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13152,7 +13556,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13198,7 +13605,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13244,7 +13654,10 @@
       "onMarbleLaunched": [],
       "onCSkillSettled": [],
       "onCardDiscarded": [],
-      "onMarbleCountMilestone": []
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
     },
     "tags": [
       "buff.passive",
@@ -13257,11 +13670,11 @@
     "descId": "buff.kagi_follow_up_2t.desc",
     "stackRule": "Refresh",
     "durationType": "Turns",
-    "duration": 2,
+    "duration": 3,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
-    "paramsJson": "{\"percent\":100}",
+    "paramsJson": "{\"percent\":200}",
     "tags": [
       "buff.active",
       "trait.follow_up"
@@ -13327,6 +13740,961 @@
         "magnitude": {
           "kind": "Scalar",
           "scalar": 0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "arion_sea_verse_buff",
+    "displayNameId": "card.arion_sea_verse.name",
+    "descId": "buff.arion_sea_verse.desc",
+    "stackRule": "Refresh",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [
+        {
+          "effectId": "arion_sea_verse_chain"
+        }
+      ],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
+    "tags": []
+  },
+  {
+    "id": "arion_tidal_chorus_buff",
+    "displayNameId": "card.arion_tidal_chorus.name",
+    "descId": "buff.arion_tidal_chorus.desc",
+    "maxStacks": 99,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [
+      {
+        "attributeId": "ExtraBlueBalls",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
+    "tags": []
+  },
+  {
+    "id": "arion_heroic_anthem_buff",
+    "displayNameId": "card.arion_heroic_anthem.name",
+    "descId": "buff.arion_heroic_anthem.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 6,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "cycleValues",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
+    "paramsJson": "{\"cycleValues\":[3,5,6]}",
+    "tags": []
+  },
+  {
+    "id": "bach_p4_stack",
+    "displayNameId": "buff.bach_p4_stack.name",
+    "descId": "buff.bach_p4_stack.desc",
+    "maxStacks": 4,
+    "stackRule": "Add",
+    "durationType": "Permanent",
+    "modifiers": [
+      {
+        "attributeId": "SkillDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "CardDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "NormalAttackDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": -0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
+    "tags": []
+  },
+  {
+    "id": "kagi_c_atk_up",
+    "displayNameId": "buff.kagi_c_atk_up.name",
+    "descId": "buff.kagi_c_atk_up.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "Amount",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "IdentityMatch",
+        "paramsJson": "{\"elementAny\":[\"Red\"],\"raceAny\":[\"Animal\",\"Demon\"]}"
+      }
+    ],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
+    "tags": []
+  },
+  {
+    "id": "anubis_active_red_balls",
+    "displayNameId": "buff.anubis_active_red_balls.name",
+    "descId": "buff.anubis_active_red_balls.desc",
+    "maxStacks": 99,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [
+      {
+        "attributeId": "ExtraRedBalls",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 2,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
+    "tags": []
+  },
+  {
+    "id": "arion_c_crescendo_marker",
+    "displayNameId": "buff.arion_c_crescendo_marker.name",
+    "descId": "buff.arion_c_crescendo_marker.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [
+        {
+          "effectId": "arion_c_grant_crescendo",
+          "paramsJson": "{\"hookTargets\":\"self\",\"oncePerTurn\":true}"
+        }
+      ],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_t1_taunt_stance",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Taunt",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_t3_def_aura",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Defense",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_cm_def_aura",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Defense",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_dth_stance_buff",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Taunt",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "Defense",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 10,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [
+        {
+          "effectId": "betelgeuse_dth_first_orb",
+          "paramsJson": "{\"hookTargets\":\"self\",\"oncePerTurn\":true}"
+        }
+      ],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
+    "tags": []
+  },
+  {
+    "id": "betelgeuse_p4_orb_scale",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "OrbDamageScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "PegColorCountScaled",
+          "countElementAny": [],
+          "countRaceAny": [],
+          "pegColor": "Red",
+          "perGroup": 5,
+          "valuePerStep": 0.25,
+          "maxValue": 0.5
+        },
+        "elementMask": 1
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "carter_frenzied_counter",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [
+        {
+          "effectId": "carter_frenzied_counter_dmg",
+          "paramsJson": "{\"hookTargets\":\"attacker\"}"
+        }
+      ],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": []
+    },
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "carter_c_melody_guard_stacks",
+    "maxStacks": 10,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "carter_p1_taunt",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Taunt",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "carter_passive_p4_taunt_guard",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "DamageTakenScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": -0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "HasTaunt"
+      }
+    ],
+    "chainElementInject": [],
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "chalux_p1_tier6",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "NormalAttackDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "BuffStacksAtLeast",
+        "paramsJson": "{\"buffId\":\"chalux_dragon_might\",\"stacks\":6}"
+      }
+    ],
+    "chainElementInject": [],
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "chalux_p1_tier12",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "NormalAttackDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "BuffStacksAtLeast",
+        "paramsJson": "{\"buffId\":\"chalux_dragon_might\",\"stacks\":12}"
+      }
+    ],
+    "chainElementInject": [],
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "chalux_p2_team_blue_ball",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "ExtraBlueBalls",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "chalux_active_blue_balls",
+    "maxStacks": 99,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "ExtraBlueBalls",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 2,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": []
+  },
+  {
+    "id": "chalux_resplendent_blue_balls",
+    "maxStacks": 99,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "ExtraBlueBalls",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": []
+  },
+  {
+    "id": "crocell_active_guard",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Defense",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "crocell_arcane_lattice_guard",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Defense",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 6,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "crocell_abyssal_proof_debuff",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "DamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": -0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "debuff"
+    ]
+  },
+  {
+    "id": "crocell_abyssal_proof_blue_balls",
+    "maxStacks": 99,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "ExtraBlueBalls",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 2,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "crocell_p2_def_buff",
+    "maxStacks": 2,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 2,
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "Defense",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
           "countElementAny": [],
           "countRaceAny": []
         }

@@ -55,6 +55,15 @@ public partial class RunDebugDlg
             if (_ccountSlotOption.ItemCount > 0)
                 _ccountSlotOption.Select(0);
         }
+
+        if (_skillSlotOption is not null && _service is not null)
+        {
+            _skillSlotOption.Clear();
+            foreach (var option in _service.ListCombatCharacters())
+                _skillSlotOption.AddItem(option.Label, int.Parse(option.Id));
+            if (_skillSlotOption.ItemCount > 0)
+                _skillSlotOption.Select(0);
+        }
     }
 
     private void OnTriggerBomb()
@@ -102,6 +111,30 @@ public partial class RunDebugDlg
     }
 
     private void OnSettleCSkills() => Run(service => service.SettleCSkills());
+
+    private void OnAddSkillProgress()
+    {
+        if (!TryParsePositive(_skillAmountInput?.Text, out var amount))
+        {
+            SetStatus(false, Localization.Tr("UI_DEBUG_INVALID_NUMBER"));
+            return;
+        }
+
+        var slot = _skillSlotOption?.GetSelectedId() ?? -1;
+        if (slot < 0)
+        {
+            // 面板在开战前打开时下拉为空；开战后首次操作补填一次。
+            FillBattleFxOptions();
+            slot = _skillSlotOption?.GetSelectedId() ?? -1;
+        }
+        if (slot < 0)
+        {
+            SetStatus(false, Localization.Tr("UI_DEBUG_NO_COMBAT_CHARACTERS"));
+            return;
+        }
+
+        Run(service => service.AddSkillProgress(slot, amount));
+    }
 
     private void OnSetCrescendo()
     {

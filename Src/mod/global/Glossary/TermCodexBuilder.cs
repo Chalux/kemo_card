@@ -76,6 +76,7 @@ public static class TermCodexBuilder
             ["poison"] = (ETermCategory.Status, ["dot"]),
             ["virus"] = (ETermCategory.Status, ["dot"]),
             ["mark"] = (ETermCategory.Status, ["normal_attack"]),
+            ["glacial_dragon_might"] = (ETermCategory.Status, ["normal_attack"]),
         };
 
     public static string GetCategoryLocaleKey(ETermCategory category) => category switch

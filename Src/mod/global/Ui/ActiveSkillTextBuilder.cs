@@ -18,6 +18,9 @@ public static class ActiveSkillTextBuilder
     /// <summary>区标题键（「主动技」）；角色详情内联在正文里，只读卡组界面用作 Caption 标题。</summary>
     public const string TitleKey = "UI_CHARACTER_ACTIVE_SKILL_TITLE";
 
+    /// <summary>C 技区标题键（「C技」）。</summary>
+    public const string CSkillTitleKey = "UI_CHARACTER_C_SKILL_TITLE";
+
     private const string ThresholdKey = "UI_CHARACTER_ACTIVE_SKILL_THRESHOLD";
 
     /// <summary>技能名字号（BBCode <c>[font_size]</c>）：比正文大一档，不用加粗（加粗在窄提示里挤成一团）。</summary>
@@ -138,5 +141,51 @@ public static class ActiveSkillTextBuilder
         return entries.Count == 0
             ? ""
             : $"[b]{translate(TitleKey)}[/b]\n{string.Join("\n", entries)}";
+    }
+
+    /// <summary>C 技区块 BBCode 文案（区标题 + 描述，不显示 C 技名称）；未配置或无法解析时返回 <c>""</c>。</summary>
+    public static string CSkillBlock(
+        CharacterDto character,
+        Func<string, SkillDto?> resolveSkill,
+        Func<string, string> translate,
+        GameDefinitionStore? store = null,
+        Func<SkillDto, string, string, string?>? valueResolver = null)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(resolveSkill);
+        ArgumentNullException.ThrowIfNull(translate);
+
+        if (string.IsNullOrWhiteSpace(character.CSkillId) || resolveSkill(character.CSkillId) is not { } skill)
+        {
+            return "";
+        }
+
+        var description = string.IsNullOrWhiteSpace(skill.DescId)
+            ? ""
+            : SkillDescFormatter.Format(skill, translate(skill.DescId), translate, store, valueResolver);
+        if (description.Length == 0)
+        {
+            return "";
+        }
+
+        return $"[b]{translate(CSkillTitleKey)}[/b]\n{description}";
+    }
+
+    /// <summary>角色技能汇总 BBCode 文案：主动技区块 + C 技区块（两者皆有时以空行分隔）；均无时返回 <c>""</c>。</summary>
+    public static string CharacterSkillsBlock(
+        CharacterDto character,
+        Func<string, SkillDto?> resolveSkill,
+        Func<string, string> translate,
+        GameDefinitionStore? store = null,
+        Func<SkillDto, string, string, string?>? valueResolver = null)
+    {
+        var active = Block(character, resolveSkill, translate, store, valueResolver);
+        var cSkill = CSkillBlock(character, resolveSkill, translate, store, valueResolver);
+        if (active.Length == 0)
+        {
+            return cSkill;
+        }
+
+        return cSkill.Length == 0 ? active : $"{active}\n\n{cSkill}";
     }
 }

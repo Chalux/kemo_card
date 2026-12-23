@@ -1,3 +1,4 @@
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Mod.Global.Ui;
 using NUnit.Framework;
@@ -153,5 +154,57 @@ public sealed class CardCodexQueryTests
 
         var tags = CardCodexQuery.CollectTags(cards);
         Assert.That(tags, Is.EqualTo(new[] { "even", "odd", "shared" }));
+    }
+
+    [Test]
+    public void Filter_and_collect_tags_respect_excluded_card_ids()
+    {
+        var cards = new[]
+        {
+            Card(id: "shown", tags: ["common", "kept"]),
+            Card(id: "blocked", tags: ["common", "hidden_only"]),
+        };
+        var excluded = new HashSet<string>(StringComparer.Ordinal) { "blocked" };
+
+        var filtered = CardCodexQuery.Filter(cards, [], "", _ => "", _ => null, excluded);
+        Assert.That(filtered.Select(c => c.Id), Is.EqualTo(new[] { "shown" }));
+
+        var tags = CardCodexQuery.CollectTags(cards, excluded);
+        Assert.That(tags, Is.EqualTo(new[] { "common", "kept" }));
+    }
+
+    [Test]
+    public void CollectDisabledExclusiveCardIds_only_excludes_exclusive_cards_of_disabled_characters()
+    {
+        var bundle = ModDefinitionsBundle.Empty with
+        {
+            Cards = new Dictionary<string, CardDto>
+            {
+                ["ex_disabled"] = new() { Id = "ex_disabled", IsExclusive = true },
+                ["ex_enabled"] = new() { Id = "ex_enabled", IsExclusive = true },
+                ["ex_shared"] = new() { Id = "ex_shared", IsExclusive = true },
+                ["non_ex_disabled"] = new() { Id = "non_ex_disabled", IsExclusive = false },
+            },
+            Characters = new Dictionary<string, CharacterDto>
+            {
+                ["dis"] = new()
+                {
+                    Id = "dis",
+                    Disabled = true,
+                    Cards = ["ex_disabled", "ex_shared", "non_ex_disabled"],
+                },
+                ["en"] = new()
+                {
+                    Id = "en",
+                    Disabled = false,
+                    Cards = ["ex_enabled", "ex_shared"],
+                },
+            },
+        };
+        var registry = new GameDefinitionRegistry();
+        registry.Rebuild([new ModContentBundle("test.mod", bundle)], out _);
+
+        var excluded = registry.Store.CollectDisabledExclusiveCardIds();
+        Assert.That(excluded, Is.EqualTo(new[] { "ex_disabled" }));
     }
 }

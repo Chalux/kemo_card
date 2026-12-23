@@ -1,4 +1,5 @@
 using KemoCard.Frame.Condition;
+using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat.Condition;
@@ -65,6 +66,8 @@ public sealed class BuffContainer
         EvaluateDormancy(instance, context);
         _instances.Add(instance);
         instance.RegisterModifiers(_asc);
+        RefreshEffectiveMaxStacks();
+        RefreshStackScaledModifiers(def.Id);
         return instance;
     }
 
@@ -76,7 +79,111 @@ public sealed class BuffContainer
         instance.UnregisterModifiers(_asc);
         // RemoveModifiersForHandle 只刷新修饰符清单不重算当前值，与 ASC 移除路径对齐需要显式重算。
         _asc?.Aggregator.RecalculateAll();
+        RefreshEffectiveMaxStacks();
+        RefreshStackScaledModifiers(instance.Def.Id);
         return true;
+    }
+
+    /// <summary>按当前容器内生效的覆盖参数刷新全部实例的 <see cref="BuffInstance.EffectiveMaxStacks"/>。</summary>
+    public void RefreshEffectiveMaxStacks()
+    {
+        foreach (var instance in _instances)
+            instance.EffectiveMaxStacks = ResolveEffectiveMaxStacks(instance.Def);
+    }
+
+    /// <summary>
+    /// 解析 <paramref name="def"/> 在该容器内的生效最大层数：扫描持有者身上全部生效（非休眠）Buff 的
+    /// 参数，若某实例声明 <c>maxStacksOverrideBuffId == def.Id</c> 与整数 <c>maxStacksOverride</c>，
+    /// 取 <c>max(def.MaxStacks, 所有覆盖值)</c>。低层被抬高后叠层上限按此值结算。
+    /// </summary>
+    public int ResolveEffectiveMaxStacks(BuffDto def)
+    {
+        ArgumentNullException.ThrowIfNull(def);
+        var result = Math.Max(1, def.MaxStacks);
+        foreach (var instance in _instances)
+        {
+            if (instance.IsDormant)
+                continue;
+            if (TryReadMaxStacksOverride(instance.Def.Params, def.Id, out var byDef))
+                result = Math.Max(result, byDef);
+            if (TryReadMaxStacksOverride(instance.Params, def.Id, out var byInstance))
+                result = Math.Max(result, byInstance);
+        }
+
+        return result;
+    }
+
+    private static bool TryReadMaxStacksOverride(
+        IReadOnlyDictionary<string, object>? parameters,
+        string targetBuffId,
+        out int overrideMax)
+    {
+        overrideMax = 0;
+        if (parameters is null ||
+            !parameters.TryGetValue("maxStacksOverrideBuffId", out var idValue) ||
+            idValue is null ||
+            !string.Equals(idValue.ToString(), targetBuffId, StringComparison.Ordinal) ||
+            !parameters.TryGetValue("maxStacksOverride", out var maxValue) ||
+            !ContentParameters.TryInt(maxValue, out overrideMax))
+        {
+            return false;
+        }
+
+        return overrideMax > 0;
+    }
+
+    /// <summary>
+    /// 重算并重新注册全部动态缩放修正（队伍人数 / 盘面撞钉颜色数 / 队伍生命档位 / 指定 Buff 层数）。
+    /// 盘面撞钉增删 / 染色 / 转换后调用，保证依赖盘面计数的修正立即读到新值。
+    /// </summary>
+    public void RefreshDynamicMagnitudeModifiers()
+    {
+        if (_asc is null)
+            return;
+
+        foreach (var instance in _instances.ToArray())
+        {
+            if (instance.IsDormant)
+                continue;
+            if (instance.Def.Modifiers.Any(m => m.Magnitude.Kind is
+                EMagnitudeKind.PartyCountScaled or EMagnitudeKind.PegColorCountScaled or
+                EMagnitudeKind.TeamMaxHealthStepScaled or EMagnitudeKind.BuffStacksScaled))
+            {
+                instance.RegisterModifiers(_asc);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 重算并重新注册所有 <see cref="EMagnitudeKind.BuffStacksScaled"/> 修正（可按依赖的 Buff id 过滤）：
+    /// 依赖 Buff 的层数/休眠/增删变化后必须调用，否则聚合器仍保留旧层数对应的幅度。
+    /// </summary>
+    public void RefreshStackScaledModifiers(string? changedBuffId = null)
+    {
+        if (_asc is null)
+            return;
+
+        foreach (var instance in _instances.ToArray())
+        {
+            if (instance.IsDormant)
+                continue;
+
+            var affected = false;
+            foreach (var modifier in instance.Def.Modifiers)
+            {
+                if (modifier.Magnitude.Kind != EMagnitudeKind.BuffStacksScaled)
+                    continue;
+                if (changedBuffId is null ||
+                    string.Equals(modifier.Magnitude.BuffId, changedBuffId, StringComparison.Ordinal))
+                {
+                    affected = true;
+                    break;
+                }
+            }
+
+            if (affected)
+                instance.RegisterModifiers(_asc);
+        }
     }
 
     /// <summary>互斥组：移除同组已有实例，返回被移除的实例（供运行时补发 onRemove 钩子）。</summary>
@@ -101,13 +208,18 @@ public sealed class BuffContainer
             if (conditionKind is null || instance.Def.Conditions.Any(condition => condition.Kind == conditionKind))
                 EvaluateDormancy(instance, context);
 
-            // 动态缩放属性（队伍人数 / 盘面撞钉数 / 队伍生命档位）在条件重估时同步刷新修正。
+            // 动态缩放属性（队伍人数 / 盘面撞钉数 / 队伍生命档位 / 指定 Buff 层数）在条件重估时同步刷新修正。
             if (!instance.IsDormant && instance.Def.Modifiers.Any(m => m.Magnitude.Kind is
-                EMagnitudeKind.PartyCountScaled or EMagnitudeKind.PegColorCountScaled or EMagnitudeKind.TeamMaxHealthStepScaled))
+                EMagnitudeKind.PartyCountScaled or EMagnitudeKind.PegColorCountScaled or
+                EMagnitudeKind.TeamMaxHealthStepScaled or EMagnitudeKind.BuffStacksScaled))
             {
                 instance.RegisterModifiers(_asc);
             }
         }
+
+        // 休眠状态可能在遍历过程中变化：先同步覆盖上限，再统一刷新依赖层数的修正，保证读到最新状态。
+        RefreshEffectiveMaxStacks();
+        RefreshStackScaledModifiers();
     }
 
     private void EvaluateDormancy(BuffInstance instance, ICombatCondContext? context)

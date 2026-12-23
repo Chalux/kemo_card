@@ -51,6 +51,26 @@ public sealed class CombatPresentationDirector
             while (_queue.Count > 0)
             {
                 var presentationEvent = _queue.Dequeue();
+                if (presentationEvent is MarbleFxEvent firstMarbleFx)
+                {
+                    var batch = new List<MarbleFxEvent> { firstMarbleFx };
+                    while (_queue.Count > 0 && _queue.Peek() is MarbleFxEvent)
+                        batch.Add((MarbleFxEvent)_queue.Dequeue());
+
+                    try
+                    {
+                        await player.PlayMarbleFxBatchAsync(batch);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLog.Warning(
+                            $"战斗表现播放失败（MarbleFxEvent[{batch.Count}]）：{ex.Message}",
+                            "CombatPresentation");
+                    }
+
+                    continue;
+                }
+
                 try
                 {
                     // 不加 ConfigureAwait(false)：Godot 的动画 await 必须回到主线程继续操作节点。

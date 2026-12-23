@@ -80,6 +80,7 @@ public static class BuiltinCombatConditions
     public const string ChargePegPresent = "ChargePegPresent";
     public const string ChargePegTriggeredLastTurn = "ChargePegTriggeredLastTurn";
     public const string HasShieldOrTaunt = "HasShieldOrTaunt";
+    public const string HasTaunt = "HasTaunt";
     public const string ActiveSkillCastThisTurn = "ActiveSkillCastThisTurn";
     public const string BuffStacksAtLeast = "BuffStacksAtLeast";
     public const string EnemyDebuffCountAtLeast = "EnemyDebuffCountAtLeast";
@@ -223,6 +224,11 @@ public static class BuiltinCombatConditions
             HasShieldOrTaunt, "COND_HAS_SHIELD_OR_TAUNT_SHORT", "COND_HAS_SHIELD_OR_TAUNT_LONG",
             TryParseNoArgs,
             (_, ctx) => new LeafEvalData { Passed = ctx.SubjectHasShieldOrTaunt() }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, NoArgs>(
+            HasTaunt, "COND_HAS_TAUNT_SHORT", "COND_HAS_TAUNT_LONG",
+            TryParseNoArgs,
+            (_, ctx) => new LeafEvalData { Passed = ctx.SubjectHasTaunt() }));
 
         registry.Register(CondTypeHandler.Create<ICombatCondContext, BoolFlagArgs>(
             ActiveSkillCastThisTurn, "COND_ACTIVE_SKILL_CAST_SHORT", "COND_ACTIVE_SKILL_CAST_LONG",

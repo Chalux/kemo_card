@@ -58,4 +58,8 @@ public sealed class CharacterDto
 
     [JsonPropertyName("presentation")]
     public CharacterPresentationDto? Presentation { get; init; }
+
+    /// <summary>是否屏蔽：重做完成前不在游戏内显示（仅调试构建可在图鉴中按条件筛选查看）。</summary>
+    [JsonPropertyName("disabled")]
+    public bool Disabled { get; init; }
 }

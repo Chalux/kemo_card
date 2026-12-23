@@ -114,12 +114,14 @@ public sealed class MarbleChainSpec
         int remainingCharges,
         int targetCount,
         EMarbleChainTargetFilter filter = EMarbleChainTargetFilter.Random,
-        MarbleColor? requiredColor = null)
+        MarbleColor? requiredColor = null,
+        int countMultiplier = 1)
     {
         RemainingCharges = Math.Max(0, remainingCharges);
         TargetCount = Math.Max(1, targetCount);
         Filter = filter;
         RequiredColor = requiredColor;
+        CountMultiplier = Math.Max(1, countMultiplier);
     }
 
     public int RemainingCharges { get; set; }
@@ -130,5 +132,7 @@ public sealed class MarbleChainSpec
 
     public MarbleColor? RequiredColor { get; }
 
-    public MarbleChainSpec Clone() => new(RemainingCharges, TargetCount, Filter, RequiredColor);
+    public int CountMultiplier { get; }
+
+    public MarbleChainSpec Clone() => new(RemainingCharges, TargetCount, Filter, RequiredColor, CountMultiplier);
 }

@@ -4,10 +4,10 @@ namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
 internal sealed partial class ArcaneImpact
 {
-    private float UpSign => _hit.Y<_size.Y*.32f ? 1 : -1;
+    private float UpSign => _effect!=AttackVfx.SolarPillar && _hit.Y<_size.Y*.32f ? 1 : -1;
     private void EruptionPlane() => Local(0,-UpSign);
 
-    private ShaderMaterial? _fire;
+    private ShaderMaterial? _elementShader;
     private Vector2 _source;
 
     private void PrepareMeteor()
@@ -15,17 +15,26 @@ internal sealed partial class ArcaneImpact
         float side = _hit.X<_size.X*.5f ? 1 : -1;
         float height = (UpSign>0 ? _size.Y-_hit.Y : _hit.Y)/_scale;
         _source = new Vector2(side*.86f,1)*(height+62);
-        _fire = new ShaderMaterial { Shader = GD.Load<Shader>("res://Src/mod/run/Ui/Combat/Presentation/Meteor.gdshader") };
-        _fire.SetShaderParameter("target",_hit/_size);
-        _fire.SetShaderParameter("extent",_size*new Vector2(1,UpSign)/_scale);
-        _fire.SetShaderParameter("incoming",_source);
-        _fire.SetShaderParameter("variation",_motes[0].Phase*32);
-        _fire.SetShaderParameter("age",-_contact);
-        _fire.SetShaderParameter("edge",_edge);
-        _fire.SetShaderParameter("body",_body);
-        _fire.SetShaderParameter("rim",_rim);
-        _canvas.AddChild(new ColorRect { Material = _fire, Size = _size,
-            MouseFilter = Control.MouseFilterEnum.Ignore, Name = "MeteorFire" });
+        PrepareShader("Meteor").SetShaderParameter("incoming",_source);
+    }
+
+    private ShaderMaterial PrepareShader(string name)
+    {
+        var material = new ShaderMaterial
+        {
+            Shader = GD.Load<Shader>($"res://Src/mod/run/Ui/Combat/Presentation/{name}.gdshader")
+        };
+        material.SetShaderParameter("target",_hit/_size);
+        material.SetShaderParameter("extent",_size*new Vector2(1,UpSign)/_scale);
+        material.SetShaderParameter("variation",_motes[0].Phase*32);
+        material.SetShaderParameter("age",-_contact);
+        material.SetShaderParameter("edge",_edge);
+        material.SetShaderParameter("body",_body);
+        material.SetShaderParameter("rim",_rim);
+        _canvas.AddChild(new ColorRect { Material = material, Size = _size,
+            MouseFilter = Control.MouseFilterEnum.Ignore, Name = name+"Layer" });
+        _elementShader = material;
+        return material;
     }
 
     private void Meteor(float t,float age)

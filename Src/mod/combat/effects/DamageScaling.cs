@@ -30,12 +30,21 @@ internal static class DamageScaling
     public static float Combine(float dealtBonus, float takenBonus, float chainBonus) =>
         CombineBonuses(dealtBonus, takenBonus) * ChainMultiplier(chainBonus);
 
-    /// <summary>卡牌专属增伤只读当前结算卡的实际玩家来源，不能传给队友、普攻或充能球。</summary>
+    /// <summary>卡牌专属增伤：结算卡牌时只读实际出牌者；C 技显式携带 <c>extraCategories: ["Card"]</c> 时读取 C 技施放者。</summary>
     public static float ResolveCardDamageBonus(CombatSimulation simulation, CombatTargetRef source)
     {
-        if (simulation.CurrentCardType is null || source.Side != ECombatSide.Player ||
-            source.Index < 0 || source.Index != simulation.CurrentCardSourceIndex)
+        if (source.Side != ECombatSide.Player || source.Index < 0)
             return 0f;
+
+        if (simulation.CurrentCardType is not null)
+        {
+            if (source.Index != simulation.CurrentCardSourceIndex)
+                return 0f;
+        }
+        else if (!simulation.IsInCSkillContext)
+        {
+            return 0f;
+        }
 
         return CombatGasBridge.ResolveSourceAsc(simulation, source)?.GetCurrentValue(AttributeIds.CardDamageDealtScale) ?? 0f;
     }
@@ -87,6 +96,57 @@ internal static class DamageScaling
         var perExcess = ContentParameters.ReadFloat(parameters, "perExcessCostDamageScale", 0f);
         var excess = Math.Max(0, simulation.CurrentCardPaidCost - threshold);
         return excess * perExcess;
+    }
+
+    /// <summary>
+    /// 叠层缩放 C 技攻击系数：同时声明 <c>scaleBuffId</c> 与 <c>perCCountPerBuffStackAttackScale</c> 时返回
+    /// <c>C-Count × 来源角色身上该 Buff 的生效（非休眠）层数 × 每层系数</c>，否则返回 0。
+    /// 与 <c>perCCountAttackScale</c> 叠加（克鲁克斯 C 技：0.10 + 0.01 × 层数，再乘 C-Count）。
+    /// </summary>
+    public static float ResolvePerCCountBuffStackAttackScaleBonus(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyDictionary<string, object>? parameters)
+    {
+        if (parameters is null ||
+            !parameters.ContainsKey("perCCountPerBuffStackAttackScale") ||
+            !parameters.TryGetValue("scaleBuffId", out var buffIdValue) ||
+            buffIdValue is null)
+        {
+            return 0f;
+        }
+
+        var buffId = buffIdValue.ToString();
+        if (string.IsNullOrWhiteSpace(buffId))
+            return 0f;
+
+        var perStack = ContentParameters.ReadFloat(parameters, "perCCountPerBuffStackAttackScale", 0f);
+        if (perStack == 0f || simulation.CurrentCCount == 0)
+            return 0f;
+
+        var stacks = CountActiveBuffStacks(simulation, source, buffId);
+        return stacks > 0 ? simulation.CurrentCCount * stacks * perStack : 0f;
+    }
+
+    /// <summary>来源角色（玩家槽位）身上指定 Buff 的生效（非休眠）层数之和；无模拟/非玩家来源返回 0。</summary>
+    public static int CountActiveBuffStacks(CombatSimulation simulation, CombatTargetRef source, string buffId)
+    {
+        if (string.IsNullOrWhiteSpace(buffId) ||
+            source.Side != ECombatSide.Player ||
+            source.Index < 0 ||
+            source.Index >= simulation.PlayerTeam.Characters.Count)
+        {
+            return 0;
+        }
+
+        var total = 0;
+        foreach (var instance in simulation.PlayerTeam.Characters[source.Index].Buffs.All)
+        {
+            if (!instance.IsDormant && string.Equals(instance.Def.Id, buffId, StringComparison.Ordinal))
+                total += instance.Stacks;
+        }
+
+        return total;
     }
 
     public static EDamageCategory ResolveDamageCategory(CombatSimulation simulation, IReadOnlyDictionary<string, object>? parameters)
@@ -214,6 +274,17 @@ internal static class DamageScaling
                 ? Convert.ToSingle(cur)
                 : ContentParameters.ReadFloat(parameters, "attackScale", 1f);
             setByCaller[DamageExecution.SetByCallerAttackScale] = baseScale + simulation.CurrentCCount * perCScale;
+        }
+
+        // 叠层缩放 C 技系数：attackScale += C-Count × 指定 Buff 生效层数 × perCCountPerBuffStackAttackScale
+        // （如克鲁克斯 C 技「(10% + 1% × [极寒龙威] 层数) × C-Count」）。
+        var buffStackScaleBonus = ResolvePerCCountBuffStackAttackScaleBonus(simulation, source, parameters);
+        if (buffStackScaleBonus != 0f)
+        {
+            var baseScale = setByCaller.TryGetValue(DamageExecution.SetByCallerAttackScale, out var cur)
+                ? Convert.ToSingle(cur)
+                : ContentParameters.ReadFloat(parameters, "attackScale", 1f);
+            setByCaller[DamageExecution.SetByCallerAttackScale] = baseScale + buffStackScaleBonus;
         }
 
         if (parameters.TryGetValue("perDiscardedBonus", out _))

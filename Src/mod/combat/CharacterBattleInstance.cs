@@ -252,10 +252,13 @@ public sealed class CharacterBattleInstance
                     if (_pegColorCountQuery is null ||
                         !Enum.TryParse<Marble.MarbleColor>(magnitudeDef.PegColor, ignoreCase: true, out var color))
                         return 0f;
-                    var perGroup = Math.Max(1, magnitudeDef.PerGroup);
+                    var perGroup = magnitudeDef.PerGroup > 0
+                        ? magnitudeDef.PerGroup
+                        : magnitudeDef.Step > 0f ? Math.Max(1, (int)MathF.Round(magnitudeDef.Step)) : 5;
                     var groups = _pegColorCountQuery(color) / perGroup;
                     var raw = groups * magnitudeDef.ValuePerStep;
-                    return magnitudeDef.MaxValue > 0f ? MathF.Min(magnitudeDef.MaxValue, raw) : raw;
+                    var cap = magnitudeDef.MaxValue > 0f ? magnitudeDef.MaxValue : magnitudeDef.Cap;
+                    return cap > 0f ? MathF.Min(cap, raw) : raw;
                 }
 
             case EMagnitudeKind.TeamMaxHealthStepScaled:
@@ -264,6 +267,24 @@ public sealed class CharacterBattleInstance
                     var teamMaxHp = _teamMaxHealthQuery?.Invoke() ?? 0f;
                     var steps = MathF.Floor(MathF.Max(0f, teamMaxHp) / step);
                     return steps * magnitudeDef.ValuePerStep;
+                }
+
+            case EMagnitudeKind.BuffStacksScaled:
+                {
+                    if (string.IsNullOrWhiteSpace(magnitudeDef.BuffId))
+                        return 0f;
+
+                    var stacks = 0;
+                    foreach (var instance in Buffs.All)
+                    {
+                        if (!instance.IsDormant &&
+                            string.Equals(instance.Def.Id, magnitudeDef.BuffId, StringComparison.Ordinal))
+                        {
+                            stacks += instance.Stacks;
+                        }
+                    }
+
+                    return stacks * magnitudeDef.ValuePerStack;
                 }
 
             default:

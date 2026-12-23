@@ -635,7 +635,12 @@ public sealed class SkillActionExecutor
         IReadOnlyList<CombatTargetRef> targets,
         IReadOnlyDictionary<string, object> parameters)
     {
-        var count = ContentParameters.ReadInt(parameters, "count", 1);
+        // 渐强缩放（「渐强(X)：抽2*X张牌」）：声明 perCrescendo 时基础 count 缺省为 0，
+        // 实际张数 = count + round(CrescendoLevel × perCrescendo)；未声明时保持历史默认 count = 1。
+        var count = parameters.ContainsKey("perCrescendo")
+            ? ContentParameters.ReadInt(parameters, "count", 0) +
+              (int)MathF.Round(simulation.CrescendoLevel * ContentParameters.ReadFloat(parameters, "perCrescendo", 0f))
+            : ContentParameters.ReadInt(parameters, "count", 1);
         var hasSelector = BuffActionParams.HasTargetSelector(parameters);
         var resolved = hasSelector ? CombatTargetSelector.Resolve(simulation, source, parameters) : targets;
         DrawForPlayerTargets(simulation, resolved, hasSelector, count);
@@ -887,6 +892,8 @@ public sealed class SkillActionExecutor
             total += simulation.PlayerTeam.MaxHp * ContentParameters.ReadFloat(parameters, "teamMaxHealthRatio", 0f);
         if (parameters.ContainsKey("perCCount"))
             total += simulation.CurrentCCount * ContentParameters.ReadFloat(parameters, "perCCount", 0f);
+        if (parameters.ContainsKey("perCrescendo"))
+            total += simulation.CrescendoLevel * ContentParameters.ReadFloat(parameters, "perCrescendo", 0f);
         if (parameters.ContainsKey("perMarbleCount"))
             total += (float)simulation.Marble.Count * ContentParameters.ReadFloat(parameters, "perMarbleCount", 0f);
         var shieldMarbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
@@ -1096,11 +1103,23 @@ public sealed class SkillActionExecutor
             simulation.Marble.AddDestructionCount(amount);
     }
 
-    private static void ExecuteFireLaser(
+    private const string DeferUntilMarblePhaseEndParam = "deferUntilMarblePhaseEnd";
+
+    internal static void ExecuteFireLaser(
         CombatSimulation simulation,
         CombatTargetRef source,
-        IReadOnlyDictionary<string, object> parameters)
+        IReadOnlyDictionary<string, object> parameters,
+        bool ignoreDeferral = false)
     {
+        if (!ignoreDeferral &&
+            parameters.TryGetValue(DeferUntilMarblePhaseEndParam, out var deferValue) &&
+            bool.TryParse(deferValue?.ToString(), out var defer) && defer &&
+            simulation.Phase is ECombatPhase.Player or ECombatPhase.Marble)
+        {
+            simulation.EnqueueDeferredFireLaser(source, parameters);
+            return;
+        }
+
         var width = ResolveLaserWidth(simulation, source, ParseEnumParam(parameters, "width", EMarbleLaserWidth.Normal));
         var color = ParseEnumParam(parameters, "color", MarbleColor.None);
         var multiplierPoints = ContentParameters.ReadInt(parameters, "multiplierPoints", 1);
@@ -1262,7 +1281,8 @@ public sealed class SkillActionExecutor
                         ? chainColorParsed
                         : (MarbleColor?)null;
                     var all = parameters.TryGetValue("all", out var allVal) && bool.TryParse(allVal?.ToString(), out var allFlag) && allFlag;
-                    simulation.Marble.AddChainToQueuedBalls(new MarbleChainSpec(charges, targets, filter, requiredColor), all);
+                    var countMultiplier = Math.Max(1, ContentParameters.ReadInt(parameters, "chainCountMultiplier", 1));
+                    simulation.Marble.AddChainToQueuedBalls(new MarbleChainSpec(charges, targets, filter, requiredColor, countMultiplier), all);
                     break;
                 }
             case "triggerbomb":
@@ -1374,6 +1394,9 @@ public sealed class SkillActionExecutor
         }
 
         EmitMarbleFx(simulation, events);
+        // 盘面撞钉增删 / 染色 / 转换后刷新依赖盘面计数的动态 Buff 修正（如 PegColorCountScaled）。
+        foreach (var character in simulation.PlayerTeam.Characters)
+            character.Buffs.RefreshDynamicMagnitudeModifiers();
     }
 
     private static void ExecuteModifyCardCost(
@@ -1457,8 +1480,20 @@ public sealed class SkillActionExecutor
         CombatSimulation simulation,
         IReadOnlyDictionary<string, object> parameters)
     {
-        var delta = ContentParameters.ReadInt(parameters, "delta", 1);
-        simulation.AdvanceCrescendo(delta);
+        var hasDecrescendo = parameters.ContainsKey("decrescendoDelta");
+        if (hasDecrescendo)
+        {
+            var decrescendoDelta = ContentParameters.ReadInt(parameters, "decrescendoDelta", 0);
+            if (decrescendoDelta != 0)
+                simulation.AdvanceDecrescendo(decrescendoDelta);
+        }
+
+        if (parameters.ContainsKey("delta") || !hasDecrescendo)
+        {
+            var delta = ContentParameters.ReadInt(parameters, "delta", 1);
+            if (delta != 0)
+                simulation.AdvanceCrescendo(delta);
+        }
     }
 
     private static void ExecuteDetonateBuff(
@@ -1585,7 +1620,8 @@ public sealed class SkillActionExecutor
                 chainCharges,
                 Math.Max(1, ContentParameters.ReadInt(parameters, "chainTargets", 1)),
                 filter,
-                requiredColor);
+                requiredColor,
+                Math.Max(1, ContentParameters.ReadInt(parameters, "chainCountMultiplier", 1)));
         }
 
         MarblePegSpawnSpec? spawnSpec = null;
@@ -1606,11 +1642,17 @@ public sealed class SkillActionExecutor
                               sicFlag);
         }
 
+        var defaultPersistent = remaining <= 0 && !(kind == EMarblePegEffectKind.Chain && chain is not null);
+        var persistent = parameters.TryGetValue("persistent", out var pVal) && pVal is not null &&
+                         bool.TryParse(pVal.ToString(), out var pFlag)
+            ? pFlag
+            : defaultPersistent;
+
         return new MarblePegEffect(
             effectId,
             RemainingTriggers: spawnSpec is null ? null : spawnCharges,
             RemainingTurns: remaining > 0 ? remaining : null,
-            Persistent: remaining <= 0,
+            Persistent: persistent,
             Kind: kind,
             OwnerCharacterIndex: owner,
             CombatEffectId: combatEffectId,

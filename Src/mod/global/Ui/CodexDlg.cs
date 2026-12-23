@@ -328,7 +328,11 @@ public partial class CodexDlg : BaseDlg
                 item.EnableHoverTip = true;
                 item.EnableHoverJuice = false;
             },
-            onReset: item => item.SetData(null));
+            onReset: item =>
+            {
+                item.SetBadge(null);
+                item.SetData(null);
+            });
         _termSlotPool.Configure(
             _gridTermList,
             _termItemScene,
@@ -418,10 +422,11 @@ public partial class CodexDlg : BaseDlg
                 break;
             case ECardFilterField.Cost:
                 var costStore = ContentStore;
+                var excludedForCost = costStore.CollectDisabledExclusiveCardIds();
                 var maxCost = CardCodexQuery.MaxCostOption;
                 foreach (var card in costStore.Cards.Values)
                 {
-                    if (!card.HideInDex && card.Cost > maxCost)
+                    if (!card.HideInDex && !excludedForCost.Contains(card.Id) && card.Cost > maxCost)
                         maxCost = card.Cost;
                 }
                 for (var i = 0; i <= maxCost; i++)
@@ -464,7 +469,7 @@ public partial class CodexDlg : BaseDlg
                 break;
             case ECardFilterField.Tag:
                 var store = ContentStore;
-                foreach (var tag in CardCodexQuery.CollectTags(store.Cards.Values))
+                foreach (var tag in CardCodexQuery.CollectTags(store.Cards.Values, store.CollectDisabledExclusiveCardIds()))
                 {
                     _obVal.AddItem(tag);
                     _obVal.SetItemMetadata(_obVal.ItemCount - 1, tag);
@@ -527,7 +532,8 @@ public partial class CodexDlg : BaseDlg
             _conditions,
             text,
             Localization.Tr,
-            id => store.TryGetSkill(id, out var skill) ? skill : null);
+            id => store.TryGetSkill(id, out var skill) ? skill : null,
+            store.CollectDisabledExclusiveCardIds());
 
         if (_pager != null)
         {
@@ -561,7 +567,7 @@ public partial class CodexDlg : BaseDlg
         }
 
         _obCharField.Clear();
-        foreach (ECharFilterField field in Enum.GetValues<ECharFilterField>())
+        foreach (ECharFilterField field in CharacterCodexQuery.GetAvailableFields(IsDevMode))
         {
             _obCharField.AddItem(Localization.Tr(CodexFilterDefinitions.GetCharFieldLocaleKey(field)));
             _obCharField.SetItemMetadata(_obCharField.ItemCount - 1, (int)field);
@@ -658,6 +664,12 @@ public partial class CodexDlg : BaseDlg
                     _obCharVal.SetItemMetadata(_obCharVal.ItemCount - 1, v.ToString());
                 }
                 break;
+            case ECharFilterField.Disabled:
+                _obCharVal.AddItem(Localization.Tr(CodexFilterDefinitions.GetBoolLocaleKey(true)));
+                _obCharVal.SetItemMetadata(_obCharVal.ItemCount - 1, CharacterCodexQuery.DisabledTrueValue);
+                _obCharVal.AddItem(Localization.Tr(CodexFilterDefinitions.GetBoolLocaleKey(false)));
+                _obCharVal.SetItemMetadata(_obCharVal.ItemCount - 1, CharacterCodexQuery.DisabledFalseValue);
+                break;
         }
 
         _obCharVal.Selected = _obCharVal.ItemCount > 0 ? 0 : -1;
@@ -716,7 +728,8 @@ public partial class CodexDlg : BaseDlg
             _charConditions,
             text,
             Localization.Tr,
-            id => store.TryGetSkill(id, out var skill) ? skill : null);
+            id => store.TryGetSkill(id, out var skill) ? skill : null,
+            allowDisabled: IsDevMode);
 
         if (_charPager != null)
         {
@@ -735,7 +748,11 @@ public partial class CodexDlg : BaseDlg
     {
         var page = _charPager?.CurrentPage ?? 0;
         var slice = CharacterCodexQuery.SlicePage(_filteredCharacters, page, EffectivePageSize);
-        _charSlotPool.Sync(slice, (slot, character, _) => slot.SetData(character));
+        _charSlotPool.Sync(slice, (slot, character, _) =>
+        {
+            slot.SetData(character);
+            slot.SetBadge(character.Disabled ? Localization.Tr("UI_CODEX_CHAR_DISABLED_BADGE") : null);
+        });
     }
 
     #endregion
@@ -824,8 +841,11 @@ public partial class CodexDlg : BaseDlg
 
     #region 战斗图鉴（仅调试构建）
 
+    /// <summary>开发者模式开关：当前是否为调试构建（<c>OS.IsDebugBuild()</c>）。</summary>
+    private static bool IsDevMode => OS.IsDebugBuild();
+
     /// <summary>战斗页签的可用条件：场景里有该页签且当前是调试构建（<c>OS.IsDebugBuild()</c>）。</summary>
-    private bool IsBattleTabEnabled => _tabBattle is not null && OS.IsDebugBuild();
+    private bool IsBattleTabEnabled => _tabBattle is not null && IsDevMode;
 
     /// <summary>
     /// 按调试构建收起 / 放出战斗页签。<b>不能用子节点 <c>Visible</c></b>：<c>TabContainer</c> 自己管理

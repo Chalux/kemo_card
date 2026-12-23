@@ -32,6 +32,7 @@ public sealed partial class CharacterDef : Luban.BeanBase
         {if (_buf.TryGetProperty("initialEnergy", out var _j) && _j.ValueKind != JsonValueKind.Null) { InitialEnergy = _j.GetInt32(); } else { InitialEnergy = null; } }
         {if (_buf.TryGetProperty("portraits", out var _j) && _j.ValueKind != JsonValueKind.Null) { Portraits = global::KemoCard.Config.Json.CharacterPortraits.DeserializeCharacterPortraits(_j); } else { Portraits = null; } }
         {if (_buf.TryGetProperty("presentation", out var _j) && _j.ValueKind != JsonValueKind.Null) { Presentation = global::KemoCard.Config.Json.CharacterPresentation.DeserializeCharacterPresentation(_j); } else { Presentation = null; } }
+        {if (_buf.TryGetProperty("disabled", out var _j) && _j.ValueKind != JsonValueKind.Null) { Disabled = _j.GetBoolean(); } else { Disabled = null; } }
     }
 
     public static CharacterDef DeserializeCharacterDef(JsonElement _buf)
@@ -99,6 +100,10 @@ public sealed partial class CharacterDef : Luban.BeanBase
     /// 表现配置
     /// </summary>
     public readonly CharacterPresentation Presentation;
+    /// <summary>
+    /// 是否屏蔽
+    /// </summary>
+    public readonly bool? Disabled;
    
     public const int __ID__ = -1278908356;
     public override int GetTypeId() => __ID__;
@@ -130,6 +135,7 @@ public sealed partial class CharacterDef : Luban.BeanBase
         + "initialEnergy:" + InitialEnergy + ","
         + "portraits:" + Portraits + ","
         + "presentation:" + Presentation + ","
+        + "disabled:" + Disabled + ","
         + "}";
     }
 }

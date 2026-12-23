@@ -949,8 +949,7 @@ public partial class MarbleBoardCmp : BaseCmp
         for (var i = 0; i < popups.Count; i++)
         {
             var popup = popups[i];
-            if (!popup.IsMerge && !popup.IsHeal && popup.Value < 6)
-                continue;
+            // 所有命中都显示飘字；同位置高频命中已由 AddOrCoalescePopup 合并，避免糊屏。
             var t = Math.Clamp(popup.Age / popup.Duration, 0f, 1f);
             var popScale = t < 0.2f
                 ? Mathf.Lerp(0.4f, 1.3f, EaseOutBack(t / 0.2f))

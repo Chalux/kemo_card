@@ -34,7 +34,31 @@ public sealed partial class CombatSimulation : IDisposable
     private int _counterattackRecursionDepth;
     private int _counterattackDeferDepth;
     private readonly List<int> _deferredCounterattacks = [];
+    private readonly List<DeferredFireLaser> _deferredFireLasers = [];
     private readonly List<CombatReplayEntry> _replayLog = [];
+
+    private readonly record struct DeferredFireLaser(CombatTargetRef Source, IReadOnlyDictionary<string, object> Parameters);
+
+    /// <summary>登记一条延迟到本轮弹珠阶段结束时统一发射的镭射（参数做快照，避免后续覆盖改动原字典）。</summary>
+    internal void EnqueueDeferredFireLaser(CombatTargetRef source, IReadOnlyDictionary<string, object> parameters) =>
+        _deferredFireLasers.Add(new DeferredFireLaser(source, new Dictionary<string, object>(parameters, StringComparer.Ordinal)));
+
+    /// <summary>发射全部已登记的延迟镭射；命中记分直接写入当前弹珠轮，随后的结算会使用更新后的 Count / HealCount。</summary>
+    internal void FlushDeferredFireLasers()
+    {
+        // 镭射命中可能触发钩子再次登记延迟镭射（如充能钉 / 连锁钩子），循环消费直到清空。
+        const int maxPasses = 64;
+        for (var pass = 0; pass < maxPasses && _deferredFireLasers.Count > 0; pass++)
+        {
+            var pending = _deferredFireLasers.ToArray();
+            _deferredFireLasers.Clear();
+            foreach (var laser in pending)
+                SkillActionExecutor.ExecuteFireLaser(this, laser.Source, laser.Parameters, ignoreDeferral: true);
+        }
+
+        // 防御：钩子链异常持续登记时丢弃剩余项，避免跨回合残留。
+        _deferredFireLasers.Clear();
+    }
 
     public IReadOnlyList<CombatReplayEntry> ReplayLog => _replayLog;
     public int CurrentTurnStartReplayCount { get; private set; }
@@ -632,13 +656,18 @@ public sealed partial class CombatSimulation : IDisposable
     {
         var cpOffset = TurnCpOffsetBonus;
         var scpOffset = 0;
+        var chainCountScale = 0f;
         foreach (var ch in PlayerTeam.Characters)
         {
             cpOffset += (int)MathF.Round(ch.Asc.GetCurrentValue(AttributeIds.CpThresholdOffset));
             scpOffset += (int)MathF.Round(ch.Asc.GetCurrentValue(AttributeIds.ScpThresholdOffset));
+            var chainScale = ch.Asc.GetCurrentValue(AttributeIds.ChainCountScale);
+            if (float.IsFinite(chainScale) && chainScale > 0f)
+                chainCountScale += chainScale;
         }
         Marble.CpThresholdOffset = cpOffset;
         Marble.ScpThresholdOffset = scpOffset;
+        Marble.ChainCountMultiplier = 1d + chainCountScale;
     }
 
     internal void SetLastSettledCard(CardDto? card, int ownerIndex)
@@ -674,22 +703,26 @@ public sealed partial class CombatSimulation : IDisposable
         public void OnChargePegTriggered(in MarbleChargePegTriggerContext context)
         {
             var effectId = context.Effect.CombatEffectId;
-            if (string.IsNullOrWhiteSpace(effectId))
-                return;
-            var ownerIdx = context.Effect.OwnerCharacterIndex >= 0
-                ? context.Effect.OwnerCharacterIndex
-                : Math.Max(0, simulation.Marble.OwnerSlotIndex);
-            var source = new CombatTargetRef(ECombatSide.Player, ownerIdx);
-            if (simulation.Definitions.Store.TryGetEffect(effectId, out var eff))
+            if (!string.IsNullOrWhiteSpace(effectId))
             {
-                var targets = global::KemoCard.Mod.Combat.Buffs.CombatTargetSelector.Resolve(simulation, source, eff.Params);
-                simulation.EffectExecutor.ExecuteEffectRef(new EffectRefDto { EffectId = effectId }, simulation, source, targets);
+                var ownerIdx = context.Effect.OwnerCharacterIndex >= 0
+                    ? context.Effect.OwnerCharacterIndex
+                    : Math.Max(0, simulation.Marble.OwnerSlotIndex);
+                var source = new CombatTargetRef(ECombatSide.Player, ownerIdx);
+                if (simulation.Definitions.Store.TryGetEffect(effectId, out var eff))
+                {
+                    var targets = global::KemoCard.Mod.Combat.Buffs.CombatTargetSelector.Resolve(simulation, source, eff.Params);
+                    simulation.EffectExecutor.ExecuteEffectRef(new EffectRefDto { EffectId = effectId }, simulation, source, targets);
+                }
+                else if (simulation.Definitions.Store.TryGetSkillAction(effectId, out var action))
+                {
+                    var targets = global::KemoCard.Mod.Combat.Buffs.CombatTargetSelector.Resolve(simulation, source, action.Params);
+                    simulation.EffectExecutor.ExecuteSkillActionRef(new SkillActionRefDto { ActionId = effectId }, simulation, source, targets);
+                }
             }
-            else if (simulation.Definitions.Store.TryGetSkillAction(effectId, out var action))
-            {
-                var targets = global::KemoCard.Mod.Combat.Buffs.CombatTargetSelector.Resolve(simulation, source, action.Params);
-                simulation.EffectExecutor.ExecuteSkillActionRef(new SkillActionRefDto { ActionId = effectId }, simulation, source, targets);
-            }
+
+            // 任意充能撞钉实际触发后分发 onChargePegTriggered（与本次撞钉自身的 CombatEffectId 无关）。
+            simulation.Buffs.FireChargePegTriggered(simulation);
         }
 
         public void OnBurningPegTurnEnd(in MarbleBurningPegContext context)
@@ -717,6 +750,9 @@ public sealed partial class CombatSimulation : IDisposable
             if (newStep > oldStep)
                 simulation.Buffs.FireMarbleCountMilestone(simulation, newStep - oldStep);
         }
+
+        public void OnChainTriggered(in MarbleChainTriggerContext context) =>
+            simulation.Buffs.FireMarbleChainTriggered(simulation);
     }
 
     /// <summary>

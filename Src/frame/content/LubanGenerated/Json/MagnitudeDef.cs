@@ -33,7 +33,10 @@ public sealed partial class MagnitudeDef : Luban.BeanBase
         {if (_buf.TryGetProperty("perGroup", out var _j) && _j.ValueKind != JsonValueKind.Null) { PerGroup = _j.GetInt32(); } else { PerGroup = null; } }
         {if (_buf.TryGetProperty("valuePerStep", out var _j) && _j.ValueKind != JsonValueKind.Null) { ValuePerStep = _j.GetSingle(); } else { ValuePerStep = null; } }
         {if (_buf.TryGetProperty("maxValue", out var _j) && _j.ValueKind != JsonValueKind.Null) { MaxValue = _j.GetSingle(); } else { MaxValue = null; } }
+        {if (_buf.TryGetProperty("cap", out var _j) && _j.ValueKind != JsonValueKind.Null) { Cap = _j.GetSingle(); } else { Cap = null; } }
         {if (_buf.TryGetProperty("step", out var _j) && _j.ValueKind != JsonValueKind.Null) { Step = _j.GetSingle(); } else { Step = null; } }
+        {if (_buf.TryGetProperty("buffId", out var _j) && _j.ValueKind != JsonValueKind.Null) { BuffId = _j.GetString(); } else { BuffId = null; } }
+        {if (_buf.TryGetProperty("valuePerStack", out var _j) && _j.ValueKind != JsonValueKind.Null) { ValuePerStack = _j.GetSingle(); } else { ValuePerStack = null; } }
     }
 
     public static MagnitudeDef DeserializeMagnitudeDef(JsonElement _buf)
@@ -106,9 +109,21 @@ public sealed partial class MagnitudeDef : Luban.BeanBase
     /// </summary>
     public readonly float? MaxValue;
     /// <summary>
-    /// 每档队伍生命上限
+    /// 数值上限（别名，maxValue 为空时生效）
+    /// </summary>
+    public readonly float? Cap;
+    /// <summary>
+    /// 每档队伍生命上限 / PegColorCountScaled 每档撞钉数（别名，perGroup 未配置时生效）
     /// </summary>
     public readonly float? Step;
+    /// <summary>
+    /// BuffStacksScaled：按层数取值的 Buff id
+    /// </summary>
+    public readonly string BuffId;
+    /// <summary>
+    /// BuffStacksScaled：每层数值
+    /// </summary>
+    public readonly float? ValuePerStack;
    
     public const int __ID__ = 454038517;
     public override int GetTypeId() => __ID__;
@@ -136,7 +151,10 @@ public sealed partial class MagnitudeDef : Luban.BeanBase
         + "perGroup:" + PerGroup + ","
         + "valuePerStep:" + ValuePerStep + ","
         + "maxValue:" + MaxValue + ","
+        + "cap:" + Cap + ","
         + "step:" + Step + ","
+        + "buffId:" + BuffId + ","
+        + "valuePerStack:" + ValuePerStack + ","
         + "}";
     }
 }
