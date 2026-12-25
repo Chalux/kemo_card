@@ -120,7 +120,7 @@ public sealed class FomalhautContentTests
 
         EnableNormalAttacks(sim);
         sim.IncrementTurnNumber();
-        var result = sim.NormalAttacks.Execute(sim)!;
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim)!;
         Assert.That(result.Strikes.Count(s => !s.IsOwnerStrike && s.Percent == 50), Is.EqualTo(1));
     }
 

@@ -81,7 +81,7 @@ public static class AttributeContributionMapper
 
     private static void AddContribution(Dictionary<string, float> target, string rawKey, float value)
     {
-        if (string.IsNullOrWhiteSpace(rawKey) || Math.Abs(value) <= float.Epsilon)
+        if (string.IsNullOrWhiteSpace(rawKey) || !float.IsFinite(value) || Math.Abs(value) <= float.Epsilon)
             return;
 
         var key = NormalizeAttributeKey(rawKey);

@@ -32,7 +32,6 @@ public partial class RunMapNodeBtn : BaseKemoButton
     private EMapNodeVisualState _visualState = EMapNodeVisualState.Locked;
     private ShaderMaterial? _plateMat;
     private Tween? _hoverTween;
-    private bool _fxSubscribed;
 
     public Color AccentColor => _accentColor;
     public Action<bool>? HoverChanged { get; set; }
@@ -41,22 +40,15 @@ public partial class RunMapNodeBtn : BaseKemoButton
     {
         base._EnterTree();
         _plateMat = Material as ShaderMaterial;
-        if (!_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged;
-            _fxSubscribed = true;
-        }
+        Binder.Bind(
+            () => PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged,
+            () => PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged);
         Binder.OnMouseEnterExit(this, () => OnNodeHover(true), () => OnNodeHover(false));
         ApplyShaderState();
     }
 
     protected override void OnExitTree()
     {
-        if (_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged;
-            _fxSubscribed = false;
-        }
         _hoverTween?.Kill();
         _hoverTween = null;
         _hovered = false;

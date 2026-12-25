@@ -35,6 +35,7 @@ public sealed partial class RunMod : BaseMod
 
     public string RunId { get; set; } = "";
     public string StoryId { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public int CurrentRing { get; set; }
     public int MaxRing { get; set; }
 
@@ -105,12 +106,23 @@ public sealed partial class RunMod : BaseMod
         var index = _characterPool.FindIndex(c => c.InstanceId == instanceId);
         if (index < 0)
             return false;
-        foreach (var state in PlayerStates)
-        {
-            if (ReferenceEquals(state.ActiveCharacter, _characterPool[index]))
-                state.SetActiveCharacter(null);
-        }
+
+        var removed = _characterPool[index];
         _characterPool.RemoveAt(index);
+        // 被移出角色池的上阵角色必须同步清槽并广播下阵事件，否则界面仍保留悬空槽位引用。
+        for (var slot = 0; slot < RunConstants.SlotCount; slot++)
+        {
+            if (!ReferenceEquals(PlayerStates[slot].ActiveCharacter, removed))
+                continue;
+            PlayerStates[slot].SetActiveCharacter(null);
+            NotifyRunCharacterAssigned(new RunCharacterAssignedPayload
+            {
+                SlotIndex = slot,
+                PreviousInstanceId = instanceId,
+                CurrentInstanceId = null,
+            });
+        }
+
         return true;
     }
 
@@ -281,7 +293,7 @@ public sealed partial class RunMod : BaseMod
             RunId = RunId,
             StoryId = StoryId,
             SchemaVersion = RunDto.CurrentSchemaVersion,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = CreatedAt == default ? DateTime.UtcNow : CreatedAt,
             UpdatedAt = DateTime.UtcNow,
             CurrentRing = CurrentRing,
             MaxRing = MaxRing,
@@ -315,6 +327,7 @@ public sealed partial class RunMod : BaseMod
 
         RunId = dto.RunId;
         StoryId = dto.StoryId;
+        CreatedAt = dto.CreatedAt == default ? DateTime.UtcNow : dto.CreatedAt;
         CurrentRing = dto.CurrentRing;
         MaxRing = dto.MaxRing;
         RunSeed = dto.RunSeed;
@@ -351,7 +364,7 @@ public sealed partial class RunMod : BaseMod
 
         _characterPool.Clear();
         instanceLookup ??= new Dictionary<string, CharacterInstance>(StringComparer.Ordinal);
-        foreach (var entry in dto.CharacterPool)
+        foreach (var entry in dto.CharacterPool ?? [])
         {
             if (instanceLookup.TryGetValue(entry.InstanceId, out var existing))
             {
@@ -371,26 +384,29 @@ public sealed partial class RunMod : BaseMod
         }
 
         _battleHistory.Clear();
-        _battleHistory.AddRange(dto.BattleHistory);
+        if (dto.BattleHistory is not null)
+            _battleHistory.AddRange(dto.BattleHistory);
 
-        for (var i = 0; i < Math.Min(dto.PlayerStates.Count, RunConstants.SlotCount); i++)
+        var playerStates = dto.PlayerStates ?? [];
+        for (var i = 0; i < RunConstants.SlotCount; i++)
         {
-            var stateDto = dto.PlayerStates[i];
-            PlayerStates[i].Modifiers.Clear();
-            PlayerStates[i].Modifiers.AddRange(stateDto.Modifiers);
-            PlayerStates[i].EventFlags.Clear();
+            var state = PlayerStates[i];
+            state.Modifiers.Clear();
+            state.EventFlags.Clear();
+            state.SetActiveCharacter(null);
+            if (i >= playerStates.Count)
+                continue;
+
+            var stateDto = playerStates[i];
+            state.Modifiers.AddRange(stateDto.Modifiers);
             foreach (var (k, v) in stateDto.EventFlags)
-                PlayerStates[i].EventFlags[k] = v;
+                state.EventFlags[k] = v;
 
             if (stateDto.ActiveCharacterIndex.HasValue
                 && stateDto.ActiveCharacterIndex.Value >= 0
                 && stateDto.ActiveCharacterIndex.Value < _characterPool.Count)
             {
-                PlayerStates[i].SetActiveCharacter(_characterPool[stateDto.ActiveCharacterIndex.Value]);
-            }
-            else
-            {
-                PlayerStates[i].SetActiveCharacter(null);
+                state.SetActiveCharacter(_characterPool[stateDto.ActiveCharacterIndex.Value]);
             }
         }
 

@@ -789,6 +789,46 @@ public sealed class ChargeOrbTests
 
 
 
+    [Test]
+    public void Full_queue_auto_trigger_before_onOrbGranted_lets_hook_granted_orb_enqueue()
+    {
+        var grant = new EffectDto
+        {
+            Id = "grant_green",
+            Kind = EEffectKind.GainOrb,
+            Params = new() { ["orbTypeId"] = "green", ["count"] = 1 },
+        };
+        var buff = new BuffDto
+        {
+            Id = "orb_granted_green",
+            DurationType = EBuffDurationType.Permanent,
+            Hooks = new() { OnOrbGranted = [new() { EffectId = grant.Id }] },
+        };
+        var registry = CombatTestHelper.CreateFullRegistry(
+            effects: new Dictionary<string, EffectDto> { [grant.Id] = grant },
+            buffs: new Dictionary<string, BuffDto> { [buff.Id] = buff },
+            orbs: new Dictionary<string, OrbTypeDto>
+            {
+                ["blue"] = new() { Id = "blue", Element = EElement.Blue, DamageKind = EDamageKind.Elemental },
+                ["green"] = new() { Id = "green", Element = EElement.Green, DamageKind = EDamageKind.Elemental },
+            });
+        using var sim = BuildAuditOrbSim(registry);
+
+        // 先填到 6/7，再挂上 onOrbGranted；第 7 颗入队即满员自动触发并清空队列，
+        // 随后派发钩子赠送的绿球必须成功入队（旧顺序在满员时先派发钩子会吞球）。
+        Assert.That(sim.Orbs.Grant(sim, "blue", 0, 6), Is.True);
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(6));
+        sim.Buffs.Apply(sim, CombatTestHelper.Player(), buff.Id);
+        sim.Presentation.Clear();
+
+        Assert.That(sim.Orbs.Grant(sim, "blue", 0, 1), Is.True);
+
+        Assert.That(sim.Orbs.Queue.Orbs.Select(orb => orb.OrbTypeId), Is.EqualTo(new[] { "green" }),
+            "满员自动触发后，onOrbGranted 钩子赠送的充能球应正常进入队列");
+        Assert.That(sim.Presentation.Drain().OfType<OrbsTriggeredEvent>().Count(), Is.EqualTo(1));
+    }
+
+
     private static CombatSimulation BuildAuditOrbSim(GameDefinitionRegistry registry, int enemyCount = 1,
         IReadOnlyList<ICombatRule>? rules = null, BattleDto? battle = null,
         IContentEffectScriptHost? scriptHost = null, string modId = "test.mod")

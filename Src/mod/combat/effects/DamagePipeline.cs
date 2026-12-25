@@ -33,7 +33,10 @@ internal static class DamagePipeline
         var asc = CombatGasBridge.ResolveTargetAsc(simulation, target);
         if (asc is null || !float.IsFinite(amount) || amount < 0f)
             return default;
-        if (!simulation.EffectBudget.TrySpendStep())
+        if (!IsTargetDamageable(simulation, target))
+            return default;
+        using var budgetScope = simulation.EffectBudget.TryEnter();
+        if (budgetScope is null)
             return default;
 
         // 攻防公式把伤害压到零仍是命中，反击/受击成长与护盾全吸收同口径。
@@ -49,6 +52,10 @@ internal static class DamagePipeline
         float absorbed;
         float loss;
         var advanceLifeBar = false;
+        var depletedEnemyIndex = -1;
+        var depletedAddsImmunity = false;
+        EnemyUnit? depletedEnemy = null;
+        var refreshPresenceAfter = false;
         using (simulation.EnterShieldDepletionDeferScope())
         {
             finalAmount = RunBeforeCore(simulation, source, target, amount, effectId, kind, element, out absorbed);
@@ -76,24 +83,11 @@ internal static class DamagePipeline
                 loss = (float)Math.Max(0d, before - enemyUnit.HealthForSettlement);
                 if (before > 0f && enemyUnit.CurrentHpExact <= 0f)
                 {
-                    advanceLifeBar = simulation.EnemyLifeBars.OnDepleted(target.Index);
-                    simulation.Buffs.RefreshEnemyPresenceConditions(simulation);
-                    if (!enemyUnit.IsAlive && source.Side == ECombatSide.Player)
-                    {
-                        var killedTags = enemyUnit.Buffs.All
-                            .SelectMany(b => b.Def.EffectiveTags)
-                            .ToHashSet(StringComparer.Ordinal);
-                        var prevTags = simulation.CurrentKilledEnemyTags;
-                        simulation.CurrentKilledEnemyTags = killedTags;
-                        try
-                        {
-                            simulation.Buffs.FireEnemyKilled(simulation, source.Index);
-                        }
-                        finally
-                        {
-                            simulation.CurrentKilledEnemyTags = prevTags;
-                        }
-                    }
+                    // 先写入接续状态；免疫/意图事件与击杀钩子留到命中事件之后，
+                    // 保证事件顺序为 EnemyAttackHit / DamageDealt / Rules.OnAfterDamage → 破盾/换条/击杀。
+                    advanceLifeBar = simulation.EnemyLifeBars.BeginDepletion(target.Index, out depletedAddsImmunity);
+                    depletedEnemyIndex = target.Index;
+                    depletedEnemy = enemyUnit;
                 }
             }
             else
@@ -105,14 +99,41 @@ internal static class DamagePipeline
                 asc.Attributes.SetCurrentValue(AttributeIds.Health, updated);
                 loss = MathF.Max(0f, before - asc.GetCurrentValue(AttributeIds.Health));
                 if (before > 0f && asc.GetCurrentValue(AttributeIds.Health) <= 0f)
-                    simulation.Buffs.RefreshEnemyPresenceConditions(simulation);
+                    refreshPresenceAfter = true;
             }
 
             NotifyAfter(simulation, source, target, loss, effectId, kind, element);
         }
 
-        // 本次命中事件与生命写入全部落盘后再冲刷破盾钩子，确保事件顺序为 EnemyAttackHit → DamageDealt → onShieldDepleted。
+        // 本次命中事件与生命写入全部落盘后再冲刷破盾与破条/击杀副作用，
+        // 确保事件顺序为 EnemyAttackHit → DamageDealt → onShieldDepleted → 破条/击杀钩子。
         simulation.FlushDeferredShieldDepletions();
+        if (refreshPresenceAfter)
+            simulation.Buffs.RefreshEnemyPresenceConditions(simulation);
+        if (depletedEnemyIndex >= 0 && depletedEnemy is not null &&
+            depletedEnemyIndex < simulation.EnemyTeam.Enemies.Count &&
+            ReferenceEquals(simulation.EnemyTeam.Enemies[depletedEnemyIndex], depletedEnemy))
+        {
+            simulation.EnemyLifeBars.CompleteDepletion(depletedEnemyIndex, depletedAddsImmunity);
+            simulation.Buffs.RefreshEnemyPresenceConditions(simulation);
+            if (!depletedEnemy.IsAlive && source.Side == ECombatSide.Player)
+            {
+                var killedTags = depletedEnemy.Buffs.All
+                    .Where(b => !b.IsDormant)
+                    .SelectMany(b => b.Def.EffectiveTags)
+                    .ToHashSet(StringComparer.Ordinal);
+                var prevTags = simulation.CurrentKilledEnemyTags;
+                simulation.CurrentKilledEnemyTags = killedTags;
+                try
+                {
+                    simulation.Buffs.FireEnemyKilled(simulation, source.Index);
+                }
+                finally
+                {
+                    simulation.CurrentKilledEnemyTags = prevTags;
+                }
+            }
+        }
         if (advanceLifeBar)
             simulation.EnemyLifeBars.PrepareAction(target.Index);
         if (category == EDamageCategory.Counter && source.Side == ECombatSide.Player)
@@ -145,11 +166,13 @@ internal static class DamagePipeline
         ArgumentNullException.ThrowIfNull(simulation);
 
         var asc = CombatGasBridge.ResolveTargetAsc(simulation, target);
-        if (asc is null || !float.IsFinite(amount) || amount <= 0f)
+        if (asc is null || !float.IsFinite(amount) || amount <= 0f || !IsTargetDamageable(simulation, target))
             return default;
 
         var packet = CreatePacket(source, target, amount, null, kind, element);
         simulation.Rules.PreviewDamage(simulation.CreateContext(), ref packet);
+        if (!float.IsFinite(packet.Amount))
+            packet.Amount = 0f;
         if (IsImmune(simulation, target))
             return default;
 
@@ -194,12 +217,27 @@ internal static class DamagePipeline
         EElement element = EElement.None)
     {
         ArgumentNullException.ThrowIfNull(simulation);
-        if (!float.IsFinite(amount) || amount <= 0f)
+        if (!float.IsFinite(amount) || amount <= 0f || !IsTargetDamageable(simulation, target))
             return 0f;
 
         var packet = CreatePacket(source, target, amount, null, kind, element);
         simulation.Rules.PreviewDamage(simulation.CreateContext(), ref packet);
+        if (!float.IsFinite(packet.Amount))
+            return 0f;
         return IsImmune(simulation, target) ? 0f : MathF.Max(0f, packet.Amount);
+    }
+
+    /// <summary>
+    /// 目标是否仍可承伤：敌方阵亡或等待换条（无敌）期间跳过，避免多段 / AoE 反复触发规则与钩子。
+    /// </summary>
+    internal static bool IsTargetDamageable(CombatSimulation simulation, CombatTargetRef target)
+    {
+        if (target.Side != ECombatSide.Enemy)
+            return true;
+        if (target.Index < 0 || target.Index >= simulation.EnemyTeam.Enemies.Count)
+            return false;
+        var enemy = simulation.EnemyTeam.Enemies[target.Index];
+        return enemy.IsAlive && !enemy.IsAwaitingLifeBar;
     }
 
     /// <summary>
@@ -212,8 +250,20 @@ internal static class DamagePipeline
         CombatSimulation simulation,
         CombatTargetRef target,
         EDamageKind kind = EDamageKind.Physical,
-        EDamageCategory category = EDamageCategory.Generic) =>
-        ResolveTakenScale(simulation, target, kind, [category]);
+        EDamageCategory category = EDamageCategory.Generic)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        var scale = ResolveTakenAttribute(simulation, target, AttributeIds.DamageTakenScale);
+        var categoryAttr = ResolveCategoryTakenAttribute(category);
+        if (categoryAttr is not null)
+            scale += ResolveTakenAttribute(simulation, target, categoryAttr);
+
+        // 玩家侧百分比减伤软上限 -50%（§2.2，避免防队叠满后受到 0 点伤害）
+        if (target.Side == ECombatSide.Player && scale < -0.50f)
+            scale = -0.50f;
+
+        return scale;
+    }
 
     /// <summary>多类别受伤倍率：在 <c>DamageTakenScale</c> 基础上逐项累加去重后的类别易伤。</summary>
     public static float ResolveTakenScale(
@@ -225,12 +275,14 @@ internal static class DamagePipeline
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(categories);
         var scale = ResolveTakenAttribute(simulation, target, AttributeIds.DamageTakenScale);
-        var seen = new HashSet<EDamageCategory>();
+        var seenMask = 0;
         for (var i = 0; i < categories.Count; i++)
         {
             var category = categories[i];
-            if (!seen.Add(category))
+            var bit = 1 << (int)category;
+            if ((seenMask & bit) != 0)
                 continue;
+            seenMask |= bit;
             var categoryAttr = ResolveCategoryTakenAttribute(category);
             if (categoryAttr is not null)
                 scale += ResolveTakenAttribute(simulation, target, categoryAttr);
@@ -295,17 +347,25 @@ internal static class DamagePipeline
 
         var packet = CreatePacket(source, target, amount, effectId, kind, element);
         simulation.Rules.DispatchBeforeDamage(simulation.CreateContext(), ref packet);
+        if (!float.IsFinite(packet.Amount) || packet.Amount <= 0f)
+            packet.Amount = 0f;
         if (IsImmune(simulation, target))
             return 0f;
-        shieldAbsorbed = AbsorbByShield(simulation, source, target, ref packet);
+
+        // 致命判定使用「规则修正后 − 可抵扣护盾」的剩余伤害，先于实际扣盾触发 onBeforeFatalDamage：
+        // 免疫钩子不得白白打光护盾，应急护盾也能吸收本次致命伤害。
+        var potentialShield = PotentialShieldAbsorb(simulation, source, target, packet.Amount);
+        var remainingAfterShield = packet.Amount - potentialShield;
         if (SharedHpSettlement.IsPlayerSlot(target) && !simulation.PlayerTeam.SharedHpLocked &&
-            simulation.PlayerTeam.SharedHpExact > 0f && packet.Amount > 0f &&
-            packet.Amount >= simulation.PlayerTeam.SharedHpExact)
+            simulation.PlayerTeam.SharedHpExact > 0f && remainingAfterShield > 0f &&
+            remainingAfterShield >= simulation.PlayerTeam.SharedHpExact)
         {
             simulation.Buffs.FireBeforeFatalDamage(simulation, target);
             if (IsImmune(simulation, target))
                 return 0f;
         }
+
+        shieldAbsorbed = AbsorbByShield(simulation, source, target, ref packet);
         return MathF.Max(0f, packet.Amount);
     }
 
@@ -318,6 +378,27 @@ internal static class DamagePipeline
             simulation.EnemyTeam.Enemies[target.Index].Buffs.HasTag(BuiltinBuffTags.TraitImmuneDamage),
         _ => false,
     };
+
+    /// <summary>预读护盾可吸收量（与 <see cref="AbsorbByShield"/> 同口径，不写状态），用于致命伤害前置判定。</summary>
+    private static float PotentialShieldAbsorb(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        CombatTargetRef target,
+        float amount)
+    {
+        if (amount <= 0f || !SharedHpSettlement.IsPlayerSlot(target))
+            return 0f;
+        if (simulation.PlayerTeam.SharedHpLocked || simulation.PlayerTeam.IsDefeated)
+            return 0f;
+        if (source.Side != ECombatSide.Enemy || source == target)
+            return 0f;
+        var characters = simulation.PlayerTeam.Characters;
+        if (target.Index >= characters.Count)
+            return 0f;
+
+        var shield = characters[target.Index].Asc.GetCurrentValue(AttributeIds.Shield);
+        return float.IsFinite(shield) && shield > 0f ? MathF.Min(shield, amount) : 0f;
+    }
 
     /// <summary>
     /// 护盾抵扣（2026-09-26）：点名玩家角色槽位、且来源为敌方的伤害，先按 <b>1 点护盾抵 1 点伤害</b>
@@ -355,7 +436,7 @@ internal static class DamagePipeline
 
         var asc = characters[target.Index].Asc;
         var shield = asc.GetCurrentValue(AttributeIds.Shield);
-        if (shield <= 0f)
+        if (!float.IsFinite(shield) || shield <= 0f)
             return 0f;
 
         var absorbed = asc.Aggregator.ConsumeCurrentValue(AttributeIds.Shield, packet.Amount);

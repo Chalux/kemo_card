@@ -17,7 +17,7 @@ public sealed partial class NormalAttackRuntime
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
-        var casts = new List<(int Slot, int CCount, SkillDto Skill, CombatTargetRef Source, IReadOnlyList<CombatTargetRef> Targets, float PowerScale)>();
+        var casts = new List<CSkillCast>();
         for (var slotIndex = 0; slotIndex < simulation.PlayerTeam.Characters.Count; slotIndex++)
         {
             var cCount = simulation.Marble.GetCCount(slotIndex);
@@ -32,10 +32,13 @@ public sealed partial class NormalAttackRuntime
                 continue;
             }
 
-            var powerScale = MathF.Max(0f, 1f + owner.Asc.GetCurrentValue(AttributeIds.CSkillPowerScale));
             var source = new CombatTargetRef(ECombatSide.Player, slotIndex);
-            var targets = ResolveCSkillTargets(simulation, skill, slotIndex);
-            casts.Add((slotIndex, cCount, skill, source, targets, powerScale));
+            casts.Add(new CSkillCast(
+                slotIndex,
+                cCount,
+                skill,
+                source,
+                ResolveCSkillTargets(simulation, skill, slotIndex)));
         }
 
         try
@@ -45,15 +48,20 @@ public sealed partial class NormalAttackRuntime
                 simulation.Presentation.Emit(new CSkillTriggeredEvent(cast.Slot, cast.Skill.Id, cast.CCount));
 
             // 逻辑上先结算所有 C 技的 Buff / 护盾 / 治疗 / 资源，再统一结算伤害。
+            // 每个 cast 执行前重算 powerScale 与刷新已死亡敌方目标，避免前一位支援改变倍率或击杀目标后后续仍用旧快照。
             foreach (var cast in casts)
             {
-                using (simulation.EnterCSkillContext(cast.CCount, cast.PowerScale))
+                cast.Targets = RefreshCSkillTargets(simulation, cast.Skill, cast.Slot, cast.Targets);
+                var powerScale = ResolveCSkillPowerScale(simulation, cast.Slot);
+                using (simulation.EnterCSkillContext(cast.CCount, powerScale))
                     SkillPayloadExecutor.ExecutePhase(simulation, cast.Skill, cast.Source, cast.Targets, damagePhase: false);
             }
 
             foreach (var cast in casts)
             {
-                using (simulation.EnterCSkillContext(cast.CCount, cast.PowerScale))
+                cast.Targets = RefreshCSkillTargets(simulation, cast.Skill, cast.Slot, cast.Targets);
+                var powerScale = ResolveCSkillPowerScale(simulation, cast.Slot);
+                using (simulation.EnterCSkillContext(cast.CCount, powerScale))
                     SkillPayloadExecutor.ExecutePhase(simulation, cast.Skill, cast.Source, cast.Targets, damagePhase: true);
             }
 
@@ -66,6 +74,105 @@ public sealed partial class NormalAttackRuntime
             for (var slotIndex = 0; slotIndex < simulation.PlayerTeam.Characters.Count; slotIndex++)
                 simulation.Marble.ClearCCount(slotIndex);
         }
+    }
+
+    private static float ResolveCSkillPowerScale(CombatSimulation simulation, int slotIndex) =>
+        MathF.Max(0f, 1f + simulation.PlayerTeam.Characters[slotIndex].Asc.GetCurrentValue(AttributeIds.CSkillPowerScale));
+
+    /// <summary>敌方目标在支援/伤害阶段之间死亡或进入换条保护时重选目标；其余目标保持原锁定，避免额外消耗随机数。</summary>
+    private static IReadOnlyList<CombatTargetRef> RefreshCSkillTargets(
+        CombatSimulation simulation,
+        SkillDto skill,
+        int ownerSlotIndex,
+        IReadOnlyList<CombatTargetRef> current)
+    {
+        var hasEnemy = false;
+        var needsResolve = false;
+        for (var i = 0; i < current.Count; i++)
+        {
+            var target = current[i];
+            if (target.Side != ECombatSide.Enemy)
+                continue;
+
+            hasEnemy = true;
+            if (!IsCSkillTargetable(simulation, target))
+            {
+                needsResolve = true;
+                break;
+            }
+        }
+
+        if (!hasEnemy || !needsResolve)
+            return current;
+
+        var spec = skill.TargetOverride;
+        var side = spec?.Side ?? ETargetSide.Enemy;
+        var scope = spec?.Scope ?? ETargetScope.Single;
+        if (side != ETargetSide.Enemy)
+            return current;
+
+        var alive = AliveEnemies(simulation);
+        if (alive.Count == 0)
+            return [];
+
+        if (scope == ETargetScope.All)
+            return alive;
+
+        if (scope == ETargetScope.RandomN)
+        {
+            // 保留仍合法的原锁定目标，仅对失效槽位补选差额，避免整组重抽消耗额外随机数。
+            var kept = new List<CombatTargetRef>();
+            foreach (var target in current)
+            {
+                if (target.Side == ECombatSide.Enemy && IsCSkillTargetable(simulation, target) && !kept.Contains(target))
+                    kept.Add(target);
+            }
+
+            var wanted = Math.Min(Math.Max(1, spec?.TargetCount ?? 1), alive.Count);
+            var missing = wanted - kept.Count;
+            if (missing > 0)
+            {
+                var candidates = alive.Where(target => !kept.Contains(target)).ToList();
+                if (candidates.Count > 0)
+                {
+                    var extra = CombatTargetResolver.PickRandomTargets(
+                        candidates, Math.Min(missing, candidates.Count), simulation.RetargetRng);
+                    kept.AddRange(extra);
+                }
+            }
+
+            return kept;
+        }
+
+        // Single：原锁定目标失效时按聚焦 / 合法池重新选择一个可被伤害的目标。
+        return ResolveCSkillTargets(simulation, skill, ownerSlotIndex);
+    }
+
+    private static bool IsCSkillTargetable(CombatSimulation simulation, CombatTargetRef target)
+    {
+        if (target.Side != ECombatSide.Enemy)
+            return true;
+        var enemies = simulation.EnemyTeam.Enemies;
+        return target.Index >= 0 && target.Index < enemies.Count &&
+            enemies[target.Index].IsAlive && !enemies[target.Index].IsAwaitingLifeBar;
+    }
+
+    private sealed class CSkillCast(
+        int slot,
+        int cCount,
+        SkillDto skill,
+        CombatTargetRef source,
+        IReadOnlyList<CombatTargetRef> targets)
+    {
+        public int Slot { get; } = slot;
+
+        public int CCount { get; } = cCount;
+
+        public SkillDto Skill { get; } = skill;
+
+        public CombatTargetRef Source { get; } = source;
+
+        public IReadOnlyList<CombatTargetRef> Targets { get; set; } = targets;
     }
 
     private static IReadOnlyList<CombatTargetRef> ResolveCSkillTargets(
@@ -92,15 +199,18 @@ public sealed partial class NormalAttackRuntime
                 return CombatTargetResolver.PickRandomTargets(new List<CombatTargetRef>(alive), count, simulation.RetargetRng);
             }
 
-            // Single：优先玩家聚焦（Focus）的存活敌人，否则取首个合法/存活目标
+            // Single：优先玩家聚焦（Focus）的可伤害敌人，否则取首个合法/存活目标
             var focused = simulation.MarbleFocusedEnemyIndex;
             if (focused >= 0 && focused < simulation.EnemyTeam.Enemies.Count &&
-                simulation.EnemyTeam.Enemies[focused].IsAlive)
+                simulation.EnemyTeam.Enemies[focused].IsAlive &&
+                !simulation.EnemyTeam.Enemies[focused].IsAwaitingLifeBar)
             {
                 return [new CombatTargetRef(ECombatSide.Enemy, focused)];
             }
 
-            var legal = CombatTargeting.CollectLegalTargetsForScope(simulation, ETargetSide.Enemy, ETargetScope.Single, ownerSlotIndex);
+            var legal = CombatTargeting.CollectLegalTargetsForScope(simulation, ETargetSide.Enemy, ETargetScope.Single, ownerSlotIndex)
+                .Where(target => IsCSkillTargetable(simulation, target))
+                .ToList();
             return legal.Count > 0 ? [legal[0]] : [alive[0]];
         }
 

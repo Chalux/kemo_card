@@ -68,4 +68,23 @@ public sealed class TermCodexBuilderTests
         Assert.That(tips[1].Title, Is.EqualTo("KW_FOLLOW_UP_TITLE"));
         Assert.That(tips[2].Title, Is.EqualTo("KW_C_SKILL_TITLE"));
     }
+
+    [Test]
+    public void FormatDesc_tolerates_malformed_arguments()
+    {
+        var entry = new TermCodexEntry(
+            Id: "broken",
+            Category: ETermCategory.Status,
+            TitleKey: "KW_BROKEN_TITLE",
+            DescKey: "KW_BROKEN_DESC",
+            DescArgs: new object[] { 1 },
+            SourceKey: TermCodexBuilder.SourceCoreKey,
+            SourceDetail: null,
+            RelatedTermIds: [],
+            RelatedEntityTitleKeys: []);
+
+        Assert.That(
+            TermCodexBuilder.FormatDesc(entry, key => key == "KW_BROKEN_DESC" ? "值 {0} {1}" : key),
+            Is.EqualTo("值 {0} {1}"));
+    }
 }

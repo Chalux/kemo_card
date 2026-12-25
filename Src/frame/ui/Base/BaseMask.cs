@@ -65,7 +65,8 @@ public abstract partial class BaseMask : Control, IUILifecycleInvoker
         finally
         {
             Binder.UnbindAll();
-            GlobalEvents.Bus.OffCaller(this);
+            if (GlobalEvents.Bus.HasCaller(this))
+                GlobalEvents.Bus.OffCaller(this);
             base._ExitTree();
         }
     }

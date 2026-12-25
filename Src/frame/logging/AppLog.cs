@@ -4,7 +4,7 @@ namespace KemoCard.Frame.Logging;
 
 public static class AppLog
 {
-    private static IAppLog _implementation = NullAppLog.Instance;
+    private static volatile IAppLog _implementation = NullAppLog.Instance;
 
     public static void Configure(IAppLog implementation)
     {

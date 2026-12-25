@@ -103,7 +103,14 @@ public sealed class MarbleBall
         return false;
     }
 
-    internal bool TryMarkChargePegTriggered(string pegId) => _triggeredChargePegIds.Add(pegId);
+    internal bool TryMarkChargePegTriggered(MarblePeg peg)
+    {
+        if (peg.HasAnyLineageIdIn(_triggeredChargePegIds))
+            return false;
+
+        peg.AddLineageIdsTo(_triggeredChargePegIds);
+        return true;
+    }
 
     internal void DispatchCollisionEffects(MarbleBoard board, MarbleVec position, List<MarbleEvent>? events)
     {

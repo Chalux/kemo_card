@@ -27,7 +27,9 @@ public partial class GlossaryDlg : BaseDlg
     /// <summary>当前展示行（含分组标题行），下标与 <see cref="_listEntries"/> 的条目一一对应。</summary>
     private readonly List<GlossaryRow> _rows = [];
 
+    private readonly Dictionary<string, GlossaryEntry> _entriesById = new(StringComparer.Ordinal);
     private IReadOnlyList<GlossarySection> _sections = [];
+    private bool _suppressFilterChanged;
 
     public override string UIId => GlobalUiIds.Glossary;
     public override string UIDir => "Src/mod/global/Ui";
@@ -42,7 +44,11 @@ public partial class GlossaryDlg : BaseDlg
         if (_iptFilter != null)
         {
             _iptFilter.PlaceholderText = Localization.Tr("UI_GLOSSARY_FILTER");
-            Binder.OnTextChanged(_iptFilter, _ => RebuildRows());
+            Binder.OnTextChanged(_iptFilter, _ =>
+            {
+                if (!_suppressFilterChanged)
+                    RebuildRows();
+            });
         }
 
         if (_listEntries != null)
@@ -59,7 +65,22 @@ public partial class GlossaryDlg : BaseDlg
 
     protected override void OnOpen()
     {
-        _sections = GlossaryBuilder.Build(AppRoot.Services.ContentModPipeline.Registry.Store);
+        // 重开（缓存复用）时清空上次搜索词，避免沿用旧过滤条件。
+        if (_iptFilter != null)
+        {
+            _suppressFilterChanged = true;
+            _iptFilter.Text = "";
+            _suppressFilterChanged = false;
+        }
+
+        _sections = GlossaryBuilder.Build(Facade<GlobalModController>().Store);
+        _entriesById.Clear();
+        foreach (var section in _sections)
+        {
+            foreach (var entry in section.Entries)
+                _entriesById.TryAdd(entry.Id, entry);
+        }
+
         if (_rtDetail != null)
         {
             _rtDetail.Text = "";
@@ -94,7 +115,7 @@ public partial class GlossaryDlg : BaseDlg
         foreach (var row in _rows)
         {
             var index = _listEntries.ItemCount;
-            _listEntries.AddItem(row.IsHeader ? Localization.Tr(row.TitleKey) : ResolveTitleOf(row));
+            _listEntries.AddItem(Localization.Tr(row.TitleKey));
             if (row.IsHeader)
             {
                 // 分组标题：不可选、用次要色区分（ItemList 没有内建分组行）。
@@ -111,30 +132,10 @@ public partial class GlossaryDlg : BaseDlg
         SelectRow(GlossaryView.ResolveSelection(_rows, preferredId));
     }
 
-    /// <summary>行标题：词条行取词条自己的标题键（分组行的标题键由调用点直接翻译）。</summary>
-    private string ResolveTitleOf(GlossaryRow row) =>
-        FindEntry(row.EntryId) is { } entry ? ResolveTitle(entry) : Localization.Tr(row.TitleKey);
-
-    private GlossaryEntry? FindEntry(string? entryId)
-    {
-        if (string.IsNullOrEmpty(entryId))
-        {
-            return null;
-        }
-
-        foreach (var section in _sections)
-        {
-            foreach (var entry in section.Entries)
-            {
-                if (string.Equals(entry.Id, entryId, StringComparison.Ordinal))
-                {
-                    return entry;
-                }
-            }
-        }
-
-        return null;
-    }
+    private GlossaryEntry? FindEntry(string? entryId) =>
+        !string.IsNullOrEmpty(entryId) && _entriesById.TryGetValue(entryId, out var entry)
+            ? entry
+            : null;
 
     private void SelectRow(int index)
     {
@@ -179,8 +180,10 @@ public partial class GlossaryDlg : BaseDlg
 
         if (GlossaryView.FindRow(_rows, keywordId) < 0 && _iptFilter is not null && !string.IsNullOrEmpty(_iptFilter.Text))
         {
-            // 目标被搜索词挡住了：清掉搜索（TextChanged 会重建一次），下面再按 id 定位一次。
+            // 目标被搜索词挡住了：清掉搜索，抑制 TextChanged 的中间重建，下面统一按 id 重建一次。
+            _suppressFilterChanged = true;
             _iptFilter.Text = "";
+            _suppressFilterChanged = false;
         }
 
         RebuildRows(preferredId: keywordId);
@@ -189,10 +192,21 @@ public partial class GlossaryDlg : BaseDlg
     private static string ResolveTitle(GlossaryEntry entry) => Localization.Tr(entry.TitleKey);
 
     /// <summary>正文：带形式参数时做一次格式化（键查不到时 <c>Tr</c> 会原样返回键）。</summary>
-    private static string ResolveBody(GlossaryEntry entry) =>
-        entry.Args is { Count: > 0 } args
-            ? string.Format(Localization.Tr(entry.BodyKey), args.ToArray())
-            : Localization.Tr(entry.BodyKey);
+    private static string ResolveBody(GlossaryEntry entry)
+    {
+        var body = Localization.Tr(entry.BodyKey);
+        if (entry.Args is not { Count: > 0 } args)
+            return body;
+
+        try
+        {
+            return string.Format(body, args.ToArray());
+        }
+        catch (FormatException)
+        {
+            return body;
+        }
+    }
 
     #endregion
 }

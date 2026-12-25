@@ -20,7 +20,6 @@ public partial class MenuWin : BaseWin
     [Export] private Control? _cards;
 
     private ShaderMaterial? _godRaysMat;
-    private bool _fxSubscribed;
 
     public override string UIId => GlobalUiIds.Menu;
     public override string UIDir => "Src/mod/global/Ui";
@@ -28,11 +27,9 @@ public partial class MenuWin : BaseWin
     protected override void InitEvent()
     {
         _godRaysMat = _godRays?.Material as ShaderMaterial;
-        if (!_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged;
-            _fxSubscribed = true;
-        }
+        Binder.Bind(
+            () => PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged,
+            () => PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged);
         ApplyHighVisualEffects();
         SetProcess(true);
 
@@ -64,11 +61,6 @@ public partial class MenuWin : BaseWin
 
     protected override void OnExitTree()
     {
-        if (_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged;
-            _fxSubscribed = false;
-        }
         SetProcess(false);
         base.OnExitTree();
     }

@@ -47,4 +47,36 @@ public sealed class ConditionRegistryTests
         registry.Register(a);
         Assert.Throws<InvalidOperationException>(() => registry.Register(b));
     }
+
+    [Test]
+    public void Create_rejects_missing_id_and_delegates()
+    {
+        Assert.Throws<ArgumentException>(() => CondTypeHandler.Create<DummyCtx, object?>(
+            " ",
+            "S",
+            "L",
+            (System.Text.Json.JsonElement _, string _, out object? p, out string? e) => { p = null; e = null; return true; },
+            (_, _) => new LeafEvalData { Passed = true }));
+
+        Assert.Throws<ArgumentNullException>(() => CondTypeHandler.Create<DummyCtx, object?>(
+            "Ping",
+            "S",
+            "L",
+            null!,
+            (_, _) => new LeafEvalData { Passed = true }));
+
+        Assert.Throws<ArgumentNullException>(() => CondTypeHandler.Create<DummyCtx, object?>(
+            "Ping",
+            "S",
+            "L",
+            (System.Text.Json.JsonElement _, string _, out object? p, out string? e) => { p = null; e = null; return true; },
+            null!));
+    }
+
+    [Test]
+    public void Register_rejects_null_handler()
+    {
+        var registry = new ConditionRegistry<DummyCtx>();
+        Assert.Throws<ArgumentNullException>(() => registry.Register(null!));
+    }
 }

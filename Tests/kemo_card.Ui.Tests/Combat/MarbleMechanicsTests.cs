@@ -213,6 +213,63 @@ public sealed class MarbleMechanicsTests
     }
 
     [Test]
+    public void Charge_peg_merge_keeps_single_trigger_limit_for_same_ball()
+    {
+        var chargeEffect = new MarblePegEffect("charge_merge", Kind: EMarblePegEffectKind.Charge, CombatEffectId: "eff.charge");
+        var board = CreateTestBoard(
+            [
+                new MarblePegDefinition("p_charge", new MarbleVec(260f, 220f), 20f, 1, effect: chargeEffect, color: MarbleColor.Yellow),
+                new MarblePegDefinition("p_neighbor", new MarbleVec(300f, 220f), 20f, 1, color: MarbleColor.Blue),
+            ],
+            MarblePhysicsConfig.Default with { Gravity = 0f, PegRadiusGrowthOnHit = 0f });
+        var events = new List<MarbleEvent>();
+
+        board.TrySpawnActive(new MarbleBallSpec(1, 8f), new MarbleVec(260f, 160f), new MarbleVec(0f, 200f));
+        for (var i = 0; i < 120 && !events.OfType<MarbleChargePegTriggeredEvent>().Any(); i++)
+            events.AddRange(board.Step().Events);
+        Assert.That(events.OfType<MarbleChargePegTriggeredEvent>().Count(), Is.EqualTo(1));
+
+        // 膨胀使两钉严格重叠并合并为新 ID（保留充能效果）；同一颗球再次撞上新钉不得重复触发。
+        Assert.That(board.TryExpandPeg("p_charge", 4f), Is.True);
+        var merged = board.Pegs.Single();
+        Assert.That(merged.Id, Does.StartWith("merged-"));
+        Assert.That(merged.AttachedEffect?.Kind, Is.EqualTo(EMarblePegEffectKind.Charge));
+
+        var ball = board.ActiveBalls.Single();
+        ball.Position = new MarbleVec(260f, 160f);
+        ball.Velocity = new MarbleVec(0f, 200f);
+        for (var i = 0; i < 180; i++)
+            events.AddRange(board.Step().Events);
+
+        Assert.That(events.OfType<MarbleChargePegTriggeredEvent>().Count(), Is.EqualTo(1),
+            "合并生成新 ID 后，同一颗弹珠仍受单钉单次触发上限约束");
+    }
+
+    [Test]
+    public void Laser_direct_hit_triggers_spawn_peg_effect()
+    {
+        var spawn = new MarblePegSpawnSpec(Count: 2, Points: 1, RadiusScale: 0.5f, Speed: 120f, LifetimeSeconds: 2f);
+        var board = CreateTestBoard([
+            new MarblePegDefinition(
+                "p_spawn",
+                new MarbleVec(260f, 220f),
+                12f,
+                1,
+                new MarblePegEffect("peg.spawn", RemainingTriggers: 1, Kind: EMarblePegEffectKind.Spawn, SpawnSpec: spawn),
+                MarbleColor.Green),
+        ]);
+        var events = new List<MarbleEvent>();
+
+        var hits = board.FireLaser(EMarbleLaserDirection.Top, EMarbleLaserWidth.Normal, events: events);
+
+        Assert.That(hits, Is.EquivalentTo(new[] { "p_spawn" }));
+        Assert.That(board.SpecialObjects, Has.Count.EqualTo(2), "激光直击也必须触发 Spawn 钉子播种");
+        Assert.That(events.OfType<MarbleSpecialObjectSpawnedEvent>().Count(), Is.EqualTo(2));
+        Assert.That(board.Pegs.Single().AttachedEffect, Is.Null, "播种次数耗尽后移除附加效果");
+        Assert.That(events.OfType<MarbleLaserFiredEvent>().Single().HitPegIds, Is.EquivalentTo(new[] { "p_spawn" }));
+    }
+
+    [Test]
     public void Charge_peg_respects_max_triggers_per_turn()
     {
         var chargeEffect = new MarblePegEffect(

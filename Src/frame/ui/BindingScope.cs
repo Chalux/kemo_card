@@ -19,6 +19,7 @@ namespace KemoCard.Frame.UI;
 public sealed class BindingScope
 {
     private readonly List<Action> _unbinders = [];
+    private readonly HashSet<Action> _tracked = [];
 
     /// <summary>是否还有已登记的订阅。</summary>
     public bool HasBindings => _unbinders.Count > 0;
@@ -30,7 +31,7 @@ public sealed class BindingScope
     public void Add(Action unsubscribe)
     {
         ArgumentNullException.ThrowIfNull(unsubscribe);
-        if (!_unbinders.Contains(unsubscribe))
+        if (_tracked.Add(unsubscribe))
         {
             _unbinders.Add(unsubscribe);
         }
@@ -47,6 +48,7 @@ public sealed class BindingScope
         ArgumentNullException.ThrowIfNull(unsubscribe);
 
         _unbinders.Add(unsubscribe);
+        _tracked.Add(unsubscribe);
         try
         {
             subscribe();
@@ -54,6 +56,7 @@ public sealed class BindingScope
         catch
         {
             _unbinders.Remove(unsubscribe);
+            _tracked.Remove(unsubscribe);
             throw;
         }
     }
@@ -70,6 +73,7 @@ public sealed class BindingScope
         // 先移交当前账本；递归解绑不会重复执行，清理中新增的绑定留给下一轮。
         Action[] unbinders = [.. _unbinders];
         _unbinders.Clear();
+        _tracked.Clear();
         for (var i = unbinders.Length - 1; i >= 0; i--)
         {
             try

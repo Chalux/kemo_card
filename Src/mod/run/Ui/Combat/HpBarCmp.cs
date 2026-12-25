@@ -3,6 +3,7 @@ using KemoCard.Fixed.Godot;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global.Ui.Themes;
+using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
@@ -242,7 +243,7 @@ public partial class HpBarCmp : BaseCmp
                 _bar.Value = v;
             UpdateTrailRect();
         }), previous, (double)_current, barDuration);
-        await ToSignal(tween, Tween.SignalName.Finished);
+        await UnitTweens.AwaitTweenAsync(this, tween);
     }
 
     private void UpdateTrailRect()

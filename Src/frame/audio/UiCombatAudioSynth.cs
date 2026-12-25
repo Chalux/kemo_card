@@ -6,8 +6,8 @@ namespace KemoCard.Frame.Audio;
 
 /// <summary>
 /// 全局 UI、卡牌、战斗与 Run 的轻量程序化音效合成器（无需外部音频资产）：
-/// 懒生成 16-bit mono PCM <see cref="AudioStreamWav"/> 并缓存在内存，经单个
-/// <see cref="AudioStreamPlayer"/> 的 <see cref="AudioStreamPolyphonic"/> 多声部混音播放。
+/// 按 cue 首次播放时懒生成 16-bit mono PCM <see cref="AudioStreamWav"/> 并缓存在内存，
+/// 经单个 <see cref="AudioStreamPlayer"/> 的 <see cref="AudioStreamPolyphonic"/> 多声部混音播放。
 /// 无头 / Dummy 音频驱动下自动静默跳过。
 /// </summary>
 public sealed class UiCombatAudioSynth
@@ -18,7 +18,6 @@ public sealed class UiCombatAudioSynth
 
     private readonly Dictionary<string, AudioStreamWav> _streams = new(StringComparer.Ordinal);
     private readonly Dictionary<string, double> _lastPlayTime = new(StringComparer.Ordinal);
-    private bool _initialized;
 
     public void Play(AudioStreamPlayer? player, string cueId, float pitchScale = 1f, float volumeDb = 0f)
     {
@@ -33,8 +32,13 @@ public sealed class UiCombatAudioSynth
             _lastPlayTime[cueId] = now;
         }
 
-        EnsureInitialized();
-        if (!_streams.TryGetValue(cueId, out var stream))
+        if (!float.IsFinite(pitchScale))
+            pitchScale = 1f;
+        if (!float.IsFinite(volumeDb))
+            volumeDb = 0f;
+
+        var stream = GetOrCreateStream(cueId);
+        if (stream is null)
             return;
 
         var baseDb = DefaultVolumeDb(cueId);
@@ -105,66 +109,77 @@ public sealed class UiCombatAudioSynth
             playback.PlayStream(stream, fromOffset: 0f, volumeDb: volumeDb, pitchScale: pitchScale);
     }
 
-    #region 波形合成
-
-    private void EnsureInitialized()
+    private AudioStreamWav? GetOrCreateStream(string cueId)
     {
-        if (_initialized)
-            return;
+        if (_streams.TryGetValue(cueId, out var cached))
+            return cached;
 
-        _initialized = true;
+        var pcm = BuildPcm(cueId);
+        if (pcm is null)
+            return null;
 
-        _streams[SoundCues.UiHover] = BuildTone(1120f, 1280f, 0.032f, 0.22f, decay: 18f);
-        _streams[SoundCues.UiClick] = BuildClick(620f, 0.05f, 0.34f);
-        _streams[SoundCues.UiCancel] = BuildTone(420f, 240f, 0.075f, 0.28f, decay: 12f);
-        _streams[SoundCues.DialogOpen] = BuildSequence([523.25f, 659.25f], 0.045f, 0.06f, 0.26f);
-        _streams[SoundCues.DialogClose] = BuildSequence([587.33f, 440f], 0.04f, 0.055f, 0.24f);
-
-        _streams[SoundCues.CardHover] = BuildTone(880f, 1080f, 0.034f, 0.22f, decay: 20f);
-        _streams[SoundCues.CardDraw] = BuildSwoosh(0.085f, 0.30f, rising: true, seed: 11);
-        _streams[SoundCues.CardDiscard] = BuildSwoosh(0.09f, 0.26f, rising: false, seed: 23);
-        _streams[SoundCues.CardDragStart] = BuildTone(360f, 760f, 0.075f, 0.28f, decay: 14f);
-        _streams[SoundCues.CardPlay] = BuildLayered(
-            BuildSwoosh(0.11f, 0.32f, rising: true, seed: 37),
-            BuildTone(440f, 880f, 0.095f, 0.24f, decay: 13f));
-        _streams[SoundCues.AimLock] = BuildTone(980f, 1320f, 0.048f, 0.28f, decay: 17f);
-
-        _streams[SoundCues.HitLight] = BuildImpact(290f, 95f, 0.10f, 0.42f, noiseMix: 0.28f, seed: 41);
-        _streams[SoundCues.HitHeavy] = BuildImpact(210f, 48f, 0.22f, 0.62f, noiseMix: 0.38f, seed: 53);
-        _streams[SoundCues.HitMagic] = BuildLayered(
-            BuildImpact(420f, 150f, 0.14f, 0.32f, noiseMix: 0.15f, seed: 67),
-            BuildChord([659.25f, 987.77f, 1318.51f], 0.18f, 0.22f, decay: 10f));
-        _streams[SoundCues.HitAlly] = BuildImpact(165f, 62f, 0.15f, 0.50f, noiseMix: 0.25f, seed: 79);
-
-        _streams[SoundCues.Heal] = BuildSequence([523.25f, 659.25f, 783.99f], 0.05f, 0.14f, 0.28f);
-        _streams[SoundCues.Shield] = BuildChord([587.33f, 880f, 1480f], 0.18f, 0.30f, decay: 11f);
-        _streams[SoundCues.BuffGain] = BuildSequence([440f, 659.25f, 880f], 0.042f, 0.09f, 0.26f);
-        _streams[SoundCues.BuffLose] = BuildSequence([587.33f, 392f], 0.055f, 0.09f, 0.25f);
-        _streams[SoundCues.EnemyDefeat] = BuildLayered(
-            BuildImpact(260f, 60f, 0.24f, 0.45f, noiseMix: 0.35f, seed: 97),
-            BuildSequence([783.99f, 1046.5f], 0.06f, 0.16f, 0.22f));
-        _streams[SoundCues.LifeBarBreak] = BuildLayered(
-            BuildImpact(220f, 55f, 0.24f, 0.50f, noiseMix: 0.42f, seed: 109),
-            BuildChord([1046.5f, 1318.51f, 1760f], 0.26f, 0.24f, decay: 7f));
-
-        _streams[SoundCues.OrbGain] = BuildTone(660f, 1320f, 0.12f, 0.30f, decay: 10f);
-        _streams[SoundCues.OrbTrigger] = BuildSequence([659.25f, 880f, 1174.66f, 1567.98f], 0.036f, 0.12f, 0.28f);
-        _streams[SoundCues.CSkill] = BuildLayered(
-            BuildImpact(300f, 95f, 0.18f, 0.42f, noiseMix: 0.18f, seed: 127),
-            BuildChord([523.25f, 783.99f, 1046.5f, 1318.51f], 0.28f, 0.30f, decay: 6f));
-        _streams[SoundCues.Crescendo] = BuildTone(523.25f, 523.25f * 1.03f, 0.14f, 0.30f, decay: 9f);
-
-        _streams[SoundCues.TurnPlayer] = BuildSequence([523.25f, 783.99f], 0.08f, 0.16f, 0.30f);
-        _streams[SoundCues.TurnEnemy] = BuildSequence([329.63f, 246.94f], 0.09f, 0.18f, 0.30f);
-        _streams[SoundCues.Victory] = BuildSequence([523.25f, 659.25f, 783.99f, 1046.5f], 0.075f, 0.28f, 0.32f);
-        _streams[SoundCues.Defeat] = BuildSequence([392f, 349.23f, 311.13f, 261.63f], 0.11f, 0.28f, 0.30f);
-
-        _streams[SoundCues.MapStep] = BuildClick(340f, 0.075f, 0.36f);
-        _streams[SoundCues.GoldGain] = BuildSequence([987.77f, 1318.51f], 0.055f, 0.16f, 0.28f);
-        _streams[SoundCues.RewardOpen] = BuildChord([523.25f, 659.25f, 783.99f, 1046.5f], 0.32f, 0.28f, decay: 6f);
+        var stream = ToWav(pcm);
+        _streams[cueId] = stream;
+        return stream;
     }
 
-    private static AudioStreamWav BuildTone(float startHz, float endHz, float durationSec, float amplitude, float decay)
+    #region 波形合成
+
+    /// <summary>按 cue 懒合成浮点 PCM；未收录的 cue 返回 null（不缓存静音/空波形）。</summary>
+    private static float[]? BuildPcm(string cueId) => cueId switch
+    {
+        SoundCues.UiHover => SynthesizeTone(1120f, 1280f, 0.032f, 0.22f, decay: 18f),
+        SoundCues.UiClick => SynthesizeClick(620f, 0.05f, 0.34f),
+        SoundCues.UiCancel => SynthesizeTone(420f, 240f, 0.075f, 0.28f, decay: 12f),
+        SoundCues.DialogOpen => SynthesizeSequence([523.25f, 659.25f], 0.045f, 0.06f, 0.26f),
+        SoundCues.DialogClose => SynthesizeSequence([587.33f, 440f], 0.04f, 0.055f, 0.24f),
+
+        SoundCues.CardHover => SynthesizeTone(880f, 1080f, 0.034f, 0.22f, decay: 20f),
+        SoundCues.CardDraw => SynthesizeSwoosh(0.085f, 0.30f, rising: true, seed: 11),
+        SoundCues.CardDiscard => SynthesizeSwoosh(0.09f, 0.26f, rising: false, seed: 23),
+        SoundCues.CardDragStart => SynthesizeTone(360f, 760f, 0.075f, 0.28f, decay: 14f),
+        SoundCues.CardPlay => SynthesizeLayered(
+            SynthesizeSwoosh(0.11f, 0.32f, rising: true, seed: 37),
+            SynthesizeTone(440f, 880f, 0.095f, 0.24f, decay: 13f)),
+        SoundCues.AimLock => SynthesizeTone(980f, 1320f, 0.048f, 0.28f, decay: 17f),
+
+        SoundCues.HitLight => SynthesizeImpact(290f, 95f, 0.10f, 0.42f, noiseMix: 0.28f, seed: 41),
+        SoundCues.HitHeavy => SynthesizeImpact(210f, 48f, 0.22f, 0.62f, noiseMix: 0.38f, seed: 53),
+        SoundCues.HitMagic => SynthesizeLayered(
+            SynthesizeImpact(420f, 150f, 0.14f, 0.32f, noiseMix: 0.15f, seed: 67),
+            SynthesizeChord([659.25f, 987.77f, 1318.51f], 0.18f, 0.22f, decay: 10f)),
+        SoundCues.HitAlly => SynthesizeImpact(165f, 62f, 0.15f, 0.50f, noiseMix: 0.25f, seed: 79),
+
+        SoundCues.Heal => SynthesizeSequence([523.25f, 659.25f, 783.99f], 0.05f, 0.14f, 0.28f),
+        SoundCues.Shield => SynthesizeChord([587.33f, 880f, 1480f], 0.18f, 0.30f, decay: 11f),
+        SoundCues.BuffGain => SynthesizeSequence([440f, 659.25f, 880f], 0.042f, 0.09f, 0.26f),
+        SoundCues.BuffLose => SynthesizeSequence([587.33f, 392f], 0.055f, 0.09f, 0.25f),
+        SoundCues.EnemyDefeat => SynthesizeLayered(
+            SynthesizeImpact(260f, 60f, 0.24f, 0.45f, noiseMix: 0.35f, seed: 97),
+            SynthesizeSequence([783.99f, 1046.5f], 0.06f, 0.16f, 0.22f)),
+        SoundCues.LifeBarBreak => SynthesizeLayered(
+            SynthesizeImpact(220f, 55f, 0.24f, 0.50f, noiseMix: 0.42f, seed: 109),
+            SynthesizeChord([1046.5f, 1318.51f, 1760f], 0.26f, 0.24f, decay: 7f)),
+
+        SoundCues.OrbGain => SynthesizeTone(660f, 1320f, 0.12f, 0.30f, decay: 10f),
+        SoundCues.OrbTrigger => SynthesizeSequence([659.25f, 880f, 1174.66f, 1567.98f], 0.036f, 0.12f, 0.28f),
+        SoundCues.CSkill => SynthesizeLayered(
+            SynthesizeImpact(300f, 95f, 0.18f, 0.42f, noiseMix: 0.18f, seed: 127),
+            SynthesizeChord([523.25f, 783.99f, 1046.5f, 1318.51f], 0.28f, 0.30f, decay: 6f)),
+        SoundCues.Crescendo => SynthesizeTone(523.25f, 523.25f * 1.03f, 0.14f, 0.30f, decay: 9f),
+
+        SoundCues.TurnPlayer => SynthesizeSequence([523.25f, 783.99f], 0.08f, 0.16f, 0.30f),
+        SoundCues.TurnEnemy => SynthesizeSequence([329.63f, 246.94f], 0.09f, 0.18f, 0.30f),
+        SoundCues.Victory => SynthesizeSequence([523.25f, 659.25f, 783.99f, 1046.5f], 0.075f, 0.28f, 0.32f),
+        SoundCues.Defeat => SynthesizeSequence([392f, 349.23f, 311.13f, 261.63f], 0.11f, 0.28f, 0.30f),
+
+        SoundCues.MapStep => SynthesizeClick(340f, 0.075f, 0.36f),
+        SoundCues.GoldGain => SynthesizeSequence([987.77f, 1318.51f], 0.055f, 0.16f, 0.28f),
+        SoundCues.RewardOpen => SynthesizeChord([523.25f, 659.25f, 783.99f, 1046.5f], 0.32f, 0.28f, decay: 6f),
+        _ => null,
+    };
+
+    private static float[] SynthesizeTone(float startHz, float endHz, float durationSec, float amplitude, float decay)
     {
         var count = Math.Max(1, (int)(SampleRate * durationSec));
         var pcm = new float[count];
@@ -178,10 +193,10 @@ public sealed class UiCombatAudioSynth
             pcm[i] = (MathF.Sin(phase) + 0.18f * MathF.Sin(phase * 2f)) * amplitude * env;
         }
 
-        return ToWav(pcm);
+        return pcm;
     }
 
-    private static AudioStreamWav BuildClick(float baseHz, float durationSec, float amplitude)
+    private static float[] SynthesizeClick(float baseHz, float durationSec, float amplitude)
     {
         var count = Math.Max(1, (int)(SampleRate * durationSec));
         var pcm = new float[count];
@@ -197,10 +212,10 @@ public sealed class UiCombatAudioSynth
             pcm[i] = (MathF.Sin(phase) + noise) * amplitude * env;
         }
 
-        return ToWav(pcm);
+        return pcm;
     }
 
-    private static AudioStreamWav BuildSwoosh(float durationSec, float amplitude, bool rising, int seed)
+    private static float[] SynthesizeSwoosh(float durationSec, float amplitude, bool rising, int seed)
     {
         var count = Math.Max(1, (int)(SampleRate * durationSec));
         var pcm = new float[count];
@@ -219,10 +234,10 @@ public sealed class UiCombatAudioSynth
             pcm[i] = (band * 2.2f + lp * 0.35f) * amplitude * env;
         }
 
-        return ToWav(pcm);
+        return pcm;
     }
 
-    private static AudioStreamWav BuildImpact(float startHz, float endHz, float durationSec, float amplitude, float noiseMix, int seed)
+    private static float[] SynthesizeImpact(float startHz, float endHz, float durationSec, float amplitude, float noiseMix, int seed)
     {
         var count = Math.Max(1, (int)(SampleRate * durationSec));
         var pcm = new float[count];
@@ -238,10 +253,10 @@ public sealed class UiCombatAudioSynth
             pcm[i] = (body + crack) * amplitude;
         }
 
-        return ToWav(pcm);
+        return pcm;
     }
 
-    private static AudioStreamWav BuildChord(float[] freqs, float durationSec, float amplitude, float decay)
+    private static float[] SynthesizeChord(float[] freqs, float durationSec, float amplitude, float decay)
     {
         var count = Math.Max(1, (int)(SampleRate * durationSec));
         var pcm = new float[count];
@@ -257,12 +272,13 @@ public sealed class UiCombatAudioSynth
             pcm[i] = sum * inv * amplitude * env;
         }
 
-        return ToWav(pcm);
+        return pcm;
     }
 
-    private static AudioStreamWav BuildSequence(float[] freqs, float stepSec, float tailSec, float amplitude)
+    private static float[] SynthesizeSequence(float[] freqs, float stepSec, float tailSec, float amplitude)
     {
-        var totalSec = stepSec * Math.Max(1, freqs.Length - 1) + tailSec;
+        // 单元素序列不应额外多出一个 stepSec 的静音尾巴。
+        var totalSec = stepSec * Math.Max(0, freqs.Length - 1) + tailSec;
         var count = Math.Max(1, (int)(SampleRate * totalSec));
         var pcm = new float[count];
         for (var n = 0; n < freqs.Length; n++)
@@ -281,23 +297,22 @@ public sealed class UiCombatAudioSynth
             }
         }
 
-        return ToWav(pcm);
+        return pcm;
     }
 
-    private static AudioStreamWav BuildLayered(AudioStreamWav a, AudioStreamWav b)
+    /// <summary>直接在浮点 PCM 域叠加，避免先编码 WAV 再解码的二次量化与临时原生资源。</summary>
+    private static float[] SynthesizeLayered(float[] a, float[] b)
     {
-        var bytesA = a.Data;
-        var bytesB = b.Data;
-        var len = Math.Max(bytesA.Length, bytesB.Length) / 2;
+        var len = Math.Max(a.Length, b.Length);
         var pcm = new float[len];
         for (var i = 0; i < len; i++)
         {
-            float sa = i * 2 + 1 < bytesA.Length ? BitConverter.ToInt16(bytesA, i * 2) / 32767f : 0f;
-            float sb = i * 2 + 1 < bytesB.Length ? BitConverter.ToInt16(bytesB, i * 2) / 32767f : 0f;
+            var sa = i < a.Length ? a[i] : 0f;
+            var sb = i < b.Length ? b[i] : 0f;
             pcm[i] = sa + sb;
         }
 
-        return ToWav(pcm);
+        return pcm;
     }
 
     private static AudioStreamWav ToWav(float[] samples)

@@ -22,9 +22,28 @@ public sealed class ContentModDiscovery
             return new ContentModDiscoveryResult(validMods, skippedMods);
         }
 
-        foreach (var folderPath in Directory.EnumerateDirectories(modRootDirectory).OrderBy(static p => p, StringComparer.Ordinal))
+        List<string> folderPaths;
+        try
+        {
+            folderPaths = Directory.EnumerateDirectories(modRootDirectory)
+                .OrderBy(static p => p, StringComparer.Ordinal)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new ContentModDiscoveryResult(validMods, skippedMods);
+        }
+
+        foreach (var folderPath in folderPaths)
         {
             var folderName = Path.GetFileName(folderPath);
+            // 拷贝/替换过程的临时目录（ContentModBootstrap）不是可发现的内容 Mod。
+            if (folderName.EndsWith(".staging", StringComparison.OrdinalIgnoreCase) ||
+                folderName.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var manifestPath = Path.Combine(folderPath, "mod.json");
             if (!File.Exists(manifestPath))
             {
@@ -38,7 +57,7 @@ public sealed class ContentModDiscovery
                 var json = File.ReadAllText(manifestPath);
                 manifest = JsonSerializer.Deserialize<ContentModManifestDto>(json, JsonOptions);
             }
-            catch (JsonException ex)
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
                 skippedMods.Add(new ModSkipEntry(folderName, ModSkipReason.InvalidManifest, ex.Message));
                 continue;
@@ -47,6 +66,15 @@ public sealed class ContentModDiscovery
             if (manifest is null || string.IsNullOrWhiteSpace(manifest.ModId))
             {
                 skippedMods.Add(new ModSkipEntry(folderName, ModSkipReason.InvalidManifest, "modId missing"));
+                continue;
+            }
+
+            if (!IsContentRootInsideModFolder(folderPath, manifest.ContentRoot))
+            {
+                skippedMods.Add(new ModSkipEntry(
+                    manifest.ModId,
+                    ModSkipReason.InvalidManifest,
+                    $"contentRoot '{manifest.ContentRoot}' escapes the mod folder"));
                 continue;
             }
 
@@ -60,5 +88,41 @@ public sealed class ContentModDiscovery
         }
 
         return new ContentModDiscoveryResult(validMods, skippedMods);
+    }
+
+    private static bool IsContentRootInsideModFolder(string folderPath, string contentRoot)
+    {
+        if (string.IsNullOrWhiteSpace(contentRoot) || Path.IsPathRooted(contentRoot))
+        {
+            return false;
+        }
+
+        var segments = contentRoot.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Any(static segment => segment is "." or ".."))
+        {
+            return false;
+        }
+
+        try
+        {
+            var rootFullPath = Path.GetFullPath(folderPath);
+            var contentFullPath = Path.GetFullPath(Path.Combine(rootFullPath, contentRoot));
+            var comparison = OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+            if (string.Equals(contentFullPath, rootFullPath, comparison))
+            {
+                return true;
+            }
+
+            var rootWithSeparator = rootFullPath.EndsWith(Path.DirectorySeparatorChar)
+                ? rootFullPath
+                : rootFullPath + Path.DirectorySeparatorChar;
+            return contentFullPath.StartsWith(rootWithSeparator, comparison);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
     }
 }

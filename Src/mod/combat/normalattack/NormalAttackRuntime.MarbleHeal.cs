@@ -54,10 +54,10 @@ public sealed partial class NormalAttackRuntime
 
     /// <summary>
     /// 弹珠阶段结束后的联合结算：
-    /// 1. 纯表现：同时展示本轮普攻 Count 与治疗 Count（1 秒后收起盘面，不绑定伤害）
-    /// 2. 各角色 C 技（先 Buff/护盾/治疗/资源，再统一伤害）
-    /// 3. 弹珠治疗结算（写入共享 HP）
-    /// 4. 弹珠普攻前钩子（onBeforeMarbleAttackSettle，Count 转化等）
+    /// 1. 各角色 C 技（先 Buff/护盾/治疗/资源，再统一伤害）
+    /// 2. 弹珠治疗结算（写入共享 HP，事件延后到计算展示之后）
+    /// 3. 弹珠普攻前钩子（onBeforeMarbleAttackSettle，Count 转化等）
+    /// 4. 纯表现：同时展示最终本轮普攻 Count 与治疗 Count（1 秒后收起盘面，不绑定伤害）+ 治疗事件
     /// 5. 轮值普攻与追打
     /// 6. 弹珠结算后钩子（onMarbleSettled，Count 转护盾等）
     /// 7. 最后才冲刷受击/反击钩子，避免敌方反击插入 C 技→治疗→普攻之间
@@ -68,31 +68,47 @@ public sealed partial class NormalAttackRuntime
 
         using (simulation.BeginCounterattackDeferral())
         {
-            // 计算展示只是表现：Count 与 HealCount 同时交给 UI，不触发任何伤害。
-            simulation.Presentation.Emit(new MarbleCalculationRevealEvent(
-                simulation.Marble.SettledCount,
-                simulation.Marble.SettledHealCount));
+            // 先捕获 C 技 / 治疗 / 战前钩子期间的事件，算出最终 Count / HealCount 后
+            // 再按规格顺序「揭示事件 → 同批结算事件 → 治疗事件 → 普攻」放行：
+            // 既保证展示数值与实际结算一致，又保证界面先把计算揭示排在 C 技之前。
+            var healCount = 0;
+            var attackCount = 0;
+            var ownerSlot = -1;
+            HealedEvent? deferredHeal = null;
+            IReadOnlyList<CombatPresentationEvent> captured = [];
+            simulation.Presentation.BeginCapture();
+            try
+            {
+                SettleCSkill(simulation);
 
-            SettleCSkill(simulation);
+                // 治疗计数在 C 技之后快照，确保与治疗结算 / 计算展示使用同一值。
+                healCount = simulation.Marble.SettledHealCount;
+                deferredHeal = SettleMarbleHealCore(
+                    simulation,
+                    healCount,
+                    emitReveal: false,
+                    deferHealEvent: true);
 
-            var deferredHeal = SettleMarbleHealCore(
-                simulation,
-                simulation.Marble.SettledHealCount,
-                emitReveal: false,
-                deferHealEvent: true);
+                ownerSlot = ResolveSlotIndex(simulation);
+                if (ownerSlot >= 0)
+                    simulation.Buffs.FireBeforeMarbleAttackSettle(simulation, ownerSlot);
 
+                attackCount = simulation.Marble.SettledCount;
+            }
+            finally
+            {
+                captured = simulation.Presentation.EndCapture();
+            }
+
+            simulation.Presentation.Emit(new MarbleCalculationRevealEvent(attackCount, healCount));
+            simulation.Presentation.EmitCaptured(captured);
             if (deferredHeal is not null)
                 simulation.Presentation.Emit(deferredHeal);
 
-            var ownerSlot = ResolveSlotIndex(simulation);
-            if (ownerSlot >= 0)
-                simulation.Buffs.FireBeforeMarbleAttackSettle(simulation, ownerSlot);
-
             SettleMarbles(
                 simulation,
-                simulation.Marble.SettledCount,
+                attackCount,
                 simulation.MarbleFocusedEnemyIndex,
-                deferredHealEvent: null,
                 emitReveal: false);
 
             if (ownerSlot >= 0)

@@ -11,12 +11,17 @@ namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 public sealed class CombatPresentationDirector
 {
     private readonly Queue<CombatPresentationEvent> _queue = new();
+    private CancellationTokenSource? _playbackCts;
+    private int _playbackGeneration;
 
     /// <summary>是否正在播放（<see cref="PlayAsync"/> 尚未返回）。</summary>
     public bool IsPlaying { get; private set; }
 
     /// <summary>尚未播放的事件数。</summary>
     public int PendingCount => _queue.Count;
+
+    /// <summary>播放代次：每次 <see cref="Cancel"/> 递增，供调用方识别已被取消的播放。</summary>
+    public int Generation => _playbackGeneration;
 
     /// <summary>检查待播放队列里是否存在满足条件的事件。</summary>
     public bool HasPending(Func<CombatPresentationEvent, bool> predicate)
@@ -45,11 +50,19 @@ public sealed class CombatPresentationDirector
         if (IsPlaying)
             return;
 
+        var generation = _playbackGeneration;
+        var cts = new CancellationTokenSource();
+        _playbackCts = cts;
+        var token = cts.Token;
         IsPlaying = true;
+        using var scope = CombatPlaybackContext.Use(token);
         try
         {
             while (_queue.Count > 0)
             {
+                if (token.IsCancellationRequested || generation != _playbackGeneration)
+                    break;
+
                 var presentationEvent = _queue.Dequeue();
                 if (presentationEvent is MarbleFxEvent firstMarbleFx)
                 {
@@ -59,7 +72,14 @@ public sealed class CombatPresentationDirector
 
                     try
                     {
-                        await player.PlayMarbleFxBatchAsync(batch);
+                        // 不加 ConfigureAwait(false)：Godot 的动画 await 必须回到主线程继续操作节点。
+                        var batchTask = player.PlayMarbleFxBatchAsync(batch);
+                        if (!await WaitForPlaybackAsync(batchTask, token))
+                            break;
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested)
+                    {
+                        break;
                     }
                     catch (Exception ex)
                     {
@@ -73,8 +93,13 @@ public sealed class CombatPresentationDirector
 
                 try
                 {
-                    // 不加 ConfigureAwait(false)：Godot 的动画 await 必须回到主线程继续操作节点。
-                    await player.PlayAsync(presentationEvent);
+                    var playTask = player.PlayAsync(presentationEvent);
+                    if (!await WaitForPlaybackAsync(playTask, token))
+                        break;
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    break;
                 }
                 catch (Exception ex)
                 {
@@ -88,11 +113,105 @@ public sealed class CombatPresentationDirector
         }
         finally
         {
-            IsPlaying = false;
-            Drained?.Invoke();
+            if (ReferenceEquals(_playbackCts, cts))
+            {
+                _playbackCts = null;
+                cts.Dispose();
+            }
+            if (generation == _playbackGeneration)
+            {
+                IsPlaying = false;
+                Drained?.Invoke();
+            }
         }
     }
 
-    /// <summary>丢弃全部待播放事件（界面关闭时调用）。</summary>
-    public void Clear() => _queue.Clear();
+    /// <summary>丢弃全部待播放事件并停止当前播放（兼容旧调用方；等价于 <see cref="Cancel"/>）。</summary>
+    public void Clear() => Cancel();
+
+    /// <summary>
+    /// 取消当前播放并清空队列（重开战斗 / 换回合 / 关窗）：取消令牌会唤醒所有挂起的 Tween/计时器等待，
+    /// 代次立即递增，使旧播放循环退出时不会覆盖新播放的 <see cref="IsPlaying"/>。
+    /// </summary>
+    public void Cancel()
+    {
+        _playbackGeneration++;
+        var cts = _playbackCts;
+        _playbackCts = null;
+        _queue.Clear();
+        IsPlaying = false;
+        if (cts is null)
+            return;
+
+        try
+        {
+            cts.Cancel();
+        }
+        finally
+        {
+            cts.Dispose();
+        }
+    }
+
+    private static async Task<bool> WaitForPlaybackAsync(Task playback, CancellationToken token)
+    {
+        if (playback.IsCompleted)
+        {
+            await playback;
+            return true;
+        }
+
+        if (token.IsCancellationRequested)
+        {
+            ObserveFault(playback);
+            return false;
+        }
+
+        var completion = new TaskCompletionSource<bool>();
+        var registration = token.Register(
+            static state => ((TaskCompletionSource<bool>)state!).TrySetResult(false),
+            completion);
+        _ = playback.ContinueWith(
+            static (task, state) =>
+            {
+                var source = (TaskCompletionSource<bool>)state!;
+                if (task.IsFaulted)
+                    source.TrySetException(task.Exception!.InnerException ?? task.Exception);
+                else if (task.IsCanceled)
+                    source.TrySetCanceled();
+                else
+                    source.TrySetResult(true);
+            },
+            completion,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+
+        bool finished;
+        try
+        {
+            finished = await completion.Task;
+        }
+        finally
+        {
+            // 取消内联恢复时不在同一回调内 Dispose；令牌源由 Cancel/PlayAsync 收尾释放。
+            if (!token.IsCancellationRequested)
+                registration.Dispose();
+        }
+
+        if (!finished)
+        {
+            ObserveFault(playback);
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void ObserveFault(Task playback) =>
+        _ = playback.ContinueWith(
+            static task => _ = task.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
 }

@@ -16,7 +16,7 @@ namespace KemoCard.Frame.UI;
 public interface IUIManager
 {
     Task<UIVo?> OpenAsync(string id, object? payload = null, UIOpenOpt? openOpt = null);
-    Task<UIVo?> OpenAsync<TPayload>(UiId<TPayload> id, TPayload payload, UIOpenOpt? openOpt = null);
+    Task<UIVo?> OpenAsync<TPayload>(UiId<TPayload> id, TPayload? payload = default, UIOpenOpt? openOpt = null);
     Task<UIVo?> OpenChildAsync(string childId, object? payload = null, UIOpenOpt? openOpt = null);
     void Close(string id);
     void CloseAllPop();
@@ -58,7 +58,12 @@ public partial class UIManager : Node, IUIManager
     private UIRuntimeRegistry _registry = null!;
     private bool _inited;
     private bool _updatingLayers;
+    private bool _layersDirty;
     private GodotMainThreadSyncContext? _syncContext;
+    private Control? _uiRoot;
+    private Control? _uiTopRoot;
+    private bool _ownsUiRoot;
+    private bool _ownsUiTopRoot;
 
     public override void _Ready()
     {
@@ -71,6 +76,59 @@ public partial class UIManager : Node, IUIManager
     public override void _ExitTree()
     {
         _syncContext?.Uninstall();
+        _syncContext = null;
+
+        if (_inited)
+        {
+            _inited = false;
+
+            // 先清理 VO 引用的界面/遮罩与缓存节点，避免脱树缓存节点成为 ObjectDB 孤儿。
+            foreach (var vo in SnapshotAllVos())
+            {
+                var ui = vo.Runtime.UI;
+                var mask = vo.Runtime.Mask;
+                try
+                {
+                    FailPendingOpen(vo);
+                    vo.Load.Dispose();
+                    vo.Anim.ClearAnim();
+                    vo.Anim.ClearMaskAnim();
+                    vo.Runtime.HideBool.Destroy();
+                    vo.Runtime.RemoveFromNode();
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Error($"UI 管理器退出时清理UI<{vo.Id}> 失败（已继续清理）：{ex.Message}", "UI");
+                }
+                finally
+                {
+                    vo.Runtime.UI = null;
+                    vo.Runtime.Mask = null;
+                    if (GodotObject.IsInstanceValid(mask) && !mask!.IsQueuedForDeletion())
+                        mask.QueueFree();
+                    if (GodotObject.IsInstanceValid(ui) && !ui!.IsQueuedForDeletion())
+                        ui.QueueFree();
+                }
+            }
+
+            VoRegistry?.Clear();
+            OpenCoordinator?.Clear();
+            NavStack.Clear();
+            EventDispatcher.OffAll();
+            LayerManager.Clear();
+
+            if (_ownsUiRoot && GodotObject.IsInstanceValid(_uiRoot) && !_uiRoot!.IsQueuedForDeletion())
+                _uiRoot.QueueFree();
+            if (_ownsUiTopRoot && GodotObject.IsInstanceValid(_uiTopRoot) && !_uiTopRoot!.IsQueuedForDeletion())
+                _uiTopRoot.QueueFree();
+            _uiRoot = null;
+            _uiTopRoot = null;
+            _ownsUiRoot = false;
+            _ownsUiTopRoot = false;
+            _updatingLayers = false;
+            _layersDirty = false;
+        }
+
         if (Instance == this) Instance = null;
     }
 
@@ -91,11 +149,31 @@ public partial class UIManager : Node, IUIManager
             return;
         }
 
-        _inited = true;
-        Instance = this;
+        if (opt.Registry is null)
+        {
+            AppLog.Error("UI 管理器: 缺少 UIRuntimeRegistry，无法初始化。", "UI");
+            return;
+        }
 
-        _syncContext = new GodotMainThreadSyncContext();
-        _syncContext.Install();
+        // 先检查根容器来源，避免 StageRoot 为空时创建两个从未挂树的孤儿 Control。
+        bool needsCreatedRoot = opt.UIRoot is null || opt.UITopRoot is null;
+        bool needsAttach = (opt.UIRoot is not null && opt.UIRoot.GetParent() is null)
+            || (opt.UITopRoot is not null && opt.UITopRoot.GetParent() is null);
+        if (opt.StageRoot is null && (needsCreatedRoot || needsAttach))
+        {
+            AppLog.Error("UI 管理器: 未提供 StageRoot 且 UI 根容器未挂入场景树，无法初始化。", "UI");
+            return;
+        }
+
+        Control uiRoot = opt.UIRoot ?? CreateFullScreenRoot("UIRoot");
+        Control uiTopRoot = opt.UITopRoot ?? CreateFullScreenRoot("UITopRoot");
+        if (uiRoot.GetParent() == null) opt.StageRoot!.AddChild(uiRoot);
+        if (uiTopRoot.GetParent() == null) opt.StageRoot!.AddChild(uiTopRoot);
+
+        _uiRoot = uiRoot;
+        _uiTopRoot = uiTopRoot;
+        _ownsUiRoot = opt.UIRoot is null;
+        _ownsUiTopRoot = opt.UITopRoot is null;
 
         _registry = opt.Registry;
         FacadeProvider = opt.FacadeProvider;
@@ -103,17 +181,16 @@ public partial class UIManager : Node, IUIManager
         var handlers = opt.StateHandlers ?? CreateDefaultStateHandlers();
         VoRegistry = new UIVoRegistry(this, handlers);
         OpenCoordinator = new UIOpenCoordinator(this);
-
-        Control uiRoot = opt.UIRoot ?? CreateFullScreenRoot("UIRoot");
-        Control uiTopRoot = opt.UITopRoot ?? CreateFullScreenRoot("UITopRoot");
-
-        if (uiRoot.GetParent() == null) opt.StageRoot?.AddChild(uiRoot);
-        if (uiTopRoot.GetParent() == null) opt.StageRoot?.AddChild(uiTopRoot);
-
         LayerManager.Init(uiRoot, uiTopRoot, [.. opt.Layers], [.. opt.TopLayers], opt.LayerOpenOpts);
 
         // 归属校验需要组合根的已装配功能 Mod 清单（见 ui-mod-binding 规格 §5.3）。
         _registry.Validate(opt.KnownOwnerModIds);
+
+        _syncContext = new GodotMainThreadSyncContext();
+        _syncContext.Install();
+        Instance = this;
+        // 最后才置位：初始化中途失败不会留下「已初始化但子组件缺失」的半成品状态。
+        _inited = true;
     }
 
     #region 打开/关闭
@@ -155,17 +232,39 @@ public partial class UIManager : Node, IUIManager
 
         UIOpenOpt finalOpt = MergeOpenOpt(entry, layer, openOpt);
 
-        if (finalOpt.SkipOpenCheck?.Invoke(payload) == true)
+        bool skipOpen = false;
+        if (finalOpt.SkipOpenCheck is { } skipOpenCheck)
         {
-            InvokeCallback(finalOpt.OnFail, id, "打开失败回调");
+            try
+            {
+                skipOpen = skipOpenCheck(payload);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error($"UI 管理器: 打开UI<{id}> 的 SkipOpenCheck 异常，按打开失败处理：{ex.Message}", "UI");
+                skipOpen = true;
+            }
+        }
+
+        if (skipOpen)
+        {
+            UIManager.InvokeCallback(finalOpt.OnFail, id, "打开失败回调");
             tcs.SetResult(null);
             return tcs.Task;
         }
 
         UIVo vo = VoRegistry.GetOrCreate(id, entry.Type, entry.OwnerModId, payload);
 
-        // 被后续请求取代不等于成功打开；先失效旧轮次，再登记新请求。
-        vo.CompleteOpen(null);
+        // 被后续请求取代不等于成功打开：先触发旧请求的 OnFail / 使其任务失败，再失效旧轮次。
+        int preLoadFlagBefore = vo.Load.PreLoadFlag;
+        bool hadPendingOpen = vo.OpenTaskSource != null;
+        FailPendingOpen(vo);
+        // OnFail 回调可能同步重入 OpenAsync/Close 同一界面：不得继续覆盖重入请求或已关闭/销毁的 VO。
+        if (hadPendingOpen && (vo.Load.PreLoadFlag != preLoadFlagBefore
+            || vo.OpenTaskSource != null || !ReferenceEquals(VoRegistry.Get(id), vo)))
+        {
+            return Task.FromResult<UIVo?>(null);
+        }
         vo.Load.BeginRequest();
         vo.Anim.ClearAnim();
         vo.Anim.ClearMaskAnim();
@@ -209,6 +308,7 @@ public partial class UIManager : Node, IUIManager
         if (!_inited)
         {
             AppLog.Error($"UI 管理器: 尚未初始化，无法打开子UI<{childId}>。", "UI");
+            InvokeCallback(openOpt?.OnFail, childId, "打开失败回调");
             return Task.FromResult<UIVo?>(null);
         }
 
@@ -221,14 +321,17 @@ public partial class UIManager : Node, IUIManager
 
         HashSet<string> visited = [];
         string cur = childId;
-        object? voForCur = payload ?? new object();
-        UIOpenOpt optForRoot = openOpt ?? DefaultUIOpenOpt.Value;
+        // 合法 null 载荷保持 null，不能伪造空 object 污染父界面 Payload 类型。
+        object? voForCur = payload;
+        // 调用方未指定时不传默认实例：DefaultUIOpenOpt.Value 每个标量都非空，会覆盖父配置与父界面 BaseOpenOpt。
+        UIOpenOpt? optForRoot = openOpt;
 
         while (true)
         {
             if (!visited.Add(cur))
             {
                 AppLog.Error($"UI 管理器: 路由存在环，终止于：<{childId}> 。", "UI");
+                InvokeOpenFail(_registry.Get(childId), null, openOpt, childId);
                 return Task.FromResult<UIVo?>(null);
             }
 
@@ -254,8 +357,12 @@ public partial class UIManager : Node, IUIManager
             string? grand = _registry.GetParentId(curParent);
             if (grand == null)
             {
-                // 必须 Clone：DefaultUIOpenOpt.Value 是静态共享实例，直接当合并 target 会跨次打开污染全局默认值。
-                UIOpenOpt finalOpt = curMeta?.ParentOpenOpt?.Clone() ?? DefaultUIOpenOpt.Value.Clone();
+                // 只在有实际父级配置/调用方选项时传入；均为空时传 null 让 OpenAsync 走正常默认合并。
+                UIOpenOpt? finalOpt = curMeta?.ParentOpenOpt?.Clone();
+                if (finalOpt is null)
+                {
+                    return OpenAsync(curParent, voForCur, optForRoot);
+                }
                 finalOpt.MergeFrom(optForRoot);
                 return OpenAsync(curParent, voForCur, finalOpt);
             }
@@ -266,25 +373,49 @@ public partial class UIManager : Node, IUIManager
 
     public void Close(string id)
     {
+        if (!_inited) return;
         UIVo? vo = VoRegistry.Get(id);
         if (vo == null) return;
 
         OpenCoordinator.ResetCurrentOpening(vo);
         OpenCoordinator.RemoveFromQueue(vo);
 
-        vo.CompleteOpen(null);
-        vo.Load.Cancel();
-
-        if (!vo.IsClose)
+        int preLoadFlagBefore = vo.Load.PreLoadFlag;
+        bool hadPendingOpen = vo.OpenTaskSource != null;
+        if (hadPendingOpen)
         {
-            vo.StateMachine.TransitionTo(EUIState.Close, vo);
+            // 加载/队列中的打开请求被关闭：触发原请求 OnFail 并使任务返回 null。
+            FailPendingOpen(vo);
+            // OnFail 回调可能同步重入 OpenAsync（重试）/Close / 注销：不要继续关闭外层已失效的请求目标。
+            if (vo.Load.PreLoadFlag != preLoadFlagBefore
+                || vo.OpenTaskSource != null || !ReferenceEquals(VoRegistry.Get(id), vo))
+            {
+                OpenCoordinator.OpenNext();
+                return;
+            }
         }
 
+        // 已在关闭流程（Close / CloseDone / Cache / Destroy）时不得再次 Load.Cancel：
+        // 否则 PreLoadFlag 变化会让关闭动画回调 IsCurrentClose() 失配，界面卡在 Close 直到超时强杀。
+        if (vo.IsClose)
+        {
+            if (vo.StateMachine.CurrentState != EUIState.Close)
+            {
+                vo.Load.Cancel();
+            }
+            OpenCoordinator.OpenNext();
+            return;
+        }
+
+        vo.CompleteOpen(null);
+        vo.Load.Cancel();
+        vo.StateMachine.TransitionTo(EUIState.Close, vo);
         OpenCoordinator.OpenNext();
     }
 
     public void CloseAllPop()
     {
+        if (!_inited) return;
         // 快照：Close → Destroy 会同步从 VoRegistry 删除条目，直接枚举 Map.Values 会抛
         // InvalidOperationException: Collection was modified。
         foreach (var vo in SnapshotOpenVos())
@@ -296,6 +427,7 @@ public partial class UIManager : Node, IUIManager
 
     public void CloseAllByType(EUIType type)
     {
+        if (!_inited) return;
         foreach (var vo in SnapshotOpenVos())
         {
             if (vo.Type == type)
@@ -305,6 +437,7 @@ public partial class UIManager : Node, IUIManager
 
     public void CloseAllExclude(IReadOnlyList<string>? excludeIds = null)
     {
+        if (!_inited) return;
         excludeIds ??= [];
         HashSet<string> excludes = new(excludeIds, StringComparer.Ordinal);
         foreach (var vo in SnapshotOpenVos())
@@ -316,17 +449,30 @@ public partial class UIManager : Node, IUIManager
     }
 
     /// <summary>
-    /// 取出当前已打开界面的快照，供批量关闭使用（关闭过程中注册表会被修改）。
+    /// 取出当前已打开/正在加载或排队的界面快照，供批量关闭使用（关闭过程中注册表会被修改）。
     /// </summary>
     private List<UIVo> SnapshotOpenVos()
     {
         List<UIVo> result = [];
+        if (!_inited) return result;
         foreach (var vo in VoRegistry.Map.Values)
         {
-            if (vo.IsOpen)
+            // 仅排除已缓存/已销毁；Wait/Load/PreLoad/Create/Open/Close/CloseDone 都应纳入批量关闭。
+            if (vo.StateMachine.CurrentState is not (EUIState.Cache or EUIState.Destroy))
             {
                 result.Add(vo);
             }
+        }
+        return result;
+    }
+
+    private List<UIVo> SnapshotAllVos()
+    {
+        List<UIVo> result = [];
+        if (VoRegistry is null) return result;
+        foreach (var vo in VoRegistry.Map.Values)
+        {
+            result.Add(vo);
         }
         return result;
     }
@@ -337,6 +483,7 @@ public partial class UIManager : Node, IUIManager
     private List<UIVo> SnapshotVosByOwner(string ownerModId)
     {
         List<UIVo> result = [];
+        if (!_inited) return result;
         foreach (var vo in VoRegistry.Map.Values)
         {
             if (string.Equals(vo.OwnerModId, ownerModId, StringComparison.Ordinal))
@@ -345,6 +492,33 @@ public partial class UIManager : Node, IUIManager
             }
         }
         return result;
+    }
+
+    /// <summary>
+    /// 使当前挂起的 OpenAsync 请求失败：经其包装后的 OnFail 完成 Task 并回调业务，
+    /// 避免请求被 Close / 覆盖 / 注销时静默丢失 OnFail。
+    /// </summary>
+    private static void FailPendingOpen(UIVo vo)
+    {
+        var task = vo.OpenTaskSource;
+        if (task is null)
+        {
+            return;
+        }
+
+        // 先摘除旧 task 引用：OnFail 回调可能重入 OpenAsync 建立新请求，不能被随后的收尾误清。
+        if (ReferenceEquals(vo.OpenTaskSource, task))
+        {
+            vo.OpenTaskSource = null;
+        }
+        var onFail = vo.OpenOpt.OnFail;
+        vo.OpenOpt.OnOpen = null;
+        vo.OpenOpt.OnFail = null;
+        if (onFail is not null)
+        {
+            InvokeCallback(onFail, vo.Id, "打开失败回调");
+        }
+        task.TrySetResult(null);
     }
 
     /// <summary>
@@ -358,6 +532,7 @@ public partial class UIManager : Node, IUIManager
     public void CloseByOwner(string ownerModId, bool destroy = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerModId);
+        if (!_inited) return;
 
         foreach (var vo in SnapshotVosByOwner(ownerModId))
         {
@@ -384,6 +559,7 @@ public partial class UIManager : Node, IUIManager
     public void UnregisterOwner(string ownerModId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerModId);
+        if (!_inited) return;
 
         var vos = SnapshotVosByOwner(ownerModId);
         // 先删除声明与所有调度项，清理回调不能重新排入这个 owner。
@@ -397,7 +573,7 @@ public partial class UIManager : Node, IUIManager
         {
             foreach (var vo in vos)
             {
-                vo.CompleteOpen(null);
+                FailPendingOpen(vo);
                 if (vo.IsOpen)
                 {
                     vo.OpenOpt.CacheTime = 0;
@@ -415,7 +591,7 @@ public partial class UIManager : Node, IUIManager
 
     public async Task<UIVo?> BackAsync()
     {
-        if (NavStack.Count < 2) return null;
+        if (!_inited || NavStack.Count < 2) return null;
 
         string? currentId = NavStack.Top;
         string? prevId = NavStack.Back();
@@ -433,65 +609,117 @@ public partial class UIManager : Node, IUIManager
     #endregion
 
     #region 查询
-    public UIVo? GetUIVo(string id) => VoRegistry.Get(id);
+    public UIVo? GetUIVo(string id) => _inited ? VoRegistry.Get(id) : null;
 
     public BaseWin? GetWin(string id)
     {
+        if (!_inited) return null;
         UIVo? vo = VoRegistry.Get(id);
-        return vo != null && vo.IsOpen ? vo.Runtime.UI : null;
+        return vo != null && vo.IsOpen && vo.Runtime.UI is { } ui && GodotObject.IsInstanceValid(ui) ? ui : null;
     }
 
     public T? GetWin<T>(string id) where T : BaseWin
     {
+        if (!_inited) return null;
         UIVo? vo = VoRegistry.Get(id);
-        return vo != null && vo.IsOpen ? vo.Runtime.UI as T : null;
+        return vo != null && vo.IsOpen && vo.Runtime.UI is { } ui && GodotObject.IsInstanceValid(ui)
+            ? ui as T
+            : null;
     }
 
-    public UILayer? GetLayer(EUILayer id) => LayerManager.GetLayer(id);
+    public UILayer? GetLayer(EUILayer id) => _inited ? LayerManager.GetLayer(id) : null;
 
     public bool IsUITop(string id)
     {
+        if (!_inited) return false;
         UIVo? vo = VoRegistry.Get(id);
-        if (vo?.Runtime.Layer == null) return false;
+        if (vo is null || !vo.IsOpen) return false;
+
+        UILayer? ownLayer = vo.Runtime.Layer;
+        if (ownLayer is null || !GodotObject.IsInstanceValid(ownLayer)) return false;
 
         var allLayers = LayerManager.GetAllLayers();
-        int layerIdx = Array.IndexOf(allLayers, vo.Runtime.Layer.Type);
-        if (layerIdx < 0 || !vo.IsOpen) return false;
+        int layerIdx = Array.IndexOf(allLayers, ownLayer.Type);
+        if (layerIdx < 0) return false;
+
         for (int i = layerIdx + 1; i < allLayers.Length; i++)
         {
-            UILayer? layer = LayerManager.GetLayer(allLayers[i]);
-            if (layer != null && layer.UISort.Any(ui => ui.UIVo?.OpenOpt.EffectiveNoCover != true))
-                return false;
+            UILayer? upperLayer = LayerManager.GetLayer(allLayers[i]);
+            if (upperLayer == null || !GodotObject.IsInstanceValid(upperLayer)) continue;
+
+            IReadOnlyList<BaseWin> upper = upperLayer.UISort;
+            for (int j = 0; j < upper.Count; j++)
+            {
+                BaseWin ui = upper[j];
+                if (!GodotObject.IsInstanceValid(ui)) continue;
+                if (ui.UIVo?.OpenOpt.EffectiveNoCover != true)
+                {
+                    return false;
+                }
+            }
         }
 
-        IReadOnlyList<BaseWin> layerUIs = [.. vo.Runtime.Layer.UISort.Where(ui => ui.UIVo?.OpenOpt.EffectiveNoCover != true)];
-        return layerUIs.Count > 0 && string.Equals(IdOf(layerUIs[^1]), id, StringComparison.Ordinal);
+        string? topId = null;
+        IReadOnlyList<BaseWin> layerUIs = ownLayer.UISort;
+        for (int i = 0; i < layerUIs.Count; i++)
+        {
+            BaseWin ui = layerUIs[i];
+            if (!GodotObject.IsInstanceValid(ui)) continue;
+            if (ui.UIVo?.OpenOpt.EffectiveNoCover == true) continue;
+            topId = IdOf(ui);
+        }
+
+        return topId is not null && string.Equals(topId, id, StringComparison.Ordinal);
     }
 
     /// <summary>界面标识统一取 UIVo.Id；未绑定 UIVo 时才退回 BaseUI.UIId。</summary>
     private static string IdOf(BaseWin ui) => ui.UIVo?.Id ?? ui.UIId;
 
-    public string GetPath(string id) => _registry.Get(id)?.ScenePath ?? "";
+    public string GetPath(string id) => _inited ? (_registry.Get(id)?.ScenePath ?? "") : "";
     #endregion
 
     #region 内部方法
-    internal void OpenNext() => OpenCoordinator.OpenNext();
+    internal void OpenNext()
+    {
+        if (_inited) OpenCoordinator.OpenNext();
+    }
 
     /// <summary>
-    /// 立即重算层级可见性。
+    /// 立即重算层级可见性；重入调用不丢弃而是置脏标记，在本轮结束后收敛重算。
     /// </summary>
     /// <remarks>
     /// 必须同步：打开/关闭动画结束、销毁、重新挂载等调用点都要<em>本轮内</em>看到最终可见性，
     /// 否则同一次 <c>OpenAsync</c> 的后续逻辑（IsUITop、下一次打开、业务在 await 之后读 Visible）会读到过期状态。
-    /// 重入时直接返回——当前这一轮会基于最新状态重算，不需要嵌套执行。
     /// </remarks>
     internal void UpdateLayers()
     {
-        if (_updatingLayers) return;
+        if (!_inited) return;
+        if (_updatingLayers)
+        {
+            _layersDirty = true;
+            return;
+        }
 
         _updatingLayers = true;
-        try { LayerManager.UpdateLayers(); }
-        finally { _updatingLayers = false; }
+        try
+        {
+            int iterations = 0;
+            do
+            {
+                _layersDirty = false;
+                LayerManager.UpdateLayers();
+                if (++iterations >= 32)
+                {
+                    AppLog.Error("UI 层级更新重入超过上限，已终止本轮收敛。", "UI");
+                    break;
+                }
+            } while (_layersDirty);
+        }
+        finally
+        {
+            _updatingLayers = false;
+            _layersDirty = false;
+        }
     }
 
     internal static void InvokeCallback(Action? callback, string id, string stage)
@@ -524,6 +752,11 @@ public partial class UIManager : Node, IUIManager
     private UILayer? ResolveLayer(UIRuntimeEntry entry, UIOpenOpt? openOpt, out string? failReason)
     {
         failReason = null;
+        if (!_inited)
+        {
+            failReason = $"UI 管理器: 尚未初始化，无法解析UI<{entry.Id}>层级。";
+            return null;
+        }
         switch (entry.Type)
         {
             case EUIType.Win:
@@ -536,12 +769,12 @@ public partial class UIManager : Node, IUIManager
                     return layer;
                 }
             case EUIType.Pge:
-                if (openOpt?.Parent == null)
+                if (openOpt?.Parent == null || !GodotObject.IsInstanceValid(openOpt.Parent))
                     failReason = $"UI 管理器: 打开UI<{entry.Id}> 失败，父UI不存在。";
                 return null;
             case EUIType.Pop:
                 {
-                    if (openOpt?.Pop?.Target == null)
+                    if (openOpt?.Pop?.Target == null || !GodotObject.IsInstanceValid(openOpt.Pop.Target))
                     {
                         failReason = $"UI 管理器: 打开UI<{entry.Id}> 失败，气泡参数Target不存在。";
                         return null;

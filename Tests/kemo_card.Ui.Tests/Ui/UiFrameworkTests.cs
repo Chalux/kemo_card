@@ -60,7 +60,9 @@ public sealed class UiFrameworkTests
         Assert.That(OpenTransitionData.FirstOpen, Is.EqualTo(default(OpenTransitionData)));
         Assert.That(OpenTransitionData.Reopen, Is.EqualTo(new OpenTransitionData { IsReopen = true }));
         Assert.That(OpenTransitionData.CloseOpen,
-            Is.EqualTo(new OpenTransitionData { IsReopen = true, IsCloseOpen = true }));
+            Is.EqualTo(new OpenTransitionData { IsReopen = true }));
+        Assert.That(OpenTransitionData.AlreadyOpen,
+            Is.EqualTo(new OpenTransitionData { IsReopen = true, IsAlreadyOpen = true }));
     }
 
     #endregion
@@ -110,7 +112,7 @@ public sealed class UiFrameworkTests
                 RouteMeta = new UIRouteMeta { ParentId = "missing" },
             });
 
-            Assert.That(reg.Validate(), Is.False, "父路由缺失不阻断装配");
+            Assert.That(reg.Validate(), Is.True, "父路由缺失属于注册表错误，Validate/HasErrors 必须暴露");
             Assert.That(
                 recording.Entries.Any(entry => entry.Message.Contains("父路由 missing 未注册")),
                 Is.True,

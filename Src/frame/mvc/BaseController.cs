@@ -12,9 +12,21 @@ public abstract class BaseController<TModel>(TModel model) : IDisposable, IEvent
 
     EventDispatcher IEventBusProvider.EventBus => InternalBus;
 
-    public void Dispose()
+    public virtual void Dispose()
     {
-        InternalBus.OffCaller(this);
-        GC.SuppressFinalize(this);
+        try
+        {
+            OnDispose();
+        }
+        finally
+        {
+            InternalBus.OffCaller(this);
+            GC.SuppressFinalize(this);
+        }
+    }
+
+    /// <summary>派生类释放自身资源（订阅解除仍由基类统一按 caller 清理）。</summary>
+    protected virtual void OnDispose()
+    {
     }
 }

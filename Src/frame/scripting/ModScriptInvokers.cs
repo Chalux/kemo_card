@@ -23,12 +23,18 @@ public sealed class StoryScriptInvoker
         options = Array.Empty<StoryScriptOption>();
         var entry = string.IsNullOrWhiteSpace(scriptEntry) ? "execute" : scriptEntry;
         var result = _runtime.Invoke(modId, scriptPath, entry, callContext);
-        if (!result.Success || result.RawReturn is null)
+        if (!result.Success)
         {
             return false;
         }
 
-        return ModScriptResultParser.TryParseStoryOptions(result.RawReturn, out options, out _);
+        if (!ModScriptResultParser.TryParseStoryOptions(result.RawReturn, out options, out var parseError))
+        {
+            _runtime.Logger.Log($"Story script parse failed: {modId}/{scriptPath}#{entry}: {parseError}");
+            return false;
+        }
+
+        return true;
     }
 }
 
@@ -53,12 +59,18 @@ public sealed class EventScriptInvoker
         eventResult = EventScriptResult.Empty;
         var entry = string.IsNullOrWhiteSpace(scriptEntry) ? "execute" : scriptEntry;
         var result = _runtime.Invoke(modId, scriptPath, entry, callContext);
-        if (!result.Success || result.RawReturn is null)
+        if (!result.Success)
         {
             return false;
         }
 
-        return ModScriptResultParser.TryParseEventResult(result.RawReturn, out eventResult, out _);
+        if (!ModScriptResultParser.TryParseEventResult(result.RawReturn, out eventResult, out var parseError))
+        {
+            _runtime.Logger.Log($"Event script parse failed: {modId}/{scriptPath}#{entry}: {parseError}");
+            return false;
+        }
+
+        return true;
     }
 }
 
@@ -83,12 +95,18 @@ public sealed class BattleScriptInvoker
         battleResult = BattleScriptResult.Empty;
         var entry = string.IsNullOrWhiteSpace(scriptEntry) ? "execute" : scriptEntry;
         var result = _runtime.Invoke(modId, scriptPath, entry, callContext);
-        if (!result.Success || result.RawReturn is null)
+        if (!result.Success)
         {
             return false;
         }
 
-        return ModScriptResultParser.TryParseBattleResult(result.RawReturn, out battleResult, out _);
+        if (!ModScriptResultParser.TryParseBattleResult(result.RawReturn, out battleResult, out var parseError))
+        {
+            _runtime.Logger.Log($"Battle script parse failed: {modId}/{scriptPath}#{entry}: {parseError}");
+            return false;
+        }
+
+        return true;
     }
 }
 
@@ -113,11 +131,17 @@ public sealed class EnemyAiScriptInvoker
         aiResult = EnemyAiScriptResult.Empty;
         var entry = string.IsNullOrWhiteSpace(scriptEntry) ? "execute" : scriptEntry;
         var result = _runtime.Invoke(modId, scriptPath, entry, callContext);
-        if (!result.Success || result.RawReturn is null)
+        if (!result.Success)
         {
             return false;
         }
 
-        return ModScriptResultParser.TryParseEnemyAiResult(result.RawReturn, out aiResult, out _);
+        if (!ModScriptResultParser.TryParseEnemyAiResult(result.RawReturn, out aiResult, out var parseError))
+        {
+            _runtime.Logger.Log($"Enemy AI script parse failed: {modId}/{scriptPath}#{entry}: {parseError}");
+            return false;
+        }
+
+        return true;
     }
 }

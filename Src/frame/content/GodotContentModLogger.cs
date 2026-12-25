@@ -35,4 +35,9 @@ public sealed class GodotContentModLogger : IContentModLogger
 	{
 		_log.Warning($"Script load {entry.ModId}/{entry.ScriptPath}: {entry.Message}", "ContentMod");
 	}
+
+	public void LogWarning(string message)
+	{
+		_log.Warning(message, "ContentMod");
+	}
 }

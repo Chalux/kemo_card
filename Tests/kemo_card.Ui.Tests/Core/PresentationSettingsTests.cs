@@ -67,6 +67,24 @@ public sealed class PresentationSettingsTests
     }
 
     [Test]
+    public void Boolean_settings_accept_false_spelling()
+    {
+        var settings = new Dictionary<string, string>
+        {
+            [GameSettingKeys.ScreenShake] = "false",
+            [GameSettingKeys.HighVisualEffects] = " false ",
+        };
+
+        Assert.That(GameSettingsApplier.ParseScreenShake(settings), Is.False);
+        Assert.That(GameSettingsApplier.ParseHighVisualEffects(settings), Is.False);
+
+        settings[GameSettingKeys.ScreenShake] = "true";
+        settings[GameSettingKeys.HighVisualEffects] = "1";
+        Assert.That(GameSettingsApplier.ParseScreenShake(settings), Is.True);
+        Assert.That(GameSettingsApplier.ParseHighVisualEffects(settings), Is.True);
+    }
+
+    [Test]
     public void High_visual_effects_toggle_fires_event_only_on_change()
     {
         PresentationSettings.ResetDefaults();

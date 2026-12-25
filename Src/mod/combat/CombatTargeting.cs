@@ -58,7 +58,8 @@ public static class CombatTargeting
     }
 
     /// <summary>
-    /// 按目标侧收集当前合法目标：玩家侧全部槽位（Self 只含施法者自己）、敌方只含存活单位。
+    /// 按目标侧收集当前合法目标：玩家侧 <c>Self</c> 只含施法者自己、<c>Ally</c> 含同侧其他角色（不含自己）、
+    /// <c>Any</c> 含全部角色；敌方只含存活单位。<c>Ally</c> 两侧均不含来源自身（与敌方 AI 口径一致）。
     /// 与状态机的目标失效重选（规格 §2.4）共用同一口径。
     /// </summary>
     public static List<CombatTargetRef> CollectLegalTargets(
@@ -72,8 +73,15 @@ public static class CombatTargeting
         {
             for (var i = 0; i < simulation.PlayerTeam.Characters.Count; i++)
             {
-                if (side == ETargetSide.Self && i != sourceCharacterIndex)
+                if (side == ETargetSide.Self)
+                {
+                    if (i != sourceCharacterIndex)
+                        continue;
+                }
+                else if (side == ETargetSide.Ally && i == sourceCharacterIndex)
+                {
                     continue;
+                }
                 legal.Add(new CombatTargetRef(ECombatSide.Player, i));
             }
         }

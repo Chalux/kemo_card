@@ -169,7 +169,7 @@ public sealed partial class NormalAttackRuntime
     /// <c>count</c> 为零时完全空过（不写伤害、不发命中事件）；不调用旧的全自动普攻。
     /// </summary>
     public void SettleMarbles(CombatSimulation simulation, int count, int focusedEnemyIndex) =>
-        SettleMarbles(simulation, count, focusedEnemyIndex, deferredHealEvent: null, emitReveal: true);
+        SettleMarbles(simulation, count, focusedEnemyIndex, emitReveal: true);
 
     /// <inheritdoc cref="SettleMarbles(CombatSimulation, int, int)"/>
     public void SettleMarbles(CombatSimulation simulation, double count, int focusedEnemyIndex) =>
@@ -179,7 +179,6 @@ public sealed partial class NormalAttackRuntime
         CombatSimulation simulation,
         int count,
         int focusedEnemyIndex,
-        HealedEvent? deferredHealEvent,
         bool emitReveal = true)
     {
         ArgumentNullException.ThrowIfNull(simulation);
@@ -187,8 +186,6 @@ public sealed partial class NormalAttackRuntime
         var plan = BuildPlan(simulation, count, focusedEnemyIndex);
         if (plan.SlotIndex < 0 || plan.Attacks.Count == 0)
         {
-            if (deferredHealEvent is not null)
-                simulation.Presentation.Emit(deferredHealEvent);
             LastMarbleSettlement = ToSettlement(plan);
             return;
         }
@@ -213,9 +210,6 @@ public sealed partial class NormalAttackRuntime
                 plan.Element,
                 rawTotal));
         }
-        if (deferredHealEvent is not null)
-            simulation.Presentation.Emit(deferredHealEvent);
-
         // 基础普攻：全部目标先各结一包（表现事件先于伤害事件）。
         simulation.Presentation.Emit(new NormalAttackStrikeEvent(
             plan.SlotIndex,
@@ -228,8 +222,25 @@ public sealed partial class NormalAttackRuntime
         foreach (var attack in plan.Attacks)
         {
             var enemy = simulation.EnemyTeam.Enemies[attack.EnemyIndex];
+            // 同一轮前序普攻/规则/钩子可能已击杀或打入换条保护，跳过后续对已失效目标的伤害。
+            if (!enemy.IsAlive || enemy.IsAwaitingLifeBar)
+            {
+                settled.Add(new SettledAttack
+                {
+                    EnemyIndex = attack.EnemyIndex,
+                    Count = attack.Count,
+                    IsFocused = attack.IsFocused,
+                    HealthBefore = enemy.CurrentHpExact,
+                    HadNextLifeBar = enemy.HasNextLifeBar,
+                    RemainingHealthAfter = 0f,
+                    Depleted = true,
+                });
+                continue;
+            }
+
             var target = new CombatTargetRef(ECombatSide.Enemy, attack.EnemyIndex);
             var healthBefore = enemy.CurrentHpExact;
+            var hadNextLifeBar = enemy.HasNextLifeBar;
             var rawDamage = ComputeRawStrikeDamage(simulation, plan.OwnerProfile, attack.Count, target);
             var result = rawDamage > 0f
                 ? DamagePipeline.Settle(
@@ -249,7 +260,7 @@ public sealed partial class NormalAttackRuntime
                 Count = attack.Count,
                 IsFocused = attack.IsFocused,
                 HealthBefore = healthBefore,
-                HadNextLifeBar = enemy.HasNextLifeBar,
+                HadNextLifeBar = hadNextLifeBar,
                 Base = result,
                 RemainingHealthAfter = enemy.IsAlive && !enemy.IsAwaitingLifeBar ? MathF.Max(0f, enemy.CurrentHpExact) : 0f,
                 Depleted = !enemy.IsAlive || enemy.IsAwaitingLifeBar || result.HealthLoss >= healthBefore,
@@ -284,6 +295,14 @@ public sealed partial class NormalAttackRuntime
             foreach (var item in eligible)
             {
                 var enemy = simulation.EnemyTeam.Enemies[item.EnemyIndex];
+                // 同一追打者前序目标触发的规则/钩子可能已击杀后续目标。
+                if (!enemy.IsAlive || enemy.IsAwaitingLifeBar)
+                {
+                    item.RemainingHealthAfter = 0f;
+                    item.Depleted = true;
+                    continue;
+                }
+
                 var target = new CombatTargetRef(ECombatSide.Enemy, item.EnemyIndex);
                 var rawDamage = ComputeRawStrikeDamage(simulation, profile, item.Count, target);
                 var result = rawDamage > 0f

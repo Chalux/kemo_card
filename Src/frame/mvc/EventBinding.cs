@@ -125,6 +125,7 @@ public sealed class EventBinding : IDisposable
             if (_active)
             {
                 _listeners.Add(listener);
+                listener.AcquireBinding();
                 return;
             }
         }
@@ -156,7 +157,9 @@ public sealed class EventBinding : IDisposable
         {
             foreach (var listener in snapshot)
             {
-                listener.Off();
+                // 同一 target 可能在多个 BindingScope 中绑定并共享同一 listener；按引用计数释放，
+                // 只有最后一个句柄关闭时才真正从分发器移除。
+                listener.ReleaseBinding();
             }
         }
         finally

@@ -398,6 +398,9 @@ public sealed class RunAdventureService(
         if (State.Phase == ERunPhase.Finished || State.Phase.IsCombatPhase() && run.Simulation?.Phase != Combat.StateMachine.ECombatPhase.Player
             || !State.Items.RemoveConsumable(slot, id))
             return false;
+        // 战斗内丢弃不是指令，必须登记到回放位置，否则重开回合/战斗会把它复活。
+        if (State.Phase.IsCombatPhase())
+            run.RecordBattleDiscard(slot, id);
         run.NotifyAdventureChanged();
         return true;
     }

@@ -169,8 +169,8 @@ public class UIOpenOpt
         if (source.HideBelow is { } hideBelow) HideBelow = hideBelow;
         if (source.NoCover is { } noCover) NoCover = noCover;
         if (source.Align is { } align) Align = align;
-        if (source.Mask is not null) Mask = source.Mask;
-        if (source.Pop is not null) Pop = source.Pop;
+        if (source.Mask is not null) Mask = CloneMask(source.Mask);
+        if (source.Pop is not null) Pop = ClonePop(source.Pop);
         if (source.SkipOpenCheck is not null) SkipOpenCheck = source.SkipOpenCheck;
         if (source.OnOpenBefore is not null) OnOpenBefore = source.OnOpenBefore;
         if (source.OnOpen is not null) OnOpen = source.OnOpen;
@@ -189,21 +189,8 @@ public class UIOpenOpt
             HideBelow = HideBelow,
             NoCover = NoCover,
             Align = Align,
-            Mask = Mask == null ? null : new UIMaskOpt
-            {
-                Runtime = Mask.Runtime,
-                Alpha = Mask.Alpha,
-                ClickClose = Mask.ClickClose,
-                HideTipText = Mask.HideTipText,
-                CloseMinTime = Mask.CloseMinTime,
-                Color = Mask.Color,
-                Payload = Mask.Payload,
-            },
-            Pop = Pop == null ? null : new UIPopOpt
-            {
-                Target = Pop.Target,
-                Pos = Pop.Pos
-            },
+            Mask = Mask == null ? null : CloneMask(Mask),
+            Pop = Pop == null ? null : ClonePop(Pop),
             SkipOpenCheck = SkipOpenCheck,
             OnOpenBefore = OnOpenBefore,
             OnOpen = OnOpen,
@@ -211,4 +198,28 @@ public class UIOpenOpt
             PreLoadResList = PreLoadResList,
         };
     }
+
+    private static UIMaskOpt CloneMask(UIMaskOpt source) => new()
+    {
+        Runtime = source.Runtime,
+        Alpha = source.Alpha,
+        ClickClose = source.ClickClose,
+        HideTipText = source.HideTipText,
+        CloseMinTime = source.CloseMinTime,
+        Color = source.Color,
+        Payload = source.Payload,
+    };
+
+    private static UIPopOpt ClonePop(UIPopOpt source) => new()
+    {
+        Target = source.Target,
+        Pos = source.Pos == null ? null : new UIPopPosOpt
+        {
+            TargetAnchor = source.Pos.TargetAnchor,
+            Anchor = source.Pos.Anchor,
+            Offset = source.Pos.Offset,
+            Target = source.Pos.Target,
+            LimitInScreen = source.Pos.LimitInScreen,
+        },
+    };
 }

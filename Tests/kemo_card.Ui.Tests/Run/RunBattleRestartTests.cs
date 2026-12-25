@@ -6,6 +6,7 @@ using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
 using KemoCard.Mod.Run;
+using KemoCard.Mod.Run.Adventure;
 using KemoCard.Ui.Tests.Combat;
 using NUnit.Framework;
 
@@ -160,6 +161,26 @@ public sealed class RunBattleRestartTests
         Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(expectedSharedHp));
         Assert.That(controller.State.Items.Consumables.ToArray(), Is.EqualTo(expectedConsumables));
         Assert.That(sim.Marble.Pegs.Count, Is.EqualTo(expectedPegCount));
+    }
+
+    [Test]
+    public void RestartTurn_keeps_consumable_discarded_in_an_earlier_turn()
+    {
+        var (controller, registry, rng) = BuildReadyRun();
+        var sim = controller.StartBattle(registry, rng, runSeed: 42, BattleId);
+        Assert.That(controller.State.Items.Consumables[0], Is.EqualTo(PotionId));
+
+        var service = new RunAdventureService(controller, registry);
+        Assert.That(service.DiscardConsumable(0, PotionId), Is.True);
+        Assert.That(controller.State.Items.Consumables[0], Is.Null);
+
+        AdvanceToNextPlayerTurn(sim);
+        Assert.That(sim.TurnNumber, Is.EqualTo(2));
+
+        var restarted = controller.RestartTurn();
+        Assert.That(restarted.TurnNumber, Is.EqualTo(2));
+        Assert.That(controller.State.Items.Consumables[0], Is.Null, "earlier turn discard must survive turn restart");
+        Assert.That(controller.State.Items.Consumables[1], Is.EqualTo(PotionId));
     }
 
     private static void PlayFirstCard(CombatSimulation sim, int characterIndex)

@@ -4,7 +4,7 @@
 
 [node name="CardPileCmp" type="Control" node_paths=PackedStringArray("_lblTitle", "_lblCount")]
 texture_filter = 1
-custom_minimum_size = Vector2(78, 106)
+custom_minimum_size = Vector2(96, 50)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 78.0
@@ -38,11 +38,10 @@ offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 0
 alignment = 1
 
 [node name="Title" type="Label" parent="VBox"]
-custom_minimum_size = Vector2(68, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Caption"
@@ -55,6 +54,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Title"
 theme_override_colors/font_color = Color(1, 0.92, 0.72, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 20
 text = "0"
 horizontal_alignment = 1

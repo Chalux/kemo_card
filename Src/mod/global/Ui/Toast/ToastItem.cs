@@ -54,11 +54,10 @@ public partial class ToastItem : Control
 
         _tween = CreateTween();
         _tween.TweenInterval(stayMs / 1000f);
-        _tween.SetParallel();
         _tween.TweenProperty(target, "modulate:a", 0f, fadeMs / 1000f)
             .SetTrans(Tween.TransitionType.Cubic)
             .SetEase(Tween.EaseType.In);
-        _tween.TweenProperty(target, "position:y", startY - risePx, fadeMs / 1000f)
+        _tween.Parallel().TweenProperty(target, "position:y", startY - risePx, fadeMs / 1000f)
             .SetTrans(Tween.TransitionType.Quint)
             .SetEase(Tween.EaseType.Out);
         _tween.Chain().TweenCallback(Callable.From(onRecycle));

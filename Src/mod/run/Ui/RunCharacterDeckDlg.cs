@@ -88,6 +88,14 @@ public partial class RunCharacterDeckDlg : BaseDlg
         RefreshAll();
     }
 
+    protected override void OnClose()
+    {
+        // 部署发生在二级弹窗自己的服务实例上；父界面持有的是另一实例（IsDirty=false），
+        // 因此必须在本界面关闭时自行落盘，否则换人后关闭父界面会丢档。
+        if (_service is { IsDirty: true, CanEdit: true })
+            RunRuntime.SaveCurrent();
+    }
+
     protected override void UpdateView() => RefreshAll();
 
     #region 刷新
@@ -239,6 +247,8 @@ public partial class RunCharacterDeckDlg : BaseDlg
         }
 
         var result = _service.AssignToSlot(_slotIndex, _instanceId);
+        if (result.Ok && _service.IsDirty)
+            RunRuntime.SaveCurrent();
         RefreshAll();
         SetStatus(result.Ok, Localization.Tr(result.MessageKey));
     }

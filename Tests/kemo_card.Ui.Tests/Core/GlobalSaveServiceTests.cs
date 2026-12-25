@@ -134,4 +134,39 @@ public sealed class GlobalSaveServiceTests
         Assert.That(warnings, Is.Not.Empty);
         Assert.That(Directory.EnumerateFiles(dir, "global_save.corrupt.*.json").Any(), Is.True);
     }
+
+    [Test]
+    public void Normalize_initializes_missing_null_collections()
+    {
+        var raw = new GlobalSaveDto(
+            SchemaVersion: 0,
+            Achievements: null!,
+            Unlocks: null!,
+            CodexEntries: null!,
+            Settings: null!,
+            EnabledModIds: null);
+
+        var normalized = raw.Normalize();
+
+        Assert.That(normalized.Achievements, Is.Not.Null);
+        Assert.That(normalized.Unlocks, Is.Not.Null);
+        Assert.That(normalized.CodexEntries, Is.Not.Null);
+        Assert.That(normalized.Settings, Is.Not.Null);
+        Assert.That(normalized.EnabledModIds, Is.EqualTo(new[] { "base.game" }));
+    }
+
+    [Test]
+    public void LoadOrDefault_normalizes_missing_json_dictionaries()
+    {
+        using var dir = new TempTestDirectory("kemo_card_global_save_tests");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "global_save.json"), "{}");
+
+        var loaded = new GlobalSaveService(dir).LoadOrDefault();
+
+        Assert.That(loaded.Achievements, Is.Not.Null);
+        Assert.That(loaded.Unlocks, Is.Not.Null);
+        Assert.That(loaded.CodexEntries, Is.Not.Null);
+        Assert.That(loaded.Settings, Is.Not.Null);
+    }
 }

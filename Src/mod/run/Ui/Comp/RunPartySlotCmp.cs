@@ -25,7 +25,6 @@ public partial class RunPartySlotCmp : BaseCmp
     private int _slotIndex = -1;
     private Tween? _juiceTween;
     private ShaderMaterial? _surfaceMat;
-    private bool _fxSubscribed;
 
     public Action<int>? Clicked { get; set; }
 
@@ -37,11 +36,9 @@ public partial class RunPartySlotCmp : BaseCmp
     protected override void InitEvent()
     {
         _surfaceMat = _bg?.Material as ShaderMaterial;
-        if (!_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged;
-            _fxSubscribed = true;
-        }
+        Bind(
+            () => PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged,
+            () => PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged);
         ApplyHighVisualEffects();
 
         OnClicks(this, () =>
@@ -54,15 +51,11 @@ public partial class RunPartySlotCmp : BaseCmp
 
     protected override void OnExitTree()
     {
-        if (_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged;
-            _fxSubscribed = false;
-        }
         _juiceTween?.Kill();
         _juiceTween = null;
         Clicked = null;
         UiJuice.ResetVisual(this);
+        base.OnExitTree();
     }
 
     private void OnHighVisualEffectsChanged() => ApplyHighVisualEffects();

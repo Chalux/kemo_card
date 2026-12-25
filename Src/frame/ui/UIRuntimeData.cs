@@ -26,12 +26,19 @@ public sealed class UIRuntimeData
 
     public void AddToNode()
     {
-        if (UI == null) return;
+        if (UI == null || !GodotObject.IsInstanceValid(UI))
+        {
+            if (UI != null)
+            {
+                UI = null;
+            }
+            return;
+        }
 
         UILayer? layer = _owner.Manager.GetLayer(_owner.OpenOpt.Layer ?? EUILayer.Dlg);
         Control? parent = _owner.OpenOpt.Parent ?? layer;
 
-        if (parent == null)
+        if (parent == null || !GodotObject.IsInstanceValid(parent))
         {
             AppLog.Error($"界面<{_owner.Id}>挂载失败：无有效父节点", "UI");
             return;
@@ -39,6 +46,15 @@ public sealed class UIRuntimeData
 
         if (UI.GetParent() == parent)
         {
+            // 已挂载又被重开（如被上层 HideBelow 窗口压住的界面再次 Open）：必须提顶，不能直接早退。
+            if (parent is UILayer parentLayer && parentLayer.HasUI(UI))
+            {
+                parentLayer.BringToTop(_owner.Id);
+            }
+            else if (UI.GetIndex() != parent.GetChildCount() - 1)
+            {
+                parent.MoveChild(UI, parent.GetChildCount() - 1);
+            }
             MountMask(parent);
             return;
         }
@@ -65,13 +81,17 @@ public sealed class UIRuntimeData
     }
 
     /// <summary>
-    /// 遮罩统一在这里挂载（<see cref="UILayer.AddUI"/> 不再处理），且始终排在界面之前，
+    /// 遮罩统一在这里挂载（<see cref="UILayer.AddUI"/> 不再处理），且始终紧邻排在界面之前，
     /// 保证遮罩绘制在界面下方。已挂在同一父节点时只校正顺序，不重复 AddChild。
     /// </summary>
     private void MountMask(Control parent)
     {
         BaseMask? mask = Mask;
-        if (mask == null || !GodotObject.IsInstanceValid(mask) || UI == null) return;
+        if (mask == null || !GodotObject.IsInstanceValid(mask)
+            || UI == null || !GodotObject.IsInstanceValid(UI) || UI.GetParent() != parent)
+        {
+            return;
+        }
 
         if (mask.GetParent() != parent)
         {
@@ -80,9 +100,20 @@ public sealed class UIRuntimeData
         }
 
         int uiIndex = UI.GetIndex();
-        if (mask.GetIndex() > uiIndex)
+        int maskIndex = mask.GetIndex();
+        if (uiIndex < 0 || maskIndex < 0)
+        {
+            return;
+        }
+
+        if (maskIndex > uiIndex)
         {
             parent.MoveChild(mask, uiIndex);
+        }
+        else if (maskIndex < uiIndex - 1)
+        {
+            // 中间夹着其他兄弟节点时把遮罩移到紧邻界面之前，避免兄弟节点落在遮罩与界面之间。
+            parent.MoveChild(mask, uiIndex - 1);
         }
     }
 
@@ -103,7 +134,10 @@ public sealed class UIRuntimeData
 
     public void RemoveFromNode()
     {
-        Layer?.RemoveUI(_owner.Id);
+        if (Layer is not null && GodotObject.IsInstanceValid(Layer))
+        {
+            Layer.RemoveUI(_owner.Id);
+        }
         if (GodotObject.IsInstanceValid(Mask)) Mask!.GetParent()?.RemoveChild(Mask);
         if (GodotObject.IsInstanceValid(UI)) UI!.GetParent()?.RemoveChild(UI);
     }

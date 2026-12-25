@@ -4,7 +4,7 @@ public sealed partial class MarbleBoard
 {
     #region 新弹珠机制（CP / SCP / 爆弹 / 镭射 / 连锁 / 充能撞钉 / 盘面操作）
 
-    private void HandleBallPhysicalStrike(MarbleBall ball, MarblePegContact contact, List<MarbleEvent>? events)
+    private bool HandleBallPhysicalStrike(MarbleBall ball, MarblePegContact contact, List<MarbleEvent>? events)
     {
         ref var strikes = ref ball.StrikesRef;
         strikes.RecordPhysicalStrike();
@@ -32,9 +32,9 @@ public sealed partial class MarbleBoard
         if (contact.Peg.AttachedEffect is { Kind: EMarblePegEffectKind.Charge } chargeEffect)
             TryTriggerChargePeg(contact.Peg, chargeEffect, ball, contact.Position, events);
 
-        // 5. 克鲁克斯主动技：蓝弹珠撞钉时额外膨胀 1 次
-        if (ExpandPegOnBlueHit && ball.Color == MarbleColor.Blue && _pegs.Contains(contact.Peg))
-            TryExpandPeg(contact.Peg.Id, Config.PegRadiusGrowthOnHit, events);
+        // 5. 克鲁克斯主动技：蓝弹珠撞钉时额外膨胀 1 次；延迟到本步全部接触计分结束后统一执行，
+        // 避免在 advance.PegContacts 循环中途合并撞钉，破坏同一步后续接触的计分与效果。
+        return ExpandPegOnBlueHit && ball.Color == MarbleColor.Blue && _pegs.Contains(contact.Peg);
     }
 
     /// <summary>触发爆弹（§3.1）：对爆炸范围内相邻撞钉触发 OnPegHit，不计入 CP/SCP。</summary>
@@ -94,7 +94,8 @@ public sealed partial class MarbleBoard
         EMarbleLaserWidth width,
         MarbleColor color = MarbleColor.None,
         int multiplierPoints = 1,
-        List<MarbleEvent>? events = null)
+        List<MarbleEvent>? events = null,
+        bool allowSpawn = true)
     {
         MarbleColorRules.Validate(color, nameof(color));
         var center = new MarbleVec(Config.Width * 0.5f, Config.Height * 0.5f);
@@ -136,7 +137,9 @@ public sealed partial class MarbleBoard
             }
         }
 
-        ApplyDeferredHitGrowth(hitIds, events);
+        // 激光属于直接命中来源：与弹珠/投射物一致，可触发 Spawn 钉子的播种效果；
+        // 结算/提前结束阶段外由调用方关闭，避免生成的碰撞物立刻被清理并浪费次数。
+        ApplyDeferredHitGrowth(hitIds, events, allowSpawn);
         events?.Add(new MarbleLaserFiredEvent(direction, width, color, start, end, hitIds));
         return hitIds;
     }
@@ -248,7 +251,7 @@ public sealed partial class MarbleBoard
         var turnTriggers = _chargePegTriggersThisTurn.GetValueOrDefault(effectKey);
         if (effect.MaxTriggersPerTurn > 0 && turnTriggers >= effect.MaxTriggersPerTurn)
             return false;
-        if (ball is not null && !ball.TryMarkChargePegTriggered(peg.Id))
+        if (ball is not null && !ball.TryMarkChargePegTriggered(peg))
             return false;
 
         _chargePegTriggersThisTurn[effectKey] = turnTriggers + 1;

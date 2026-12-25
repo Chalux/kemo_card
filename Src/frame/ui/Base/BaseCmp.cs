@@ -1,3 +1,5 @@
+using Godot;
+using KemoCard.Frame.Mvc;
 using KemoCard.Frame.UI.Def;
 
 namespace KemoCard.Frame.UI.Base;
@@ -13,6 +15,10 @@ public abstract partial class BaseCmp : BaseUI
     /// <see cref="RebindDecoratedEvents"/> 切到当前功能总线。
     /// </summary>
     private readonly BindingScope _decoratedBinder = new();
+    private readonly List<EventBinding> _decoratedBindings = [];
+    private UIVo? _boundOwnerVo;
+    private EventDispatcher? _boundOwnerBus;
+    private bool? _hasDecoratedMethods;
 
     public override EUIType UIType => EUIType.Cmp;
     public override string UIId => GetType().Name;
@@ -30,7 +36,7 @@ public abstract partial class BaseCmp : BaseUI
     /// </remarks>
     protected virtual void InitEvent() { }
 
-    public override void _EnterTree()
+    public sealed override void _EnterTree()
     {
         base._EnterTree();
         InitEvent();
@@ -44,8 +50,32 @@ public abstract partial class BaseCmp : BaseUI
     /// </summary>
     internal void RebindDecoratedEvents(UIVo? ownerVo)
     {
+        bool hasDecorated = _hasDecoratedMethods
+            ??= BindingScopeEvents.HasAnyDecoratedMethods(this);
+        if (!hasDecorated)
+        {
+            _decoratedBinder.UnbindAll();
+            _boundOwnerVo = ownerVo;
+            _boundOwnerBus = null;
+            return;
+        }
+
+        EventDispatcher? ownerBus = BindingScopeEvents.ResolveOwnerBus(ownerVo);
+        if (_decoratedBinder.Count > 0
+            && ReferenceEquals(_boundOwnerVo, ownerVo)
+            && ReferenceEquals(_boundOwnerBus, ownerBus)
+            && AreDecoratedBindingsReusable())
+        {
+            // 刚在 _EnterTree 绑好的同一总线（首次打开/缓存重开）或归属总线未变，且监听器未被 Once/Off 移除：
+            // 无需重复解绑/重绑。Once 触发后 AllListenersActive 会变 false，重开时走下方重建。
+            return;
+        }
+
         _decoratedBinder.UnbindAll();
-        _decoratedBinder.BindOwnerDecorated(ownerVo, this);
+        _decoratedBindings.Clear();
+        _boundOwnerVo = ownerVo;
+        _boundOwnerBus = ownerBus;
+        _decoratedBinder.BindOwnerDecorated(ownerVo, this, _decoratedBindings);
     }
 
     /// <summary>
@@ -55,11 +85,29 @@ public abstract partial class BaseCmp : BaseUI
     /// </summary>
     protected virtual void OnOwnerRebind() { }
 
+    private bool AreDecoratedBindingsReusable()
+    {
+        if (_decoratedBindings.Count == 0)
+            return true;
+        foreach (var binding in _decoratedBindings)
+        {
+            if (!binding.IsActive || !binding.AllListenersActive)
+                return false;
+        }
+
+        return true;
+    }
+
     internal void RebindForOwnerChange(UIVo? ownerVo)
     {
         RebindDecoratedEvents(ownerVo);
         OnOwnerRebind();
     }
 
-    protected sealed override void OnExitTreeComplete() => _decoratedBinder.UnbindAll();
+    protected sealed override void OnExitTreeComplete()
+    {
+        _decoratedBinder.UnbindAll();
+        _decoratedBindings.Clear();
+        base.OnExitTreeComplete();
+    }
 }

@@ -1,10 +1,12 @@
+using System.Globalization;
+
 namespace KemoCard.Frame.Display;
 
 public readonly record struct WindowModeEntry(string Id, string LabelKey);
 
 public readonly record struct MaxFpsEntry(string Id, int Limit, string? LabelKey)
 {
-    public string FallbackLabel => Limit.ToString();
+    public string FallbackLabel => Limit.ToString(CultureInfo.InvariantCulture);
 }
 
 /// <summary>窗口模式可选项注册表：与 <see cref="ResolutionRegistry"/> 同构，避免 UI 层硬编码显示选项。</summary>
@@ -36,4 +38,19 @@ public static class MaxFpsRegistry
     ];
 
     public static IReadOnlyList<MaxFpsEntry> All => Builtins;
+
+    public static bool TryGet(int limit, out MaxFpsEntry entry)
+    {
+        foreach (var candidate in Builtins)
+        {
+            if (candidate.Limit == limit)
+            {
+                entry = candidate;
+                return true;
+            }
+        }
+
+        entry = default;
+        return false;
+    }
 }

@@ -11,6 +11,7 @@ public sealed class EnemyAiController
     private readonly EnemyAiScriptInvoker? _scriptInvoker;
     private readonly string _modId;
     private readonly int _runSeed;
+    private int _scriptCallSequence;
 
     public EnemyAiController(
         GameDefinitionRegistry registry,
@@ -42,7 +43,7 @@ public sealed class EnemyAiController
             var callContext = new ScriptCallContext
             {
                 RunSeed = _runSeed,
-                StreamKey = "combat.ai",
+                StreamKey = $"combat.ai:{enemy.RuntimeId}:{++_scriptCallSequence}",
                 Registry = _registry,
                 CallerId = enemy.RuntimeId,
             };

@@ -20,9 +20,12 @@ public sealed class RunController : BaseController<RunMod>
         int RngSeed,
         string RngStreamKey);
 
+    private sealed record BattleDiscard(int Slot, string ItemId, int ReplayPosition);
+
     private readonly IContentEffectScriptHost _scriptHost;
     private readonly CombatRuleCatalog _ruleCatalog;
     private readonly Func<string, CharacterDto?>? _characterDefinitionResolver;
+    private readonly List<BattleDiscard> _battleDiscards = [];
     private RunDto? _battleSnapshot;
     private BattleStartContext? _battleStartContext;
     private CombatSimulation? _simulation;
@@ -57,6 +60,17 @@ public sealed class RunController : BaseController<RunMod>
     public CombatSimulation? Simulation => _simulation;
 
     /// <summary>
+    /// 记录战斗中（非指令通道）丢弃的消耗品，供 <see cref="RestartBattle"/> / <see cref="RestartTurn"/>
+    /// 重放时同步移除。位置按当时指令日志长度记录：早于回合起点的丢弃随回合重开保留。
+    /// </summary>
+    public void RecordBattleDiscard(int slot, string itemId)
+    {
+        if (_simulation is null || string.IsNullOrWhiteSpace(itemId))
+            return;
+        _battleDiscards.Add(new BattleDiscard(slot, itemId, _simulation.ReplayLog.Count));
+    }
+
+    /// <summary>
     /// 本局是否已勾选“弹珠提前结束提示不再提醒”。存在 RunMod 上并随存档保存。
     /// </summary>
     public bool MarbleEndPromptSuppressed
@@ -78,20 +92,31 @@ public sealed class RunController : BaseController<RunMod>
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentException.ThrowIfNullOrWhiteSpace(storyId);
 
-        Model.StoryId = storyId;
-        Model.RunId = Guid.NewGuid().ToString("N");
-        Model.RunSeed = rng.RunSeed;
-        Model.CurrentRing = 1;
-        Model.MaxRing = maxRing is > 0 ? maxRing.Value : RunConstants.DefaultMaxRings;
-        Model.SharedGold = 0;
-        Model.Items.Restore([], []);
-        Model.Map = null;
-        Model.ReservedEventIds.Clear();
-        Model.ExperiencedBattles.Clear();
-        Model.MarbleEndPromptSuppressed = false;
-        Model.ClearSharedModifiers();
+        if (_simulation is not null)
+        {
+            _simulation.Dispose();
+            _simulation = null;
+        }
 
-        Model.Phase = ERunPhase.Event;
+        _battleSnapshot = null;
+        _battleStartContext = null;
+        _battleDiscards.Clear();
+
+        // 走 RestoreFrom 做全量重置：复用 Controller 时清掉旧角色池 / 牌池 / 队伍槽位 / 历史，
+        // 避免上一局残留串进新局。
+        var fresh = new RunDto
+        {
+            RunId = Guid.NewGuid().ToString("N"),
+            StoryId = storyId,
+            SchemaVersion = RunDto.CurrentSchemaVersion,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            CurrentRing = 1,
+            MaxRing = maxRing is > 0 ? maxRing.Value : RunConstants.DefaultMaxRings,
+            Phase = ERunPhase.Event,
+            RunSeed = rng.RunSeed,
+        };
+        Model.RestoreFrom(fresh);
         AutoSaveIfSettled();
         return Model.ToDto();
     }
@@ -99,6 +124,14 @@ public sealed class RunController : BaseController<RunMod>
     public RunDto LoadRun(RunDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
+        if (_simulation is not null)
+        {
+            _simulation.Dispose();
+            _simulation = null;
+        }
+        _battleSnapshot = null;
+        _battleStartContext = null;
+        _battleDiscards.Clear();
         Model.RestoreFrom(dto, definitionResolver: _characterDefinitionResolver);
         return Model.ToDto();
     }
@@ -110,7 +143,9 @@ public sealed class RunController : BaseController<RunMod>
             _simulation.Dispose();
             _simulation = null;
         }
+        _battleSnapshot = null;
         _battleStartContext = null;
+        _battleDiscards.Clear();
 
         Model.Phase = ERunPhase.Finished;
         return Model.ToDto();
@@ -376,6 +411,7 @@ public sealed class RunController : BaseController<RunMod>
 
         _simulation?.Dispose();
         _simulation = simulation;
+        _battleDiscards.Clear();
         _battleStartContext = new BattleStartContext(definitions, battle.Id, runSeed, rng.RunSeed, rng.StreamKey);
         Model.Phase = ERunPhase.Battle;
         return simulation;
@@ -437,6 +473,15 @@ public sealed class RunController : BaseController<RunMod>
                 simulation.Replay(entriesToReplay);
                 simulation.Presentation.Drain();
             }
+
+            // 背包丢弃不走指令日志：按原 ReplayLog 位置重放到当前回合起点，
+            // 保留之前回合已丢弃的消耗品状态（当前回合内丢弃仍随重开回合恢复）。
+            for (var i = 0; i < _battleDiscards.Count; i++)
+            {
+                var discard = _battleDiscards[i];
+                if (discard.ReplayPosition < replayCount)
+                    simulation.Items.RemoveConsumable(discard.Slot, discard.ItemId);
+            }
         }
         catch
         {
@@ -447,6 +492,11 @@ public sealed class RunController : BaseController<RunMod>
 
         _simulation?.Dispose();
         _simulation = simulation;
+        if (replayCount == 0)
+            _battleDiscards.Clear();
+        else
+            // 回合重开：当前回合内丢弃被恢复，保留此前回合的丢弃记录；否则下一回合重开会误删已恢复的消耗品。
+            _battleDiscards.RemoveAll(discard => discard.ReplayPosition >= replayCount);
         Model.Phase = ERunPhase.Battle;
         return simulation;
     }
@@ -546,6 +596,7 @@ public sealed class RunController : BaseController<RunMod>
             _simulation = null;
         }
         _battleStartContext = null;
+        _battleDiscards.Clear();
 
         if (won)
         {
@@ -641,7 +692,7 @@ public sealed class RunController : BaseController<RunMod>
         }
 
         dto = loaded;
-        Model.RestoreFrom(dto, definitionResolver: _characterDefinitionResolver);
+        LoadRun(dto);
         return true;
     }
 

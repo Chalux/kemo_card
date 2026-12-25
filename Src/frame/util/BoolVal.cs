@@ -2,46 +2,48 @@ namespace KemoCard.Frame.Util;
 
 public sealed class BoolVal
 {
-    private readonly Dictionary<object, bool> _sources = new();
+    // 仅记录值为 true 的来源：false 来源无需常驻（避免键永久驻留字典）。
+    private readonly HashSet<object> _trueSources = [];
     private bool _value;
+
     public bool Value => _value;
     public Action? OnChange { get; set; }
 
     public void Set(object from, bool value)
     {
-        if (_sources.TryGetValue(from, out var existing) && existing == value)
+        bool changed = value ? _trueSources.Add(from) : _trueSources.Remove(from);
+        if (!changed)
         {
             return;
         }
-        _sources[from] = value;
         UpdateValue();
     }
 
     public void Remove(object from)
     {
-        _sources.Remove(from);
-        UpdateValue();
-    }
-
-    /// <summary>清空全部来源并解除变更回调。</summary>
-    public void Destroy()
-    {
-        _sources.Clear();
-        OnChange = null;
-    }
-
-    /// <summary>拼写错误的旧名，保留以兼容既有调用点。</summary>
-    [Obsolete("拼写错误，请改用 Destroy()。")]
-    public void Destory() => Destroy();
-
-    private void UpdateValue()
-    {
-        bool b = _sources.Values.Any(v => v);
-        if (_value == b)
+        if (!_trueSources.Remove(from))
         {
             return;
         }
-        _value = b;
+        UpdateValue();
+    }
+
+    /// <summary>清空全部来源、复位当前值并解除变更回调。</summary>
+    public void Destroy()
+    {
+        _trueSources.Clear();
+        _value = false;
+        OnChange = null;
+    }
+
+    private void UpdateValue()
+    {
+        bool next = _trueSources.Count > 0;
+        if (_value == next)
+        {
+            return;
+        }
+        _value = next;
         OnChange?.Invoke();
     }
 }

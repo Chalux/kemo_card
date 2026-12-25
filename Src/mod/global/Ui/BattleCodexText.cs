@@ -157,12 +157,12 @@ public static class BattleCodexText
     /// <summary>「元素：… · 定位：… · 种族：…」；空字段显示占位文案而不是省略整段。</summary>
     private static string IdentityLine(BattleCodexSpawn spawn, Func<string, string> translate)
     {
-        var none = translate(NoneKey);
+        var none = Escape(translate(NoneKey));
         return string.Join(
             FieldSeparator,
-            Field(translate, ElementLabelKey, Value(spawn.ElementText, none)),
-            Field(translate, RoleLabelKey, Value(spawn.RoleText, none)),
-            Field(translate, RaceLabelKey, Value(spawn.RaceText, none)));
+            Field(translate, ElementLabelKey, Value(Escape(spawn.ElementText), none)),
+            Field(translate, RoleLabelKey, Value(Escape(spawn.RoleText), none)),
+            Field(translate, RaceLabelKey, Value(Escape(spawn.RaceText), none)));
     }
 
     private static string Field(Func<string, string> translate, string labelKey, string value) =>
@@ -170,7 +170,8 @@ public static class BattleCodexText
 
     private static string Value(string text, string none) => string.IsNullOrEmpty(text) ? none : text;
 
-    private static string Join(IEnumerable<string> values) => string.Join(ListSeparator, values);
+    private static string Join(IEnumerable<string> values) =>
+        string.Join(ListSeparator, values.Select(Escape));
 
     /// <summary>行动表条目缩进：BBCode 没有缩进，用两个半角空格排出层级。</summary>
     private static string Indent(string text) => "  " + text;
@@ -181,7 +182,7 @@ public static class BattleCodexText
             : scale.ToString("0.##");
 
     /// <summary>BBCode 转义：内容里的 <c>[</c> 会被当成标签起始（如 <c>[lb]</c> 自身）。</summary>
-    private static string Escape(string text) => text.Replace("[", "[lb]");
+    private static string Escape(string? text) => (text ?? "").Replace("[", "[lb]");
 
     private static void AppendLine(StringBuilder sb, string text)
     {

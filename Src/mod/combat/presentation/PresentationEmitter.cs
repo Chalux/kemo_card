@@ -1,5 +1,4 @@
 using KemoCard.Frame.Content.Definitions;
-using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Combat.Presentation;
@@ -34,49 +33,6 @@ public static class PresentationEmitter
     /// <summary>明确指定角色的抽牌效果，仍从队伍牌堆取该角色的牌。</summary>
     public static int DrawAndEmit(CombatSimulation simulation, int characterIndex, int count) =>
         DrawTeamAndEmit(simulation, count, requiredOwner: characterIndex);
-
-    /// <summary>手牌槽占用快照（RuntimeInstanceId 与 CardId），供弃牌前后比对。</summary>
-    public static (string? RuntimeId, string? CardId)[] SnapshotHand(CharacterBattleInstance character)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        var snapshot = new (string?, string?)[character.HandSlots.Count];
-        for (var i = 0; i < snapshot.Length; i++)
-        {
-            var slot = character.HandSlots[i];
-            snapshot[i] = (slot.RuntimeInstanceId, slot.CardId);
-        }
-
-        return snapshot;
-    }
-
-    /// <summary>
-    /// 与 <see cref="SnapshotHand"/> 比对：原来有牌、现在为空或换了牌的槽位各记一条 <see cref="CardDiscardedEvent"/>。
-    /// 中途弃牌通道（§4.6）都走这里，避免在每个弃牌分支手写事件。
-    /// </summary>
-    public static void EmitDiscardsByDiff(
-        CombatSimulation simulation,
-        int characterIndex,
-        (string? RuntimeId, string? CardId)[] before,
-        EDiscardChannel channel)
-    {
-        ArgumentNullException.ThrowIfNull(simulation);
-        ArgumentNullException.ThrowIfNull(before);
-        var characters = simulation.PlayerTeam.Characters;
-        if (characterIndex < 0 || characterIndex >= characters.Count)
-            return;
-
-        var character = characters[characterIndex];
-        for (var i = 0; i < before.Length && i < character.HandSlots.Count; i++)
-        {
-            var (runtimeId, cardId) = before[i];
-            if (runtimeId is null || cardId is null)
-                continue;
-            if (string.Equals(character.HandSlots[i].RuntimeInstanceId, runtimeId, StringComparison.Ordinal))
-                continue;
-
-            simulation.Presentation.Emit(new CardDiscardedEvent(characterIndex, i, cardId, channel, runtimeId));
-        }
-    }
 
     /// <summary>记录某角色当前能量快照。</summary>
     public static void EmitEnergy(CombatSimulation simulation, int characterIndex)

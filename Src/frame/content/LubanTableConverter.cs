@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Concurrent;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using KemoCard.Frame.Content.Definitions;
@@ -29,10 +31,14 @@ internal static class LubanTableConverter
         ["defaultKey"] = "default",
     };
 
-    private static readonly Dictionary<Type, FieldInfo[]> FieldCache = new();
+    private static readonly ConcurrentDictionary<Type, FieldInfo[]> FieldCache = new();
+    private static readonly ConcurrentDictionary<Type, FieldInfo?> IdFieldCache = new();
 
     public static Dictionary<string, TDto> ConvertTable<TDto>(object tables, string tablePropertyName)
     {
+        ArgumentNullException.ThrowIfNull(tables);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tablePropertyName);
+
         var tableObject = tables.GetType().GetProperty(tablePropertyName)?.GetValue(tables)
             ?? throw new MissingMemberException(tables.GetType().FullName, tablePropertyName);
         if (tableObject.GetType().GetProperty("DataList")?.GetValue(tableObject) is not IEnumerable records)
@@ -69,8 +75,14 @@ internal static class LubanTableConverter
             writer.WriteEndArray();
         }
 
-        var dtos = JsonSerializer.Deserialize<List<TDto>>(stream.ToArray(), ContentDefinitionJson.Options)
+        stream.Position = 0;
+        var dtos = JsonSerializer.Deserialize<List<TDto>>(stream, ContentDefinitionJson.Options)
             ?? throw new JsonException($"Failed to convert Luban table '{tablePropertyName}'.");
+        if (dtos.Count != recordList.Count)
+        {
+            throw new JsonException($"Failed to convert Luban table '{tablePropertyName}'.");
+        }
+
         for (var i = 0; i < recordList.Count; i++)
         {
             if (string.IsNullOrWhiteSpace(ids[i]))
@@ -86,25 +98,26 @@ internal static class LubanTableConverter
 
     private static string ReadId(object record)
     {
-        var idField = record.GetType().GetField("Id", BindingFlags.Instance | BindingFlags.Public);
+        var idField = IdFieldCache.GetOrAdd(
+            record.GetType(),
+            static type => type.GetField("Id", BindingFlags.Instance | BindingFlags.Public));
         return idField?.GetValue(record) as string ?? string.Empty;
     }
 
-    private static FieldInfo[] GetFields(Type type)
-    {
-        if (!FieldCache.TryGetValue(type, out var fields))
-        {
-            fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public)
+    private static FieldInfo[] GetFields(Type type) =>
+        FieldCache.GetOrAdd(
+            type,
+            static t => t.GetFields(BindingFlags.Instance | BindingFlags.Public)
                 .OrderBy(static f => f.MetadataToken)
-                .ToArray();
-            FieldCache[type] = fields;
-        }
-
-        return fields;
-    }
+                .ToArray());
 
     private static string MapFieldName(string generatedFieldName)
     {
+        if (string.IsNullOrEmpty(generatedFieldName))
+        {
+            return generatedFieldName;
+        }
+
         var camel = char.ToLowerInvariant(generatedFieldName[0]) + generatedFieldName[1..];
         return RenamedFields.TryGetValue(camel, out var original) ? original : camel;
     }
@@ -123,13 +136,12 @@ internal static class LubanTableConverter
             var name = MapFieldName(field.Name);
             if (RawJsonFields.Contains(name))
             {
+                // 原始 JSON 字段为空/空白串时整个跳过，不能写出 `"params": ""` 让 DTO 反序列化失败。
                 if (value is not string json || string.IsNullOrWhiteSpace(json))
-                {
                     continue;
-                }
 
                 writer.WritePropertyName(name);
-                using var document = JsonDocument.Parse(json);
+                using var document = JsonDocument.Parse(json, ContentModLoader.TableJsonDocumentOptions);
                 document.RootElement.WriteTo(writer);
                 continue;
             }
@@ -151,17 +163,38 @@ internal static class LubanTableConverter
             case bool b:
                 writer.WriteBooleanValue(b);
                 return;
+            case byte b:
+                writer.WriteNumberValue(b);
+                return;
+            case sbyte sb:
+                writer.WriteNumberValue(sb);
+                return;
+            case short s:
+                writer.WriteNumberValue(s);
+                return;
+            case ushort us:
+                writer.WriteNumberValue(us);
+                return;
             case int i:
                 writer.WriteNumberValue(i);
                 return;
+            case uint ui:
+                writer.WriteNumberValue(ui);
+                return;
             case long l:
                 writer.WriteNumberValue(l);
+                return;
+            case ulong ul:
+                writer.WriteNumberValue(ul);
                 return;
             case float f:
                 writer.WriteNumberValue(f);
                 return;
             case double d:
                 writer.WriteNumberValue(d);
+                return;
+            case decimal m:
+                writer.WriteNumberValue(m);
                 return;
             case Enum e:
                 writer.WriteStringValue(e.ToString());
@@ -170,7 +203,7 @@ internal static class LubanTableConverter
                 writer.WriteStartObject();
                 foreach (DictionaryEntry entry in dictionary)
                 {
-                    writer.WritePropertyName(Convert.ToString(entry.Key) ?? string.Empty);
+                    writer.WritePropertyName(Convert.ToString(entry.Key, CultureInfo.InvariantCulture) ?? string.Empty);
                     if (entry.Value is null)
                     {
                         writer.WriteNullValue();

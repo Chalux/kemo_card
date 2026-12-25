@@ -7,11 +7,11 @@ public static class ContentModRequiredExpander
         IReadOnlyDictionary<string, ContentModManifestDto> manifestsById)
     {
         var result = new HashSet<string>(StringComparer.Ordinal);
-        var queue = new Queue<string>(enabledModIds);
+        var queue = new Queue<string>(enabledModIds.Where(static id => !string.IsNullOrWhiteSpace(id)));
         while (queue.Count > 0)
         {
             var id = queue.Dequeue();
-            if (!result.Add(id))
+            if (string.IsNullOrWhiteSpace(id) || !result.Add(id))
             {
                 continue;
             }
@@ -23,7 +23,7 @@ public static class ContentModRequiredExpander
 
             foreach (var dep in manifest.Dependencies.Required)
             {
-                if (manifestsById.ContainsKey(dep))
+                if (!string.IsNullOrWhiteSpace(dep) && manifestsById.ContainsKey(dep))
                 {
                     queue.Enqueue(dep);
                 }

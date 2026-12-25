@@ -8,6 +8,7 @@ namespace KemoCard.Mod.Global.Ui;
 
 /// <summary>
 /// 角色美术路径解析与加载（Mod content 根 → <c>res://Resource/Assets/</c>），对齐 <see cref="Comp.BaseCardItem"/>。
+/// 贴图按已解析路径缓存，并在内容定义版本变化时自动失效。
 /// </summary>
 public static class CharacterArtLoader
 {
@@ -21,14 +22,15 @@ public static class CharacterArtLoader
             return false;
         }
 
+        ModArtAssets.SyncDefinitionVersion();
         if (!string.IsNullOrWhiteSpace(characterId)
-            && TryResolveModFile(category, characterId, relativePath, out var modFile)
+            && ModArtAssets.TryResolveModFile(category, characterId, relativePath, out var modFile)
             && File.Exists(modFile))
         {
             return true;
         }
 
-        var resPath = ToResPath(relativePath);
+        var resPath = ModArtAssets.ToResPath(relativePath);
         return ResourceLoader.Exists(resPath);
     }
 
@@ -42,40 +44,36 @@ public static class CharacterArtLoader
             return null;
         }
 
-        try
+        ModArtAssets.SyncDefinitionVersion();
+        if (!string.IsNullOrWhiteSpace(characterId)
+            && ModArtAssets.TryResolveModFile(category, characterId, relativePath, out var modFile)
+            && File.Exists(modFile))
         {
-            if (!string.IsNullOrWhiteSpace(characterId)
-                && TryResolveModFile(category, characterId, relativePath, out var modFile)
-                && File.Exists(modFile))
+            try
             {
-                var image = Image.LoadFromFile(modFile);
-                if (image != null)
-                {
-                    return ImageTexture.CreateFromImage(image);
-                }
+                var modTexture = ModArtAssets.LoadModTexture(modFile);
+                if (modTexture != null)
+                    return modTexture;
             }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warning($"CharacterArtLoader: mod texture load failed: {ex.Message}", "CharacterArtLoader");
+            catch (Exception ex)
+            {
+                AppLog.Warning($"CharacterArtLoader: mod texture load failed: {ex.Message}", "CharacterArtLoader");
+            }
         }
 
-        var resPath = ToResPath(relativePath);
+        var resPath = ModArtAssets.ToResPath(relativePath);
         try
         {
-            if (ResourceLoader.Exists(resPath))
-            {
-                return ResourceLoader.Load<Texture2D>(resPath);
-            }
+            return ModArtAssets.LoadResTexture(resPath);
         }
         catch (Exception ex)
         {
             AppLog.Warning($"CharacterArtLoader: resource texture load failed: {ex.Message}", "CharacterArtLoader");
+            return null;
         }
-
-        return null;
     }
 
+    /// <summary>优先从 Mod content 根加载 SpriteFrames，再回退到 <c>res://Resource/Assets/</c>（与贴图口径一致）。</summary>
     public static SpriteFrames? TryLoadSpriteFrames(
         string relativePath,
         string? characterId = null,
@@ -86,34 +84,33 @@ public static class CharacterArtLoader
             return null;
         }
 
-        var resPath = ToResPath(relativePath);
+        ModArtAssets.SyncDefinitionVersion();
+        if (!string.IsNullOrWhiteSpace(characterId)
+            && ModArtAssets.TryResolveModFile(category, characterId, relativePath, out var modFile)
+            && File.Exists(modFile))
+        {
+            try
+            {
+                var modFrames = ModArtAssets.LoadModSpriteFrames(modFile);
+                if (modFrames != null)
+                    return modFrames;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warning($"CharacterArtLoader: mod SpriteFrames load failed: {ex.Message}", "CharacterArtLoader");
+            }
+        }
+
+        var resPath = ModArtAssets.ToResPath(relativePath);
         try
         {
-            if (ResourceLoader.Exists(resPath))
-            {
-                return ResourceLoader.Load<SpriteFrames>(resPath);
-            }
+            return ModArtAssets.LoadResSpriteFrames(resPath);
         }
         catch (Exception ex)
         {
             AppLog.Warning($"CharacterArtLoader: resource SpriteFrames load failed: {ex.Message}", "CharacterArtLoader");
+            return null;
         }
-
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(characterId)
-                && TryResolveModFile(category, characterId, relativePath, out var modFile)
-                && File.Exists(modFile))
-            {
-                return ResourceLoader.Load<SpriteFrames>(modFile);
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warning($"CharacterArtLoader: mod SpriteFrames load failed: {ex.Message}", "CharacterArtLoader");
-        }
-
-        return null;
     }
 
     public static Texture2D? TryLoadCategoryTexture(EContentCategory category, string definitionId, string relativePath)
@@ -121,13 +118,13 @@ public static class CharacterArtLoader
         if (string.IsNullOrWhiteSpace(relativePath) || string.IsNullOrWhiteSpace(definitionId))
             return null;
 
+        ModArtAssets.SyncDefinitionVersion();
         try
         {
-            if (TryResolveModFile(category, definitionId, relativePath, out var modFile) && File.Exists(modFile))
+            if (ModArtAssets.TryResolveModFile(category, definitionId, relativePath, out var modFile)
+                && File.Exists(modFile))
             {
-                var image = Image.LoadFromFile(modFile);
-                if (image != null)
-                    return ImageTexture.CreateFromImage(image);
+                return ModArtAssets.LoadModTexture(modFile);
             }
         }
         catch (Exception ex)
@@ -138,42 +135,10 @@ public static class CharacterArtLoader
         return null;
     }
 
-    private static string ToResPath(string relativePath) =>
-        $"res://Resource/Assets/{relativePath.Replace('\\', '/')}";
-
-    private static bool TryResolveModFile(EContentCategory category, string definitionId, string relativePath, out string fullPath)
+    /// <summary>清空已缓存的贴图、SpriteFrames 与角色头部裁剪（内容重载 / 应用关闭时调用）。</summary>
+    public static void ClearCache()
     {
-        fullPath = "";
-        try
-        {
-            var pipeline = AppRoot.Services.ContentModPipeline;
-            if (!pipeline.Registry.TryGetOwnerModId(category, definitionId, out var modId))
-            {
-                return false;
-            }
-
-            if (!pipeline.ScriptCatalog.TryGetContentRootPath(modId, out var contentRoot))
-            {
-                return false;
-            }
-
-            var relative = relativePath.Replace('/', Path.DirectorySeparatorChar);
-            fullPath = Path.GetFullPath(Path.Combine(contentRoot, relative));
-            var rootFull = Path.GetFullPath(contentRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            if (!fullPath.StartsWith(rootFull, OperatingSystem.IsWindows()
-                    ? StringComparison.OrdinalIgnoreCase
-                    : StringComparison.Ordinal))
-            {
-                fullPath = "";
-                return false;
-            }
-
-            return true;
-        }
-        catch (InvalidOperationException)
-        {
-            // AppRoot 未初始化
-            return false;
-        }
+        ModArtAssets.Clear();
+        CharacterHeadCrop.ClearCache();
     }
 }

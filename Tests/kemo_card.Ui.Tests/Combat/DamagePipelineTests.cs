@@ -640,7 +640,7 @@ public sealed class DamagePipelineTests
         target.SetBaseValue(AttributeIds.DamageTakenScale, generalTaken);
         target.SetBaseValue(AttributeIds.NormalAttackDamageTakenScale, normalTaken);
 
-        sim.NormalAttacks.Execute(sim);
+        LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(expectedHp).Within(0.001f));
     }

@@ -22,6 +22,12 @@ public sealed class DomainLoggerAppLogAdapterTests
     }
 
     [Test]
+    public void EventDispatcherLogger_rejects_null_log()
+    {
+        Assert.Throws<System.ArgumentNullException>(() => new GodotEventDispatcherLogger(null!));
+    }
+
+    [Test]
     public void ContentModLogger_uses_ContentMod_category_without_duplicate_prefix()
     {
         var recording = new RecordingAppLog();

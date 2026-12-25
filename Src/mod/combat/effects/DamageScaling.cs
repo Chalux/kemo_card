@@ -367,14 +367,8 @@ internal static class DamageScaling
             setByCaller[DamageExecution.SetByCallerSkillDamageBonus] = existing + bonus;
         }
 
-        var excessCostBonus = ResolveExcessCostDamageBonus(simulation, parameters);
-        if (excessCostBonus != 0f)
-        {
-            var existing = setByCaller.TryGetValue(DamageExecution.SetByCallerDynamicDealtBonus, out var cur)
-                ? Convert.ToSingle(cur)
-                : 0f;
-            setByCaller[DamageExecution.SetByCallerDynamicDealtBonus] = existing + excessCostBonus;
-        }
+        // 高费溢价增伤由 GameplayEffectApplicator 按同一公式写入 SetByCallerDynamicDealtBonus，
+        // 这里不再重复计算以免被覆盖。
     }
 
     /// <summary>
@@ -392,26 +386,51 @@ internal static class DamageScaling
         if (!parameters.TryGetValue("attackScaleFromOrbs", out var value) || value is null)
             return false;
 
-        if (value is not JsonElement element || element.ValueKind != JsonValueKind.Object)
-            return false;
-
         var elementMask = 0;
         var perOrb = 1f;
         var maxBonus = 0f;
-        foreach (var property in element.EnumerateObject())
+        if (value is JsonElement element)
         {
-            switch (property.Name)
+            if (element.ValueKind != JsonValueKind.Object)
+                return false;
+            foreach (var property in element.EnumerateObject())
             {
-                case "elementMask" when property.Value.TryGetInt32(out var mask):
-                    elementMask = mask;
-                    break;
-                case "perOrb" when property.Value.TryGetSingle(out var per):
-                    perOrb = per;
-                    break;
-                case "maxBonus" when property.Value.TryGetSingle(out var max):
-                    maxBonus = max;
-                    break;
+                switch (property.Name)
+                {
+                    case "elementMask" when property.Value.TryGetInt32(out var mask):
+                        elementMask = mask;
+                        break;
+                    case "perOrb" when property.Value.TryGetSingle(out var per):
+                        perOrb = per;
+                        break;
+                    case "maxBonus" when property.Value.TryGetSingle(out var max):
+                        maxBonus = max;
+                        break;
+                }
             }
+        }
+        else if (value is IReadOnlyDictionary<string, object> dictionary)
+        {
+            // PuerTS 物化的 Dictionary 参数与 JsonElement 参数同口径。
+            foreach (var (key, raw) in dictionary)
+            {
+                switch (key)
+                {
+                    case "elementMask" when ContentParameters.TryInt(raw, out var mask):
+                        elementMask = mask;
+                        break;
+                    case "perOrb" when ContentParameters.TryFloat(raw, out var per):
+                        perOrb = per;
+                        break;
+                    case "maxBonus" when ContentParameters.TryFloat(raw, out var max):
+                        maxBonus = max;
+                        break;
+                }
+            }
+        }
+        else
+        {
+            return false;
         }
 
         var triggered = simulation.CountOrbsTriggeredThisTurn(elementMask);

@@ -17,21 +17,26 @@ public partial class SoundManager : Node, ISoundService
     private readonly AudioStreamPlayer _cuePlayer;
     private readonly UiCombatAudioSynth _cueSynth = new();
     private readonly List<AudioStreamPlayer> _sfxPool = new();
-    private readonly Dictionary<string, AudioStream> _cache = new();
+    private readonly Dictionary<string, AudioStream> _cache = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, LinkedListNode<string>> _cacheNodes = new(StringComparer.Ordinal);
     private readonly LinkedList<string> _cacheOrder = new();
+    private readonly Dictionary<int, Tween> _busFadeTweens = new();
     private readonly int[] _volumePercent = [100, 100, 100];
     private int _muteFlag;
-    private Tween? _muteTween;
+    private bool _muteInitialized;
 
     public SoundManager()
     {
+        // 暂停菜单里也允许完成静音淡入淡出，避免被 SceneTree 暂停冻结。
+        ProcessMode = ProcessModeEnum.Always;
+
         // 在进树前创建子播放器，避免 AddChild 后立刻 Apply Settings 时 _Ready 尚未执行
-        _bgm = CreatePlayer("BgmPlayer", "Sound");
-        _ambient = CreatePlayer("AmbientPlayer", "Sound");
-        _cuePlayer = CreatePlayer("CuePlayer", "SFX");
+        _bgm = CreatePlayer("BgmPlayer", SoundBus.SoundName);
+        _ambient = CreatePlayer("AmbientPlayer", SoundBus.SoundName);
+        _cuePlayer = CreatePlayer("CuePlayer", SoundBus.SfxName);
         for (var i = 0; i < SfxPoolSize; i++)
         {
-            _sfxPool.Add(CreatePlayer($"SfxPlayer_{i}", "SFX"));
+            _sfxPool.Add(CreatePlayer($"SfxPlayer_{i}", SoundBus.SfxName));
         }
     }
 
@@ -125,20 +130,27 @@ public partial class SoundManager : Node, ISoundService
         var clamped = Math.Clamp(volumePercent, 0, 100);
         _volumePercent[busIndex] = clamped;
 
-        if (busIndex >= EngineBusCount)
+        var engineBus = ResolveEngineBus(busIndex);
+        if (engineBus < 0)
         {
             // 总线布局没生效（引擎只有 Master）时只记录设置值并告警，
             // 不能把越界索引传给引擎，否则 AudioServer 会直接报原生越界错误。
             AppLog.Warning(
-                $"总线 {busIndex} 在引擎中不存在（当前 {AudioServer.BusCount} 条），音量仅记录未应用；请检查 {BusLayoutPath}",
+                $"总线 {busIndex}（{SoundBus.NameOf(busIndex)}）在引擎中不存在（当前 {AudioServer.BusCount} 条），"
+                + $"音量仅记录未应用；请检查 {BusLayoutPath}",
                 "Sound");
             return;
         }
 
-        if (!IsMuted(busIndex))
+        if (IsMuted(busIndex))
         {
-            AudioServer.SetBusVolumeLinear(busIndex, clamped / 100f);
+            // 静音中只记录音量，取消静音时再应用；若正处于淡出，让淡出继续走完。
+            return;
         }
+
+        // 淡入/淡出途中调整音量：终止旧的淡入 Tween，立即对齐新目标，避免下一帧被旧目标覆盖。
+        KillBusFade(busIndex);
+        AudioServer.SetBusVolumeLinear(engineBus, clamped / 100f);
     }
 
     public int GetBusVolumePercent(int busIndex)
@@ -154,69 +166,65 @@ public partial class SoundManager : Node, ISoundService
 
     public void SetMuteFlag(int muteFlag)
     {
+        // 首次（启动装配）且尚无播放器发声时直接落到目标状态：不能解除旧静音再从满音量淡出 0.5s，
+        // 否则已保存为静音的玩家启动瞬间会先听到半秒声音。
+        if (!_muteInitialized)
+        {
+            _muteInitialized = true;
+            if (!AnyPlayerPlaying())
+            {
+                _muteFlag = muteFlag;
+                KillAllBusFades();
+                ApplyMuteFlagsImmediate();
+                ApplyStreamPausedFromFlags();
+                return;
+            }
+        }
+
         var flip = _muteFlag ^ muteFlag;
         _muteFlag = muteFlag;
 
-        ApplyStreamPaused();
-
         if (flip == 0)
         {
+            KillAllBusFades();
             ApplyMuteFlagsImmediate();
+            ApplyStreamPausedFromFlags();
             return;
         }
 
-        _muteTween?.Kill();
-        _muteTween = CreateTween();
-        _muteTween.SetParallel(true);
-
-        for (var bus = 0; bus < EngineBusCount; bus++)
+        // 取消静音时立即恢复音频流，再淡入，避免淡入期间 BGM/环境音仍处于 StreamPaused。
+        // 进入静音时不在开头暂停，等淡出结束回调再暂停（否则淡出会在已暂停的播放器上进行）。
+        if (!IsMuted(SoundBus.Sound))
         {
-            if ((flip & (1 << bus)) == 0)
-            {
-                continue;
-            }
-
-            var busIndex = bus;
-            var targetLinear = IsMuted(busIndex) ? 0f : _volumePercent[busIndex] / 100f;
-            var fromLinear = IsMuted(busIndex)
-                ? _volumePercent[busIndex] / 100f
-                : 0f;
-
-            // 取消静音：先 unmute，从 0 淡入到目标
-            // 进入静音：短暂 unmute 以便用音量淡出，结束后再 mute
-            AudioServer.SetBusMute(busIndex, false);
-
-            _muteTween.TweenMethod(
-                Callable.From((float v) => AudioServer.SetBusVolumeLinear(busIndex, v)),
-                fromLinear,
-                targetLinear,
-                MuteFadeSeconds);
-
-            if (IsMuted(busIndex))
-            {
-                var captured = busIndex;
-                _muteTween.TweenCallback(Callable.From(() =>
-                {
-                    AudioServer.SetBusMute(captured, true);
-                    AudioServer.SetBusVolumeLinear(captured, _volumePercent[captured] / 100f);
-                })).SetDelay(MuteFadeSeconds);
-            }
+            ApplyStreamPausedFromFlags();
         }
 
-        // 未 flip 的总线立即对齐 mute/音量
-        for (var bus = 0; bus < EngineBusCount; bus++)
+        for (var bus = 0; bus < SoundBus.Count; bus++)
         {
-            if ((flip & (1 << bus)) != 0)
+            var engineBus = ResolveEngineBus(bus);
+            if (engineBus < 0)
             {
                 continue;
             }
 
-            var muted = IsMuted(bus);
-            AudioServer.SetBusMute(bus, muted);
-            if (!muted)
+            if ((flip & (1 << bus)) == 0)
             {
-                AudioServer.SetBusVolumeLinear(bus, _volumePercent[bus] / 100f);
+                // 未翻转总线不要打断仍在进行的淡入/淡出。
+                if (!_busFadeTweens.ContainsKey(bus))
+                {
+                    ApplyBusImmediate(bus, engineBus);
+                }
+
+                continue;
             }
+
+            BeginBusFade(bus, engineBus);
+        }
+
+        // 引擎缺少 Sound 总线时淡出回调不会执行，仍按逻辑标志收敛播放器暂停状态。
+        if ((flip & (1 << SoundBus.Sound)) != 0 && ResolveEngineBus(SoundBus.Sound) < 0)
+        {
+            ApplyStreamPausedFromFlags();
         }
     }
 
@@ -224,31 +232,124 @@ public partial class SoundManager : Node, ISoundService
 
     private void ApplyMuteFlagsImmediate()
     {
-        for (var bus = 0; bus < EngineBusCount; bus++)
+        for (var bus = 0; bus < SoundBus.Count; bus++)
         {
-            var muted = IsMuted(bus);
-            AudioServer.SetBusMute(bus, muted);
-            if (!muted)
+            var engineBus = ResolveEngineBus(bus);
+            if (engineBus < 0)
             {
-                AudioServer.SetBusVolumeLinear(bus, _volumePercent[bus] / 100f);
+                continue;
             }
+
+            ApplyBusImmediate(bus, engineBus);
         }
     }
 
-    private void ApplyStreamPaused()
+    private void ApplyBusImmediate(int logicalBus, int engineBus)
+    {
+        var muted = IsMuted(logicalBus);
+        AudioServer.SetBusMute(engineBus, muted);
+        // 静音时把线性音量归零（静音状态下不可闻），这样下次取消静音会从 0 开始淡入，
+        // 而不是从旧的满音量直接跳变。
+        AudioServer.SetBusVolumeLinear(engineBus, muted ? 0f : _volumePercent[logicalBus] / 100f);
+    }
+
+    private void BeginBusFade(int logicalBus, int engineBus)
+    {
+        KillBusFade(logicalBus);
+
+        if (!IsInsideTree())
+        {
+            // 未进树无法 CreateTween，直接落到目标状态。
+            ApplyBusImmediate(logicalBus, engineBus);
+            return;
+        }
+
+        var muted = IsMuted(logicalBus);
+        var currentLinear = AudioServer.GetBusVolumeLinear(engineBus);
+        var targetLinear = muted ? 0f : _volumePercent[logicalBus] / 100f;
+        if (Mathf.IsEqualApprox(currentLinear, targetLinear))
+        {
+            ApplyBusImmediate(logicalBus, engineBus);
+            return;
+        }
+
+        // 淡出期间保持总线未静音，结束时再静音；取消静音则从当前实际音量淡入。
+        AudioServer.SetBusMute(engineBus, false);
+        var tween = CreateTween();
+        if (tween is null)
+        {
+            ApplyBusImmediate(logicalBus, engineBus);
+            return;
+        }
+
+        tween.SetPauseMode(Tween.TweenPauseMode.Process);
+        _busFadeTweens[logicalBus] = tween;
+        tween.TweenMethod(
+            Callable.From((float v) => AudioServer.SetBusVolumeLinear(engineBus, v)),
+            currentLinear,
+            targetLinear,
+            MuteFadeSeconds);
+        tween.TweenCallback(Callable.From(() => FinishBusFade(logicalBus, engineBus)));
+    }
+
+    private void FinishBusFade(int logicalBus, int engineBus)
+    {
+        _busFadeTweens.Remove(logicalBus);
+        ApplyBusImmediate(logicalBus, engineBus);
+        ApplyStreamPausedFromFlags();
+    }
+
+    private void KillBusFade(int logicalBus)
+    {
+        if (_busFadeTweens.Remove(logicalBus, out var tween) && GodotObject.IsInstanceValid(tween))
+        {
+            tween.Kill();
+        }
+    }
+
+    private void KillAllBusFades()
+    {
+        foreach (var tween in _busFadeTweens.Values)
+        {
+            if (GodotObject.IsInstanceValid(tween))
+            {
+                tween.Kill();
+            }
+        }
+
+        _busFadeTweens.Clear();
+    }
+
+    private void ApplyStreamPausedFromFlags()
     {
         var soundMuted = IsMuted(SoundBus.Sound);
         _bgm.StreamPaused = soundMuted;
         _ambient.StreamPaused = soundMuted;
     }
 
+    private bool AnyPlayerPlaying()
+    {
+        if (_bgm.Playing || _ambient.Playing || _cuePlayer.Playing)
+        {
+            return true;
+        }
+
+        foreach (var player in _sfxPool)
+        {
+            if (player.Playing)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private bool IsMuted(int busIndex) => (_muteFlag & (1 << busIndex)) != 0;
 
-    /// <summary>
-    /// 引擎中实际存在的总线数。总线布局（<see cref="BusLayoutPath"/>）加载失败时引擎只剩 Master，
-    /// 此时 SoundBus 里的索引对引擎是越界的，所有引擎侧调用都必须按这个上限收敛。
-    /// </summary>
-    private static int EngineBusCount => Math.Min(SoundBus.Count, AudioServer.BusCount);
+    /// <summary>逻辑总线 → 引擎总线索引；总线布局缺失时返回 -1（调用方收敛处理）。</summary>
+    private static int ResolveEngineBus(int busIndex) =>
+        AudioServer.GetBusIndex(SoundBus.NameOf(busIndex));
 
     #endregion
 
@@ -257,6 +358,7 @@ public partial class SoundManager : Node, ISoundService
     public void ClearCache()
     {
         _cache.Clear();
+        _cacheNodes.Clear();
         _cacheOrder.Clear();
     }
 
@@ -271,8 +373,13 @@ public partial class SoundManager : Node, ISoundService
     {
         if (_cache.TryGetValue(resourcePath, out var cached))
         {
-            _cacheOrder.Remove(resourcePath);
-            _cacheOrder.AddLast(resourcePath);
+            if (_cacheNodes.Remove(resourcePath, out var node))
+            {
+                _cacheOrder.Remove(node);
+                _cacheOrder.AddLast(node);
+                _cacheNodes[resourcePath] = node;
+            }
+
             return cached;
         }
 
@@ -289,17 +396,26 @@ public partial class SoundManager : Node, ISoundService
             return null;
         }
 
-        if (_cache.Count >= MaxCacheSize && _cacheOrder.First != null)
+        if (_cache.Count >= MaxCacheSize && _cacheOrder.First is { } oldestNode)
         {
-            var oldest = _cacheOrder.First.Value;
+            var oldest = oldestNode.Value;
             _cacheOrder.RemoveFirst();
             _cache.Remove(oldest);
+            _cacheNodes.Remove(oldest);
         }
 
         _cache[resourcePath] = stream;
-        _cacheOrder.AddLast(resourcePath);
+        var addedNode = _cacheOrder.AddLast(resourcePath);
+        _cacheNodes[resourcePath] = addedNode;
         return stream;
     }
 
     #endregion
+
+    public override void _ExitTree()
+    {
+        KillAllBusFades();
+        ClearCache();
+        base._ExitTree();
+    }
 }

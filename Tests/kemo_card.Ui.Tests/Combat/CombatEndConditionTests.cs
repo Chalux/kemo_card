@@ -39,8 +39,7 @@ public sealed class CombatEndConditionTests
     }
 
     /// <summary>
-    /// 同归于尽必须判负：胜利规则 Priority(900) 低于判负规则(1000)，
-    /// 此前它无条件写 Victory，会把先跑出来的判负改写成胜利。
+    /// 同归于尽必须判负：判负规则 Priority(900) 先执行，胜利规则(1000) 只填充未决结果。
     /// </summary>
     [Test]
     public void Simultaneous_death_resolves_to_defeat_not_victory()
@@ -108,7 +107,6 @@ public sealed class CombatEndConditionTests
 
         Assert.That(success, Is.True);
         Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Victory), "最后一名敌人死亡即结算");
-        Assert.That(sim.NormalAttacks.ExecutionCount, Is.Zero, "全灭后不再空放普攻");
     }
 
     [TestCase(false)]
@@ -138,7 +136,6 @@ public sealed class CombatEndConditionTests
         Assert.That(sim.Phase, Is.EqualTo(hasSurvivingWave ? ECombatPhase.Player : ECombatPhase.Victory));
         Assert.That(sim.EnemyTeam.AllDefeated, Is.EqualTo(!hasSurvivingWave));
         Assert.That(sim.TurnNumber, Is.EqualTo(turn));
-        Assert.That(sim.NormalAttacks.ExecutionCount, Is.Zero);
     }
 
     [TestCase(false)]
@@ -168,7 +165,6 @@ public sealed class CombatEndConditionTests
         Assert.That(sim.TurnNumber, Is.EqualTo(turnBefore), "玩家行动中换波保留回合");
         Assert.That(sim.EnemyTeam.Enemies, Has.Count.EqualTo(1));
         Assert.That(sim.EnemyTeam.Enemies[0].IsAlive, Is.True, "新波敌人已登场");
-        Assert.That(sim.NormalAttacks.ExecutionCount, Is.Zero, "被切掉的回合不空放普攻");
     }
 
     #region 换波补跑回合结束（2026-09-26）

@@ -82,7 +82,7 @@ public sealed class CombatTutorialGuide
             : CombatTutorialStep.DefeatDummy;
     }
 
-    public bool CanEndTurn(bool anyOtherSlotCanPlay, out string? blockHintKey)
+    public bool CanEndTurn(bool anyOtherSlotCanPlay, out string? blockHintKey, bool hasSwitchableSlot = true)
     {
         blockHintKey = null;
         if (!IsActive)
@@ -102,7 +102,8 @@ public sealed class CombatTutorialGuide
                 LastRetryHintKey = blockHintKey;
                 return false;
             case CombatTutorialStep.SwitchAndPlaySecondCard:
-                if (_switchedInStep2 && !anyOtherSlotCanPlay)
+                // 单人队没有第二个可切换的角色，直接放行；多人队仍需先切到另一角色且该角色确实无牌可打。
+                if (!hasSwitchableSlot || (_switchedInStep2 && !anyOtherSlotCanPlay))
                 {
                     Step = CombatTutorialStep.EndTurnEnterMarble;
                     LastFeedbackKey = "UI_TUTORIAL_FEEDBACK_STEP2_NO_CARD";

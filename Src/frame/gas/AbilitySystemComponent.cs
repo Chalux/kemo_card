@@ -37,6 +37,8 @@ public sealed class AbilitySystemComponent
     /// </remarks>
     public void SetBaseValue(string attributeId, float baseValue)
     {
+        if (!float.IsFinite(baseValue))
+            baseValue = 0f;
         // 只发布最终聚合值，避免观察者把写入基础值的中间状态当成有效属性。
         Attributes.GetOrCreate(attributeId).SetBase(baseValue);
         Aggregator.Recalculate(attributeId);
@@ -59,7 +61,8 @@ public sealed class AbilitySystemComponent
 
             UpdateSuspensionState(effect, deferRecalculate: false);
 
-            if (effect.IsSuspended)
+            // 恢复时派发的 onApply 钩子可能移除自身；后续周期与钩子不得再作用于已移除效果。
+            if (effect.IsSuspended || !_activeEffects.Contains(effect))
                 continue;
 
             if (effect.OnTurnStart())
@@ -99,17 +102,9 @@ public sealed class AbilitySystemComponent
                 expired.Add(effect);
         }
 
-        foreach (var effect in expired)
-        {
-            if (!_activeEffects.Contains(effect) || !effect.IsExpired)
-                continue;
-            RemoveActiveEffect(effect.Handle);
-        }
-
-        if (expired.Count > 0)
-            RefreshGrantedTags();
-
-        Aggregator.RecalculateAll();
+        // 批量移除到期效果，只在结束后统一刷新一次标签与聚合值。
+        if (expired.Count == 0 || !RemoveActiveEffectsCore(expired))
+            Aggregator.RecalculateAll();
     }
 
     public ApplyGameplayEffectResult ApplyGameplayEffect(GameplayEffectSpec spec)
@@ -136,14 +131,13 @@ public sealed class AbilitySystemComponent
     public bool RemoveActiveEffect(Guid handle, bool invokeRemoveHooks = true)
     {
         var effect = _activeEffects.FirstOrDefault(item => item.Handle == handle);
-        if (!RemoveActiveEffectInternal(handle))
+        if (effect is null || !RemoveActiveEffectInternal(handle))
             return false;
 
         RefreshGrantedTags();
         Aggregator.RecalculateAll();
-        if (effect is not null)
-            ActiveEffectRemoved?.Invoke(effect);
-        if (invokeRemoveHooks && effect is not null && !effect.IsSuspended && effect.Def.Hooks.OnRemove.Count > 0)
+        ActiveEffectRemoved?.Invoke(effect);
+        if (invokeRemoveHooks && effect.HasAppliedHooks && effect.Def.Hooks.OnRemove.Count > 0)
             HookDispatcher?.DispatchRemove(effect, effect.Def.Hooks.OnRemove);
         return true;
     }
@@ -156,6 +150,32 @@ public sealed class AbilitySystemComponent
 
         _activeEffects.RemoveAt(index);
         Aggregator.RemoveModifiersForHandle(handle);
+        return true;
+    }
+
+    /// <summary>批量移除已从列表摘除的效果，结束后只刷新一次标签/聚合值，再逐个派发移除事件与钩子。</summary>
+    private bool RemoveActiveEffectsCore(IReadOnlyList<ActiveGameplayEffect> effects)
+    {
+        List<ActiveGameplayEffect>? removed = null;
+        foreach (var effect in effects)
+        {
+            if (!RemoveActiveEffectInternal(effect.Handle))
+                continue;
+            (removed ??= new List<ActiveGameplayEffect>()).Add(effect);
+        }
+
+        if (removed is null)
+            return false;
+
+        RefreshGrantedTags();
+        Aggregator.RecalculateAll();
+        foreach (var effect in removed)
+        {
+            ActiveEffectRemoved?.Invoke(effect);
+            if (effect.HasAppliedHooks && effect.Def.Hooks.OnRemove.Count > 0)
+                HookDispatcher?.DispatchRemove(effect, effect.Def.Hooks.OnRemove);
+        }
+
         return true;
     }
 
@@ -173,26 +193,44 @@ public sealed class AbilitySystemComponent
 
     private void ExecuteInstantValues(GameplayEffectSpec spec)
     {
-        var changedAttributes = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var modifierDef in spec.Def.Modifiers)
+        if (spec.Def.Modifiers.Count > 0)
         {
-            if (string.IsNullOrWhiteSpace(modifierDef.AttributeId))
-                continue;
-
-            var magnitude = EvaluateMagnitude(spec, modifierDef.Magnitude);
-            foreach (var attributeId in ResolveModifierAttributeIds(modifierDef))
+            var pendingAttributes = new HashSet<string>(StringComparer.Ordinal);
+            void FlushPending()
             {
-                ApplyInstantModifier(attributeId, modifierDef.Operation, magnitude);
-                changedAttributes.Add(attributeId);
+                if (pendingAttributes.Count == 0)
+                    return;
+                foreach (var attributeId in pendingAttributes)
+                    Aggregator.Recalculate(attributeId);
+                pendingAttributes.Clear();
             }
-        }
 
-        foreach (var attributeId in changedAttributes)
-            Aggregator.Recalculate(attributeId);
+            foreach (var modifierDef in spec.Def.Modifiers)
+            {
+                if (string.IsNullOrWhiteSpace(modifierDef.AttributeId))
+                    continue;
+
+                // AttributeBased 修饰符会读取 CurrentValue：先发布此前批量写入的 Base，保证顺序语义。
+                if (modifierDef.Magnitude.Kind == EMagnitudeKind.AttributeBased)
+                    FlushPending();
+
+                var magnitude = EvaluateMagnitude(spec, modifierDef.Magnitude);
+                if (!float.IsFinite(magnitude))
+                    continue;
+
+                foreach (var attributeId in ResolveModifierAttributeIds(modifierDef))
+                {
+                    ApplyInstantModifier(attributeId, modifierDef.Operation, magnitude);
+                    pendingAttributes.Add(attributeId);
+                }
+            }
+
+            // 基础值全部写完后再按属性统一重算一次，避免 SetBaseValue 逐条重算导致事件双发。
+            FlushPending();
+        }
 
         if (spec.Def.Executions.Count > 0)
             _executionRunner.Run(spec, this);
-
     }
 
     private ApplyGameplayEffectResult ApplyActiveEffect(GameplayEffectSpec spec)
@@ -201,11 +239,19 @@ public sealed class AbilitySystemComponent
         if (existing is not null)
         {
             var changed = existing.AddStack();
-            RegisterEffectModifiers(existing);
-            RefreshGrantedTags();
-            spec.ActiveEffectRegistered?.Invoke(existing);
-            if (changed && !existing.IsSuspended && existing.Def.Hooks.OnStackChanged.Count > 0)
-                HookDispatcher?.DispatchStackChanged(existing, existing.Def.Hooks.OnStackChanged);
+            var parametersChanged = !SetByCallerEquals(existing.Spec.SetByCaller, spec.SetByCaller);
+            if (changed || parametersChanged)
+            {
+                existing.RefreshSpec(spec);
+                RegisterEffectModifiers(existing);
+                RefreshGrantedTags();
+                if (_activeEffects.Contains(existing))
+                    spec.ActiveEffectRegistered?.Invoke(existing);
+                if (changed && _activeEffects.Contains(existing) && !existing.IsSuspended &&
+                    existing.Def.Hooks.OnStackChanged.Count > 0)
+                    HookDispatcher?.DispatchStackChanged(existing, existing.Def.Hooks.OnStackChanged);
+            }
+
             return new ApplyGameplayEffectResult(true, Handle: existing.Handle);
         }
 
@@ -213,13 +259,21 @@ public sealed class AbilitySystemComponent
         if (active.IsExpired)
             return new ApplyGameplayEffectResult(false, "Effect expired immediately.");
 
-        UpdateSuspensionState(active);
         _activeEffects.Add(active);
+        // 先纳入自身 GrantedTags 再判定 OngoingRequiredTags：自身标签可满足自身持续条件，不能误休眠。
+        RefreshGrantedTagsCore();
+        if (active.Def.OngoingRequiredTags.Count > 0 && !Tags.HasAll(active.Def.OngoingRequiredTags))
+        {
+            active.IsSuspended = true;
+            // 休眠效果不授予标签。
+            RefreshGrantedTagsCore();
+        }
+
         RegisterEffectModifiers(active);
         RefreshGrantedTags();
-        spec.ActiveEffectRegistered?.Invoke(active);
-        if (_activeEffects.Contains(active) && !active.IsSuspended && active.Def.Hooks.OnApply.Count > 0)
-            HookDispatcher?.DispatchApply(active, active.Def.Hooks.OnApply);
+        if (_activeEffects.Contains(active))
+            spec.ActiveEffectRegistered?.Invoke(active);
+        NotifyEffectActivated(active);
         return new ApplyGameplayEffectResult(true, Handle: active.Handle);
     }
 
@@ -230,7 +284,7 @@ public sealed class AbilitySystemComponent
 
         foreach (var effect in _activeEffects)
         {
-            if (!string.Equals(effect.Def.Id, spec.Def.Id, StringComparison.Ordinal))
+            if (effect.IsExpired || !string.Equals(effect.Def.Id, spec.Def.Id, StringComparison.Ordinal))
                 continue;
 
             if (spec.Def.StackingPolicy == EStackingPolicy.AggregateByTarget)
@@ -255,7 +309,11 @@ public sealed class AbilitySystemComponent
             if (string.IsNullOrWhiteSpace(modifierDef.AttributeId))
                 continue;
 
-            var magnitude = EvaluateMagnitude(effect.Spec, modifierDef.Magnitude) * effect.Stacks;
+            var baseMagnitude = EvaluateMagnitude(effect.Spec, modifierDef.Magnitude);
+            var magnitude = AttributeModifier.ScaleMagnitudeByStacks(modifierDef.Operation, baseMagnitude, effect.Stacks);
+            if (!float.IsFinite(magnitude))
+                continue;
+
             foreach (var attributeId in ResolveModifierAttributeIds(modifierDef))
             {
                 if (!grouped.TryGetValue(attributeId, out var modifiers))
@@ -301,13 +359,15 @@ public sealed class AbilitySystemComponent
             {
                 SourceAsc = spec.SourceAsc,
                 TargetAsc = this,
-                SetByCaller = spec.SetByCaller.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+                SetByCaller = spec.SetByCaller,
             });
     }
 
     private void ApplyInstantModifier(string attributeId, EAttributeModifierOp operation, float magnitude)
     {
         var baseValue = Attributes.GetBaseValue(attributeId);
+        if (!float.IsFinite(baseValue))
+            baseValue = 0f;
         var updated = operation switch
         {
             EAttributeModifierOp.Add => baseValue + magnitude,
@@ -316,7 +376,11 @@ public sealed class AbilitySystemComponent
             EAttributeModifierOp.Override => magnitude,
             _ => baseValue,
         };
-        SetBaseValue(attributeId, updated);
+        if (!float.IsFinite(updated))
+            return;
+
+        // 只写基础值；调用方在批末统一 Recalculate，避免中间值广播与重复重算。
+        Attributes.GetOrCreate(attributeId).SetBase(updated);
     }
 
     public bool CanApplyGameplayEffect(GameplayEffectSpec spec)
@@ -343,21 +407,15 @@ public sealed class AbilitySystemComponent
         if (removeTags.Count == 0)
             return;
 
-        var toRemove = new List<Guid>();
+        var toRemove = new List<ActiveGameplayEffect>();
         foreach (var effect in _activeEffects)
         {
             if (EffectMatchesAnyRemoveTag(effect, removeTags))
-                toRemove.Add(effect.Handle);
+                toRemove.Add(effect);
         }
-
-        foreach (var handle in toRemove)
-            RemoveActiveEffect(handle);
 
         if (toRemove.Count > 0)
-        {
-            RefreshGrantedTags();
-            Aggregator.RecalculateAll();
-        }
+            RemoveActiveEffectsCore(toRemove);
     }
 
     private static bool EffectMatchesAnyRemoveTag(ActiveGameplayEffect effect, IReadOnlyList<string> removeTags)
@@ -399,6 +457,8 @@ public sealed class AbilitySystemComponent
             return;
 
         _refreshingSuspensions = true;
+        List<ActiveGameplayEffect>? resumed = null;
+        var changedAny = false;
         try
         {
             var changed = true;
@@ -411,17 +471,31 @@ public sealed class AbilitySystemComponent
                     if (effect.IsExpired || !_activeEffects.Contains(effect))
                         continue;
 
-                    if (UpdateSuspensionState(effect, deferRecalculate: false, refreshTags: false))
-                        changed = true;
+                    if (!UpdateSuspensionState(effect, deferRecalculate: true, refreshTags: false))
+                        continue;
+
+                    changed = true;
+                    changedAny = true;
+                    if (!effect.IsSuspended)
+                        (resumed ??= new List<ActiveGameplayEffect>()).Add(effect);
                 }
 
                 if (changed)
                     RefreshGrantedTagsCore();
             }
+
+            if (changedAny)
+                Aggregator.RecalculateAll();
         }
         finally
         {
             _refreshingSuspensions = false;
+        }
+
+        if (resumed is not null)
+        {
+            foreach (var effect in resumed)
+                NotifyEffectActivated(effect);
         }
     }
 
@@ -442,16 +516,48 @@ public sealed class AbilitySystemComponent
         if (shouldSuspend)
         {
             Aggregator.RemoveModifiersForHandle(effect.Handle);
-            if (!deferRecalculate)
-                Aggregator.RecalculateAll();
         }
         else
         {
-            RegisterEffectModifiers(effect, recalculate: !deferRecalculate);
+            RegisterEffectModifiers(effect, recalculate: false);
         }
 
+        if (!deferRecalculate)
+            Aggregator.RecalculateAll();
         if (refreshTags)
             RefreshGrantedTags();
+        // 批量挂起评估把激活通知延后到重算与标签刷新完成之后，避免钩子读到旧属性/旧标签。
+        if (!shouldSuspend && !deferRecalculate)
+            NotifyEffectActivated(effect);
+        return true;
+    }
+
+    /// <summary>效果首次进入活跃状态时派发一次 onApply，并与移除时的 onRemove 配对。</summary>
+    private void NotifyEffectActivated(ActiveGameplayEffect effect)
+    {
+        if (effect.HasAppliedHooks || effect.IsExpired || effect.IsSuspended || !_activeEffects.Contains(effect))
+            return;
+
+        effect.HasAppliedHooks = true;
+        if (effect.Def.Hooks.OnApply.Count > 0)
+            HookDispatcher?.DispatchApply(effect, effect.Def.Hooks.OnApply);
+    }
+
+    private static bool SetByCallerEquals(IReadOnlyDictionary<string, float> left, IReadOnlyDictionary<string, float> right)
+    {
+        if (ReferenceEquals(left, right))
+            return true;
+        if (left.Count != right.Count)
+            return false;
+
+        foreach (var pair in left)
+        {
+            if (!right.TryGetValue(pair.Key, out var value))
+                return false;
+            if (pair.Value != value && !(float.IsNaN(pair.Value) && float.IsNaN(value)))
+                return false;
+        }
+
         return true;
     }
 }

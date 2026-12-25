@@ -35,7 +35,7 @@ public sealed class NormalAttackMechanicsTests
             [Character("owner", 10f), Character("helper", 20f)],
             followUp: [(1, 100f, null)]);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.SlotIndex, Is.EqualTo(0), "第 1 回合归属槽位 1（索引 0）");
@@ -53,7 +53,7 @@ public sealed class NormalAttackMechanicsTests
             [Character("owner", 10f), Character("helper", 20f)],
             followUp: [(1, 50f, null), (1, 80f, FollowUpBuff2)]);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         // 两个追打 buff 只取最高：80% × 20 = 16（不与 50% 叠加）。
         Assert.That(result!.FollowUpDamage, Is.EqualTo(16f).Within(0.001f));
@@ -65,7 +65,7 @@ public sealed class NormalAttackMechanicsTests
     {
         using var sim = Build([Character("owner", 10f)], followUp: [(0, 100f, null)]);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result!.ParticipantCount, Is.EqualTo(1), "归属者自己持追打不重复出手");
         Assert.That(EnemyHp(sim), Is.EqualTo(500f - 10f).Within(0.001f));
@@ -80,7 +80,7 @@ public sealed class NormalAttackMechanicsTests
             followUp: [(1, 50f, null)],
             enemyPhysicalDefense: 4f);
 
-        sim.NormalAttacks.Execute(sim);
+        LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(EnemyHp(sim), Is.EqualTo(500f - 6f - 6f).Within(0.001f));
     }
@@ -92,7 +92,7 @@ public sealed class NormalAttackMechanicsTests
             [Character("owner", 10f), Character("helper", 20f)],
             followUp: [(1, null, null)]);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result!.FollowUpDamage, Is.EqualTo(20f).Within(0.001f), "缺省 100%");
     }
@@ -109,7 +109,7 @@ public sealed class NormalAttackMechanicsTests
             followUp: [(1, 100f, null)],
             extraAttacks: [0]);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result!.Executions, Is.EqualTo(2), "1 + NormalAttackCount");
         Assert.That(result.Strikes, Has.Count.EqualTo(4), "每轮：归属者 + 追打者");
@@ -122,7 +122,7 @@ public sealed class NormalAttackMechanicsTests
         // 两个**不同**的普攻次数 buff（各自的 id）叠在同一个角色上：属性口径天然可加。
         using var sim = Build([Character("owner", 10f)], extraAttacks: [0, 0]);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result!.Executions, Is.EqualTo(3), "1 + 两个各 +1 的 buff");
         Assert.That(EnemyHp(sim), Is.EqualTo(500f - 30f).Within(0.001f));
@@ -137,7 +137,7 @@ public sealed class NormalAttackMechanicsTests
     {
         using var sim = Build([Character("owner", 10f)], dealtScale: [0]);
 
-        sim.NormalAttacks.Execute(sim);
+        LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(EnemyHp(sim), Is.EqualTo(500f - 15f).Within(0.001f), "10 × (1 + 0.5)");
     }
@@ -147,7 +147,7 @@ public sealed class NormalAttackMechanicsTests
     {
         using var sim = Build([Character("owner", 10f)], enemyNormalAttackTakenScale: 0.25f);
 
-        sim.NormalAttacks.Execute(sim);
+        LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(EnemyHp(sim), Is.EqualTo(500f - 12.5f).Within(0.001f), "10 × (1 + 0.25)");
     }

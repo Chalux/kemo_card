@@ -60,6 +60,9 @@ public sealed class ModStartupResult : IUiFacadeProvider
 
     public required EnemyAiScriptInvoker EnemyAiScriptInvoker { get; init; }
 
+    /// <summary>内容 Mod 翻译加载器：Shutdown 时需要清理已注册到 TranslationServer 的翻译。</summary>
+    public IContentModTranslationLoader? TranslationLoader { get; init; }
+
     /// <summary>
     /// 按归属解析界面门面（ui-mod-binding 规格 §5.4）。界面只允许取「自己功能」的门面，
     /// 取代此前直接访问 <c>AppRoot.Services</c> 的跨功能取数。
@@ -89,28 +92,46 @@ public sealed class ModFactory
         RegisterBuiltinConditions();
         var content = BootstrapContentMods(context, global.Mod);
 
-        // 内容 Mod 规格 §5：内容指纹与注册表版本联动，写进全局存档以便 Run 存档判断内容是否被改动。
-        // 冷启动的 Rebuild 在 BootstrapContentMods 内完成；之后新增的 Rebuild 调用点（如未来的主菜单 Mod 设置）
-        // 同样需要回写指纹。
-        global.Controller.UpdateContentVersionHash(content.Pipeline.Registry.ContentVersionHash);
-
-        var result = new ModStartupResult
+        try
         {
-            GlobalMod = global.Mod,
-            GlobalController = global.Controller,
-            GlobalSaveService = global.SaveService,
-            ContentModPipeline = content.Pipeline,
-            ScriptRuntime = content.ScriptRuntime,
-            ContentEffectScriptHost = content.ContentEffectScriptHost,
-            StoryScriptInvoker = content.StoryScriptInvoker,
-            EventScriptInvoker = content.EventScriptInvoker,
-            BattleScriptInvoker = content.BattleScriptInvoker,
-            EnemyAiScriptInvoker = content.EnemyAiScriptInvoker,
-        };
+            // 内容 Mod 规格 §5：内容指纹与注册表版本联动，写进全局存档以便 Run 存档判断内容是否被改动。
+            // 冷启动的 Rebuild 在 BootstrapContentMods 内完成；之后新增的 Rebuild 调用点（如未来的主菜单 Mod 设置）
+            // 同样需要回写指纹。
+            global.Controller.UpdateContentVersionHash(content.Pipeline.Registry.ContentVersionHash);
 
-        AppRoot.Initialize(result);
-        RegisterBuiltinKeywords();
-        return result;
+            var result = new ModStartupResult
+            {
+                GlobalMod = global.Mod,
+                GlobalController = global.Controller,
+                GlobalSaveService = global.SaveService,
+                ContentModPipeline = content.Pipeline,
+                ScriptRuntime = content.ScriptRuntime,
+                ContentEffectScriptHost = content.ContentEffectScriptHost,
+                StoryScriptInvoker = content.StoryScriptInvoker,
+                EventScriptInvoker = content.EventScriptInvoker,
+                BattleScriptInvoker = content.BattleScriptInvoker,
+                EnemyAiScriptInvoker = content.EnemyAiScriptInvoker,
+                TranslationLoader = content.TranslationLoader,
+            };
+
+            RegisterBuiltinKeywords();
+            AppRoot.Initialize(result);
+            return result;
+        }
+        catch
+        {
+            // 启动装配中途失败时释放已创建的脚本运行时，避免原生 ScriptEnv 泄漏。
+            try
+            {
+                content.ScriptRuntime.Dispose();
+            }
+            catch (Exception)
+            {
+                // 保留原始启动异常
+            }
+
+            throw;
+        }
     }
 
     private static void RegisterBuiltinKeywords()
@@ -132,7 +153,9 @@ public sealed class ModFactory
         ModStartupContext context)
     {
         var mod = new GlobalMod();
-        var saveService = new GlobalSaveService(context.SaveDirectory);
+        var saveService = new GlobalSaveService(
+            context.SaveDirectory,
+            message => AppLog.Warning(message, "Save"));
         var controller = new GlobalModController(mod, saveService);
 
         controller.LoadFromDisk();
@@ -167,7 +190,8 @@ public sealed class ModFactory
         StoryScriptInvoker StoryScriptInvoker,
         EventScriptInvoker EventScriptInvoker,
         BattleScriptInvoker BattleScriptInvoker,
-        EnemyAiScriptInvoker EnemyAiScriptInvoker) BootstrapContentMods(
+        EnemyAiScriptInvoker EnemyAiScriptInvoker,
+        IContentModTranslationLoader TranslationLoader) BootstrapContentMods(
         ModStartupContext context,
         GlobalMod globalMod)
     {
@@ -180,38 +204,56 @@ public sealed class ModFactory
         var registry = new GameDefinitionRegistry();
         var catalog = new ModScriptCatalog();
         var scriptRuntime = new ModScriptRuntime(catalog, registry, new AppLogModScriptLogger(appLog));
-        var prewarmer = new ModScriptPrewarmer(scriptRuntime, registry);
-        var pipeline = new ContentModPipeline(
-            context.ContentModRootDirectory,
-            registry,
-            new GodotContentModLogger(appLog),
-            new NullContentModUserNotifier(),
-            scriptRuntime,
-            catalog,
-            new GodotContentModTranslationLoader(),
-            prewarmer,
-            context.ContentDataFormat);
+        try
+        {
+            var prewarmer = new ModScriptPrewarmer(scriptRuntime, registry);
+            var translationLoader = new GodotContentModTranslationLoader();
+            var pipeline = new ContentModPipeline(
+                context.ContentModRootDirectory,
+                registry,
+                new GodotContentModLogger(appLog),
+                new NullContentModUserNotifier(),
+                scriptRuntime,
+                catalog,
+                translationLoader,
+                prewarmer,
+                context.ContentDataFormat);
 
-        var enabledModIds = globalMod.Current.EnabledModIds ?? GlobalSaveDto.CreateDefault().EnabledModIds!;
+            var enabledModIds = globalMod.Current.EnabledModIds ?? GlobalSaveDto.CreateDefault().EnabledModIds!;
 
-        // 内容 Mod 规格 §5：Run 进行中误调用 Rebuild 必须被拒绝。frame 层不依赖 Run 状态，
-        // 因此由组合根（本处）把「当前没有进行中的 Run」接到管线守卫上；未接线时守卫默认放行。
-        pipeline.CanRebuild = static () => RunRuntime.Current is null;
+            // 内容 Mod 规格 §5：Run 进行中误调用 Rebuild 必须被拒绝。frame 层不依赖 Run 状态，
+            // 因此由组合根（本处）把「当前没有进行中的 Run」接到管线守卫上；未接线时守卫默认放行。
+            pipeline.CanRebuild = static () => RunRuntime.Current is null;
 
-        pipeline.Rebuild(enabledModIds);
+            pipeline.Rebuild(enabledModIds);
 
-        // 报告默认只落日志（Notifier 首版为空实现），LatestReport 保留最近一次结果供组合根 / 后续主菜单 Mod UI 读取。
-        // 注意：内容 Mod 规格 §7 的 Fatal 分级（Mod 根目录不可读、合并后无有效基础内容 ⇒ 阻止开新 Run、主菜单强提示）
-        // 暂未实现，这里只告警不阻断；是否阻断属于产品决策，落地前不在这里补。
-        LogContentReportIssues(appLog, pipeline.LatestReport);
+            // 报告默认只落日志（Notifier 首版为空实现），LatestReport 保留最近一次结果供组合根 / 后续主菜单 Mod UI 读取。
+            // 注意：内容 Mod 规格 §7 的 Fatal 分级（Mod 根目录不可读、合并后无有效基础内容 ⇒ 阻止开新 Run、主菜单强提示）
+            // 暂未实现，这里只告警不阻断；是否阻断属于产品决策，落地前不在这里补。
+            LogContentReportIssues(appLog, pipeline.LatestReport);
 
-        return (
-            pipeline,
-            scriptRuntime,
-            new PuertsContentEffectScriptHost(scriptRuntime, registry),
-            new StoryScriptInvoker(scriptRuntime, registry),
-            new EventScriptInvoker(scriptRuntime, registry),
-            new BattleScriptInvoker(scriptRuntime, registry),
-            new EnemyAiScriptInvoker(scriptRuntime, registry));
+            return (
+                pipeline,
+                scriptRuntime,
+                new PuertsContentEffectScriptHost(scriptRuntime, registry),
+                new StoryScriptInvoker(scriptRuntime, registry),
+                new EventScriptInvoker(scriptRuntime, registry),
+                new BattleScriptInvoker(scriptRuntime, registry),
+                new EnemyAiScriptInvoker(scriptRuntime, registry),
+                translationLoader);
+        }
+        catch
+        {
+            try
+            {
+                scriptRuntime.Dispose();
+            }
+            catch (Exception)
+            {
+                // 保留原始启动异常
+            }
+
+            throw;
+        }
     }
 }

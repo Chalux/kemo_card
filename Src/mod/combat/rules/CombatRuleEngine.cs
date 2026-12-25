@@ -12,6 +12,12 @@ public sealed class CombatRuleEngine
         _rules = rules.OrderBy(r => r.Priority).ThenBy(r => r.Id, StringComparer.Ordinal).ToArray();
     }
 
+    public void DispatchBattleStart(CombatContext ctx)
+    {
+        foreach (var rule in _rules)
+            rule.OnBattleStart(ctx);
+    }
+
     public void DispatchTurnStart(CombatContext ctx, Action<ICombatRule>? trace = null)
     {
         foreach (var rule in _rules)

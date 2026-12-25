@@ -84,44 +84,49 @@ public sealed class DamageExecution : IExecutionCalculation
 
         var descriptor = DamageTypeParser.Parse(executionDef.DamageType, executionDef.Element);
         var (sourceAttack, targetDefense) = ResolveAttackAndDefense(descriptor.Kind, spec, targetAsc);
+        sourceAttack = FiniteOrZero(sourceAttack);
+        targetDefense = FiniteOrZero(targetDefense);
         // 攻击力来源覆盖（2026-09-24）：内容可点名别的属性当"攻击力"（如治疗强度）。
         if (!string.IsNullOrWhiteSpace(executionDef.AttackAttribute))
-            sourceAttack = spec.SourceAsc?.GetCurrentValue(executionDef.AttackAttribute) ?? 0f;
+            sourceAttack = FiniteOrZero(spec.SourceAsc?.GetCurrentValue(executionDef.AttackAttribute) ?? 0f);
 
         // 源攻击力系数：缺省 1.0（100% 攻击力）；「3 + 25% 攻击」这类卡填 0.25。
         // 调用方也可用 SetByCaller["AttackScale"] 覆盖（内容无法静态声明的动态系数，如"按本回合触发球数提升"）。
         var attackScale = spec.SetByCaller.TryGetValue(SetByCallerAttackScale, out var scaleOverride)
             ? scaleOverride
             : executionDef.AttackScale;
-        sourceAttack *= MathF.Max(0f, attackScale);
+        sourceAttack *= MathF.Max(0f, FiniteOrZero(attackScale));
 
-        var sourceDamageBonus = spec.SourceAsc?.GetCurrentValue(AttributeIds.Damage) ?? 0f;
-        var sourceDealtScale = spec.SourceAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
+        var sourceDamageBonus = FiniteOrZero(spec.SourceAsc?.GetCurrentValue(AttributeIds.Damage) ?? 0f);
+        var sourceDealtScale = FiniteOrZero(spec.SourceAsc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f);
         if (spec.SetByCaller.TryGetValue(SetByCallerCardDamageBonus, out var cardBonus))
-            sourceDealtScale += cardBonus;
+            sourceDealtScale += FiniteOrZero(cardBonus);
         if (spec.SetByCaller.TryGetValue(SetByCallerSkillDamageBonus, out var skillBonus))
-            sourceDealtScale += skillBonus;
+            sourceDealtScale += FiniteOrZero(skillBonus);
         if (spec.SetByCaller.TryGetValue(SetByCallerCounterDamageBonus, out var counterBonus))
-            sourceDealtScale += counterBonus;
+            sourceDealtScale += FiniteOrZero(counterBonus);
         if (spec.SetByCaller.TryGetValue(SetByCallerDotDamageBonus, out var dotBonus))
-            sourceDealtScale += dotBonus;
+            sourceDealtScale += FiniteOrZero(dotBonus);
         if (spec.SetByCaller.TryGetValue(SetByCallerDynamicDealtBonus, out var dynamicDealtBonus))
-            sourceDealtScale += dynamicDealtBonus;
-        var chainBonus = spec.SetByCaller.TryGetValue(SetByCallerChainBonusScale, out var bonus) ? bonus : 0f;
-        var damageTakenScale = targetAsc.GetCurrentValue(AttributeIds.DamageTakenScale);
+            sourceDealtScale += FiniteOrZero(dynamicDealtBonus);
+        var chainBonus = spec.SetByCaller.TryGetValue(SetByCallerChainBonusScale, out var bonus) ? FiniteOrZero(bonus) : 0f;
+        var damageTakenScale = FiniteOrZero(targetAsc.GetCurrentValue(AttributeIds.DamageTakenScale));
         if (spec.SetByCaller.TryGetValue(SetByCallerExtraDamageTakenBonus, out var extraTaken))
-            damageTakenScale += extraTaken;
+            damageTakenScale += FiniteOrZero(extraTaken);
         var ignoreDefRatio = spec.SetByCaller.TryGetValue(SetByCallerIgnoreDefenseRatio, out var ratio)
-            ? Math.Clamp(ratio, 0f, 1f)
+            ? Math.Clamp(FiniteOrZero(ratio), 0f, 1f)
             : 0f;
         targetDefense *= 1f - ignoreDefRatio;
-        var flatBonus = spec.SetByCaller.TryGetValue(SetByCallerFlatDamageBonus, out var fb) ? fb : 0f;
-        var amountFromCaller = spec.SetByCaller.TryGetValue(SetByCallerAmount, out var amount) ? amount : 0f;
+        var flatBonus = spec.SetByCaller.TryGetValue(SetByCallerFlatDamageBonus, out var fb) ? FiniteOrZero(fb) : 0f;
+        var amountFromCaller = spec.SetByCaller.TryGetValue(SetByCallerAmount, out var amount) ? FiniteOrZero(amount) : 0f;
         var baseDamage = MathF.Max(0f, amountFromCaller + flatBonus + sourceAttack + sourceDamageBonus - targetDefense);
         // 战斗规格「增伤与受伤增加一律加算」：源侧增伤 + 目标侧受伤增加进同一个加算桶，只有连携单独乘算。
         var bonusMultiplier = MathF.Max(0f, 1f + sourceDealtScale + damageTakenScale);
         var chainMultiplier = MathF.Max(0f, 1f + chainBonus);
         var damage = MathF.Max(0f, baseDamage * bonusMultiplier * chainMultiplier);
+        // 任一中间结果溢出/非有限都按 0 处理，避免把 NaN/Infinity 写入生命或交付给宿主接收器。
+        if (!float.IsFinite(damage))
+            damage = 0f;
         var attackCount = ResolveAttackCount(spec);
         if (attackCount <= 0)
             return;
@@ -141,10 +146,16 @@ public sealed class DamageExecution : IExecutionCalculation
 
         for (var hit = 0; hit < attackCount; hit++)
         {
-            var currentHealth = targetAsc.GetCurrentValue(AttributeIds.Health);
-            targetAsc.Attributes.SetCurrentValue(AttributeIds.Health, MathF.Max(0f, currentHealth - damage));
+            var currentHealth = FiniteOrZero(targetAsc.GetCurrentValue(AttributeIds.Health));
+            var updatedHealth = MathF.Max(0f, currentHealth - damage);
+            var delta = updatedHealth - currentHealth;
+            var baseHealth = FiniteOrZero(targetAsc.GetBaseValue(AttributeIds.Health));
+            // 同步写入基础值并重算：避免后续任何一次 Recalculate/RecalculateAll 把扣掉的生命恢复回来。
+            targetAsc.SetBaseValue(AttributeIds.Health, baseHealth + delta);
         }
     }
+
+    private static float FiniteOrZero(float value) => float.IsFinite(value) ? value : 0f;
 
     /// <summary>
     /// 从 SetByCaller 取本次执行的攻击次数：缺省 1；值四舍五入到整数后夹在 <c>[0, MaxAttackCount]</c>

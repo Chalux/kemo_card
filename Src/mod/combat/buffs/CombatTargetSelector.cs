@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Mod.Combat.Condition;
@@ -154,6 +155,9 @@ internal static class CombatTargetSelector
         bool ExcludeSelf,
         ConditionRefDto? Condition);
 
+    private static readonly ConcurrentDictionary<string, TargetFilter> TargetFilterCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, ConditionRefDto> ConditionRefCache = new(StringComparer.Ordinal);
+
     /// <summary>
     /// 解析 <c>targetFilter</c>（2026-09-26 统一）：只认 <c>self</c> / <c>excludeSelf</c> / <c>condition</c>。
     /// 出现未知键（旧扁平写法）或非法 / 空 kind 的 <c>condition</c> 时返回 <c>null</c>——调用方回退到
@@ -161,6 +165,10 @@ internal static class CombatTargetSelector
     /// </summary>
     private static TargetFilter? ParseTargetFilter(object value)
     {
+        var cacheKey = KeyFor(value);
+        if (TargetFilterCache.TryGetValue(cacheKey, out var cachedFilter))
+            return cachedFilter;
+
         Dictionary<string, object>? dict = value switch
         {
             Dictionary<string, object> direct => direct,
@@ -186,8 +194,13 @@ internal static class CombatTargetSelector
                 return null;
         }
 
-        return new TargetFilter(selfOnly, excludeSelf, condition);
+        var parsed = new TargetFilter(selfOnly, excludeSelf, condition);
+        TargetFilterCache[cacheKey] = parsed;
+        return parsed;
     }
+
+    private static string KeyFor(object value) =>
+        value is JsonElement element ? element.GetRawText() : JsonSerializer.Serialize(value);
 
     private static bool ReadBool(Dictionary<string, object> dict, string key) =>
         dict.TryGetValue(key, out var value) &&
@@ -196,10 +209,16 @@ internal static class CombatTargetSelector
     /// <summary>把参数里的 <c>condition</c> 反序列化成 <see cref="ConditionRefDto"/>（对象形态原样序列化再读）。</summary>
     private static ConditionRefDto? ParseConditionRef(object value)
     {
+        var key = KeyFor(value);
+        if (ConditionRefCache.TryGetValue(key, out var cached))
+            return cached;
+
         try
         {
-            var json = value is JsonElement element ? element.GetRawText() : JsonSerializer.Serialize(value);
-            return JsonSerializer.Deserialize<ConditionRefDto>(json);
+            var parsed = JsonSerializer.Deserialize<ConditionRefDto>(key);
+            if (parsed is not null)
+                ConditionRefCache[key] = parsed;
+            return parsed;
         }
         catch (JsonException)
         {

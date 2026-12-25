@@ -12,7 +12,9 @@ public sealed class RunCardPackRewards(RunController run, GameDefinitionStore st
         !card.HideInDex && card.Role != ERole.None;
 
     public IReadOnlyList<CardDto> EligibleCards() => store.Cards.Values.Where(IsPackCard)
-        .GroupBy(card => string.IsNullOrWhiteSpace(card.CardGroupId) ? $"card:{card.Id}" : $"group:{card.CardGroupId}", StringComparer.Ordinal)
+        .GroupBy(card => string.IsNullOrWhiteSpace(card.CardGroupId)
+            ? $"card:{card.Id}"
+            : $"group:{card.CardGroupId}:{(int)card.Role}", StringComparer.Ordinal)
         .Select(group => group.OrderBy(card => card.UpgradeTier).ThenBy(card => card.Id, StringComparer.Ordinal).First())
         .Where(card => ResolveGrant(card.Id) is not null).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 

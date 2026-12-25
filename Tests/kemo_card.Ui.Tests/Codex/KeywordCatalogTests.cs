@@ -50,6 +50,34 @@ public sealed class KeywordCatalogTests
         catalog.Clear();
         Assert.That(catalog.TryGet("a", out _), Is.False);
     }
+
+    [Test]
+    public void TryRegister_does_not_overwrite_existing_entry_or_warn()
+    {
+        var catalog = new KeywordCatalog();
+        string? warned = null;
+        catalog.WarningHandler = msg => warned = msg;
+        catalog.Register(new KeywordEntry("exhaust", "A", "B"));
+
+        Assert.That(catalog.TryRegister(new KeywordEntry("exhaust", "C", "D")), Is.False);
+        Assert.That(catalog.TryGet("exhaust", out var entry), Is.True);
+        Assert.That(entry!.TitleKey, Is.EqualTo("A"));
+        Assert.That(warned, Is.Null);
+        Assert.That(catalog.TryRegister(new KeywordEntry("new_kw", "N", "ND")), Is.True);
+    }
+
+    [Test]
+    public void Entries_returns_cached_snapshot_and_invalidates_on_mutation()
+    {
+        var catalog = new KeywordCatalog();
+        catalog.Register(new KeywordEntry("a", "A", "AD"));
+
+        var first = catalog.Entries;
+        Assert.That(catalog.Entries, Is.SameAs(first));
+        catalog.Register(new KeywordEntry("b", "B", "BD"));
+        Assert.That(catalog.Entries, Is.Not.SameAs(first));
+        Assert.That(catalog.Entries.Select(entry => entry.Id), Is.EqualTo(new[] { "a", "b" }));
+    }
 }
 
 [TestFixture]
@@ -105,5 +133,16 @@ public sealed class KeywordTextFormatterTests
         const string text = "[url=https://example.com]外链[/url] {percent} [url=kw:seal]封印[/url]";
 
         Assert.That(KeywordTextFormatter.ExtractKeywordIds(text), Is.EqualTo(new[] { "seal" }));
+    }
+
+    [Test]
+    public void ExtractKeywordIds_accepts_dotted_and_hyphenated_ids()
+    {
+        const string text =
+            "[url=kw:trait.follow_up]追打[/url] [url=kw:debuff.weak]虚弱[/url] [url=kw:slot-charge]充能[/url]";
+
+        Assert.That(
+            KeywordTextFormatter.ExtractKeywordIds(text),
+            Is.EqualTo(new[] { "trait.follow_up", "debuff.weak", "slot-charge" }));
     }
 }

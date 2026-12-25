@@ -1,3 +1,5 @@
+using System.Threading;
+using System.Threading.Tasks;
 using Godot;
 using KemoCard.Frame.UI;
 
@@ -9,6 +11,108 @@ namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 /// </summary>
 public static class UnitTweens
 {
+    /// <summary>
+    /// 等待一个 Godot <see cref="Tween"/> 结束：同时监听 <c>Finished</c>、节点离树与表现取消令牌。
+    /// Godot 4 中 <c>Tween.Kill()</c> 或节点释放不会发 <c>Finished</c>，直接 <c>await ToSignal</c> 会永久挂起。
+    /// </summary>
+    public static async Task AwaitTweenAsync(Node node, Tween tween, bool throwOnCancellation = true)
+    {
+        var token = CombatPlaybackContext.Token;
+        var nodeValid = GodotObject.IsInstanceValid(node) && node.IsInsideTree();
+        var tweenValid = GodotObject.IsInstanceValid(tween);
+        if (!nodeValid || !tweenValid || token.IsCancellationRequested)
+        {
+            if (tweenValid)
+                tween.Kill();
+            if (token.IsCancellationRequested && throwOnCancellation)
+                token.ThrowIfCancellationRequested();
+            return;
+        }
+
+        var completion = new TaskCompletionSource();
+        var finished = false;
+        Action onFinished = () =>
+        {
+            finished = true;
+            completion.TrySetResult();
+        };
+        Action onNodeExited = () => completion.TrySetResult();
+        tween.Finished += onFinished;
+        node.TreeExited += onNodeExited;
+        var registration = RegisterToken(token, completion);
+        try
+        {
+            await completion.Task;
+        }
+        finally
+        {
+            // 取消回调内联恢复时不要在同回调里 Dispose 注册（避免自等待）；令牌源随后会释放。
+            if (!token.IsCancellationRequested)
+                registration.Dispose();
+            if (GodotObject.IsInstanceValid(node))
+                node.TreeExited -= onNodeExited;
+            if (GodotObject.IsInstanceValid(tween))
+            {
+                try
+                {
+                    tween.Finished -= onFinished;
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Tween 已随节点释放：无需再解绑。
+                }
+            }
+        }
+
+        if (finished)
+            return;
+
+        if (GodotObject.IsInstanceValid(tween))
+            tween.Kill();
+        // 节点离树且令牌未取消（例如特效自毁）时由调用方自行检查有效性；只有令牌取消才抛以中止播放链。
+        if (token.IsCancellationRequested && throwOnCancellation)
+            token.ThrowIfCancellationRequested();
+    }
+
+    /// <summary>等待一帧（<c>ProcessFrame</c>），同样可被节点离树或播放取消唤醒。</summary>
+    public static async Task NextFrameAsync(Node node, bool throwOnCancellation = true)
+    {
+        var token = CombatPlaybackContext.Token;
+        if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree() || token.IsCancellationRequested)
+        {
+            if (token.IsCancellationRequested && throwOnCancellation)
+                token.ThrowIfCancellationRequested();
+            return;
+        }
+
+        var tree = node.GetTree();
+        if (tree is null)
+            return;
+
+        var completion = new TaskCompletionSource();
+        Action onFrame = () => completion.TrySetResult();
+        Action onNodeExited = () => completion.TrySetResult();
+        tree.ProcessFrame += onFrame;
+        node.TreeExited += onNodeExited;
+        var registration = RegisterToken(token, completion);
+        try
+        {
+            await completion.Task;
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+                registration.Dispose();
+            if (GodotObject.IsInstanceValid(tree))
+                tree.ProcessFrame -= onFrame;
+            if (GodotObject.IsInstanceValid(node))
+                node.TreeExited -= onNodeExited;
+        }
+
+        if (token.IsCancellationRequested && throwOnCancellation)
+            token.ThrowIfCancellationRequested();
+    }
+
     /// <summary>
     /// 移动到全局坐标：走 Godot 4.7 的 offset transform，位移记在布局之外的视觉偏移上，
     /// 容器重排（排序 / 尺寸变化）不会覆盖或重置位移（直接 tween position / global_position 会）。
@@ -26,9 +130,19 @@ public static class UnitTweens
         var scaleX = MathF.Abs(canvasScale.X) > 1e-4f ? canvasScale.X : 1f;
         var scaleY = MathF.Abs(canvasScale.Y) > 1e-4f ? canvasScale.Y : 1f;
         var targetOffset = new Vector2(globalDelta.X / scaleX, globalDelta.Y / scaleY);
+        var origin = node.OffsetTransformPosition;
         var tween = node.CreateTween().SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
         tween.TweenProperty(node, Control.PropertyName.OffsetTransformPosition.ToString(), targetOffset, duration);
-        await node.ToSignal(tween, Tween.SignalName.Finished);
+        try
+        {
+            await AwaitTweenAsync(node, tween);
+        }
+        catch
+        {
+            if (GodotObject.IsInstanceValid(node))
+                node.OffsetTransformPosition = origin;
+            throw;
+        }
     }
 
     /// <summary>把视觉偏移收回 0（回到布局原位）；偏移已为 0 时立即返回。</summary>
@@ -42,7 +156,15 @@ public static class UnitTweens
 
         var tween = node.CreateTween().SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
         tween.TweenProperty(node, Control.PropertyName.OffsetTransformPosition.ToString(), Vector2.Zero, duration);
-        await node.ToSignal(tween, Tween.SignalName.Finished);
+        try
+        {
+            await AwaitTweenAsync(node, tween);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(node))
+                node.OffsetTransformPosition = Vector2.Zero;
+        }
     }
 
     /// <summary>
@@ -55,7 +177,7 @@ public static class UnitTweens
         node.OffsetTransformEnabled = true;
     }
 
-    public static async Task PulseAsync(Control node, float scale, float duration)
+    public static async Task PulseAsync(Control node, float scale, float duration, bool throwOnCancellation = true)
     {
         if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree())
             return;
@@ -65,7 +187,15 @@ public static class UnitTweens
         var tween = node.CreateTween().SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         tween.TweenProperty(node, Control.PropertyName.Scale.ToString(), origin * scale, duration / 2f);
         tween.TweenProperty(node, Control.PropertyName.Scale.ToString(), origin, duration / 2f);
-        await node.ToSignal(tween, Tween.SignalName.Finished);
+        try
+        {
+            await AwaitTweenAsync(node, tween, throwOnCancellation);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(node))
+                node.Scale = origin;
+        }
     }
 
     public static async Task ShakeAsync(Control node, float amplitude, float duration)
@@ -89,7 +219,15 @@ public static class UnitTweens
         }
 
         tween.TweenProperty(node, Control.PropertyName.OffsetTransformPosition.ToString(), origin, duration / (steps + 1));
-        await node.ToSignal(tween, Tween.SignalName.Finished);
+        try
+        {
+            await AwaitTweenAsync(node, tween);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(node))
+                node.OffsetTransformPosition = origin;
+        }
     }
 
     /// <summary>受击挤压拉伸 + 2D 衰减抖动（纯视觉 OffsetTransform，不干扰容器排版）。</summary>
@@ -126,7 +264,18 @@ public static class UnitTweens
             .SetDelay(duration * 0.56f)
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
 
-        await node.ToSignal(tween, Tween.SignalName.Finished);
+        try
+        {
+            await AwaitTweenAsync(node, tween);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(node))
+            {
+                node.OffsetTransformPosition = origin;
+                node.OffsetTransformScale = Vector2.One;
+            }
+        }
     }
 
     /// <summary>舞台震动：受设置项 <see cref="PresentationSettings.ScreenShakeEnabled"/> 控制。</summary>
@@ -154,7 +303,16 @@ public static class UnitTweens
                 stepDur);
         }
         tween.TweenProperty(node, Control.PropertyName.OffsetTransformPosition.ToString(), Vector2.Zero, stepDur);
-        await node.ToSignal(tween, Tween.SignalName.Finished);
+        // 舞台震动为即发即忘：重开/取消时静默停止，不向无人观察的任务抛取消异常；终态/取消都收回原位。
+        try
+        {
+            await AwaitTweenAsync(node, tween, throwOnCancellation: false);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(node))
+                node.OffsetTransformPosition = Vector2.Zero;
+        }
     }
 
     /// <summary>短顿帧停顿（按演出倍速缩放）。</summary>
@@ -167,9 +325,19 @@ public static class UnitTweens
             return;
 
         var target = node.Modulate with { A = targetAlpha };
+        var origin = node.Modulate;
         var tween = node.CreateTween();
         tween.TweenProperty(node, CanvasItem.PropertyName.Modulate.ToString(), target, duration);
-        await node.ToSignal(tween, Tween.SignalName.Finished);
+        try
+        {
+            await AwaitTweenAsync(node, tween);
+        }
+        catch
+        {
+            if (GodotObject.IsInstanceValid(node))
+                node.Modulate = origin;
+            throw;
+        }
     }
 
     /// <summary>短暂提亮再复原（受击 / 球亮起 / 图标弹入的通用高亮）。</summary>
@@ -182,15 +350,84 @@ public static class UnitTweens
         var tween = node.CreateTween();
         tween.TweenProperty(node, CanvasItem.PropertyName.Modulate.ToString(), flashColor, duration / 2f);
         tween.TweenProperty(node, CanvasItem.PropertyName.Modulate.ToString(), origin, duration / 2f);
-        await node.ToSignal(tween, Tween.SignalName.Finished);
+        try
+        {
+            await AwaitTweenAsync(node, tween);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(node))
+                node.Modulate = origin;
+        }
     }
 
-    /// <summary>等待一段时间（走场景树计时器，暂停时随之暂停）。</summary>
-    public static async Task WaitAsync(Node node, float seconds)
+    /// <summary>等待一段时间（走场景树计时器，暂停时随之暂停；节点离树 / 播放取消时立即唤醒）。</summary>
+    public static async Task WaitAsync(Node node, float seconds, bool throwOnCancellation = true)
     {
-        if (seconds <= 0f || !GodotObject.IsInstanceValid(node) || !node.IsInsideTree())
+        var token = CombatPlaybackContext.Token;
+        if (seconds <= 0f)
+            return;
+        if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree() || token.IsCancellationRequested)
+        {
+            if (token.IsCancellationRequested && throwOnCancellation)
+                token.ThrowIfCancellationRequested();
+            return;
+        }
+
+        var tree = node.GetTree();
+        if (tree is null)
             return;
 
-        await node.ToSignal(node.GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        var timer = tree.CreateTimer(seconds);
+        var completion = new TaskCompletionSource();
+        Action onTimeout = () => completion.TrySetResult();
+        Action onNodeExited = () => completion.TrySetResult();
+        timer.Timeout += onTimeout;
+        node.TreeExited += onNodeExited;
+        var registration = RegisterToken(token, completion);
+        try
+        {
+            await completion.Task;
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+                registration.Dispose();
+            if (GodotObject.IsInstanceValid(timer))
+            {
+                try
+                {
+                    timer.Timeout -= onTimeout;
+                }
+                catch (ObjectDisposedException)
+                {
+                    // 计时器已自动释放：无需再解绑。
+                }
+            }
+            if (GodotObject.IsInstanceValid(node))
+                node.TreeExited -= onNodeExited;
+        }
+
+        if (token.IsCancellationRequested && throwOnCancellation)
+            token.ThrowIfCancellationRequested();
+    }
+
+    /// <summary>
+    /// 登记取消回调；令牌源已在正常播放结束后释放时（即发即忘的飘字/尾迹仍可能继续等待），
+    /// 视为无取消上下文而不是抛 <see cref="ObjectDisposedException"/>。
+    /// </summary>
+    private static CancellationTokenRegistration RegisterToken(CancellationToken token, TaskCompletionSource completion)
+    {
+        if (!token.CanBeCanceled)
+            return default;
+
+        try
+        {
+            return token.Register(static state => ((TaskCompletionSource)state!).TrySetResult(), completion);
+        }
+        catch (ObjectDisposedException)
+        {
+            return default;
+        }
     }
 }

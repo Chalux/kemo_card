@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/MarbleSettlementFxCmp.tscn" id="19_settle_fx"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="20_atmo"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/CombatTutorialOverlayCmp.tscn" id="21_tutorial"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/OrbFlightFx.tscn" id="22_orb_fx"]
 
 [node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_btnLog", "_orbs", "_lblCrescendo", "_actor", "_deck", "_hand", "_handSpacer", "_arena", "_atmosphere", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground", "_btnCombatDebug", "_tutorialOverlay")]
 texture_filter = 1
@@ -61,6 +62,7 @@ _fxLayer = NodePath("FxLayer")
 _damageNumberScene = ExtResource("12_number")
 _waterBubbleScene = ExtResource("18_bubble")
 _marbleSettlementFxScene = ExtResource("19_settle_fx")
+_orbFlightFxScene = ExtResource("22_orb_fx")
 _phaseBanner = NodePath("PhaseBanner")
 _animator = NodePath("Animator")
 _combatLayout = NodePath("FitScale/Root")
@@ -272,12 +274,10 @@ alignment = 1
 [node name="Deck" parent="FitScale/Root/BottomBar/Piles" instance=ExtResource("10_pile")]
 layout_mode = 2
 TitleKey = "UI_COMBAT_DECK"
-Compact = true
 
 [node name="Grave" parent="FitScale/Root/BottomBar/Piles" instance=ExtResource("10_pile")]
 layout_mode = 2
 TitleKey = "UI_COMBAT_GRAVEYARD"
-Compact = true
 
 [node name="Hand" type="Container" parent="FitScale/Root/BottomBar"]
 custom_minimum_size = Vector2(600, 200)

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Run;
@@ -80,6 +81,54 @@ public sealed class RunModTests
         mod.PlayerStates[1].SetActiveCharacter(new CharacterInstance());
 
         Assert.That(mod.ValidateParty(), Is.True);
+    }
+
+    [Test]
+    public void ToDto_preserves_created_at_across_saves()
+    {
+        var created = new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc);
+        var mod = new RunMod { RunId = "r-created", CreatedAt = created };
+
+        Assert.That(mod.ToDto().CreatedAt, Is.EqualTo(created));
+
+        var restored = new RunMod();
+        restored.RestoreFrom(mod.ToDto());
+        Assert.That(restored.CreatedAt, Is.EqualTo(created));
+        Assert.That(restored.ToDto().CreatedAt, Is.EqualTo(created));
+    }
+
+    [Test]
+    public void RestoreFrom_clears_extra_slots_and_unwraps_deserialized_event_flags()
+    {
+        var flags = JsonSerializer.Deserialize<Dictionary<string, object>>(
+            """{"flag":"true","count":3}""")!;
+        var dto = new RunDto
+        {
+            RunId = "r-flags",
+            PlayerStates =
+            [
+                new PlayerRunStateDto { EventFlags = flags },
+            ],
+        };
+
+        var mod = new RunMod();
+        mod.PlayerStates[1].SetActiveCharacter(new CharacterInstance(new CharacterDto { Id = "hero" }, "old"));
+        mod.PlayerStates[2].AddModifier(new RunModifierDto { ModifierId = "stale" });
+        mod.RestoreFrom(dto);
+
+        Assert.That(mod.PlayerStates[1].ActiveCharacter, Is.Null);
+        Assert.That(mod.PlayerStates[2].Modifiers, Is.Empty);
+        Assert.That(mod.PlayerStates[0].GetEventFlag<string>("flag"), Is.EqualTo("true"));
+        Assert.That(mod.PlayerStates[0].GetEventFlag<bool>("flag"), Is.False, "字符串 \"true\" 不是布尔 true");
+        var boolFlags = JsonSerializer.Deserialize<Dictionary<string, object>>("""{"enabled":true}""")!;
+        mod.RestoreFrom(dto with
+        {
+            PlayerStates =
+            [
+                new PlayerRunStateDto { EventFlags = boolFlags },
+            ],
+        });
+        Assert.That(mod.PlayerStates[0].GetEventFlag<bool>("enabled"), Is.True);
     }
 
     [Test]

@@ -66,6 +66,63 @@ public sealed class DamageExecutionTests
         Assert.That(target.GetCurrentValue(AttributeIds.Health), Is.EqualTo(6f));
     }
 
+    [Test]
+    public void DamageExecution_fallback_updates_base_health_and_survives_recalculation()
+    {
+        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
+        var target = GasTestHelper.CreateAscWithAttributes(
+            (AttributeIds.Defense, 0f),
+            (AttributeIds.Health, 20f));
+        var spec = new GameplayEffectSpec(
+            CreateDamageExecutionGe(),
+            sourceAsc: source,
+            targetAsc: target,
+            setByCaller: new Dictionary<string, float> { ["Amount"] = 5f });
+
+        new ExecutionRunner().Run(spec, target);
+
+        Assert.That(target.GetCurrentValue(AttributeIds.Health), Is.EqualTo(5f));
+        Assert.That(target.GetBaseValue(AttributeIds.Health), Is.EqualTo(5f), "回退路径必须同步基础值");
+        target.Aggregator.RecalculateAll();
+        Assert.That(target.GetCurrentValue(AttributeIds.Health), Is.EqualTo(5f), "重算不得把扣掉的生命恢复");
+    }
+
+    [Test]
+    public void DamageExecution_filters_non_finite_inputs()
+    {
+        var source = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
+        var target = GasTestHelper.CreateAscWithAttributes(
+            (AttributeIds.Defense, 0f),
+            (AttributeIds.Health, 20f));
+        var nanAmount = new GameplayEffectSpec(
+            CreateDamageExecutionGe(),
+            sourceAsc: source,
+            targetAsc: target,
+            setByCaller: new Dictionary<string, float> { ["Amount"] = float.NaN });
+
+        new ExecutionRunner().Run(nanAmount, target);
+
+        Assert.That(target.GetCurrentValue(AttributeIds.Health), Is.EqualTo(10f), "NaN 输入应按 0 处理，不能污染生命值");
+
+        var received = new List<float>();
+        var nanScale = new GameplayEffectSpec(
+            CreateDamageExecutionGe(),
+            sourceAsc: source,
+            targetAsc: target,
+            setByCaller: new Dictionary<string, float>
+            {
+                ["Amount"] = 5f,
+                ["AttackScale"] = float.NaN,
+            },
+            damageReceiver: (_, amount) => received.Add(amount));
+
+        new ExecutionRunner().Run(nanScale, target);
+
+        Assert.That(received, Has.Count.EqualTo(1));
+        Assert.That(float.IsFinite(received[0]), Is.True, "宿主接收器不得收到 NaN/Infinity");
+        Assert.That(received[0], Is.EqualTo(5f));
+    }
+
     private static GameplayEffectDefDto CreateDamageExecutionGe() => new()
     {
         Id = "ge.test.damage.execution",

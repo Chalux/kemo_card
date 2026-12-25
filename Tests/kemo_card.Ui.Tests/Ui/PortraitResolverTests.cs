@@ -69,4 +69,66 @@ public sealed class PortraitResolverTests
         });
         Assert.That(PortraitResolver.ResolveByRoute(c, "hi", _ => true), Is.EqualTo("w.png"));
     }
+
+    [Test]
+    public void Custom_default_key_is_used_before_neutral_fallback()
+    {
+        var c = Char(portraits: new CharacterPortraitsDto
+        {
+            Default = "Happy",
+            Entries =
+            [
+                new() { Key = "Neutral", Path = "n.png" },
+                new() { Key = "Happy", Path = "h.png" },
+            ],
+        });
+
+        Assert.That(
+            PortraitResolver.ResolveByKey(c, "Sad", path => path is "h.png" or "n.png"),
+            Is.EqualTo("h.png"));
+    }
+
+    [Test]
+    public void Neutral_lookup_checks_path_exists_only_once()
+    {
+        var c = Char(portraits: new CharacterPortraitsDto
+        {
+            Default = "Neutral",
+            Entries = [new() { Key = "Neutral", Path = "missing.png" }],
+        });
+        var calls = 0;
+
+        var resolved = PortraitResolver.ResolveByKey(c, "Neutral", _ =>
+        {
+            calls++;
+            return false;
+        });
+
+        Assert.That(resolved, Is.Empty);
+        Assert.That(calls, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Empty_path_is_skipped_without_calling_path_exists()
+    {
+        var c = Char(portraits: new CharacterPortraitsDto
+        {
+            Default = "Neutral",
+            Entries =
+            [
+                new() { Key = "Happy", Path = "" },
+                new() { Key = "Neutral", Path = "n.png" },
+            ],
+        });
+        var checkedPaths = new List<string>();
+
+        var resolved = PortraitResolver.ResolveByKey(c, "Happy", path =>
+        {
+            checkedPaths.Add(path);
+            return true;
+        });
+
+        Assert.That(resolved, Is.EqualTo("n.png"));
+        Assert.That(checkedPaths, Is.EqualTo(new[] { "n.png" }));
+    }
 }

@@ -72,7 +72,13 @@ public partial class RunTeamEditDlg : BaseDlg
         if (_slotTabs != null)
         {
             var tabs = _slotTabs;
-            Bind(() => tabs.TabChanged += OnSlotTabChanged, () => tabs.TabChanged -= OnSlotTabChanged);
+            Bind(
+                () => tabs.TabChanged += OnSlotTabChanged,
+                () =>
+                {
+                    if (GodotObject.IsInstanceValid(tabs))
+                        tabs.TabChanged -= OnSlotTabChanged;
+                });
         }
 
         // 列表模板（ItemTemplate / ItemSize）与"当前上阵角色"项都在场景里配置，
@@ -131,8 +137,8 @@ public partial class RunTeamEditDlg : BaseDlg
 
     protected override void OnClose()
     {
-        // 保存时机：关闭界面时统一落盘（仅在本次编辑有改动时）。
-        if (_service is { IsDirty: true })
+        // 保存时机：关闭界面时统一落盘（仅在本次编辑有改动且当前允许编辑时）。
+        if (_service is { IsDirty: true, CanEdit: true })
         {
             RunRuntime.SaveCurrent();
         }
@@ -160,11 +166,6 @@ public partial class RunTeamEditDlg : BaseDlg
         }
 
         var editable = _service.CanEdit;
-        if (_slotTabs != null)
-        {
-            _slotTabs.MouseFilter = editable ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
-        }
-
         if (_btnUnassign != null)
         {
             _btnUnassign.Disabled = !editable;
@@ -295,7 +296,6 @@ public partial class RunTeamEditDlg : BaseDlg
             ? string.Format(Localization.Tr("UI_TEAM_ASSIGNED_SLOT_FORMAT"), assignedSlot + 1)
             : null);
         characterItem.ClickAction = ECharacterClickAction.Emit;
-        characterItem.MouseFilter = _service.CanEdit ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
         characterItem.Hovered = (_, character) =>
         {
             if (character is not null)

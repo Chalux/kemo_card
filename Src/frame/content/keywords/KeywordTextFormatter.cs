@@ -7,7 +7,7 @@ public static partial class KeywordTextFormatter
     [GeneratedRegex(@"\{([A-Za-z_][A-Za-z0-9_]*)\}", RegexOptions.CultureInvariant)]
     private static partial Regex PlaceholderRegex();
 
-    [GeneratedRegex(@"\[url=kw:([A-Za-z_][A-Za-z0-9_]*)\]", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\[url=kw:([A-Za-z_][A-Za-z0-9_.-]*)\]", RegexOptions.CultureInvariant)]
     private static partial Regex KeywordRefRegex();
 
     /// <summary>

@@ -34,7 +34,7 @@ public sealed partial class MarbleBoard
     {
         Config = config ?? MarblePhysicsConfig.Default;
         Config.Validate();
-        _nextInt = nextInt ?? CreateDefaultNextInt();
+        _nextInt = nextInt ?? MarbleBoardLayout.CreateDeterministicNextInt();
 
         var definitions = pegs?.ToList() ?? MarbleBoardLayout.CreateDefaultPegs(Config).ToList();
         foreach (var definition in definitions)
@@ -201,19 +201,6 @@ public sealed partial class MarbleBoard
     {
         var color = definition.Color ?? MarbleColorRules.PickRandomPegColor(_nextInt);
         return new MarblePeg(definition, _nextPegSpawnOrder++, color);
-    }
-
-    private static Func<int, int, int> CreateDefaultNextInt()
-    {
-        var state = 0x6D2B79F5u;
-        return (minInclusive, maxExclusive) =>
-        {
-            var span = (uint)(maxExclusive - minInclusive);
-            state ^= state << 13;
-            state ^= state >> 17;
-            state ^= state << 5;
-            return minInclusive + (int)(state % span);
-        };
     }
 
     internal void RecallBalls()
@@ -637,13 +624,13 @@ public sealed partial class MarbleBoard
     /// 批量命中先统一记分，再统一膨胀/合并：避免前一目标膨胀后与后一目标合并，
     /// 导致后续目标按旧 ID 找不到而漏结算。
     /// </summary>
-    private void ApplyDeferredHitGrowth(IReadOnlyList<string> pegIds, List<MarbleEvent>? events)
+    private void ApplyDeferredHitGrowth(IReadOnlyList<string> pegIds, List<MarbleEvent>? events, bool allowSpawn = false)
     {
         var expandedPegIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var pegId in pegIds)
         {
             var peg = _pegs.FirstOrDefault(p => string.Equals(p.Id, pegId, StringComparison.Ordinal));
-            if (peg is not null && ApplyPegHitGrowthAndEffect(peg, events, allowSpawn: false, growRadius: false))
+            if (peg is not null && ApplyPegHitGrowthAndEffect(peg, events, allowSpawn: allowSpawn, growRadius: false))
                 expandedPegIds.Add(peg.Id);
         }
 
@@ -702,7 +689,18 @@ public sealed partial class MarbleBoard
             return false;
 
         var peg = _pegs.FirstOrDefault(p => string.Equals(p.Id, pegId, StringComparison.Ordinal));
-        if (peg is null)
+        if (peg is null || !ExpandPegRadius(peg, deltaRadius))
+            return false;
+
+        var expandedPegIds = new HashSet<string>(StringComparer.Ordinal) { peg.Id };
+        ResolvePegMergesAndDepenetrate(events, expandedPegIds);
+        return true;
+    }
+
+    /// <summary>只修改撞钉半径与位置（不触发连锁合并），供批量膨胀在最后统一合并。</summary>
+    private bool ExpandPegRadius(MarblePeg peg, float deltaRadius)
+    {
+        if (!float.IsFinite(deltaRadius) || deltaRadius <= 0f)
             return false;
 
         var nextRadius = MathF.Min(Config.MaxPegRadius, peg.Radius + deltaRadius);
@@ -711,8 +709,6 @@ public sealed partial class MarbleBoard
 
         peg.Radius = nextRadius;
         peg.Position = ClampPegGeometry(peg.Position, peg.Radius);
-        var expandedPegIds = new HashSet<string>(StringComparer.Ordinal) { peg.Id };
-        ResolvePegMergesAndDepenetrate(events, expandedPegIds);
         return true;
     }
 
@@ -805,7 +801,9 @@ public sealed partial class MarbleBoard
                         continue;
                     var b = _pegs[j];
                     // 严格重叠才合并；恰好相切（dist >= r1 + r2 - eps）保留。
-                    if (MarbleVec.Distance(a.Position, b.Position) < a.Radius + b.Radius - OverlapEpsilon)
+                    var overlapLimit = a.Radius + b.Radius - OverlapEpsilon;
+                    if (overlapLimit > 0f &&
+                        (a.Position - b.Position).LengthSquared < overlapLimit * overlapLimit)
                     {
                         visited[j] = true;
                         queue.Enqueue(j);
@@ -861,7 +859,7 @@ public sealed partial class MarbleBoard
 
         var mergedColor = MarbleColorRules.PickMergedPegColor(component, _nextInt);
         var mergedId = $"merged-{++_nextMergedPegId}";
-        return new MarblePeg(
+        var merged = new MarblePeg(
             mergedId,
             mergedCenter,
             mergedRadius,
@@ -869,6 +867,10 @@ public sealed partial class MarbleBoard
             primary.SpawnOrder,
             retainedEffect,
             mergedColor);
+        // 继承全部被合并钉的历史 ID，避免合并改 ID 绕过单球单次触发上限。
+        foreach (var peg in component)
+            merged.MergeLineageFrom(peg);
+        return merged;
     }
 
     private MarbleVec ClampPegGeometry(MarbleVec center, float radius)
@@ -1024,11 +1026,12 @@ public sealed partial class MarbleBoard
         // 避免回调内发射镭射等操作修改 _pegs / _balls 时干扰当步迭代。
         if (settledBalls is not null && _pegHooks.Count > 0)
         {
+            var hooks = _pegHooks.ToArray();
             for (var i = 0; i < settledBalls.Count; i++)
             {
                 var settled = settledBalls[i];
                 var context = new MarbleBallSettledContext(this, settled.Ball, settled.Reason);
-                foreach (var hook in _pegHooks)
+                foreach (var hook in hooks)
                     hook.OnBallSettled(in context);
             }
         }
@@ -1059,6 +1062,10 @@ public sealed partial class MarbleBoard
 
         foreach (var contact in advance.PegContacts)
         {
+            // 前一接触的爆弹/连锁可能已合并并移除当前钉；旧钉不再命中新钉 ID，直接跳过。
+            if (!_pegs.Contains(contact.Peg))
+                continue;
+
             var enriched = new MarblePegContact(contact.Peg, contact.Position, MarblePegHitSourceKind.Ball, contact.PreImpactVelocity);
             stepContacts.Add(enriched);
             // 钩子 1：撞钉被球撞击；随后触发钩子 2（被命中）与钩子 3（触发一次记分），以及弹珠 CP/SCP/充能/效果。
@@ -1072,7 +1079,8 @@ public sealed partial class MarbleBoard
                 sourceId: null,
                 sourceColor: ball.Color,
                 events: events);
-            HandleBallPhysicalStrike(ball, enriched, events);
+            if (HandleBallPhysicalStrike(ball, enriched, events))
+                stepContacts[^1] = enriched with { ExtraExpand = true };
         }
 
         if (events is not null)
@@ -1388,6 +1396,10 @@ public sealed partial class MarbleBoard
             var isBallHit = contact.SourceKind == MarblePegHitSourceKind.Ball;
             var allowSpawn = isBallHit || contact.SourceKind == MarblePegHitSourceKind.Projectile;
             if (ApplyPegHitGrowthAndEffect(peg, events, allowSpawn: allowSpawn, growRadius: isBallHit))
+                expandedPegIds.Add(peg.Id);
+
+            // 克鲁克斯主动技：蓝弹珠撞钉额外膨胀 1 次；延迟到全部接触计分结束后再统一膨胀/合并。
+            if (contact.ExtraExpand && ExpandPegRadius(peg, Config.PegRadiusGrowthOnHit))
                 expandedPegIds.Add(peg.Id);
         }
 

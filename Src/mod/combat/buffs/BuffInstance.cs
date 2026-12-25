@@ -38,7 +38,6 @@ public sealed class BuffInstance
     /// <c>maxStacksOverrideBuffId</c> / <c>maxStacksOverride</c> 参数的生效 Buff 抬高（由 <see cref="BuffRuntime"/> 同步）。
     /// </summary>
     public int EffectiveMaxStacks { get; internal set; } = 1;
-    private bool _deferFirstTurnEnd;
 
     /// <summary>领域生命周期持有的独立实例，普通同名投放和驱散不得覆盖它。</summary>
     internal bool IsDomainOwned { get; set; }
@@ -89,8 +88,10 @@ public sealed class BuffInstance
     /// <see cref="EBuffDurationType.Turns"/> 下**每层各自的剩余回合**（2026-09-24）：
     /// <c>stackRule: Add</c> 叠层时新层从完整时长起算、旧层不受影响（"持续时间各自独立计算"），
     /// 层随时间逐层脱落；<see cref="RemainingTurns"/> 取其最大值供 UI 显示。
+    /// <c>deferFirstTurnEnd</c> 同样按层记录：新叠 / 新刷新的层各自跳过一次回合结束递减。
     /// </summary>
     private readonly List<int> _stackTurns = [];
+    private readonly List<bool> _stackDeferFirstTurnEnd = [];
 
     public BuffInstance(
         BuffDto def,
@@ -102,7 +103,6 @@ public sealed class BuffInstance
         Def = def;
         EffectiveMaxStacks = Math.Max(1, def.MaxStacks);
         Applier = applier;
-        _deferFirstTurnEnd = def.DeferFirstTurnEnd;
         _magnitudeResolver = magnitudeResolver;
         var instanceParams = FilterInstanceParams(parameters);
         InstanceParams = instanceParams;
@@ -112,13 +112,16 @@ public sealed class BuffInstance
             ? FullDuration
             : null;
         if (RemainingTurns is { } initial)
+        {
             _stackTurns.Add(initial);
+            _stackDeferFirstTurnEnd.Add(def.DeferFirstTurnEnd);
+        }
         ChargeCounter = ChargeRequired;
     }
 
     /// <summary>
     /// 叠一层（不超过 <paramref name="maxStacks"/>）。<c>Turns</c> 型下新层拿到**完整时长**并独立计时，
-    /// 因此先挂的层会先到期（"持续时间各自独立计算"）。
+    /// 因此先挂的层会先到期（"持续时间各自独立计算"）；新层同样按定义跳过一次回合结束递减。
     /// </summary>
     public void AddStack(int maxStacks)
     {
@@ -130,6 +133,7 @@ public sealed class BuffInstance
             return;
 
         _stackTurns.Add(FullDuration);
+        _stackDeferFirstTurnEnd.Add(Def.DeferFirstTurnEnd);
         RemainingTurns = _stackTurns.Max();
     }
 
@@ -140,11 +144,17 @@ public sealed class BuffInstance
             return;
 
         var full = FullDuration;
-        _deferFirstTurnEnd = Def.DeferFirstTurnEnd;
         if (_stackTurns.Count == 0)
+        {
             _stackTurns.Add(full);
+            _stackDeferFirstTurnEnd.Add(Def.DeferFirstTurnEnd);
+        }
+
         for (var i = 0; i < _stackTurns.Count; i++)
+        {
             _stackTurns[i] = full;
+            _stackDeferFirstTurnEnd[i] = Def.DeferFirstTurnEnd;
+        }
         Stacks = Math.Max(1, _stackTurns.Count);
         RemainingTurns = full;
     }
@@ -159,31 +169,39 @@ public sealed class BuffInstance
         {
             Stacks++;
             if (Def.DurationType == EBuffDurationType.Turns)
+            {
                 _stackTurns.Add(FullDuration);
+                _stackDeferFirstTurnEnd.Add(Def.DeferFirstTurnEnd);
+            }
         }
 
         RefreshDuration();
     }
 
     /// <summary>
-    /// 回合结束：每层各自减 1，到期的层先掉（层数随之减少）；全部到期时 <see cref="IsExpired"/> 为真，
-    /// 由 <see cref="BuffRuntime"/> 在本轮移除。
+    /// 回合结束：每层各自减 1（待首次延期的层本次跳过），到期的层先掉（层数随之减少）；
+    /// 全部到期时 <see cref="IsExpired"/> 为真，由 <see cref="BuffRuntime"/> 在本轮移除。
     /// </summary>
     public void TickTurnEnd()
     {
-        if (_deferFirstTurnEnd)
-        {
-            _deferFirstTurnEnd = false;
-            return;
-        }
         if (RemainingTurns is not > 0)
             return;
 
         for (var i = _stackTurns.Count - 1; i >= 0; i--)
         {
+            if (i < _stackDeferFirstTurnEnd.Count && _stackDeferFirstTurnEnd[i])
+            {
+                _stackDeferFirstTurnEnd[i] = false;
+                continue;
+            }
+
             _stackTurns[i]--;
             if (_stackTurns[i] <= 0)
+            {
                 _stackTurns.RemoveAt(i);
+                if (i < _stackDeferFirstTurnEnd.Count)
+                    _stackDeferFirstTurnEnd.RemoveAt(i);
+            }
         }
 
         Stacks = _stackTurns.Count;
@@ -250,34 +268,21 @@ public sealed class BuffInstance
         return true;
     }
 
-    /// <summary>
-    /// "本回合仅 1 次"门闩（钩子参数 <c>oncePerTurn: true</c>）：首次调用返回 true 并记账，
-    /// 同回合内再次调用返回 false；<see cref="ResetTurnFlags"/> 在回合开始时清空。
-    /// </summary>
-    public bool TryMarkHookFiredThisTurn(string hookKey)
-    {
-        if (_firedThisTurnCounts.GetValueOrDefault(hookKey) >= 1)
-            return false;
-        _firedThisTurnCounts[hookKey] = 1;
-        return true;
-    }
-
     /// <summary>回合开始：清空"本回合仅 1 次 / 每回合 N 次"记账。</summary>
     public void ResetTurnFlags() => _firedThisTurnCounts.Clear();
 
     /// <summary>
     /// "本阶层（波次）仅 1 次"门闩（钩子参数 <c>oncePerWave: true</c>）：与
-    /// <see cref="TryMarkHookFiredThisTurn"/> 同构，记账周期改为整个阶层；
-    /// <see cref="ResetWaveFlags"/> 在阶层开始时清空（冯·诺依曼被动6）。
+    /// <see cref="TryMarkHookFired"/> 同构，记账周期改为整个阶层。
     /// </summary>
-    public bool TryMarkHookFiredThisWave(string hookKey) => _firedThisWave.Add(hookKey);
-
-    /// <summary>阶层（波次）开始：清空"本阶层仅 1 次"记账。</summary>
     public void ResetWaveFlags() => _firedThisWave.Clear();
 
     #endregion
 
-    /// <summary>把属性修正（× 层数）注册进持有者 ASC 聚合器；休眠实例或无 ASC 的容器（槽位）为空操作。</summary>
+    /// <summary>
+    /// 把属性修正按叠层公式注册进持有者 ASC 聚合器；休眠实例或无 ASC 的容器（槽位）为空操作。
+    /// 叠层口径：<c>Add => 幅度 × 层数</c>、<c>Multiply/Divide => 幅度^层数</c>、<c>Override => 幅度</c>。
+    /// </summary>
     public void RegisterModifiers(AbilitySystemComponent? asc)
     {
         if (asc is null || IsDormant || Def.Modifiers.Count == 0)
@@ -289,7 +294,8 @@ public sealed class BuffInstance
             if (string.IsNullOrWhiteSpace(modifierDef.AttributeId))
                 continue;
 
-            var magnitude = EvaluateMagnitude(modifierDef.Magnitude) * Stacks;
+            var magnitude = ScaleStackedMagnitude(
+                modifierDef.Operation, EvaluateMagnitude(modifierDef.Magnitude), Stacks);
             // 球伤害增加的「元素掩码」修正按元素拆分记账，球结算时只吃自己那一份。
             foreach (var attributeId in ResolveModifierAttributeIds(modifierDef))
             {
@@ -307,6 +313,22 @@ public sealed class BuffInstance
             asc.Aggregator.SetModifiersForHandle(pair.Key, Handle, pair.Value);
     }
 
+    /// <summary>按操作类型计算叠层后的单一幅度（与 GameplayEffect 修饰符叠层口径对齐）。</summary>
+    internal static float ScaleStackedMagnitude(EAttributeModifierOp operation, float magnitude, int stacks)
+    {
+        var count = Math.Max(1, stacks);
+        return operation switch
+        {
+            EAttributeModifierOp.Add => magnitude * count,
+            EAttributeModifierOp.Multiply or EAttributeModifierOp.Divide =>
+                count == 1 ? magnitude : MathF.Pow(magnitude, count),
+            EAttributeModifierOp.Override => magnitude,
+            _ => magnitude * count,
+        };
+    }
+
+    private static readonly EElement[] AllElements = Enum.GetValues<EElement>();
+
     /// <summary>
     /// 修正落到哪个（些）属性键上：普通修正是自身；<c>OrbDamageScale</c> + 非 0 元素掩码
     /// 展开为每个命中元素的 <c>OrbDamageScale:&lt;Element&gt;</c>。
@@ -320,7 +342,7 @@ public sealed class BuffInstance
             yield break;
         }
 
-        foreach (var element in Enum.GetValues<EElement>())
+        foreach (var element in AllElements)
         {
             if (element != EElement.None && (modifierDef.ElementMask & (int)element) != 0)
                 yield return AttributeIds.OrbDamageScaleFor(element);

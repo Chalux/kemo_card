@@ -9,7 +9,6 @@ using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui.Comp;
 using KemoCard.Mod.Global.Ui.Tip;
-using KemoCard.Mod.Run;
 
 namespace KemoCard.Mod.Global.Ui;
 
@@ -83,7 +82,7 @@ public partial class CharacterDetailsDlg : BaseDlg
             return;
         }
 
-        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        var store = Facade<GlobalModController>().Store;
         if (!store.TryGetCharacter(payload.CharacterId, out var character))
         {
             AppLog.Warning($"CharacterDetailsDlg: 未找到角色 {payload.CharacterId}。", "CharacterDetailsDlg");
@@ -169,7 +168,7 @@ public partial class CharacterDetailsDlg : BaseDlg
     private void BindCards(CharacterDto character)
     {
         _cardIds.Clear();
-        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        var store = Facade<GlobalModController>().Store;
         foreach (var cardId in character.Cards)
         {
             if (store.TryGetCard(cardId, out var card) && card.IsExclusive)
@@ -213,7 +212,7 @@ public partial class CharacterDetailsDlg : BaseDlg
         }
 
         _rtPassives.Visible = true;
-        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        var store = Facade<GlobalModController>().Store;
         var entries = character.Passives
             .Select(passive => (
                 DescId: store.TryGetBuff(passive.BuffId, out var buff) ? buff.DescId : "",
@@ -242,7 +241,7 @@ public partial class CharacterDetailsDlg : BaseDlg
             return;
         }
 
-        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        var store = Facade<GlobalModController>().Store;
         var text = ActiveSkillTextBuilder.CharacterSkillsBlock(
             character,
             id => store.TryGetSkill(id, out var skill) ? skill : null,

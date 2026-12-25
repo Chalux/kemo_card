@@ -12,16 +12,23 @@ public sealed class ModScriptCatalog
         _byModId.Clear();
         foreach (var entry in activeMods)
         {
-            var contentRoot = string.IsNullOrWhiteSpace(entry.Manifest.ContentRoot)
+            var manifest = entry.Manifest;
+            var modId = manifest?.ModId;
+            if (manifest is null || string.IsNullOrWhiteSpace(modId))
+            {
+                continue;
+            }
+
+            var contentRoot = string.IsNullOrWhiteSpace(manifest.ContentRoot)
                 ? "content"
-                : entry.Manifest.ContentRoot;
-            _byModId[entry.Manifest.ModId] = (entry.FolderPath, contentRoot, entry.Manifest.DisplayName);
+                : manifest.ContentRoot;
+            _byModId[modId] = (entry.FolderPath, contentRoot, manifest.DisplayName ?? string.Empty);
         }
     }
 
-    public bool TryGetFolderPath(string modId, out string folderPath)
+    public bool TryGetFolderPath(string? modId, out string folderPath)
     {
-        if (_byModId.TryGetValue(modId, out var entry))
+        if (!string.IsNullOrEmpty(modId) && _byModId.TryGetValue(modId, out var entry))
         {
             folderPath = entry.FolderPath;
             return true;
@@ -31,9 +38,9 @@ public sealed class ModScriptCatalog
         return false;
     }
 
-    public bool TryGetContentRootPath(string modId, out string contentRootPath)
+    public bool TryGetContentRootPath(string? modId, out string contentRootPath)
     {
-        if (_byModId.TryGetValue(modId, out var entry))
+        if (!string.IsNullOrEmpty(modId) && _byModId.TryGetValue(modId, out var entry))
         {
             contentRootPath = Path.Combine(entry.FolderPath, entry.ContentRoot);
             return true;
@@ -43,9 +50,9 @@ public sealed class ModScriptCatalog
         return false;
     }
 
-    public bool TryGetDisplayNameKey(string modId, out string displayNameKey)
+    public bool TryGetDisplayNameKey(string? modId, out string displayNameKey)
     {
-        if (_byModId.TryGetValue(modId, out var entry))
+        if (!string.IsNullOrEmpty(modId) && _byModId.TryGetValue(modId, out var entry))
         {
             displayNameKey = entry.DisplayNameKey;
             return true;

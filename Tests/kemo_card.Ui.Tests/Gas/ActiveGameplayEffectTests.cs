@@ -98,4 +98,30 @@ public sealed class ActiveGameplayEffectTests
         Assert.That(effect.IsExpired, Is.True);
         Assert.That(effect.IsSuspended, Is.False);
     }
+
+    [Test]
+    public void AddStack_at_max_stacks_still_refreshes_duration()
+    {
+        var def = new GameplayEffectDefDto
+        {
+            Id = "ge.stack.full",
+            DurationPolicy = EDurationPolicy.HasDuration,
+            DurationTurns = 3,
+            StackingPolicy = EStackingPolicy.AggregateByTarget,
+            MaxStacks = 2,
+        };
+        var effect = new ActiveGameplayEffect(new GameplayEffectSpec(def));
+        effect.OnTurnEnd();
+        Assert.That(effect.AddStack(), Is.True);
+        Assert.That(effect.Stacks, Is.EqualTo(2));
+        Assert.That(effect.RemainingTurns, Is.EqualTo(3));
+
+        effect.OnTurnEnd();
+        Assert.That(effect.RemainingTurns, Is.EqualTo(2));
+
+        var changed = effect.AddStack();
+        Assert.That(changed, Is.False);
+        Assert.That(effect.Stacks, Is.EqualTo(2));
+        Assert.That(effect.RemainingTurns, Is.EqualTo(3), "满层重施必须续期持续回合");
+    }
 }

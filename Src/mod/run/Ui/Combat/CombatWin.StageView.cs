@@ -26,6 +26,10 @@ public partial class CombatWin
 
     int ICombatStageView.ControlledSlot => _ui?.ControlledSlot ?? 0;
 
+    int ICombatStageView.PlaybackGeneration => _simulationGeneration;
+
+    bool ICombatStageView.IsPlaybackAlive => GodotObject.IsInstanceValid(this) && IsInsideTree();
+
     int ICombatStageView.AllyCount => _allyPool.ActiveCount;
 
     public void SetCrescendo(int level, int? lastPlayedCost)
@@ -33,11 +37,13 @@ public partial class CombatWin
         if (_lblCrescendo is null)
             return;
 
+        var changed = level != _lastCrescendoLevel;
+        _lastCrescendoLevel = level;
         _lblCrescendo.Visible = level > 0;
         _lblCrescendo.Text = level > 0
             ? string.Format(Localization.Tr("UI_COMBAT_CRESCENDO_FORMAT"), level)
             : "";
-        if (level > 0 && IsInsideTree())
+        if (level > 0 && changed && IsInsideTree())
             UiJuice.PlayPop(_lblCrescendo, peakScale: 1.2f, duration: 0.22f, flashColor: KemoPalette.Accent);
     }
 
@@ -137,6 +143,7 @@ public partial class CombatWin
     }
 
     private bool IsPlaybackValid(int generation) =>
+        !CombatPlaybackContext.IsCancelled &&
         GodotObject.IsInstanceValid(this) && IsInsideTree() && _simulationGeneration == generation;
 
     private void DispatchMarbleFxBatchToPanel(MarblePanelCmp panel, IReadOnlyList<MarbleEvent> events)
@@ -260,8 +267,10 @@ public partial class CombatWin
         if (!IsInsideTree() || duration <= 0f)
             return Task.CompletedTask;
 
+        if (_orbFlightFxScene?.Instantiate() is not OrbFlightFx fx)
+            return Task.CompletedTask;
+
         var layer = _fxLayer ?? this;
-        var fx = new OrbFlightFx();
         layer.AddChild(fx);
         return fx.PlayAsync(fromGlobal, toGlobal, color, duration);
     }
@@ -289,12 +298,14 @@ public partial class CombatWin
 
     public async Task ShowPhaseBannerAsync(string text, float duration, ECombatPhase phase)
     {
-        if (_phaseBanner is null || !IsInsideTree())
+        var banner = _phaseBanner;
+        if (banner is null || !GodotObject.IsInstanceValid(banner) || !IsInsideTree())
             return;
 
-        _phaseBanner.Text = text;
-        _phaseBanner.Visible = true;
-        _phaseBanner.SelfModulate = phase switch
+        var generation = _simulationGeneration;
+        banner.Text = text;
+        banner.Visible = true;
+        banner.SelfModulate = phase switch
         {
             ECombatPhase.Enemy => new Color(1.3f, 0.55f, 0.62f, 1f),
             ECombatPhase.Victory => new Color(1.35f, 1.15f, 0.52f, 1f),
@@ -302,36 +313,38 @@ public partial class CombatWin
             _ => new Color(1.22f, 1.12f, 0.95f, 1f),
         };
 
-        UiJuice.EnsureVisualOffset(_phaseBanner);
-        UiJuice.CenterPivot(_phaseBanner);
-        _phaseBanner.OffsetTransformPosition = new Vector2(-90f, 0f);
-        _phaseBanner.OffsetTransformScale = new Vector2(1.22f, 1.22f);
-        _phaseBanner.Modulate = _phaseBanner.Modulate with { A = 0f };
+        UiJuice.EnsureVisualOffset(banner);
+        UiJuice.CenterPivot(banner);
+        banner.OffsetTransformPosition = new Vector2(-90f, 0f);
+        banner.OffsetTransformScale = new Vector2(1.22f, 1.22f);
+        banner.Modulate = banner.Modulate with { A = 0f };
 
-        var enter = _phaseBanner.CreateTween().SetParallel(true);
-        enter.TweenProperty(_phaseBanner, Control.PropertyName.OffsetTransformPosition.ToString(), Vector2.Zero, duration * 0.28f)
+        var enter = banner.CreateTween().SetParallel(true);
+        enter.TweenProperty(banner, Control.PropertyName.OffsetTransformPosition.ToString(), Vector2.Zero, duration * 0.28f)
             .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
-        enter.TweenProperty(_phaseBanner, Control.PropertyName.OffsetTransformScale.ToString(), Vector2.One, duration * 0.28f)
+        enter.TweenProperty(banner, Control.PropertyName.OffsetTransformScale.ToString(), Vector2.One, duration * 0.28f)
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-        enter.TweenProperty(_phaseBanner, CanvasItem.PropertyName.Modulate.ToString(), Colors.White, duration * 0.22f)
+        enter.TweenProperty(banner, CanvasItem.PropertyName.Modulate.ToString(), Colors.White, duration * 0.22f)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        await ToSignal(enter, Tween.SignalName.Finished);
-
-        await UnitTweens.WaitAsync(this, duration * 0.44f);
-        if (!GodotObject.IsInstanceValid(_phaseBanner) || !IsInsideTree())
+        await UnitTweens.AwaitTweenAsync(banner, enter);
+        if (!IsPlaybackValid(generation) || !GodotObject.IsInstanceValid(banner))
             return;
 
-        var exit = _phaseBanner.CreateTween().SetParallel(true);
-        exit.TweenProperty(_phaseBanner, Control.PropertyName.OffsetTransformPosition.ToString(), new Vector2(90f, 0f), duration * 0.28f)
-            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-        exit.TweenProperty(_phaseBanner, CanvasItem.PropertyName.Modulate.ToString(), Colors.White with { A = 0f }, duration * 0.26f);
-        await ToSignal(exit, Tween.SignalName.Finished);
+        await UnitTweens.WaitAsync(this, duration * 0.44f);
+        if (!IsPlaybackValid(generation) || !GodotObject.IsInstanceValid(banner))
+            return;
 
-        if (GodotObject.IsInstanceValid(_phaseBanner))
+        var exit = banner.CreateTween().SetParallel(true);
+        exit.TweenProperty(banner, Control.PropertyName.OffsetTransformPosition.ToString(), new Vector2(90f, 0f), duration * 0.28f)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        exit.TweenProperty(banner, CanvasItem.PropertyName.Modulate.ToString(), Colors.White with { A = 0f }, duration * 0.26f);
+        await UnitTweens.AwaitTweenAsync(banner, exit);
+
+        if (IsPlaybackValid(generation) && GodotObject.IsInstanceValid(banner))
         {
-            _phaseBanner.Visible = false;
-            _phaseBanner.OffsetTransformPosition = Vector2.Zero;
-            _phaseBanner.OffsetTransformScale = Vector2.One;
+            banner.Visible = false;
+            banner.OffsetTransformPosition = Vector2.Zero;
+            banner.OffsetTransformScale = Vector2.One;
         }
     }
 
@@ -432,6 +445,8 @@ public partial class CombatWin
         _marbleSettlementFx = fx;
         layer.AddChild(fx);
         await playFx(fx, fromGlobal, sourcePanel?.SfxPlayer ?? _marbleMain?.SfxPlayer ?? _marble?.SfxPlayer);
+        if (!IsPlaybackValid(generation))
+            return;
         if (ReferenceEquals(_marbleSettlementFx, fx))
             _marbleSettlementFx = null;
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())

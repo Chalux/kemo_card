@@ -131,12 +131,12 @@ public sealed class ContentModPipeline
         }
 
         var activation = _planner.Plan(discovery.ValidMods, enabledModIds, discovery.SkippedMods);
-        var discoverySkippedIds = discovery.SkippedMods
-            .Select(static s => s.ModId)
-            .ToHashSet(StringComparer.Ordinal);
+        var loggedSkipKeys = discovery.SkippedMods
+            .Select(static s => (s.ModId, s.Reason))
+            .ToHashSet();
         foreach (var skip in activation.SkippedMods)
         {
-            if (discoverySkippedIds.Contains(skip.ModId))
+            if (loggedSkipKeys.Contains((skip.ModId, skip.Reason)))
             {
                 continue;
             }
@@ -147,18 +147,40 @@ public sealed class ContentModPipeline
         _translationLoader.ClearRegistered();
 
         var bundles = new List<ModContentBundle>();
+        var loadedEntries = new List<DiscoveredModEntry>();
+        var failedModIds = new HashSet<string>(StringComparer.Ordinal);
         var loadSkipped = new List<ModSkipEntry>();
         foreach (var entry in activation.OrderedActiveMods)
         {
+            var failedDependencies = entry.Manifest.Dependencies.Required
+                .Where(dep => !string.IsNullOrWhiteSpace(dep) && failedModIds.Contains(dep))
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(static id => id, StringComparer.Ordinal)
+                .ToList();
+            if (failedDependencies.Count > 0)
+            {
+                var skip = new ModSkipEntry(
+                    entry.Manifest.ModId,
+                    ModSkipReason.LoadFailed,
+                    $"Required dependency failed to load: {string.Join(", ", failedDependencies)}");
+                loadSkipped.Add(skip);
+                failedModIds.Add(entry.Manifest.ModId);
+                _logger.LogSkipped(skip);
+                continue;
+            }
+
             try
             {
-                bundles.Add(ContentModLoader.Load(entry, _contentDataFormat));
+                var bundle = ContentModLoader.Load(entry, _contentDataFormat, _logger);
                 _translationLoader.TryLoadModTranslations(entry);
+                bundles.Add(bundle);
+                loadedEntries.Add(entry);
             }
             catch (ContentModLoadException ex)
             {
                 var skip = new ModSkipEntry(ex.ModId, ModSkipReason.LoadFailed, ex.Message);
                 loadSkipped.Add(skip);
+                failedModIds.Add(entry.Manifest.ModId);
                 _logger.LogSkipped(skip);
             }
         }
@@ -174,7 +196,12 @@ public sealed class ContentModPipeline
             _logger.LogValidationError(validationError);
         }
 
-        _scriptCatalog.Rebuild(activation.OrderedActiveMods);
+        foreach (var validationError in registryReport.ValidationErrors)
+        {
+            _logger.LogValidationError(validationError);
+        }
+
+        _scriptCatalog.Rebuild(loadedEntries);
         _scriptRuntimeResetter.Recreate();
 
         var scriptLoadErrors = _scriptPrewarmer?.Warm().ToList() ?? [];

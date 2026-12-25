@@ -51,6 +51,7 @@ public partial class BaseKemoButton : Button
     private bool _hoveredOrFocused;
     private bool _pressedVisual;
     private bool _disabledVisual;
+    private bool _disabledSyncScheduled;
     private float _glintProgress = -1f;
     private IReadOnlyList<KeywordTipRequest> _keywordTips = Array.Empty<KeywordTipRequest>();
     /// <summary>订阅登记簿：任何订阅都必须经此登记，离场统一解绑（见 ui-mod-binding 规格 §4.3）。</summary>
@@ -100,10 +101,13 @@ public partial class BaseKemoButton : Button
     public override void _Notification(int what)
     {
         base._Notification(what);
-        if (what == NotificationDraw && Disabled != _disabledVisual)
-        {
-            SyncDisabledVisual();
-        }
+        if (what != NotificationDraw || Disabled == _disabledVisual || _disabledSyncScheduled)
+            return;
+
+        // 不在绘制通知内直接建 Tween / 改视觉属性，延迟到本帧空闲执行。
+        _disabledVisual = Disabled;
+        _disabledSyncScheduled = true;
+        CallDeferred(MethodName.SyncDisabledVisual);
     }
 
     public override void _Draw()
@@ -127,6 +131,10 @@ public partial class BaseKemoButton : Button
 
     private void SyncDisabledVisual()
     {
+        _disabledSyncScheduled = false;
+        if (!GodotObject.IsInstanceValid(this))
+            return;
+
         _disabledVisual = Disabled;
         if (Disabled)
         {

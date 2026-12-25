@@ -81,12 +81,12 @@ public partial class MarbleBoardCmp : BaseCmp
     private Vector2? _aimPointer;
     private float _interpAlpha = 1f;
 
-    // 6 阶段分层渲染子节点（运行期动态创建，不改动 .tscn）
-    private ColorRect? _backdropRect;
-    private ColorRect? _energyShaderRect;
-    private Control? _underGlowLayer;
-    private Control? _overGlowLayer;
-    private Control? _hudLayer;
+    // 6 阶段分层渲染子节点（场景配置，运行期只挂材质与订阅）
+    [Export] private ColorRect? _backdropRect;
+    [Export] private ColorRect? _energyShaderRect;
+    [Export] private Control? _underGlowLayer;
+    [Export] private Control? _overGlowLayer;
+    [Export] private Control? _hudLayer;
     private ShaderMaterial? _backdropMat;
     private ShaderMaterial? _energyMat;
     private CanvasItemMaterial? _additiveMat;
@@ -133,6 +133,43 @@ public partial class MarbleBoardCmp : BaseCmp
 
     public bool HasAim => _aimPointer is not null;
 
+    protected override void InitEvent()
+    {
+        if (_underGlowLayer is not null)
+        {
+            var layer = _underGlowLayer;
+            Bind(
+                () => layer.Draw += DrawUnderGlowLayer,
+                () =>
+                {
+                    if (GodotObject.IsInstanceValid(layer))
+                        layer.Draw -= DrawUnderGlowLayer;
+                });
+        }
+        if (_overGlowLayer is not null)
+        {
+            var layer = _overGlowLayer;
+            Bind(
+                () => layer.Draw += DrawOverGlowLayer,
+                () =>
+                {
+                    if (GodotObject.IsInstanceValid(layer))
+                        layer.Draw -= DrawOverGlowLayer;
+                });
+        }
+        if (_hudLayer is not null)
+        {
+            var layer = _hudLayer;
+            Bind(
+                () => layer.Draw += DrawHudLayer,
+                () =>
+                {
+                    if (GodotObject.IsInstanceValid(layer))
+                        layer.Draw -= DrawHudLayer;
+                });
+        }
+    }
+
     protected override void OnReady()
     {
         InitializeRenderPipeline();
@@ -141,7 +178,7 @@ public partial class MarbleBoardCmp : BaseCmp
 
     private void InitializeRenderPipeline()
     {
-        if (_underGlowLayer is not null)
+        if (_additiveMat is not null)
             return;
 
         _softGlowTex = ResourceLoader.Exists(SoftGlowTexPath)
@@ -163,53 +200,20 @@ public partial class MarbleBoardCmp : BaseCmp
                 _energyMat = new ShaderMaterial { Shader = shader };
         }
 
-        // 层 1：底盘环境 Shader（位于父节点下方）
-        _backdropRect = new ColorRect
+        if (_backdropRect is not null)
         {
-            Name = "BackdropShaderLayer",
-            MouseFilter = MouseFilterEnum.Ignore,
-            ShowBehindParent = true,
-            Color = DeepBoardBg,
-            Material = _backdropMat,
-        };
-        AddChild(_backdropRect);
-
-        // 层 2：底层 Additive 光晕与丝滑多边形拖尾（位于撞钉与弹珠下方）
-        _underGlowLayer = CreateOverlayControl("UnderGlowLayer", behindParent: true, _additiveMat);
-        _underGlowLayer.Draw += DrawUnderGlowLayer;
-
-        // 层 3：爆弹火球 / 湍流镭射 / 过载边焰 Shader（位于撞钉下方，保数字可读）
-        _energyShaderRect = new ColorRect
+            _backdropRect.Color = DeepBoardBg;
+            _backdropRect.Material = _backdropMat;
+        }
+        if (_underGlowLayer is not null)
+            _underGlowLayer.Material = _additiveMat;
+        if (_energyShaderRect is not null)
         {
-            Name = "EnergyShaderLayer",
-            MouseFilter = MouseFilterEnum.Ignore,
-            ShowBehindParent = true,
-            Color = Colors.White,
-            Material = _energyMat,
-        };
-        AddChild(_energyShaderRect);
-
-        // 层 5：顶层 Additive 耀斑 / 冲击波 / 闪电链 / 火花
-        _overGlowLayer = CreateOverlayControl("OverGlowLayer", behindParent: false, _additiveMat);
-        _overGlowLayer.Draw += DrawOverGlowLayer;
-
-        // 层 6：HUD 清晰层（头顶角标 / 屏闪 / 飘字 / 累加器 / 连击角标）
-        _hudLayer = CreateOverlayControl("HudLayer", behindParent: false, material: null);
-        _hudLayer.Draw += DrawHudLayer;
-    }
-
-    private Control CreateOverlayControl(string name, bool behindParent, Material? material)
-    {
-        var layer = new Control
-        {
-            Name = name,
-            MouseFilter = MouseFilterEnum.Ignore,
-            ShowBehindParent = behindParent,
-            Material = material,
-        };
-        layer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(layer);
-        return layer;
+            _energyShaderRect.Color = Colors.White;
+            _energyShaderRect.Material = _energyMat;
+        }
+        if (_overGlowLayer is not null)
+            _overGlowLayer.Material = _additiveMat;
     }
 
     private void SetLayersVisible(bool visible)

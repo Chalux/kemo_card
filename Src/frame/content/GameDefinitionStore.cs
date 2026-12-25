@@ -20,35 +20,46 @@ public sealed class GameDefinitionStore
     private readonly Dictionary<string, StoryDto> _stories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, OrbTypeDto> _orbTypes = new(StringComparer.Ordinal);
 
-    public bool TryGetCharacter(string id, out CharacterDto dto) => _characters.TryGetValue(id, out dto!);
+    public bool TryGetCharacter(string id, out CharacterDto dto) => TryGet(_characters, id, out dto);
 
-    public bool TryGetEnemy(string id, out EnemyDto dto) => _enemies.TryGetValue(id, out dto!);
+    public bool TryGetEnemy(string id, out EnemyDto dto) => TryGet(_enemies, id, out dto);
 
-    public bool TryGetBattle(string id, out BattleDto dto) => _battles.TryGetValue(id, out dto!);
+    public bool TryGetBattle(string id, out BattleDto dto) => TryGet(_battles, id, out dto);
 
-    public bool TryGetEvent(string id, out EventDto dto) => _events.TryGetValue(id, out dto!);
+    public bool TryGetEvent(string id, out EventDto dto) => TryGet(_events, id, out dto);
 
-    public bool TryGetItem(string id, out ItemDto dto) => _items.TryGetValue(id, out dto!);
+    public bool TryGetItem(string id, out ItemDto dto) => TryGet(_items, id, out dto);
 
-    public bool TryGetCard(string id, out CardDto dto) => _cards.TryGetValue(id, out dto!);
+    public bool TryGetCard(string id, out CardDto dto) => TryGet(_cards, id, out dto);
 
-    public bool TryGetSkill(string id, out SkillDto dto) => _skills.TryGetValue(id, out dto!);
+    public bool TryGetSkill(string id, out SkillDto dto) => TryGet(_skills, id, out dto);
 
-    public bool TryGetBuff(string id, out BuffDto dto) => _buffs.TryGetValue(id, out dto!);
+    public bool TryGetBuff(string id, out BuffDto dto) => TryGet(_buffs, id, out dto);
 
-    public bool TryGetEffect(string id, out EffectDto dto) => _effects.TryGetValue(id, out dto!);
+    public bool TryGetEffect(string id, out EffectDto dto) => TryGet(_effects, id, out dto);
 
-    public bool TryGetAttribute(string id, out AttributeDefDto dto) => _attributes.TryGetValue(id, out dto!);
+    public bool TryGetAttribute(string id, out AttributeDefDto dto) => TryGet(_attributes, id, out dto);
 
-    public bool TryGetGameplayEffect(string id, out GameplayEffectDefDto dto) => _gameplayEffects.TryGetValue(id, out dto!);
+    public bool TryGetGameplayEffect(string id, out GameplayEffectDefDto dto) => TryGet(_gameplayEffects, id, out dto);
 
-    public bool TryGetGameplayTag(string id, out GameplayTagDefDto dto) => _gameplayTags.TryGetValue(id, out dto!);
+    public bool TryGetGameplayTag(string id, out GameplayTagDefDto dto) => TryGet(_gameplayTags, id, out dto);
 
-    public bool TryGetSkillAction(string id, out SkillActionDto dto) => _skillActions.TryGetValue(id, out dto!);
+    public bool TryGetSkillAction(string id, out SkillActionDto dto) => TryGet(_skillActions, id, out dto);
 
-    public bool TryGetStory(string id, out StoryDto dto) => _stories.TryGetValue(id, out dto!);
+    public bool TryGetStory(string id, out StoryDto dto) => TryGet(_stories, id, out dto);
 
-    public bool TryGetOrbType(string id, out OrbTypeDto dto) => _orbTypes.TryGetValue(id, out dto!);
+    public bool TryGetOrbType(string id, out OrbTypeDto dto) => TryGet(_orbTypes, id, out dto);
+
+    private static bool TryGet<T>(Dictionary<string, T> source, string? id, out T dto)
+    {
+        if (id is null)
+        {
+            dto = default!;
+            return false;
+        }
+
+        return source.TryGetValue(id, out dto!);
+    }
 
     public IReadOnlyDictionary<string, CharacterDto> Characters => _characters;
 
@@ -108,25 +119,33 @@ public sealed class GameDefinitionStore
 
     public IReadOnlyDictionary<string, OrbTypeDto> OrbTypes => _orbTypes;
 
-    public bool Contains(EContentCategory category, string id) => category switch
+    public bool Contains(EContentCategory category, string id)
     {
-        EContentCategory.Character => _characters.ContainsKey(id),
-        EContentCategory.Enemy => _enemies.ContainsKey(id),
-        EContentCategory.Battle => _battles.ContainsKey(id),
-        EContentCategory.Event => _events.ContainsKey(id),
-        EContentCategory.Item => _items.ContainsKey(id),
-        EContentCategory.Card => _cards.ContainsKey(id),
-        EContentCategory.Skill => _skills.ContainsKey(id),
-        EContentCategory.Buff => _buffs.ContainsKey(id),
-        EContentCategory.Effect => _effects.ContainsKey(id),
-        EContentCategory.Attribute => _attributes.ContainsKey(id),
-        EContentCategory.GameplayEffect => _gameplayEffects.ContainsKey(id),
-        EContentCategory.GameplayTag => _gameplayTags.ContainsKey(id),
-        EContentCategory.SkillAction => _skillActions.ContainsKey(id),
-        EContentCategory.Story => _stories.ContainsKey(id),
-        EContentCategory.OrbType => _orbTypes.ContainsKey(id),
-        _ => false,
-    };
+        if (id is null)
+        {
+            return false;
+        }
+
+        return category switch
+        {
+            EContentCategory.Character => _characters.ContainsKey(id),
+            EContentCategory.Enemy => _enemies.ContainsKey(id),
+            EContentCategory.Battle => _battles.ContainsKey(id),
+            EContentCategory.Event => _events.ContainsKey(id),
+            EContentCategory.Item => _items.ContainsKey(id),
+            EContentCategory.Card => _cards.ContainsKey(id),
+            EContentCategory.Skill => _skills.ContainsKey(id),
+            EContentCategory.Buff => _buffs.ContainsKey(id),
+            EContentCategory.Effect => _effects.ContainsKey(id),
+            EContentCategory.Attribute => _attributes.ContainsKey(id),
+            EContentCategory.GameplayEffect => _gameplayEffects.ContainsKey(id),
+            EContentCategory.GameplayTag => _gameplayTags.ContainsKey(id),
+            EContentCategory.SkillAction => _skillActions.ContainsKey(id),
+            EContentCategory.Story => _stories.ContainsKey(id),
+            EContentCategory.OrbType => _orbTypes.ContainsKey(id),
+            _ => false,
+        };
+    }
 
     internal void Clear()
     {

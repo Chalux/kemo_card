@@ -115,6 +115,9 @@ public sealed partial class CombatSimulation
 
         // 延迟镭射在全部弹珠 / 特殊碰撞物结束之后、进入结算之前发射，命中记分并入本轮结算。
         FlushDeferredFireLasers();
+        // 镭射命中 Spawn 钉会生成新的特殊碰撞物：不能立刻切相位把它们清掉，留在弹珠阶段继续模拟。
+        if (Marble.Queue.Count != 0 || Marble.HasActiveSimulationBodies)
+            return;
         TransitionTo(ECombatPhase.CardExecution);
     }
 
@@ -123,7 +126,8 @@ public sealed partial class CombatSimulation
         // 弹珠阶段随时可以提前结束（首次发射前的提示由界面负责，不进逻辑判定）。
         if (Phase != ECombatPhase.Marble)
             return new(false, "UI_COMBAT_MARBLE_ACTION_INVALID");
-        FlushDeferredFireLasers();
+        // 提前结束不再补发会生成新碰撞物的 Spawn 效果，避免生成即被清空并消耗次数。
+        FlushDeferredFireLasers(allowSpawn: false);
         TransitionTo(ECombatPhase.CardExecution);
         return new(true);
     }

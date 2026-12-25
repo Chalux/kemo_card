@@ -42,21 +42,44 @@ public partial class UILayer : Control
 
     public void AddUI(BaseWin ui)
     {
+        if (ui is null || !GodotObject.IsInstanceValid(ui))
+        {
+            return;
+        }
+
         string key = KeyOf(ui);
         ui.UIVo?.Layer?.RemoveUI(key);
 
-        // 同键重入时先摘掉旧条目，避免 _uiSort 出现重复节点。
+        // 同键重入时先摘掉旧条目与旧节点，避免 _uiSort / 场景树同时保留新旧节点。
         if (_uiMap.TryGetValue(key, out BaseWin? existing))
         {
             _uiSort.Remove(existing);
             _uiMap.Remove(key);
+            if (!ReferenceEquals(existing, ui))
+            {
+                if (GodotObject.IsInstanceValid(existing.UIVo?.Mask))
+                {
+                    existing.UIVo!.Mask!.GetParent()?.RemoveChild(existing.UIVo.Mask);
+                }
+                if (GodotObject.IsInstanceValid(existing))
+                {
+                    existing.GetParent()?.RemoveChild(existing);
+                }
+                if (existing.UIVo?.Layer == this)
+                {
+                    existing.UIVo.Layer = null;
+                }
+            }
         }
 
         _uiMap[key] = ui;
         _uiSort.Add(ui);
 
         // 遮罩由 UIRuntimeData.AddToNode 统一挂载（保证插在界面之前），此处不再处理。
-        AddChild(ui);
+        if (ui.GetParent() != this)
+        {
+            AddChild(ui);
+        }
         if (ui.UIVo != null)
         {
             ui.UIVo.Layer = this;
@@ -65,14 +88,17 @@ public partial class UILayer : Control
 
     public void RemoveUI(string id)
     {
-        if (!_uiMap.TryGetValue(id, out var ui)) return;
+        if (!_uiMap.TryGetValue(id, out var ui))
+        {
+            return;
+        }
 
         _uiMap.Remove(id);
         _uiSort.Remove(ui);
 
         if (GodotObject.IsInstanceValid(ui.UIVo?.Mask))
         {
-            ui.UIVo.Mask.GetParent()?.RemoveChild(ui.UIVo.Mask);
+            ui.UIVo!.Mask!.GetParent()?.RemoveChild(ui.UIVo.Mask);
         }
 
         if (ui.UIVo?.Layer == this)
@@ -80,6 +106,37 @@ public partial class UILayer : Control
             ui.UIVo.Layer = null;
         }
 
-        ui.GetParent()?.RemoveChild(ui);
+        if (GodotObject.IsInstanceValid(ui))
+        {
+            ui.GetParent()?.RemoveChild(ui);
+        }
+    }
+
+    /// <summary>
+    /// 把已挂载界面提顶：同时更新 <see cref="_uiSort"/> 顺序与场景树子节点顺序，
+    /// 用于重开被压在下面的 <c>HideBelow</c> 窗口。
+    /// </summary>
+    public void BringToTop(string id)
+    {
+        if (!_uiMap.TryGetValue(id, out var ui) || !GodotObject.IsInstanceValid(ui))
+        {
+            return;
+        }
+
+        int index = _uiSort.IndexOf(ui);
+        if (index >= 0 && index < _uiSort.Count - 1)
+        {
+            _uiSort.RemoveAt(index);
+            _uiSort.Add(ui);
+        }
+
+        if (ui.GetParent() == this)
+        {
+            int last = GetChildCount() - 1;
+            if (last >= 0 && ui.GetIndex() != last)
+            {
+                MoveChild(ui, last);
+            }
+        }
     }
 }

@@ -24,12 +24,25 @@ public sealed class SkillActionExecutor
 
     private readonly GameDefinitionRegistry _registry;
     private readonly GameplayEffectApplicator _gameplayEffectApplicator;
-    private readonly Action<EffectRefDto, CombatSimulation, CombatTargetRef, IReadOnlyList<CombatTargetRef>, int> _executeLegacyEffectRef;
+    private readonly Action<EffectRefDto, CombatSimulation, CombatTargetRef, IReadOnlyList<CombatTargetRef>, IReadOnlyDictionary<string, object>?, int> _executeLegacyEffectRef;
+    private static readonly EMarbleLaserDirection[] LaserDirections = Enum.GetValues<EMarbleLaserDirection>();
 
     public SkillActionExecutor(
         GameDefinitionRegistry registry,
         GameplayEffectApplicator gameplayEffectApplicator,
         Action<EffectRefDto, CombatSimulation, CombatTargetRef, IReadOnlyList<CombatTargetRef>, int> executeLegacyEffectRef)
+        : this(
+            registry,
+            gameplayEffectApplicator,
+            (effectRef, simulation, source, targets, _, depth) =>
+                executeLegacyEffectRef(effectRef, simulation, source, targets, depth))
+    {
+    }
+
+    public SkillActionExecutor(
+        GameDefinitionRegistry registry,
+        GameplayEffectApplicator gameplayEffectApplicator,
+        Action<EffectRefDto, CombatSimulation, CombatTargetRef, IReadOnlyList<CombatTargetRef>, IReadOnlyDictionary<string, object>?, int> executeLegacyEffectRef)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(gameplayEffectApplicator);
@@ -70,7 +83,7 @@ public sealed class SkillActionExecutor
             return;
 
         var mergedParams = ContentParameters.Merge(action.Params, actionRef.Params, payloadOverrides);
-        ExecuteAction(action, mergedParams, simulation, source, targets, depth, discardReference: actionRef);
+        ExecuteAction(action, mergedParams, simulation, source, targets, depth, discardReference: actionRef, payloadOverrides: payloadOverrides);
     }
 
     public void ExecuteLegacyAction(
@@ -81,7 +94,8 @@ public sealed class SkillActionExecutor
         CombatSimulation simulation,
         CombatTargetRef source,
         IReadOnlyList<CombatTargetRef> targets,
-        int depth)
+        int depth,
+        IReadOnlyDictionary<string, object>? payloadOverrides = null)
     {
         var legacyAction = new SkillActionDto
         {
@@ -119,11 +133,11 @@ public sealed class SkillActionExecutor
         if (kind == EEffectKind.ChainEffects)
         {
             foreach (var child in effect.EffectRefs)
-                _executeLegacyEffectRef(child, simulation, source, targets, depth + 1);
+                _executeLegacyEffectRef(child, simulation, source, targets, payloadOverrides, depth + 1);
             return;
         }
 
-        ExecuteAction(legacyAction, mergedParams, simulation, source, targets, depth, EContentCategory.Effect, discardReference: effectRef, consumeBudget: false);
+        ExecuteAction(legacyAction, mergedParams, simulation, source, targets, depth, EContentCategory.Effect, discardReference: effectRef, consumeBudget: false, payloadOverrides: payloadOverrides);
     }
 
     private void ExecuteAction(
@@ -136,7 +150,8 @@ public sealed class SkillActionExecutor
         EContentCategory originCategory = EContentCategory.SkillAction,
         string? inheritedOwner = null,
         object? discardReference = null,
-        bool consumeBudget = true)
+        bool consumeBudget = true,
+        IReadOnlyDictionary<string, object>? payloadOverrides = null)
     {
         using var scope = consumeBudget ? simulation.EffectBudget.TryEnter() : null;
         if (consumeBudget && scope is null)
@@ -207,8 +222,9 @@ public sealed class SkillActionExecutor
                 ApplyExecuteScript(action, mergedParams, simulation, source, targets, depth, originCategory, inheritedOwner);
                 break;
             case ESkillActionKind.ChainActions:
+                // 链式容器自身的参数只作用于本节点，不向子动作下传；技能级 payloadOverrides 继续透传。
                 foreach (var child in action.ActionRefs)
-                    ExecuteSkillActionRefCore(child, simulation, source, targets, depth + 1);
+                    ExecuteSkillActionRefCore(child, simulation, source, targets, depth + 1, payloadOverrides);
                 break;
             case ESkillActionKind.ApplyGameplayEffect:
                 ApplyGameplayEffect(simulation, source, targets, mergedParams);
@@ -245,7 +261,8 @@ public sealed class SkillActionExecutor
                 ExecuteDestruction(simulation, source, mergedParams);
                 break;
             case ESkillActionKind.FireLaser:
-                ExecuteFireLaser(simulation, source, mergedParams);
+                ExecuteFireLaser(simulation, source, mergedParams,
+                    allowSpawn: simulation.Phase == ECombatPhase.Marble);
                 break;
             case ESkillActionKind.EnqueueMarbleBall:
                 ExecuteEnqueueMarbleBall(simulation, mergedParams);
@@ -327,13 +344,20 @@ public sealed class SkillActionExecutor
         var instanceParams = parameters
             .Where(pair => pair.Key is not ("gameplayEffectId" or "turns"))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-        var turns = ContentParameters.ReadInt(parameters, "turns", 0);
+        int? turns = null;
+        if (parameters.ContainsKey("turns"))
+        {
+            var parsedTurns = ContentParameters.ReadInt(parameters, "turns", 0);
+            if (parsedTurns <= 0)
+                return;
+            turns = parsedTurns;
+        }
         var resolvedParams = instanceParams.Count > 0 ? instanceParams : null;
 
         if (source.Side == ECombatSide.Enemy)
-            simulation.DomainManager.TrySetEnemyDomain(gameplayEffectId, resolvedParams, turns > 0 ? turns : null);
+            simulation.DomainManager.TrySetEnemyDomain(gameplayEffectId, resolvedParams, turns);
         else
-            simulation.DomainManager.TrySetPlayerDomain(gameplayEffectId, resolvedParams, turns > 0 ? turns : null);
+            simulation.DomainManager.TrySetPlayerDomain(gameplayEffectId, resolvedParams, turns);
     }
 
     /// <summary>
@@ -391,6 +415,7 @@ public sealed class SkillActionExecutor
                     simulation,
                     source,
                     targets,
+                    null,
                     depth);
                 continue;
             }
@@ -489,6 +514,10 @@ public sealed class SkillActionExecutor
         var resolvedTargets = BuffActionParams.HasTargetSelector(parameters)
             ? CombatTargetSelector.Resolve(simulation, source, parameters)
             : targets;
+        // AllAllies Buff 由 BuffRuntime.Apply 展开到全员；多目标载荷只触发一次展开，避免 N×N 重复投放。
+        var allAllies = simulation.Definitions.Store.TryGetBuff(buffId, out var buffDef) &&
+            buffDef.ApplyScope == EBuffApplyScope.AllAllies;
+        var allAlliesApplied = false;
         var instanceParams = BuffActionParams.BuildScaledInstanceParams(simulation, source, parameters,
             "buffId", "stacks", "stackMultiplier", "requiredEnemyTag", "perCCountDivisor", "perMarbleCountStep",
             "minStacks", "maxStacks", "setByCallerPerCCount", "costThreshold", "perExcessCostStacks");
@@ -513,6 +542,13 @@ public sealed class SkillActionExecutor
         }
         foreach (var target in resolvedTargets)
         {
+            // 多段 / AoE 前置伤害可能已击杀目标：阵亡敌人不再吃后续 Buff。
+            if (target.Side == ECombatSide.Enemy && target.Index >= 0 &&
+                target.Index < simulation.EnemyTeam.Enemies.Count &&
+                !simulation.EnemyTeam.Enemies[target.Index].IsAlive)
+            {
+                continue;
+            }
             if (BuffActionParams.TryGetString(parameters, "requiredEnemyTag", out var tag) &&
                 (target.Side != ECombatSide.Enemy || target.Index < 0 || target.Index >= simulation.EnemyTeam.Enemies.Count ||
                  !simulation.Definitions.Store.TryGetEnemy(simulation.EnemyTeam.Enemies[target.Index].DefinitionId, out var definition) ||
@@ -549,6 +585,14 @@ public sealed class SkillActionExecutor
                         ? simulation.PlayerTeam.Characters[target.Index].Buffs.Find(buffId)?.Stacks ?? 0 : 0;
                 count = (int)Math.Min(100, (long)current * (Math.Clamp(ContentParameters.ReadInt(parameters, "stackMultiplier", 1), 1, 100) - 1));
             }
+            if (allAllies && target.Side == ECombatSide.Player)
+            {
+                if (allAlliesApplied)
+                    continue;
+                if (count <= 0)
+                    continue;
+                allAlliesApplied = true;
+            }
             for (var stack = 0; stack < count; stack++)
                 simulation.Buffs.Apply(simulation, target, buffId, instanceParams, source);
         }
@@ -574,12 +618,6 @@ public sealed class SkillActionExecutor
 
         var fillToCap = parameters.TryGetValue("fillToCap", out var fillVal) &&
                         bool.TryParse(fillVal?.ToString(), out var fillFlag) && fillFlag;
-        if (fillToCap)
-            count = Math.Max(0, OrbQueue.Capacity - simulation.Orbs.Queue.Count);
-
-        if (count <= 0)
-            return;
-
         var randomElement = parameters.TryGetValue("randomElement", out var randVal) &&
                             bool.TryParse(randVal?.ToString(), out var randFlag) && randFlag;
         bool? eternalOverride = parameters.TryGetValue("eternal", out var etVal) &&
@@ -587,6 +625,30 @@ public sealed class SkillActionExecutor
             ? etFlag
             : null;
         var producer = BuffActionParams.ResolveProducerIndex(source);
+
+        if (fillToCap)
+        {
+            // 以实际队列容量为准补满：逐个授予以应对授予途中钩子加球触发的满球爆发；
+            // 一旦本批补球触发清空（队列未按预期增长）即结束，避免爆发后继续补充。
+            var queue = simulation.Orbs.Queue;
+            var remaining = Math.Max(0, queue.MaxCapacity - queue.Count);
+            for (var i = 0; i < remaining; i++)
+            {
+                var before = queue.Count;
+                var picked = randomElement
+                    ? BuiltinOrbTypes.ElementOrbs[simulation.OrbRng.NextInt(0, BuiltinOrbTypes.ElementOrbs.Count)].OrbTypeId
+                    : orbTypeId;
+                if (!simulation.Orbs.Grant(simulation, picked, producer, 1, eternalOverride))
+                    break;
+                if (queue.Count < before + 1)
+                    break;
+            }
+            return;
+        }
+
+        if (count <= 0)
+            return;
+
         if (!randomElement)
         {
             simulation.Orbs.Grant(simulation, orbTypeId, producer, count, eternalOverride);
@@ -1191,7 +1253,8 @@ public sealed class SkillActionExecutor
         CombatSimulation simulation,
         CombatTargetRef source,
         IReadOnlyDictionary<string, object> parameters,
-        bool ignoreDeferral = false)
+        bool ignoreDeferral = false,
+        bool allowSpawn = true)
     {
         if (!ignoreDeferral &&
             parameters.TryGetValue(DeferUntilMarblePhaseEndParam, out var deferValue) &&
@@ -1207,13 +1270,10 @@ public sealed class SkillActionExecutor
         var multiplierPoints = ContentParameters.ReadInt(parameters, "multiplierPoints", 1);
         var events = new List<MarbleEvent>();
 
-        if (parameters.TryGetValue("directions", out var dirsObj) && dirsObj is JsonElement dirArray && dirArray.ValueKind == JsonValueKind.Array)
+        if (parameters.TryGetValue("directions", out var dirsObj) && TryReadLaserDirections(dirsObj, out var directions))
         {
-            foreach (var elem in dirArray.EnumerateArray())
-            {
-                if (TryParseLaserDirection(elem.ToString(), out var d))
-                    simulation.Marble.FireLaser(d, width, color, multiplierPoints, events);
-            }
+            foreach (var d in directions)
+                simulation.Marble.FireLaser(d, width, color, multiplierPoints, events, allowSpawn);
 
             EmitMarbleFx(simulation, events);
             return;
@@ -1223,19 +1283,52 @@ public sealed class SkillActionExecutor
         if (parameters.TryGetValue("direction", out var dirObj) && dirObj is not null && TryParseLaserDirection(dirObj.ToString(), out var dir))
         {
             for (var i = 0; i < count; i++)
-                simulation.Marble.FireLaser(dir, width, color, multiplierPoints, events);
+                simulation.Marble.FireLaser(dir, width, color, multiplierPoints, events, allowSpawn);
             EmitMarbleFx(simulation, events);
             return;
         }
 
-        var allDirs = Enum.GetValues<EMarbleLaserDirection>();
         for (var i = 0; i < count; i++)
         {
-            var randomDir = allDirs[simulation.Marble.NextRandomInt(0, allDirs.Length)];
-            simulation.Marble.FireLaser(randomDir, width, color, multiplierPoints, events);
+            var randomDir = LaserDirections[simulation.Marble.NextRandomInt(0, LaserDirections.Length)];
+            simulation.Marble.FireLaser(randomDir, width, color, multiplierPoints, events, allowSpawn);
         }
 
         EmitMarbleFx(simulation, events);
+    }
+
+    private static bool TryReadLaserDirections(object? raw, out List<EMarbleLaserDirection> directions)
+    {
+        directions = [];
+        if (raw is null)
+            return false;
+
+        if (raw is JsonElement element)
+        {
+            if (element.ValueKind != JsonValueKind.Array)
+                return false;
+            foreach (var item in element.EnumerateArray())
+            {
+                if (TryParseLaserDirection(item.ValueKind == JsonValueKind.String ? item.GetString() : item.ToString(), out var dir))
+                    directions.Add(dir);
+            }
+
+            return directions.Count > 0;
+        }
+
+        // PuerTS 物化为 List<object?>：与 JSON 数组同口径读取，避免 directions 被静默忽略。
+        if (raw is System.Collections.IEnumerable sequence and not string)
+        {
+            foreach (var item in sequence)
+            {
+                if (item is not null && TryParseLaserDirection(item.ToString(), out var dir))
+                    directions.Add(dir);
+            }
+
+            return directions.Count > 0;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -1673,6 +1766,8 @@ public sealed class SkillActionExecutor
                 {
                     var takenScale = DamagePipeline.ResolveTakenScale(simulation, target, kind, categories);
                     var dealt = baseDamage * DamageScaling.CombineBonuses(effectDealtScale, takenScale) * chainMult;
+                    if (simulation.IsInCSkillContext)
+                        dealt *= MathF.Max(0f, simulation.CurrentCSkillPowerScale);
                     DamagePipeline.Settle(simulation, effectSource, target, dealt, instance.Def.Id, kind, element, category: settleCategory);
                 }
 

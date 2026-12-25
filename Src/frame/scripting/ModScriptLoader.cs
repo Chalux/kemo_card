@@ -7,6 +7,8 @@ public sealed class ModScriptLoader : ILoader
     /// <summary>内置 puerts JS 的内嵌资源名前缀（资源在 <c>kemo_card.csproj</c> 里声明）。</summary>
     private const string EmbeddedPrefix = "KemoCard.PuertsJs.";
 
+    private const string RuntimeScriptPrefix = "puerts/";
+
     private readonly ModScriptCatalog _catalog;
 
     // NuGet 的 Puerts.Core.targets 只在 Build 之后把 contentFiles/puerts/ 拷到 OutDir：编辑器进程的
@@ -23,31 +25,76 @@ public sealed class ModScriptLoader : ILoader
 
     public bool FileExists(string filepath)
     {
-        if (TryResolveModScript(filepath, out _))
+        // PuerTS 内置运行时（puerts/<文件名>）优先由程序集内嵌资源/OutDir 提供，保留给运行时；
+        // 其余路径才解析为「modId/scripts/...」，避免同名 Mod 遮蔽内置脚本。
+        if (TryGetRuntimeScriptName(filepath, out var runtimeName)
+            || TryMapRuntimeAbsolutePath(filepath, out runtimeName))
         {
-            return true;
+            var logical = "puerts/" + runtimeName;
+            return _fallback.FileExists(logical)
+                || typeof(ModScriptLoader).Assembly.GetManifestResourceInfo(EmbeddedPrefix + runtimeName) is not null;
         }
 
-        return _fallback.FileExists(filepath) || TryGetEmbedded(filepath, out _);
+        return TryResolveModScript(filepath, out _);
     }
 
     public string ReadFile(string filepath, out string debugpath)
     {
-        if (TryResolveModScript(filepath, out var fullPath))
+        if (TryGetRuntimeScriptName(filepath, out var runtimeName)
+            || TryMapRuntimeAbsolutePath(filepath, out runtimeName))
         {
-            debugpath = fullPath;
+            var logical = "puerts/" + runtimeName;
+            if (!_fallback.FileExists(logical) && TryGetEmbedded(logical, out var embedded))
+            {
+                // 模块 URL 保持「数据目录/puerts/<名>」的真实形状：JS 侧按它做相对路径解析，
+                // 后续 import 仍会回到本 loader，再按文件名映射到内嵌资源。
+                debugpath = Path.Combine(AppContext.BaseDirectory, "puerts", runtimeName);
+                return embedded;
+            }
+
+            var content = _fallback.ReadFile(logical, out _);
+            debugpath = Path.Combine(AppContext.BaseDirectory, "puerts", runtimeName);
+            return content;
+        }
+
+        if (TryResolveModScript(filepath, out var fullPath, out var logicalSpecifier))
+        {
+            // 返回逻辑模块 URL（modId/scriptPath）：ESM 相对 import 会以它为基准解析回本 loader，
+            // 又不会把真实绝对路径暴露给越权路径探测。
+            debugpath = logicalSpecifier;
             return File.ReadAllText(fullPath);
         }
 
-        if (!_fallback.FileExists(filepath) && TryGetEmbedded(filepath, out var embedded))
-        {
-            // 模块 URL 保持「数据目录/puerts/<名>」的真实形状：JS 侧按它做相对路径解析，
-            // 后续 import 仍会回到本 loader，再按文件名映射到内嵌资源。
-            debugpath = Path.Combine(AppContext.BaseDirectory, "puerts", Path.GetFileName(filepath));
-            return embedded;
-        }
+        debugpath = filepath;
+        throw new FileNotFoundException(
+            $"Mod script '{filepath}' was not found inside any mod's scripts/ directory.",
+            filepath);
+    }
 
-        return _fallback.ReadFile(filepath, out debugpath);
+    private static bool TryMapRuntimeAbsolutePath(string filepath, out string runtimeName)
+    {
+        runtimeName = string.Empty;
+        if (string.IsNullOrEmpty(filepath) || !Path.IsPathRooted(filepath))
+            return false;
+
+        try
+        {
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "puerts"));
+            var full = Path.GetFullPath(filepath);
+            var prefix = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (!full.StartsWith(prefix, comparison))
+                return false;
+            var relative = full[prefix.Length..].Replace('\\', '/');
+            if (relative.Length == 0 || relative.Contains('/') || relative is "." or "..")
+                return false;
+            runtimeName = relative;
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -64,7 +111,14 @@ public sealed class ModScriptLoader : ILoader
             return false;
         }
 
-        using var stream = typeof(ModScriptLoader).Assembly.GetManifestResourceStream(EmbeddedPrefix + name);
+        var resourceName = EmbeddedPrefix + name;
+        var assembly = typeof(ModScriptLoader).Assembly;
+        if (assembly.GetManifestResourceInfo(resourceName) is null)
+        {
+            return false;
+        }
+
+        using var stream = assembly.GetManifestResourceStream(resourceName);
         if (stream is null)
         {
             return false;
@@ -75,9 +129,41 @@ public sealed class ModScriptLoader : ILoader
         return true;
     }
 
-    private bool TryResolveModScript(string specifier, out string fullPath)
+    /// <summary>
+    /// 判断是否是 PuerTS 内置运行时脚本（<c>puerts/&lt;文件名&gt;</c>），并返回其资源名后缀。
+    /// 只接受单段相对文件名，拒绝 <c>..</c>、子目录与绝对路径。
+    /// </summary>
+    private static bool TryGetRuntimeScriptName(string filepath, out string name)
+    {
+        name = string.Empty;
+        if (string.IsNullOrEmpty(filepath))
+        {
+            return false;
+        }
+
+        var normalized = filepath.Replace('\\', '/');
+        if (!normalized.StartsWith(RuntimeScriptPrefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var relative = normalized[RuntimeScriptPrefix.Length..];
+        if (relative.Length == 0 || relative is "." or ".." || relative.Contains('/'))
+        {
+            return false;
+        }
+
+        name = relative;
+        return true;
+    }
+
+    private bool TryResolveModScript(string specifier, out string fullPath) =>
+        TryResolveModScript(specifier, out fullPath, out _);
+
+    private bool TryResolveModScript(string specifier, out string fullPath, out string logicalSpecifier)
     {
         fullPath = string.Empty;
+        logicalSpecifier = string.Empty;
         var slash = specifier.IndexOf('/');
         if (slash <= 0 || slash >= specifier.Length - 1)
         {
@@ -108,7 +194,13 @@ public sealed class ModScriptLoader : ILoader
             return false;
         }
 
+        if (!File.Exists(candidate))
+        {
+            return false;
+        }
+
         fullPath = candidate;
-        return File.Exists(fullPath);
+        logicalSpecifier = $"{modId}/{scriptPath.Replace('\\', '/')}";
+        return true;
     }
 }

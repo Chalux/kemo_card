@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using KemoCard.Frame.Locale;
 
 namespace KemoCard.Frame.Display;
@@ -59,8 +60,9 @@ public static class DisplaySettingsParser
     private static int ReadMaxFps(IReadOnlyDictionary<string, string> settings)
     {
         if (settings.TryGetValue(DisplaySettingKeys.MaxFps, out var raw)
-            && int.TryParse(raw, out var fps)
-            && fps >= 0)
+            && int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var fps)
+            && fps >= 0
+            && MaxFpsRegistry.TryGet(fps, out _))
             return fps;
         return DisplaySettingKeys.DefaultMaxFps;
     }

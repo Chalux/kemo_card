@@ -14,7 +14,7 @@ public sealed class ContentModLoader
     private const string JsonFolderName = "json";
     private const string BinaryFolderName = "bin";
 
-    private static readonly JsonDocumentOptions TableJsonDocumentOptions = new()
+    internal static readonly JsonDocumentOptions TableJsonDocumentOptions = new()
     {
         AllowTrailingCommas = true,
         CommentHandling = JsonCommentHandling.Skip,
@@ -23,14 +23,24 @@ public sealed class ContentModLoader
     public static ModContentBundle Load(DiscoveredModEntry entry) =>
         Load(entry, ContentDataFormat.Json);
 
-    public static ModContentBundle Load(DiscoveredModEntry entry, ContentDataFormat format)
+    public static ModContentBundle Load(DiscoveredModEntry entry, ContentDataFormat format) =>
+        Load(entry, format, null);
+
+    public static ModContentBundle Load(DiscoveredModEntry entry, ContentDataFormat format, IContentModLogger? logger)
     {
         ArgumentNullException.ThrowIfNull(entry);
         var manifest = entry.Manifest;
         var contentRoot = Path.Combine(entry.FolderPath, manifest.ContentRoot);
         try
         {
-            var tables = LoadTables(contentRoot, format);
+            var tableDirectory = ResolveTableDirectory(contentRoot, format);
+            if (!Directory.Exists(tableDirectory))
+            {
+                logger?.LogWarning(
+                    $"Content mod '{manifest.ModId}' has no tables directory at '{tableDirectory}'; all tables will be empty.");
+            }
+
+            var tables = LoadTables(tableDirectory, format);
             var definitions = new ModDefinitionsBundle(
                 LubanTableConverter.ConvertTable<CharacterDto>(tables, "TbCharacter"),
                 LubanTableConverter.ConvertTable<EnemyDto>(tables, "TbEnemy"),
@@ -56,16 +66,24 @@ public sealed class ContentModLoader
         }
     }
 
-    private static object LoadTables(string contentRoot, ContentDataFormat format)
+    private static string ResolveTableDirectory(string contentRoot, ContentDataFormat format)
     {
         var tablesRoot = Path.Combine(contentRoot, TablesFolderName);
         return format switch
         {
-            ContentDataFormat.Json => LoadJsonTables(Path.Combine(tablesRoot, JsonFolderName)),
-            ContentDataFormat.Binary => LoadBinaryTables(Path.Combine(tablesRoot, BinaryFolderName)),
+            ContentDataFormat.Json => Path.Combine(tablesRoot, JsonFolderName),
+            ContentDataFormat.Binary => Path.Combine(tablesRoot, BinaryFolderName),
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, null),
         };
     }
+
+    private static object LoadTables(string tableDirectory, ContentDataFormat format) =>
+        format switch
+        {
+            ContentDataFormat.Json => LoadJsonTables(tableDirectory),
+            ContentDataFormat.Binary => LoadBinaryTables(tableDirectory),
+            _ => throw new ArgumentOutOfRangeException(nameof(format), format, null),
+        };
 
     private static KemoCard.Config.Json.Tables LoadJsonTables(string tableDir)
     {
@@ -74,7 +92,8 @@ public sealed class ContentModLoader
             var filePath = Path.Combine(tableDir, name + ".json");
             if (!File.Exists(filePath))
             {
-                return JsonDocument.Parse("[]").RootElement.Clone();
+                using var emptyDocument = JsonDocument.Parse("[]", TableJsonDocumentOptions);
+                return emptyDocument.RootElement.Clone();
             }
 
             try

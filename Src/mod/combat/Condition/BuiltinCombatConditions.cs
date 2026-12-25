@@ -528,6 +528,9 @@ public static class BuiltinCombatConditions
                     if (!TryParseElementFlags(property.Value, sourcePath, out elementFlags, out error))
                         return false;
                     break;
+                default:
+                    error = $"{sourcePath}: 未知参数 '{property.Name}'（可用：tier / elementAny）";
+                    return false;
             }
         }
 
@@ -809,11 +812,14 @@ public static class BuiltinCombatConditions
     }
 
     /// <summary>解析枚举名数组（<c>["Green", "Blue"]</c>）；非数组/未知名/全空报错。</summary>
+    /// <param name="rejectZero">是否拒绝数值为 0 的枚举成员。仅适用于首项不是 <c>None</c> 标记的枚举
+    /// （如 <c>ECardType.Physics == 0</c> 需传 <c>false</c>）；该模式额外以 <c>Enum.IsDefined</c> 拒绝未定义值。</param>
     private static bool TryParseEnumList<TEnum>(
         JsonElement value,
         string sourcePath,
         out List<TEnum>? parsed,
-        out string? error)
+        out string? error,
+        bool rejectZero = true)
         where TEnum : struct, Enum
     {
         parsed = null;
@@ -830,8 +836,10 @@ public static class BuiltinCombatConditions
         {
             var name = item.ValueKind == JsonValueKind.String ? item.GetString() : null;
             if (string.IsNullOrWhiteSpace(name) ||
+                name.Trim().All(static ch => char.IsDigit(ch) || ch is '+' or '-' or ' ') ||
                 !Enum.TryParse<TEnum>(name, ignoreCase: true, out var flag) ||
-                Convert.ToInt64(flag) == 0)
+                !Enum.IsDefined(flag) ||
+                (rejectZero && Convert.ToInt64(flag) == 0))
             {
                 error = $"{sourcePath}: 未知枚举名 '{name}'";
                 return false;
@@ -1381,7 +1389,8 @@ public static class BuiltinCombatConditions
                         raceFlags |= (int)race;
                     break;
                 case "cardTypeAny":
-                    if (!TryParseEnumList<ECardType>(prop.Value, $"{sourcePath}.cardTypeAny", out var parsedTypes, out error))
+                    // ECardType.Physics == 0 是合法卡牌类型，不能按「0 = 未选择」拒绝。
+                    if (!TryParseEnumList<ECardType>(prop.Value, $"{sourcePath}.cardTypeAny", out var parsedTypes, out error, rejectZero: false))
                         return false;
                     cardTypes = parsedTypes!.Select(t => t.ToString()).ToArray();
                     break;

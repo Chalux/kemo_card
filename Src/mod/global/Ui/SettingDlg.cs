@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Audio;
@@ -46,6 +47,7 @@ public partial class SettingDlg : BaseDlg
     private string _confirmedResolution = DisplaySettingKeys.DefaultResolutionId;
     private bool _displayConfirmBusy;
     private int _displayConfirmEpoch;
+    private Task<UIVo?>? _displayAlertTask;
     private string _revertWindowMode = WindowModeIds.Windowed;
     private string _revertResolution = DisplaySettingKeys.DefaultResolutionId;
     private string _trialWindowMode = WindowModeIds.Windowed;
@@ -476,7 +478,18 @@ public partial class SettingDlg : BaseDlg
         var intendedResolution = _resolutionRow?.SelectedId ?? _confirmedResolution;
 
         if (_displayConfirmBusy)
-            AbortDisplayConfirm(restoreDropdowns: false);
+        {
+            // 已有确认框：复用同一个确认框，只更新试应用值，避免关闭/重开异步确认框的竞态。
+            _trialWindowMode = intendedMode;
+            _trialResolution = intendedResolution;
+            _windowModeRow?.SetSelectedId(_trialWindowMode, notify: false);
+            _resolutionRow?.SetSelectedId(_trialResolution, notify: false);
+
+            var trialWindow = GetWindow();
+            DisplaySettingsApplier.ApplyWindowMode(trialWindow, _trialWindowMode);
+            DisplaySettingsApplier.ApplyResolution(trialWindow, _trialResolution);
+            return;
+        }
 
         BeginDisplayConfirm(intendedMode, intendedResolution);
     }
@@ -497,7 +510,7 @@ public partial class SettingDlg : BaseDlg
 
         _displayConfirmBusy = true;
         var epoch = _displayConfirmEpoch;
-        _ = GlobalModController.OpenAlertAsync(new AlertDlgPayload
+        var task = GlobalModController.OpenAlertAsync(new AlertDlgPayload
         {
             TitleKey = "UI_ALERT_DISPLAY_TITLE",
             DescKey = "UI_ALERT_DISPLAY_DESC",
@@ -506,6 +519,45 @@ public partial class SettingDlg : BaseDlg
             OkCallback = () => OnDisplayConfirmOk(epoch),
             CancelCallback = () => OnDisplayConfirmCancel(epoch),
         });
+        _displayAlertTask = task;
+        _ = ObserveDisplayAlertAsync(task, epoch);
+    }
+
+    private async Task ObserveDisplayAlertAsync(Task<UIVo?> task, int epoch)
+    {
+        UIVo? opened = null;
+        try
+        {
+            opened = await task;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warning($"SettingDlg: 打开显示确认框失败: {ex.Message}", nameof(SettingDlg));
+        }
+
+        if (opened is null)
+        {
+            // OpenAsync 失败路径以 Result=null 完成任务（不抛异常），必须同样清理 busy 并还原试应用状态。
+            if (ReferenceEquals(_displayAlertTask, task))
+                _displayAlertTask = null;
+            if (epoch == _displayConfirmEpoch && _displayConfirmBusy)
+            {
+                _displayConfirmBusy = false;
+                RevertDisplayTrial(restoreDropdowns: true);
+            }
+
+            return;
+        }
+
+        if (epoch == _displayConfirmEpoch && _displayConfirmBusy)
+            return;
+
+        // 确认框晚于关闭/取消才完成打开：补关一次；若已被新确认框取代则不动新框。
+        if (ReferenceEquals(_displayAlertTask, task))
+        {
+            _displayAlertTask = null;
+            UIManager.Instance?.Close(GlobalUiIds.Alert);
+        }
     }
 
     private void OnDisplayConfirmOk(int epoch)
@@ -513,6 +565,7 @@ public partial class SettingDlg : BaseDlg
         if (epoch != _displayConfirmEpoch || !_displayConfirmBusy)
             return;
 
+        _displayAlertTask = null;
         _displayConfirmBusy = false;
         _confirmedWindowMode = _trialWindowMode;
         _confirmedResolution = _trialResolution;
@@ -529,6 +582,7 @@ public partial class SettingDlg : BaseDlg
         if (epoch != _displayConfirmEpoch || !_displayConfirmBusy)
             return;
 
+        _displayAlertTask = null;
         _displayConfirmBusy = false;
         RevertDisplayTrial(restoreDropdowns: true);
     }
@@ -543,7 +597,12 @@ public partial class SettingDlg : BaseDlg
         _displayConfirmBusy = false;
         _displayConfirmEpoch++;
         RevertDisplayTrial(restoreDropdowns);
-        UIManager.Instance?.Close(GlobalUiIds.Alert);
+
+        if (_displayAlertTask is not { IsCompleted: false })
+        {
+            _displayAlertTask = null;
+            UIManager.Instance?.Close(GlobalUiIds.Alert);
+        }
     }
 
     private void RevertDisplayTrial(bool restoreDropdowns)
@@ -595,19 +654,19 @@ public partial class SettingDlg : BaseDlg
     {
         gc.Snapshot.Settings.TryGetValue(key, out var previous);
         previous ??= string.Empty;
-        if (!string.Equals(previous, value, StringComparison.Ordinal))
-            changes.Add($"{key}: '{previous}' -> '{value}'");
+        if (string.Equals(previous, value, StringComparison.Ordinal))
+            return;
 
+        changes.Add($"{key}: '{previous}' -> '{value}'");
         gc.SetSetting(key, value);
     }
 
     private static void SaveSettingsLogged(GlobalModController gc, List<string> changes)
     {
-        if (changes.Count > 0)
-            AppLog.Info($"设置写盘变更 ({changes.Count}): {string.Join("; ", changes)}", nameof(SettingDlg));
-        else
-            AppLog.Info("设置写盘（无键值变更）", nameof(SettingDlg));
+        if (changes.Count == 0)
+            return;
 
+        AppLog.Info($"设置写盘变更 ({changes.Count}): {string.Join("; ", changes)}", nameof(SettingDlg));
         gc.SaveToDisk();
     }
 

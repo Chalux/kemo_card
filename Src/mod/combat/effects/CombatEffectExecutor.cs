@@ -45,8 +45,8 @@ public sealed class CombatEffectExecutor
         _skillActionExecutor = new SkillActionExecutor(
             registry,
             _gameplayEffectApplicator,
-            (effectRef, simulation, source, targets, depth) =>
-                ExecuteEffectRefCore(effectRef, simulation, source, targets, depth));
+            (effectRef, simulation, source, targets, payloadOverrides, depth) =>
+                ExecuteEffectRefCore(effectRef, simulation, source, targets, depth, payloadOverrides));
     }
 
     public void ExecuteEffectRef(
@@ -126,7 +126,7 @@ public sealed class CombatEffectExecutor
         if (scope is null || (beforeExecution is not null && !beforeExecution()))
             return;
 
-        ExecuteKind(effect.Kind, mergedParams, effect, effectRef, simulation, source, targets, depth);
+        ExecuteKind(effect.Kind, mergedParams, effect, effectRef, simulation, source, targets, depth, payloadOverrides);
     }
 
     private static bool IsFilteredInMarblePhase(EEffectKind kind, IReadOnlyDictionary<string, object> mergedParams)
@@ -194,6 +194,20 @@ public sealed class CombatEffectExecutor
         CombatSimulation simulation,
         CombatTargetRef source) =>
         ConditionsPass(effect.Conditions, simulation, source, $"effect:{effect.Id}:conditions");
+
+    /// <summary>
+    /// 分阶段载荷展开链式容器时复用效果级条件与目标解析（含 targetFilter / hookTargets），
+    /// 保证父 ChainEffects 的条件/筛选与整条执行通道一致。
+    /// </summary>
+    internal bool TryResolvePhaseContainerTargets(
+        EffectDto effect,
+        EffectRefDto effectRef,
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyList<CombatTargetRef> targets,
+        IReadOnlyDictionary<string, object>? payloadOverrides,
+        out IReadOnlyList<CombatTargetRef> resolvedTargets) =>
+        TryResolveEffectTargets(effect, simulation, source, targets, effectRef.Params, payloadOverrides, out resolvedTargets);
 
     internal static bool ConditionsPass(
         IReadOnlyList<ConditionRefDto> conditions,
@@ -286,7 +300,8 @@ public sealed class CombatEffectExecutor
         CombatSimulation simulation,
         CombatTargetRef source,
         IReadOnlyList<CombatTargetRef> targets,
-        int depth)
+        int depth,
+        IReadOnlyDictionary<string, object>? payloadOverrides)
     {
         switch (kind)
         {
@@ -318,7 +333,7 @@ public sealed class CombatEffectExecutor
             case EEffectKind.DetonateBuff:
             case EEffectKind.Sacrifice:
             case EEffectKind.DevourLife:
-                _skillActionExecutor.ExecuteLegacyAction(kind, effect, effectRef, mergedParams, simulation, source, targets, depth);
+                _skillActionExecutor.ExecuteLegacyAction(kind, effect, effectRef, mergedParams, simulation, source, targets, depth, payloadOverrides);
                 break;
             case EEffectKind.ApplyBuff:
                 ApplyBuffEffect(simulation, source, targets, mergedParams);
@@ -445,17 +460,43 @@ public sealed class CombatEffectExecutor
         if (!parameters.TryGetValue("tiers", out var value) || value is null)
             return tiers;
 
-        if (value is not JsonElement element || element.ValueKind != JsonValueKind.Array)
-            return tiers;
-
-        foreach (var item in element.EnumerateArray())
+        if (value is JsonElement element)
         {
-            if (item.ValueKind != JsonValueKind.Array || item.GetArrayLength() != 2)
-                continue;
-            if (!item[0].TryGetInt32(out var minCount) || !item[1].TryGetInt32(out var orbCount))
-                continue;
+            if (element.ValueKind != JsonValueKind.Array)
+                return tiers;
 
-            tiers.Add((minCount, orbCount));
+            foreach (var item in element.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Array || item.GetArrayLength() != 2)
+                    continue;
+                if (!item[0].TryGetInt32(out var minCount) || !item[1].TryGetInt32(out var orbCount))
+                    continue;
+
+                tiers.Add((minCount, orbCount));
+            }
+
+            return tiers;
+        }
+
+        // PuerTS 物化后的脚本参数是 List<object?>，与 JsonElement 参数走同一解析口径。
+        if (value is System.Collections.IEnumerable sequence and not string)
+        {
+            foreach (var item in sequence)
+            {
+                if (item is null or string or JsonElement || item is not System.Collections.IEnumerable pair)
+                    continue;
+                var values = new List<object?>();
+                foreach (var entry in pair)
+                    values.Add(entry);
+                if (values.Count != 2
+                    || !ContentParameters.TryInt(values[0], out var minCount)
+                    || !ContentParameters.TryInt(values[1], out var orbCount))
+                {
+                    continue;
+                }
+
+                tiers.Add((minCount, orbCount));
+            }
         }
 
         return tiers;
@@ -523,6 +564,8 @@ public sealed class CombatEffectExecutor
 
         foreach (var target in targets)
         {
+            if (!DamagePipeline.IsTargetDamageable(sim, target))
+                continue;
             var takenScale = DamagePipeline.ResolveTakenScale(sim, target, damageType.Kind, categories);
             var dealt = amount *
                 DamageScaling.CombineBonuses(sourceDealtScale, takenScale) *
@@ -531,7 +574,11 @@ public sealed class CombatEffectExecutor
 
             // 逐次结算（每次都是一次独立的伤害事件；数额逐次相同）。
             for (var hit = 0; hit < attackCount; hit++)
+            {
+                if (!DamagePipeline.IsTargetDamageable(sim, target))
+                    break;
                 DamagePipeline.Settle(sim, source, target, dealt, effectId, damageType.Kind, damageType.Element, category: settleCategory);
+            }
         }
     }
     /// <summary>
@@ -559,7 +606,11 @@ public sealed class CombatEffectExecutor
 
         var total = 0f;
         foreach (var target in targets)
+        {
+            if (!DamagePipeline.IsTargetDamageable(sim, target))
+                continue;
             total += DamagePipeline.Settle(sim, source, target, amount, effectId, kind, element).HealthLoss;
+        }
         return total;
     }
     /// <summary>

@@ -78,4 +78,14 @@ public sealed class DisplaySettingsParserTests
         });
         Assert.That(state.MaxFps, Is.EqualTo(0));
     }
+
+    [Test]
+    public void Parse_rejects_unregistered_max_fps()
+    {
+        var state = DisplaySettingsParser.Parse(new Dictionary<string, string>
+        {
+            [DisplaySettingKeys.MaxFps] = "1",
+        });
+        Assert.That(state.MaxFps, Is.EqualTo(DisplaySettingKeys.DefaultMaxFps));
+    }
 }

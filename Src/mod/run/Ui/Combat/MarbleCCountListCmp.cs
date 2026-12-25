@@ -23,19 +23,36 @@ public readonly record struct MarbleCCountEntry(
 /// </summary>
 public partial class MarbleCCountListCmp : BaseCmp
 {
-    private const float ItemWidth = 142f;
-    private const float ItemHeight = 80f;
-    private const float HeadSize = 64f;
     private const float SweepDuration = 0.52f;
     private static readonly Color RestBackground = new(KemoPalette.SurfaceSunken, 0.92f);
 
     private readonly List<Item> _items = [];
+
+    [Export] private PackedScene? _itemScene;
+
+    protected override void InitEvent()
+    {
+        foreach (var item in _items)
+            BindItemGlint(item);
+    }
 
     protected override void OnExitTree()
     {
         foreach (var item in _items)
             item.StopGlint();
         base.OnExitTree();
+    }
+
+    private void BindItemGlint(Item item)
+    {
+        var glint = item.Glint;
+        Bind(
+            () => glint.Draw += item.DrawGlint,
+            () =>
+            {
+                if (GodotObject.IsInstanceValid(glint))
+                    glint.Draw -= item.DrawGlint;
+            });
     }
 
     /// <summary>每个队伍槽位复用自己的节点。隐藏行不占 VBox 空间，也不丢失其他行的动画。</summary>
@@ -46,6 +63,8 @@ public partial class MarbleCCountListCmp : BaseCmp
         for (var i = 0; i < entries.Count; i++)
         {
             var item = i < _items.Count ? _items[i] : CreateItem();
+            if (item is null)
+                continue;
             if (entries[i].CCount > 0)
                 item.Bind(entries[i]);
             else
@@ -56,87 +75,30 @@ public partial class MarbleCCountListCmp : BaseCmp
             _items[i].Hide();
     }
 
-    private Item CreateItem()
+    private Item? CreateItem()
     {
-        var box = new StyleBoxFlat
-        {
-            BgColor = RestBackground,
-            BorderColor = KemoPalette.PanelBorder,
-            ContentMarginLeft = 8f,
-            ContentMarginRight = 8f,
-            ContentMarginTop = 4f,
-            ContentMarginBottom = 4f,
-        };
-        box.SetBorderWidthAll(3);
-        box.SetCornerRadiusAll(13);
+        if (_itemScene?.Instantiate() is not PanelContainer root)
+            return null;
 
-        var root = new PanelContainer
-        {
-            CustomMinimumSize = new Vector2(ItemWidth, ItemHeight),
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        root.AddThemeStyleboxOverride("panel", box);
         AddChild(root);
-
-        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 6);
-        root.AddChild(row);
-
-        var headBox = new StyleBoxFlat { BgColor = new Color(KemoPalette.SurfaceSunken, 1f) };
-        headBox.SetCornerRadiusAll(8);
-        var headFrame = new Panel
+        if (root.GetThemeStylebox("panel") is not StyleBoxFlat box ||
+            root.GetNodeOrNull<HBoxContainer>("Row") is not { } row ||
+            row.GetNodeOrNull<Panel>("Head") is not { } headFrame ||
+            headFrame.GetNodeOrNull<TextureRect>("Head") is not { } head ||
+            headFrame.GetNodeOrNull<Label>("Initial") is not { } initial ||
+            row.GetNodeOrNull<Label>("Value") is not { } value ||
+            root.GetNodeOrNull<Control>("CountGlint") is not { } glint ||
+            headFrame.GetThemeStylebox("panel") is not StyleBoxFlat headBox)
         {
-            CustomMinimumSize = new Vector2(HeadSize, HeadSize),
-            MouseFilter = MouseFilterEnum.Ignore,
-            // 圆角由外框形状裁出来：立绘头部裁剪本身是方的，直接贴会破坏圆角矩形的轮廓。
-            ClipChildren = CanvasItem.ClipChildrenMode.AndDraw,
-            SizeFlagsVertical = SizeFlags.ShrinkCenter,
-        };
-        headFrame.AddThemeStyleboxOverride("panel", headBox);
-        row.AddChild(headFrame);
+            root.QueueFree();
+            return null;
+        }
 
-        var head = new TextureRect
-        {
-            MouseFilter = MouseFilterEnum.Ignore,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-        };
-        head.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        headFrame.AddChild(head);
-
-        // 立绘缺失时用名字首字占位，避免列表项塌成一块纯色。
-        var initial = new Label
-        {
-            MouseFilter = MouseFilterEnum.Ignore,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        initial.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        initial.AddThemeFontSizeOverride("font_size", 30);
-        headFrame.AddChild(initial);
-
-        var value = new Label
-        {
-            MouseFilter = MouseFilterEnum.Ignore,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        value.AddThemeFontSizeOverride("font_size", 40);
-        value.AddThemeColorOverride("font_outline_color", KemoPalette.SurfaceSunken);
-        value.AddThemeConstantOverride("outline_size", 3);
-        row.AddChild(value);
-
-        var glint = new Control
-        {
-            Name = "CountGlint",
-            MouseFilter = MouseFilterEnum.Ignore,
-            ClipContents = true,
-            Visible = false,
-        };
-        root.AddChild(glint);
+        // 圆角由外框形状裁出来：立绘头部裁剪本身是方的，直接贴会破坏圆角矩形的轮廓。
+        headFrame.ClipChildren = CanvasItem.ClipChildrenMode.AndDraw;
         var item = new Item(root, box, headBox, head, initial, value, glint);
-        glint.Draw += item.DrawGlint;
+        if (IsInsideTree())
+            BindItemGlint(item);
         _items.Add(item);
         return item;
     }
@@ -155,6 +117,8 @@ public partial class MarbleCCountListCmp : BaseCmp
         private float _progress;
         private Tween? _sweep;
         private Color _accent;
+
+        public Control Glint => glint;
 
         public void Hide()
         {
@@ -179,7 +143,7 @@ public partial class MarbleCCountListCmp : BaseCmp
             box.BorderColor = _accent;
             box.ShadowSize = 0;
             value.Scale = Vector2.One;
-            value.AddThemeColorOverride("font_color", _accent);
+            value.SelfModulate = _accent;
         }
 
         private void PlayGlint()
@@ -204,7 +168,7 @@ public partial class MarbleCCountListCmp : BaseCmp
             value.PivotOffset = value.Size * 0.5f;
             var pop = MathF.Sin(MathF.Min(progress * 1.8f, 1f) * Mathf.Pi);
             value.Scale = Vector2.One * (1f + 0.23f * pop);
-            value.AddThemeColorOverride("font_color", _accent.Lerp(Colors.White, MathF.Min(1f, fade * 2f)));
+            value.SelfModulate = _accent.Lerp(Colors.White, MathF.Min(1f, fade * 2f));
             glint.QueueRedraw();
         }
 
@@ -252,7 +216,7 @@ public partial class MarbleCCountListCmp : BaseCmp
             head.Visible = texture is not null;
             initial.Visible = texture is null;
             initial.Text = texture is null ? InitialOf(entry) : "";
-            initial.AddThemeColorOverride("font_color", _accent);
+            initial.SelfModulate = _accent;
         }
 
         private static string InitialOf(MarbleCCountEntry entry)

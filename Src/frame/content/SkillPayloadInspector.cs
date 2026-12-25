@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas.Executions;
 
@@ -71,7 +73,7 @@ public static class SkillPayloadInspector
         if (key.Length == 0)
             return TryGetByIndex(entries, kind, 0, out entry);
 
-        if (int.TryParse(key, out var index) && index >= 0)
+        if (int.TryParse(key, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index) && index >= 0)
             return TryGetByIndex(entries, kind, index, out entry);
 
         for (var i = 0; i < entries.Count; i++)
@@ -250,7 +252,18 @@ public static class SkillPayloadInspector
         if (!parameters.TryGetValue(key, out var raw) || raw is null)
             return false;
 
-        value = raw.ToString() ?? string.Empty;
+        switch (raw)
+        {
+            case string text:
+                value = text;
+                break;
+            case JsonElement { ValueKind: JsonValueKind.String } element:
+                value = element.GetString() ?? string.Empty;
+                break;
+            default:
+                return false;
+        }
+
         return !string.IsNullOrWhiteSpace(value);
     }
 }

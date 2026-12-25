@@ -75,13 +75,21 @@ public interface ICombatCondContext
     bool AnyLivingEnemyHasBuffTag(string tag) => false;
 
     /// <summary>扩展版出牌计数（支持种族筛选、全队范围与不同出牌角色数统计）。</summary>
+    /// <remarks>
+    /// 默认实现仅当扩展筛选均为空（无种族筛选、非全队、非去重计数）时退回
+    /// <see cref="CountCardsPlayedThisTurn(int, int)"/>；使用任何扩展筛选时返回 0，
+    /// 不再静默忽略参数。需要真正支持扩展筛选的实现必须覆写本方法。
+    /// </remarks>
     int CountCardsPlayedThisTurn(
         int characterIndex,
         int elementFlags,
         int raceFlags,
         bool teamWide,
         bool distinctActors,
-        bool matchAll = false) => CountCardsPlayedThisTurn(characterIndex, elementFlags);
+        bool matchAll = false) =>
+        raceFlags == 0 && !teamWide && !distinctActors
+            ? CountCardsPlayedThisTurn(characterIndex, elementFlags)
+            : 0;
 
     int CrescendoLevel => 0;
 
@@ -103,8 +111,12 @@ public interface ICombatCondContext
 
     bool HasChargePeg => false;
 
-    /// <summary>是否存在指定 CombatEffectId 前缀的充能撞钉；前缀为空等价于 <see cref="HasChargePeg"/>。</summary>
-    bool HasChargePegMatching(string? combatEffectPrefix) => HasChargePeg;
+    /// <summary>
+    /// 是否存在指定 CombatEffectId 前缀的充能撞钉；前缀为空等价于 <see cref="HasChargePeg"/>。
+    /// 默认实现只在未指定前缀时退回 <see cref="HasChargePeg"/>，带前缀查询返回 false（不静默忽略前缀）。
+    /// </summary>
+    bool HasChargePegMatching(string? combatEffectPrefix) =>
+        string.IsNullOrWhiteSpace(combatEffectPrefix) && HasChargePeg;
 
     bool ChargePegTriggeredLastTurn => false;
 

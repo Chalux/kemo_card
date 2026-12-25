@@ -1,4 +1,5 @@
 using Godot;
+using KemoCard.Frame.Logging;
 using KemoCard.Frame.UI.Def;
 using KemoCard.Frame.UI.States;
 
@@ -10,22 +11,38 @@ namespace KemoCard.Frame.UI;
 /// </summary>
 public sealed class UIOpenCoordinator(UIManager manager)
 {
-    private readonly Queue<UIVo> _openQueue = [];
+    private readonly List<UIVo> _openQueue = [];
     private UIVo? _currOpening;
-    private readonly UIManager _manager = manager;
 
     public UIVo? CurrentOpening => _currOpening;
 
+    /// <summary>该 VO 是否正在排队或当前打开中（供缓存到期校验跳过在途请求）。</summary>
+    public bool IsPending(UIVo vo)
+    {
+        if (ReferenceEquals(_currOpening, vo))
+        {
+            return true;
+        }
+
+        for (int i = 0; i < _openQueue.Count; i++)
+        {
+            if (ReferenceEquals(_openQueue[i], vo))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void EnqueueOpen(UIVo vo)
     {
-        UIVo[] arr = [.. _openQueue];
-        _openQueue.Clear();
-        foreach (var item in arr)
+        _openQueue.Remove(vo);
+        if (ReferenceEquals(_currOpening, vo))
         {
-            if (item != vo) _openQueue.Enqueue(item);
+            _currOpening = null;
         }
-        if (_currOpening == vo) _currOpening = null;
-        _openQueue.Enqueue(vo);
+        _openQueue.Add(vo);
         OpenNext();
     }
 
@@ -40,14 +57,14 @@ public sealed class UIOpenCoordinator(UIManager manager)
                     return;
                 default:
                     _currOpening = null;
-                    OpenNext();
-                    return;
+                    break;
             }
         }
 
         while (_openQueue.Count > 0)
         {
-            UIVo vo = _openQueue.Dequeue();
+            UIVo vo = _openQueue[0];
+            _openQueue.RemoveAt(0);
             if (vo.StateMachine.CurrentState == EUIState.Destroy) continue;
             _currOpening = vo;
             vo.StateMachine.TransitionTo(EUIState.Load, vo);
@@ -57,40 +74,53 @@ public sealed class UIOpenCoordinator(UIManager manager)
 
     public void RemoveFromQueue(UIVo vo)
     {
-        UIVo[] arr = [.. _openQueue];
-        _openQueue.Clear();
-        foreach (var item in arr)
-        {
-            if (item != vo) _openQueue.Enqueue(item);
-        }
+        _openQueue.Remove(vo);
     }
 
     public void CheckLoadTimeout()
     {
-        if (_currOpening == null) return;
-
-        switch (_currOpening.StateMachine.CurrentState)
+        var uiManager = manager;
+        if (uiManager?.VoRegistry is null)
         {
-            case EUIState.Load:
-            case EUIState.PreLoad:
-                {
-                    if (_currOpening.Lifecycle.LoadTime == 0) break;
+            return;
+        }
 
-                    long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                    if (now - _currOpening.Lifecycle.LoadTime > UIConsts.UI_LOAD_TIMEOUT_MS)
-                    {
-                        var timedOut = _currOpening;
-                        timedOut.StateMachine.TransitionTo(EUIState.Destroy, timedOut);
-                        ResetCurrentOpening(timedOut);
-                        OpenNext();
-                    }
-                    break;
-                }
+        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        // 覆盖全部处于 Load / PreLoad 的 VO（含 Pge/Pop 直通打开，它们不经过 _currOpening 队列）。
+        UIVo[] snapshot = [.. uiManager.VoRegistry.Map.Values];
+        foreach (var vo in snapshot)
+        {
+            if (vo.StateMachine.CurrentState is not (EUIState.Load or EUIState.PreLoad))
+            {
+                continue;
+            }
+            if (vo.Lifecycle.LoadTime == 0)
+            {
+                continue;
+            }
+
+            long elapsed = now - vo.Lifecycle.LoadTime;
+            if (elapsed <= UIConsts.UI_LOAD_TIMEOUT_MS)
+            {
+                continue;
+            }
+
+            AppLog.Error($"UI 管理器: 加载UI<{vo.Id}> 超时（{elapsed}ms），强制销毁。", "UI");
+            vo.StateMachine.TransitionTo(EUIState.Destroy, vo);
+            ResetCurrentOpening(vo);
+            OpenNext();
         }
     }
 
     public void ResetCurrentOpening(UIVo vo)
     {
-        if (_currOpening == vo) _currOpening = null;
+        if (ReferenceEquals(_currOpening, vo)) _currOpening = null;
+    }
+
+    /// <summary>清空打开队列与当前项（管理器离场时避免残留引用）。</summary>
+    public void Clear()
+    {
+        _openQueue.Clear();
+        _currOpening = null;
     }
 }

@@ -283,13 +283,19 @@ public partial class HandSlotCmp : BaseCmp
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         tween.TweenProperty(_card, CanvasItem.PropertyName.Modulate.ToString(), originModulate, duration * 0.55f)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        await ToSignal(tween, Tween.SignalName.Finished);
-        if (!GodotObject.IsInstanceValid(_card))
-            return;
-
-        _card.Position = originPos;
-        _card.Scale = originScale;
-        _card.Modulate = originModulate;
+        try
+        {
+            await UnitTweens.AwaitTweenAsync(this, tween);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(_card))
+            {
+                _card.Position = originPos;
+                _card.Scale = originScale;
+                _card.Modulate = originModulate;
+            }
+        }
     }
 
     /// <summary>弃牌：卡牌缩小微倾飞向 <paramref name="globalTarget"/> 并淡出，随后由对账重绘。</summary>
@@ -311,14 +317,20 @@ public partial class HandSlotCmp : BaseCmp
         tween.TweenProperty(_card, Control.PropertyName.Rotation.ToString(), originRotation + 0.22f, duration)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         tween.TweenProperty(_card, CanvasItem.PropertyName.Modulate.ToString(), originModulate with { A = 0f }, duration);
-        await ToSignal(tween, Tween.SignalName.Finished);
-        if (!GodotObject.IsInstanceValid(_card))
-            return;
-
-        _card.Position = origin;
-        _card.Scale = originScale;
-        _card.Rotation = originRotation;
-        _card.Modulate = originModulate;
+        try
+        {
+            await UnitTweens.AwaitTweenAsync(this, tween);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(_card))
+            {
+                _card.Position = origin;
+                _card.Scale = originScale;
+                _card.Rotation = originRotation;
+                _card.Modulate = originModulate;
+            }
+        }
     }
 
     private void OnCardClicked(BaseCardItem item, CardDto card)

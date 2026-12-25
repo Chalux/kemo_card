@@ -94,6 +94,8 @@ public partial class CodexDlg : BaseDlg
     private readonly UiNodePool<BaseCharacterItem> _charSlotPool = new();
     private readonly UiNodePool<BaseTermItem> _termSlotPool = new();
 
+    private bool _suppressTabChange;
+
     private int EffectivePageSize => Math.Max(1, _pageSize);
 
     /// <summary>内容定义仓库经所属 Global 门面获取，不跨功能直接访问 AppRoot.Services。</summary>
@@ -253,6 +255,7 @@ public partial class CodexDlg : BaseDlg
 
         ConfigureSlotPools();
 
+        _suppressTabChange = true;
         _tab = CodexTab.Card;
         if (_tabContainer != null && _tabCard != null)
         {
@@ -267,9 +270,15 @@ public partial class CodexDlg : BaseDlg
         RebuildCharOpAndValOptions();
         RebuildTermCatalog();
         PopulateTermCategoryOptions();
+        _suppressTabChange = false;
+
+        ApplyTabPlaceholder();
         RefreshFilteredList(resetPage: true);
-        RefreshTermFilteredList(resetPage: true);
-        RefreshBattleList(resetSelection: true);
+    }
+
+    protected override void OnClose()
+    {
+        KeywordTipService.Current?.HideTips();
     }
 
     protected override void UpdateView()
@@ -283,36 +292,47 @@ public partial class CodexDlg : BaseDlg
     {
         KeywordTipService.Current?.HideTips();
         _tab = ResolveTab(tabIndex);
+        if (_suppressTabChange)
+        {
+            return;
+        }
 
         switch (_tab)
         {
             case CodexTab.Character:
                 PopulateCharFieldOptions();
                 RebuildCharOpAndValOptions();
-                if (_iptCharTxtFilter != null)
-                {
-                    _iptCharTxtFilter.PlaceholderText = "UI_CODEX_CHAR_TXT_FILTER";
-                }
                 break;
             case CodexTab.Term:
-                if (_iptTermTxtFilter != null)
-                {
-                    _iptTermTxtFilter.PlaceholderText = Localization.Tr("UI_TERM_TXT_FILTER");
-                }
-                break;
             case CodexTab.Battle:
                 break;
             default:
                 PopulateFieldOptions();
                 RebuildOpAndValOptions();
-                if (_iptTxtFilter != null)
-                {
-                    _iptTxtFilter.PlaceholderText = "UI_CODEX_TXT_FILTER";
-                }
                 break;
         }
 
+        ApplyTabPlaceholder();
         RefreshFilteredList(resetPage: true);
+    }
+
+    private void ApplyTabPlaceholder()
+    {
+        switch (_tab)
+        {
+            case CodexTab.Character:
+                if (_iptCharTxtFilter != null)
+                    _iptCharTxtFilter.PlaceholderText = Localization.Tr("UI_CODEX_CHAR_TXT_FILTER");
+                break;
+            case CodexTab.Term:
+                if (_iptTermTxtFilter != null)
+                    _iptTermTxtFilter.PlaceholderText = Localization.Tr("UI_TERM_TXT_FILTER");
+                break;
+            case CodexTab.Card:
+                if (_iptTxtFilter != null)
+                    _iptTxtFilter.PlaceholderText = Localization.Tr("UI_CODEX_TXT_FILTER");
+                break;
+        }
     }
 
     private CodexTab ResolveTab(long tabIndex)
@@ -595,7 +615,7 @@ public partial class CodexDlg : BaseDlg
         var text = _iptTxtFilter?.Text ?? "";
         var effectiveConditions = _quickCardElement == EElement.None
             ? _conditions
-            : [.. _conditions, new CardFilterCondition(ECardFilterField.Element, ECardFilterOp.Equal, _quickCardElement.ToString(), _quickCardElement.ToString())];
+            : [.. _conditions, new CardFilterCondition(ECardFilterField.Element, ECardFilterOp.Contains, _quickCardElement.ToString(), _quickCardElement.ToString())];
         _filteredCards = CardCodexQuery.Filter(
             store.Cards.Values,
             effectiveConditions,
@@ -794,7 +814,7 @@ public partial class CodexDlg : BaseDlg
         var text = _iptCharTxtFilter?.Text ?? "";
         var effectiveConditions = _quickCharElement == EElement.None
             ? _charConditions
-            : [.. _charConditions, new CharFilterCondition(ECharFilterField.Element, ECardFilterOp.Equal, _quickCharElement.ToString(), _quickCharElement.ToString())];
+            : [.. _charConditions, new CharFilterCondition(ECharFilterField.Element, ECardFilterOp.Contains, _quickCharElement.ToString(), _quickCharElement.ToString())];
         _filteredCharacters = CharacterCodexQuery.Filter(
             store.Characters.Values,
             effectiveConditions,
@@ -833,7 +853,7 @@ public partial class CodexDlg : BaseDlg
 
     private void RebuildTermCatalog()
     {
-        _allTerms = TermCodexBuilder.Build(ContentStore);
+        _allTerms = TermCodexBuilder.Build(ContentStore, translate: Localization.Tr);
         _termLookup = _allTerms.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
     }
 

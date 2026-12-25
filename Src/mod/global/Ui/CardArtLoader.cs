@@ -8,7 +8,7 @@ namespace KemoCard.Mod.Global.Ui;
 
 /// <summary>
 /// 卡牌美术路径解析与加载（Mod content 根 → <c>res://Resource/Assets/</c>），
-/// 与 <see cref="CharacterArtLoader"/> 同构：<see cref="Comp.BaseCardItem"/> 与战斗界面的
+/// 与 <see cref="CharacterArtLoader"/> 共用路径解析与缓存：<see cref="Comp.BaseCardItem"/> 与战斗界面的
 /// 已标记卡图标共用同一份加载逻辑（改一处即两处生效）。
 /// </summary>
 public static class CardArtLoader
@@ -20,78 +20,35 @@ public static class CardArtLoader
             return null;
         }
 
-        try
+        ModArtAssets.SyncDefinitionVersion();
+        if (!string.IsNullOrWhiteSpace(cardId)
+            && ModArtAssets.TryResolveModFile(EContentCategory.Card, cardId, relativePath, out var modFile)
+            && File.Exists(modFile))
         {
-            if (!string.IsNullOrWhiteSpace(cardId)
-                && TryResolveModFile(cardId, relativePath, out var modFile)
-                && File.Exists(modFile))
+            try
             {
-                var image = Image.LoadFromFile(modFile);
-                if (image != null)
-                {
-                    return ImageTexture.CreateFromImage(image);
-                }
+                var modTexture = ModArtAssets.LoadModTexture(modFile);
+                if (modTexture != null)
+                    return modTexture;
             }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warning($"CardArtLoader: mod texture load failed: {ex.Message}", "CardArtLoader");
+            catch (Exception ex)
+            {
+                AppLog.Warning($"CardArtLoader: mod texture load failed: {ex.Message}", "CardArtLoader");
+            }
         }
 
-        var resPath = ToResPath(relativePath);
+        var resPath = ModArtAssets.ToResPath(relativePath);
         try
         {
-            if (ResourceLoader.Exists(resPath))
-            {
-                return ResourceLoader.Load<Texture2D>(resPath);
-            }
+            return ModArtAssets.LoadResTexture(resPath);
         }
         catch (Exception ex)
         {
             AppLog.Warning($"CardArtLoader: resource texture load failed: {ex.Message}", "CardArtLoader");
-        }
-
-        return null;
-    }
-
-    private static string ToResPath(string relativePath) =>
-        $"res://Resource/Assets/{relativePath.Replace('\\', '/')}";
-
-    private static bool TryResolveModFile(string cardId, string relativePath, out string fullPath)
-    {
-        fullPath = "";
-        try
-        {
-            var pipeline = AppRoot.Services.ContentModPipeline;
-            if (!pipeline.Registry.TryGetOwnerModId(EContentCategory.Card, cardId, out var modId))
-            {
-                return false;
-            }
-
-            if (!pipeline.ScriptCatalog.TryGetContentRootPath(modId, out var contentRoot))
-            {
-                return false;
-            }
-
-            var relative = relativePath.Replace('/', Path.DirectorySeparatorChar);
-            fullPath = Path.GetFullPath(Path.Combine(contentRoot, relative));
-            var rootFull = Path.GetFullPath(contentRoot);
-            if (!rootFull.EndsWith(Path.DirectorySeparatorChar))
-                rootFull += Path.DirectorySeparatorChar;
-            if (!fullPath.StartsWith(rootFull, OperatingSystem.IsWindows()
-                    ? StringComparison.OrdinalIgnoreCase
-                    : StringComparison.Ordinal))
-            {
-                fullPath = "";
-                return false;
-            }
-
-            return true;
-        }
-        catch (InvalidOperationException)
-        {
-            // AppRoot 未初始化
-            return false;
+            return null;
         }
     }
+
+    /// <summary>清空已缓存贴图（内容重载 / 应用关闭时调用）。</summary>
+    public static void ClearCache() => ModArtAssets.Clear();
 }

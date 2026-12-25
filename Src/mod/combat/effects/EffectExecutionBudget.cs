@@ -25,8 +25,6 @@ internal sealed class EffectExecutionBudget
     /// <summary>循环中的每次命中也消耗预算；同一次结算中的兄弟动作不能重置步数。</summary>
     public bool TrySpendStep()
     {
-        if (_depth == 0)
-            _steps = 0;
         if (++_steps <= 4096)
             return true;
         RejectedCount++;

@@ -5,7 +5,6 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Content.Keywords;
 using KemoCard.Frame.Gas;
 using KemoCard.Frame.UI.Base;
-using KemoCard.Mod;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui.Comp;
 using KemoCard.Mod.Global.Ui.Tip;
@@ -67,7 +66,7 @@ public partial class CardDetailsDlg : BaseDlg
             return;
         }
 
-        var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+        var store = Facade<GlobalModController>().Store;
         if (!store.TryGetCard(payload.CardId, out var card))
         {
             AppLog.Warning($"CardDetailsDlg: 未找到卡牌 {payload.CardId}。", "CardDetailsDlg");
@@ -101,7 +100,7 @@ public partial class CardDetailsDlg : BaseDlg
 
         if (_rtCardDesc != null)
         {
-            var store = AppRoot.Services.ContentModPipeline.Registry.Store;
+            var store = Facade<GlobalModController>().Store;
             _rtCardDesc.Text = CardDescBuilder.Build(
                 card,
                 id => store.TryGetSkill(id, out var skill) ? skill : null,
@@ -142,7 +141,7 @@ public partial class CardDetailsDlg : BaseDlg
             return;
         }
 
-        var pipeline = AppRoot.Services.ContentModPipeline;
+        var pipeline = Facade<GlobalModController>().ContentPipeline;
         if (!pipeline.Registry.TryGetOwnerModId(EContentCategory.Card, cardId, out var modId))
         {
             _txtModName.Text = "";

@@ -143,16 +143,27 @@ public static class MarbleBoardLayout
     public static IReadOnlyList<MarblePegDefinition> CreateDefaultPegs(MarblePhysicsConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
+        return CreateRandomPegs(config, config.InitialPegCount, CreateDeterministicNextInt());
+    }
+
+    /// <summary>
+    /// 盘面缺省确定性随机流（xorshift32）：供 <see cref="MarbleBoard"/> 与
+    /// <see cref="CreateDefaultPegs"/> 共用；非法区间（<c>maxExclusive &lt;= minInclusive</c>）
+    /// 返回 <c>minInclusive</c>，避免除零或绕回。
+    /// </summary>
+    internal static Func<int, int, int> CreateDeterministicNextInt()
+    {
         var state = 0x6D2B79F5u;
-        int DeterministicNext(int minInclusive, int maxExclusive)
+        return (minInclusive, maxExclusive) =>
         {
-            var span = (uint)(maxExclusive - minInclusive);
+            if (maxExclusive <= minInclusive)
+                return minInclusive;
+
+            var span = (uint)((long)maxExclusive - minInclusive);
             state ^= state << 13;
             state ^= state >> 17;
             state ^= state << 5;
-            return minInclusive + (int)(state % span);
-        }
-
-        return CreateRandomPegs(config, config.InitialPegCount, DeterministicNext);
+            return (int)(minInclusive + (long)(state % span));
+        };
     }
 }

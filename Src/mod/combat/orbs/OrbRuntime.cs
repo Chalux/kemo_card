@@ -3,7 +3,6 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Effects;
-using KemoCard.Mod.Combat.Gas;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
 
@@ -34,6 +33,8 @@ public sealed record OrbTriggerResult(
 /// </remarks>
 public sealed class OrbRuntime
 {
+    private static readonly EElement[] ElementValues = Enum.GetValues<EElement>();
+
     private readonly GameDefinitionRegistry _registry;
     private int _grantHookDepth;
 
@@ -77,6 +78,10 @@ public sealed class OrbRuntime
 
             granted = true;
             simulation.Presentation.Emit(new OrbGainedEvent(orbTypeId, producerIndex, Queue.Count, isEternal));
+            // 满员先自动触发清空队列腾出位置，再派发 onOrbGranted，
+            // 避免钩子额外赠送的充能球因队列仍满被 TryEnqueue 静默拒绝。
+            if (Queue.IsFull)
+                Trigger(simulation, automatic: true);
             if (_grantHookDepth == 0)
             {
                 _grantHookDepth++;
@@ -89,8 +94,6 @@ public sealed class OrbRuntime
                     _grantHookDepth--;
                 }
             }
-            if (Queue.IsFull)
-                Trigger(simulation, automatic: true);
         }
 
         return granted;
@@ -203,7 +206,6 @@ public sealed class OrbRuntime
             automatic,
             retained));
 
-        var automaticBonus = automatic ? simulation.PlayerTeam.Characters.Sum(character => character.Asc.GetCurrentValue(AttributeIds.AutoOrbPowerScale)) : 0f;
         var cleared = new Dictionary<string, int>(StringComparer.Ordinal);
         var producers = new List<int>();
         // 整个充能球触发过程（逐球效果与触发后钩子）挂起外层卡牌上下文与治疗加成，
@@ -216,7 +218,7 @@ public sealed class OrbRuntime
             // 因此本次批次立即吃到星爆提供的攻击 / 球伤加成。
             if (automatic)
                 simulation.Buffs.FireStarburst(simulation);
-            automaticBonus = automatic ? simulation.PlayerTeam.Characters.Sum(character => character.Asc.GetCurrentValue(AttributeIds.AutoOrbPowerScale)) : 0f;
+            var automaticBonus = automatic ? simulation.PlayerTeam.Characters.Sum(character => character.Asc.GetCurrentValue(AttributeIds.AutoOrbPowerScale)) : 0f;
 
             foreach (var orb in drained)
             {
@@ -286,7 +288,7 @@ public sealed class OrbRuntime
         var dealtScale = asc?.GetCurrentValue(AttributeIds.DamageDealtScale) ?? 0f;
         // 球伤害增加：无掩码的那份（所有球） + 命中该球元素的那几份。
         var orbScale = asc?.GetCurrentValue(AttributeIds.OrbDamageScale) ?? 0f;
-        foreach (var element in Enum.GetValues<EElement>())
+        foreach (var element in ElementValues)
         {
             if (element != EElement.None && (orbType.Element & element) != 0)
                 orbScale += asc?.GetCurrentValue(AttributeIds.OrbDamageScaleFor(element)) ?? 0f;
@@ -299,10 +301,20 @@ public sealed class OrbRuntime
 
         foreach (var enemy in enemies)
         {
-            // 规则管线（OnBeforeDamage/OnAfterDamage）由 ApplyFixedDamage 负责；按球伤害维度取受伤倍率。
-            var enemyAsc = CombatGasBridge.ResolveTargetAsc(simulation, enemy);
-            var orbTakenScale = enemyAsc?.GetCurrentValue(AttributeIds.OrbDamageTakenScale) ?? 0f;
-            var takenScale = DamagePipeline.ResolveTakenScale(simulation, enemy, orbType.DamageKind) + orbTakenScale;
+            // 前序目标的伤害规则/钩子可能已击杀后续目标，逐目标复查存活与换条保护。
+            if (enemy.Index < 0 || enemy.Index >= simulation.EnemyTeam.Enemies.Count)
+                continue;
+            var unit = simulation.EnemyTeam.Enemies[enemy.Index];
+            if (!unit.IsAlive || unit.IsAwaitingLifeBar)
+                continue;
+
+            // 规则管线（OnBeforeDamage/OnAfterDamage）由 ApplyFixedDamage 负责；按球伤害维度取受伤倍率
+            // （全伤害易伤 + OrbDamageTakenScale 都在同一 ResolveTakenScale 调用内处理）。
+            var takenScale = DamagePipeline.ResolveTakenScale(
+                simulation,
+                enemy,
+                orbType.DamageKind,
+                EDamageCategory.Orb);
             var perTarget = baseAmount * DamageScaling.CombineBonuses(dealtBonus, takenScale);
             if (perTarget <= 0f)
                 continue;
@@ -323,7 +335,8 @@ public sealed class OrbRuntime
         var alive = new List<CombatTargetRef>();
         for (var i = 0; i < simulation.EnemyTeam.Enemies.Count; i++)
         {
-            if (simulation.EnemyTeam.Enemies[i].IsAlive)
+            var enemy = simulation.EnemyTeam.Enemies[i];
+            if (enemy.IsAlive && !enemy.IsAwaitingLifeBar)
                 alive.Add(new CombatTargetRef(ECombatSide.Enemy, i));
         }
 

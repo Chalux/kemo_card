@@ -229,6 +229,7 @@ public sealed class ContentScaledParamsValidationTests
         var store = new GameDefinitionStore();
         // orbTypeId 的存在性也在准入校验里，发球类效果需要一个真实球类型做参照。
         store.OrbTypesMutable["green"] = new OrbTypeDto { Id = "green", Element = EElement.Green };
+        store.GameplayEffectsMutable["ge.any"] = new GameplayEffectDefDto { Id = "ge.any" };
         if (effects is not null)
         {
             foreach (var effect in effects)

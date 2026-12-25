@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
+using System.Threading;
 
 namespace KemoCard.Mod;
 
@@ -11,7 +12,9 @@ namespace KemoCard.Mod;
 /// </summary>
 public static class AppRoot
 {
+    private static readonly object UnloadHookGate = new();
     private static ModStartupResult? _services;
+    private static int _ownerThreadId;
     private static bool _unloadHookRegistered;
 
     /// <summary>
@@ -19,33 +22,50 @@ public static class AppRoot
     /// </summary>
     /// <exception cref="InvalidOperationException">在 Bootstrap 尚未执行时访问。</exception>
     public static ModStartupResult Services =>
-        _services ?? throw new InvalidOperationException(
+        Volatile.Read(ref _services) ?? throw new InvalidOperationException(
             "AppRoot.Services 尚未初始化，请确保 MainRoot 已调用 ModFactory.Bootstrap()。");
 
     /// <summary>Bootstrap 是否已完成；无界面测试等场景可在访问 <see cref="Services"/> 前先判断。</summary>
-    public static bool IsInitialized => _services is not null;
+    public static bool IsInitialized => Volatile.Read(ref _services) is not null;
 
     internal static void Initialize(ModStartupResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
 
-        if (_services != null)
+        if (Volatile.Read(ref _services) is not null)
         {
             Shutdown();
         }
 
-        _services = result;
+        _ownerThreadId = Environment.CurrentManagedThreadId;
+        Volatile.Write(ref _services, result);
         EnsureUnloadHook();
     }
 
     /// <summary>
     /// 释放 Bootstrap 持有的原生/静态资源（尤其是 Puerts ScriptEnv），避免编辑器热重载时 ALC 无法卸载。
+    /// 同时清理已注册的 Mod 翻译，避免旧 Translation 对象在重载后残留于 TranslationServer。
     /// </summary>
-    public static void Shutdown()
+    public static void Shutdown() => ShutdownCore(disposeScriptRuntime: true);
+
+    private static void ShutdownCore(bool disposeScriptRuntime)
     {
-        var services = _services;
-        _services = null;
+        var services = Interlocked.Exchange(ref _services, null);
         if (services == null)
+        {
+            return;
+        }
+
+        try
+        {
+            services.TranslationLoader?.ClearRegistered();
+        }
+        catch (Exception)
+        {
+            // 退出/热重载路径上忽略翻译清理异常
+        }
+
+        if (!disposeScriptRuntime)
         {
             return;
         }
@@ -62,24 +82,30 @@ public static class AppRoot
 
     private static void EnsureUnloadHook()
     {
-        if (_unloadHookRegistered)
+        lock (UnloadHookGate)
         {
-            return;
-        }
+            if (_unloadHookRegistered)
+            {
+                return;
+            }
 
-        var alc = AssemblyLoadContext.GetLoadContext(typeof(AppRoot).Assembly);
-        if (alc == null)
-        {
-            return;
-        }
+            var alc = AssemblyLoadContext.GetLoadContext(typeof(AppRoot).Assembly);
+            if (alc == null)
+            {
+                return;
+            }
 
-        alc.Unloading += OnAssemblyUnloading;
-        _unloadHookRegistered = true;
+            alc.Unloading += OnAssemblyUnloading;
+            _unloadHookRegistered = true;
+        }
     }
 
     private static void OnAssemblyUnloading(AssemblyLoadContext _)
     {
-        Shutdown();
+        // Puerts/V8 的 ScriptEnv 有线程亲和性：ALC 卸载回调可能运行在非创建线程上，
+        // 此时只清空托管引用与翻译，不在错误线程销毁原生运行时（由创建线程上的 Shutdown 负责）。
+        var onOwnerThread = Environment.CurrentManagedThreadId == Volatile.Read(ref _ownerThreadId);
+        ShutdownCore(disposeScriptRuntime: onOwnerThread);
         ClearSystemTextJsonCache();
     }
 

@@ -29,7 +29,7 @@ public sealed class UIDestroyStateHandler : IStateHandler<EUIState, IUIStateCont
         manager.OpenCoordinator.ResetCurrentOpening(vo);
         manager.OpenCoordinator.RemoveFromQueue(vo);
 
-        vo.Load.Cancel();
+        vo.Load.Dispose();
         vo.Anim.ClearAnim();
         vo.Anim.ClearMaskAnim();
 

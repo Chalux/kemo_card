@@ -65,7 +65,7 @@ public sealed class NormalAttackTests
         var enemy = sim.EnemyTeam.Enemies[0];
         enemy.Asc.SetBaseValue(AttributeIds.Defense, 6f);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.Kind, Is.EqualTo(EDamageKind.Physical));
@@ -80,7 +80,7 @@ public sealed class NormalAttackTests
         var enemy = sim.EnemyTeam.Enemies[0];
         enemy.Asc.SetBaseValue(AttributeIds.Defense, 50f);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result!.TotalDamage, Is.Zero);
         Assert.That(result.TargetCount, Is.Zero, "被完全防住时不产生伤害包");
@@ -94,7 +94,7 @@ public sealed class NormalAttackTests
         var dead = sim.EnemyTeam.Enemies[2];
         dead.ApplyDamage(dead.MaxHp);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result!.TargetCount, Is.EqualTo(2), "两个存活敌人各一次");
         Assert.That(result.TotalDamage, Is.EqualTo(20f).Within(0.001f));
@@ -114,7 +114,7 @@ public sealed class NormalAttackTests
             attacks: new[] { 10f, 1f, 1f, 1f },
             elements: new[] { EElement.Red | EElement.Blue, EElement.None, EElement.None, EElement.None });
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result!.Element, Is.EqualTo(EElement.Red | EElement.Blue), "多元素角色全部生效");
     }
@@ -127,7 +127,7 @@ public sealed class NormalAttackTests
         var enemy = sim.EnemyTeam.Enemies[0];
         enemy.Asc.SetBaseValue(AttributeIds.DamageTakenScale, 1f);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         // 10 × (1 + 0.5 增伤 + 1 受伤增加) = 25：两者同桶加算（规格「一律加算」）。
         Assert.That(result!.TotalDamage, Is.EqualTo(25f).Within(0.001f));
@@ -139,7 +139,7 @@ public sealed class NormalAttackTests
         using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
         sim.SetChainBonus(1f);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result!.TotalDamage, Is.EqualTo(10f).Within(0.001f), "普攻不是卡，不吃连携");
     }
@@ -150,7 +150,7 @@ public sealed class NormalAttackTests
         var rule = new RecordingRule { OverrideAmount = 3f };
         using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f }, rule: rule);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(rule.BeforeAmounts, Is.EqualTo(new[] { 10f }));
         Assert.That(rule.AfterAmounts, Is.EqualTo(new[] { 3f }));
@@ -170,7 +170,7 @@ public sealed class NormalAttackTests
         character.RefillAvailableEnergy();
         var energyBefore = character.AvailableEnergy;
 
-        sim.NormalAttacks.Execute(sim);
+        LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(character.AvailableEnergy, Is.EqualTo(energyBefore), "普攻不消耗能量");
     }
@@ -182,7 +182,7 @@ public sealed class NormalAttackTests
         var character = sim.PlayerTeam.Characters[0];
         ApplySeal(character);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(character.IsSealed, Is.True, "封印只挡出牌");
         Assert.That(result, Is.Not.Null);
@@ -194,7 +194,7 @@ public sealed class NormalAttackTests
     {
         using var sim = Build(attacks: new[] { 10f, 1f, 1f, 1f });
 
-        sim.NormalAttacks.Execute(sim);
+        LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(sim.TakePlayedThisTurn(), Is.Empty, "普攻不计入回合结束产球的卡牌统计口径");
     }
@@ -206,12 +206,11 @@ public sealed class NormalAttackTests
         var enemy = sim.EnemyTeam.Enemies[0];
         enemy.ApplyDamage(enemy.MaxHp);
 
-        var result = sim.NormalAttacks.Execute(sim);
+        var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim);
 
         Assert.That(result, Is.Not.Null, "无存活目标也算执行过（消费本回合机会）");
         Assert.That(result!.TargetCount, Is.Zero);
         Assert.That(result.TotalDamage, Is.Zero);
-        Assert.That(sim.NormalAttacks.ExecutionCount, Is.EqualTo(1));
     }
 
     [Test]

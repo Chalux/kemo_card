@@ -18,6 +18,10 @@ public static class CondTypeHandler
         Func<TArgs, TContext, LeafEvalData> check,
         bool targetScoped = false)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ArgumentNullException.ThrowIfNull(tryParse);
+        ArgumentNullException.ThrowIfNull(check);
+
         return new Handler<TContext, TArgs>(id, shortTipKey, longTipKey, tryParse, check, targetScoped);
     }
 

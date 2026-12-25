@@ -27,8 +27,11 @@ public static class ScreenTransitionService
             ? ResourceLoader.Load<PackedScene>(DefaultLayerScenePath)
             : null);
 
-        if (packed?.Instantiate() is not ScreenTransitionLayer layer)
+        var node = packed?.Instantiate();
+        if (node is not ScreenTransitionLayer layer)
         {
+            if (node is not null)
+                node.Free();
             AppLog.Warning($"ScreenTransitionService: 无法加载预制体 ({DefaultLayerScenePath})。", "ScreenTransition");
             return;
         }

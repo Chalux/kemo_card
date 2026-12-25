@@ -1,3 +1,4 @@
+using Godot;
 using KemoCard.Frame.StateMachine;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Frame.UI.Def;
@@ -27,13 +28,28 @@ public sealed class UICloseStateHandler : IStateHandler<EUIState, IUIStateContex
         // Remove 幂等，BackAsync 已弹出的 id 再走关闭路径也不会误删下层界面。
         context?.UIManager.NavStack.Remove(vo.Id);
 
-        if (vo.Runtime.UI == null || vo.Lifecycle.OpenTime == 0)
+        BaseWin? ui = vo.Runtime.UI;
+        if (ui == null || !GodotObject.IsInstanceValid(ui) || ui.IsQueuedForDeletion())
+        {
+            vo.Runtime.UI = null;
+            vo.StateMachine.TransitionTo(EUIState.Destroy, context);
+            return;
+        }
+        // 首次打开尚未完成就关闭：保留有效 UI 引用交给 Destroy 统一离树/释放，避免节点成孤儿泄漏。
+        if (vo.Lifecycle.OpenTime == 0)
         {
             vo.StateMachine.TransitionTo(EUIState.Destroy, context);
             return;
         }
 
-        int remaining = vo.Runtime.Mask == null ? 1 : 2;
+        BaseMask? mask = vo.Runtime.Mask;
+        if (mask != null && (!GodotObject.IsInstanceValid(mask) || mask.IsQueuedForDeletion()))
+        {
+            vo.Runtime.Mask = null;
+            mask = null;
+        }
+
+        int remaining = mask == null ? 1 : 2;
         int requestFlag = vo.Load.PreLoadFlag;
         bool IsCurrentClose() => vo.StateMachine.CurrentState == EUIState.Close && requestFlag == vo.Load.PreLoadFlag;
         void OnAnimationDone()
@@ -44,10 +60,10 @@ public sealed class UICloseStateHandler : IStateHandler<EUIState, IUIStateContex
 
         try
         {
-            if (vo.Runtime.Mask != null)
-                vo.Anim.StartMaskCloseAnim(vo.Runtime.Mask, OnAnimationDone);
+            if (mask != null)
+                vo.Anim.StartMaskCloseAnim(mask, OnAnimationDone);
             if (IsCurrentClose())
-                vo.Anim.StartCloseAnim(vo.OpenOpt.EffectiveAnimType, vo.Runtime.UI, OnAnimationDone);
+                vo.Anim.StartCloseAnim(vo.OpenOpt.EffectiveAnimType, ui, OnAnimationDone);
         }
         catch (Exception ex)
         {
@@ -57,8 +73,8 @@ public sealed class UICloseStateHandler : IStateHandler<EUIState, IUIStateContex
             if (!IsCurrentClose()) return;
             vo.Anim.ClearMaskAnim();
             if (!IsCurrentClose()) return;
-            vo.Runtime.UI.AnimState = EUIAnimState.None;
-            if (vo.Runtime.Mask != null) vo.Runtime.Mask.AnimState = EUIAnimState.None;
+            ui.AnimState = EUIAnimState.None;
+            if (mask != null) mask.AnimState = EUIAnimState.None;
             vo.StateMachine.TransitionTo(EUIState.CloseDone, context);
         }
     }

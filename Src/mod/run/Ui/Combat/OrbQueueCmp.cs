@@ -6,6 +6,7 @@ using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat.Orbs;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui.Themes;
+using KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
@@ -184,7 +185,7 @@ public partial class OrbQueueCmp : BaseCmp
             return;
         var tween = CreateTween();
         tween.TweenMethod(Callable.From(draw), 0f, 1f, duration);
-        await ToSignal(tween, Tween.SignalName.Finished);
+        await UnitTweens.AwaitTweenAsync(this, tween);
     }
 
     private void RefreshHint()

@@ -25,35 +25,45 @@ public partial class OrbFlightFx : Control
 
     public async Task PlayAsync(Vector2 fromGlobal, Vector2 toGlobal, Color color, float duration)
     {
+        if (!GodotObject.IsInstanceValid(this))
+            return;
+
         if (!IsInsideTree() || duration <= 0f)
         {
             QueueFree();
             return;
         }
 
-        var toLocal = GetGlobalTransform().AffineInverse();
-        _start = toLocal * fromGlobal;
-        _end = toLocal * toGlobal;
-        var mid = (_start + _end) * 0.5f;
-        var lift = Math.Clamp(_start.DistanceTo(_end) * 0.25f, 36f, 110f);
-        _control = mid + Vector2.Up * lift;
-        _color = color;
-        _progress = 0f;
-        _burst = 0f;
+        try
+        {
+            var toLocal = GetGlobalTransform().AffineInverse();
+            _start = toLocal * fromGlobal;
+            _end = toLocal * toGlobal;
+            var mid = (_start + _end) * 0.5f;
+            var lift = Math.Clamp(_start.DistanceTo(_end) * 0.25f, 36f, 110f);
+            _control = mid + Vector2.Up * lift;
+            _color = color;
+            _progress = 0f;
+            _burst = 0f;
 
-        var tween = CreateTween();
-        tween.TweenMethod(Callable.From<float>(t =>
+            var tween = CreateTween();
+            tween.TweenMethod(Callable.From<float>(t =>
+            {
+                _progress = t;
+                QueueRedraw();
+            }), 0f, 1f, duration).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
+            tween.TweenMethod(Callable.From<float>(t =>
+            {
+                _burst = t;
+                QueueRedraw();
+            }), 0f, 1f, 0.14f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            await UnitTweens.AwaitTweenAsync(this, tween);
+        }
+        finally
         {
-            _progress = t;
-            QueueRedraw();
-        }), 0f, 1f, duration).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
-        tween.TweenMethod(Callable.From<float>(t =>
-        {
-            _burst = t;
-            QueueRedraw();
-        }), 0f, 1f, 0.14f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-        await ToSignal(tween, Tween.SignalName.Finished);
-        QueueFree();
+            if (GodotObject.IsInstanceValid(this) && !IsQueuedForDeletion())
+                QueueFree();
+        }
     }
 
     public override void _Draw()

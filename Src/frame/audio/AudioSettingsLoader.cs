@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace KemoCard.Frame.Audio;
 
@@ -23,6 +24,8 @@ public static class AudioSettingsLoader
             return defaultValue;
         }
 
-        return int.TryParse(raw, out var value) ? value : defaultValue;
+        return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : defaultValue;
     }
 }

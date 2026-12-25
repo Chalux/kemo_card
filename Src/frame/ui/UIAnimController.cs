@@ -1,3 +1,4 @@
+using Godot;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Frame.UI.Def;
 using KemoCard.Frame.Logging;
@@ -12,6 +13,8 @@ public sealed class UIAnimController
 {
     private readonly AnimationSlot _uiAnimation = new();
     private readonly AnimationSlot _maskAnimation = new();
+    private BaseWin? _uiTarget;
+    private BaseMask? _maskTarget;
 
     #region 动画入口
 
@@ -21,31 +24,60 @@ public sealed class UIAnimController
     /// <summary>注册 Mask 动画清除回调</summary>
     public void SetMaskAnimCallback(Action? callback) => _maskAnimation.SetCallback(callback);
 
-    /// <summary>清除 UI 动画并调用清除回调</summary>
-    public void ClearAnim() => _uiAnimation.Clear();
+    /// <summary>清除 UI 动画并调用清除回调；同时把界面动效状态复位为 <see cref="EUIAnimState.None"/>。</summary>
+    public void ClearAnim()
+    {
+        var target = _uiTarget;
+        _uiTarget = null;
+        _uiAnimation.Clear();
+        ResetAnimState(target);
+    }
 
-    /// <summary>清除 Mask 动画并调用清除回调</summary>
-    public void ClearMaskAnim() => _maskAnimation.Clear();
+    /// <summary>清除 Mask 动画并调用清除回调；同时把遮罩动效状态复位为 <see cref="EUIAnimState.None"/>。</summary>
+    public void ClearMaskAnim()
+    {
+        var target = _maskTarget;
+        _maskTarget = null;
+        _maskAnimation.Clear();
+        ResetAnimState(target);
+    }
 
     /// <summary>开始打开动画</summary>
     public void StartOpenAnim(EAnimType animType, OpenTransitionData transition, BaseWin win, Action onDone)
     {
-        if (animType == EAnimType.None || (animType == EAnimType.SkipReOpen && transition.IsReopen))
+        if (animType == EAnimType.None || (animType == EAnimType.SkipReOpen && transition.IsAlreadyOpen))
         {
             ClearAnim();
-            win.AnimState = EUIAnimState.None;
+            if (GodotObject.IsInstanceValid(win))
+            {
+                win.AnimState = EUIAnimState.None;
+            }
             onDone();
             return;
         }
 
+        ClearAnim();
+        _uiTarget = win;
         _uiAnimation.Play(done =>
         {
+            if (!GodotObject.IsInstanceValid(win))
+            {
+                done();
+                return null;
+            }
             win.AnimState = EUIAnimState.Open;
             return ((IUILifecycleInvoker)win).InvokeOpenAnim(done);
         }, () =>
         {
-            win.AnimState = EUIAnimState.None;
-            ((IUILifecycleInvoker)win).InvokeOpenAnimDone();
+            if (GodotObject.IsInstanceValid(win))
+            {
+                win.AnimState = EUIAnimState.None;
+                ((IUILifecycleInvoker)win).InvokeOpenAnimDone();
+            }
+            if (ReferenceEquals(_uiTarget, win))
+            {
+                _uiTarget = null;
+            }
             onDone();
         });
     }
@@ -53,14 +85,28 @@ public sealed class UIAnimController
     /// <summary>开始 Mask 打开动画</summary>
     public void StartMaskOpenAnim(BaseMask mask, Action onDone)
     {
+        ClearMaskAnim();
+        _maskTarget = mask;
         _maskAnimation.Play(done =>
         {
+            if (!GodotObject.IsInstanceValid(mask))
+            {
+                done();
+                return null;
+            }
             mask.AnimState = EUIAnimState.Open;
             return ((IUILifecycleInvoker)mask).InvokeMaskOpenAnim(done);
         }, () =>
         {
-            mask.AnimState = EUIAnimState.None;
-            ((IUILifecycleInvoker)mask).InvokeMaskOpenAnimDone();
+            if (GodotObject.IsInstanceValid(mask))
+            {
+                mask.AnimState = EUIAnimState.None;
+                ((IUILifecycleInvoker)mask).InvokeMaskOpenAnimDone();
+            }
+            if (ReferenceEquals(_maskTarget, mask))
+            {
+                _maskTarget = null;
+            }
             onDone();
         });
     }
@@ -71,18 +117,35 @@ public sealed class UIAnimController
         if (animType == EAnimType.None)
         {
             ClearAnim();
-            win.AnimState = EUIAnimState.None;
+            if (GodotObject.IsInstanceValid(win))
+            {
+                win.AnimState = EUIAnimState.None;
+            }
             onDone();
             return;
         }
 
+        ClearAnim();
+        _uiTarget = win;
         _uiAnimation.Play(done =>
         {
+            if (!GodotObject.IsInstanceValid(win))
+            {
+                done();
+                return null;
+            }
             win.AnimState = EUIAnimState.Close;
             return ((IUILifecycleInvoker)win).InvokeCloseAnim(done);
         }, () =>
         {
-            win.AnimState = EUIAnimState.None;
+            if (GodotObject.IsInstanceValid(win))
+            {
+                win.AnimState = EUIAnimState.None;
+            }
+            if (ReferenceEquals(_uiTarget, win))
+            {
+                _uiTarget = null;
+            }
             onDone();
         });
     }
@@ -90,19 +153,52 @@ public sealed class UIAnimController
     /// <summary>开始 Mask 关闭动画</summary>
     public void StartMaskCloseAnim(BaseMask mask, Action onCloseDone)
     {
+        ClearMaskAnim();
+        _maskTarget = mask;
         _maskAnimation.Play(done =>
         {
+            if (!GodotObject.IsInstanceValid(mask))
+            {
+                done();
+                return null;
+            }
             mask.AnimState = EUIAnimState.Close;
             return ((IUILifecycleInvoker)mask).InvokeMaskCloseAnim(done);
         }, () =>
         {
-            mask.AnimState = EUIAnimState.None;
-            UIManager.InvokeCallback(() => ((IUILifecycleInvoker)mask).InvokeMaskClose(), mask.UIVo?.Id ?? "Mask", "遮罩关闭回调");
+            if (GodotObject.IsInstanceValid(mask))
+            {
+                mask.AnimState = EUIAnimState.None;
+                UIManager.InvokeCallback(
+                    () => ((IUILifecycleInvoker)mask).InvokeMaskClose(),
+                    mask.UIVo?.Id ?? "Mask",
+                    "遮罩关闭回调");
+            }
+            if (ReferenceEquals(_maskTarget, mask))
+            {
+                _maskTarget = null;
+            }
             onCloseDone();
         });
     }
 
     #endregion
+
+    private static void ResetAnimState(BaseWin? win)
+    {
+        if (win is not null && GodotObject.IsInstanceValid(win))
+        {
+            win.AnimState = EUIAnimState.None;
+        }
+    }
+
+    private static void ResetAnimState(BaseMask? mask)
+    {
+        if (mask is not null && GodotObject.IsInstanceValid(mask))
+        {
+            mask.AnimState = EUIAnimState.None;
+        }
+    }
 
     /// <summary>一次动画的取消账本；回调只能完成当前动画且只完成一次。</summary>
     private sealed class AnimationSlot

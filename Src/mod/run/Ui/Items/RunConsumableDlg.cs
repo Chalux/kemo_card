@@ -55,6 +55,7 @@ public partial class RunConsumableDlg : BaseDlg
     protected override void OnExitTree()
     {
         _optionPool.ForEach(row => row.Reset());
+        base.OnExitTree();
     }
 
     protected override void OnOpen()

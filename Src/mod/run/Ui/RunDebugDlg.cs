@@ -933,6 +933,7 @@ public partial class RunDebugDlg : BaseDlg
         yield return _btnSpawnChargePeg;
         yield return _btnTriggerChargePeg;
         yield return _btnAddCCount;
+        yield return _btnAddSkillProgress;
         yield return _btnSettleCSkills;
         yield return _btnSetCrescendo;
         yield return _btnAddCornNextBall;

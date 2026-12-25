@@ -1,8 +1,20 @@
 using System.Collections;
+using System.Globalization;
+using KemoCard.Frame.Content;
 using Puerts;
 
 namespace KemoCard.Frame.Scripting;
 
+/// <summary>
+/// 解析 Mod 脚本返回值。
+/// </summary>
+/// <remarks>
+/// <see cref="ModScriptRuntime.Invoke"/> 已在锁内把 JS 返回值经 JSON 物化为托管字典 / 列表 / 基元
+/// （见 <see cref="ModScriptRuntime"/>），本类按该托管结构解析；同时兼容直接传入 PuerTS
+/// <see cref="ScriptObject"/> 的旧调用：属性通过 <c>Get&lt;object&gt;</c> 逐个读取，数组通过
+/// <c>length</c> 判断（空数组合法），不再假设 JS 数组/对象会封送成 <see cref="IList"/> /
+/// <see cref="IDictionary{TKey,TValue}"/>，也不再用 0..31 越界探测。
+/// </remarks>
 public static class ModScriptResultParser
 {
     public static bool TryParseProposedEffects(
@@ -12,37 +24,110 @@ public static class ModScriptResultParser
     {
         proposedEffects = Array.Empty<Dictionary<string, object>>();
         error = null;
-        if (raw is not ScriptObject scriptObject)
+        if (!TryGetObjectArgument(raw, reportNullSeparately: true, out error))
         {
-            error = raw is null ? "Script returned null." : $"Unexpected return type: {raw.GetType().FullName}";
             return false;
         }
 
-        if (!TryGetEffectsEnumerable(scriptObject, out var effectsEnumerable))
+        if (!TryGetProperty(raw!, "proposedEffects", out var effectsValue) || effectsValue is null)
         {
             error = "Missing proposedEffects array.";
             return false;
         }
 
-        var parsed = new List<Dictionary<string, object>>();
-        foreach (var item in effectsEnumerable!)
+        if (!TryGetArray(effectsValue, out var effectItems))
         {
-            if (item is not ScriptObject effectObject)
+            error = "proposedEffects is not an array.";
+            return false;
+        }
+
+        var parsed = new List<Dictionary<string, object>>(effectItems.Count);
+        for (var i = 0; i < effectItems.Count; i++)
+        {
+            var item = effectItems[i];
+            if (item is null || !IsObjectContainer(item))
             {
-                error = "proposedEffects item is not an object.";
+                error = $"proposedEffects[{i}] is not an object.";
                 return false;
             }
 
-            if (!TryGetMember(effectObject, "kind", out var kindValue) || kindValue is not string kind)
+            var dict = new Dictionary<string, object>(StringComparer.Ordinal);
+            if (!TryReadOptionalString(item, "kind", out var kind, out var fieldError))
             {
-                error = "proposedEffects item missing kind.";
+                error = $"proposedEffects[{i}].{fieldError}";
                 return false;
             }
 
-            var dict = new Dictionary<string, object>(StringComparer.Ordinal) { ["kind"] = kind };
-            if (TryGetMember(effectObject, "params", out var paramsValue) && paramsValue is not null)
+            if (!TryReadOptionalString(item, "effectId", out var effectId, out fieldError))
             {
-                dict["params"] = ConvertToDictionary(paramsValue);
+                error = $"proposedEffects[{i}].{fieldError}";
+                return false;
+            }
+
+            if (!TryReadOptionalString(item, "actionId", out var actionId, out fieldError))
+            {
+                error = $"proposedEffects[{i}].{fieldError}";
+                return false;
+            }
+
+            if (!TryReadOptionalString(item, "scriptPath", out var scriptPath, out fieldError))
+            {
+                error = $"proposedEffects[{i}].{fieldError}";
+                return false;
+            }
+
+            if (!TryReadOptionalString(item, "scriptEntry", out var scriptEntry, out fieldError))
+            {
+                error = $"proposedEffects[{i}].{fieldError}";
+                return false;
+            }
+
+            // 消费端（SkillActionExecutor.ExecuteProposedEffects）支持 kind 内联动作、
+            // effectId / actionId 引用三种提案；三者全缺才是非法项。
+            var hasDiscriminator = false;
+            if (kind is not null)
+            {
+                dict["kind"] = kind;
+                hasDiscriminator = true;
+            }
+
+            if (effectId is not null)
+            {
+                dict["effectId"] = effectId;
+                hasDiscriminator = true;
+            }
+
+            if (actionId is not null)
+            {
+                dict["actionId"] = actionId;
+                hasDiscriminator = true;
+            }
+
+            if (!hasDiscriminator)
+            {
+                error = $"proposedEffects[{i}] missing kind/effectId/actionId.";
+                return false;
+            }
+
+            if (scriptPath is not null)
+            {
+                dict["scriptPath"] = scriptPath;
+            }
+
+            if (scriptEntry is not null)
+            {
+                dict["scriptEntry"] = scriptEntry;
+            }
+
+            if (TryGetProperty(item, "params", out var paramsValue) && paramsValue is not null)
+            {
+                if (!TryConvertToDictionary(paramsValue, out var paramsDictionary))
+                {
+                    error = $"proposedEffects[{i}].params is not an object.";
+                    return false;
+                }
+
+                dict["params"] = paramsDictionary;
             }
 
             parsed.Add(dict);
@@ -59,52 +144,52 @@ public static class ModScriptResultParser
     {
         options = Array.Empty<StoryScriptOption>();
         error = null;
-        if (raw is not ScriptObject scriptObject)
+        if (!TryGetObjectArgument(raw, reportNullSeparately: false, out error))
         {
-            error = "Script return is not an object.";
             return false;
         }
 
-        if (!TryGetMember(scriptObject, "options", out var optionsValue) || optionsValue is not IList optionsList)
+        if (!TryGetProperty(raw!, "options", out var optionsValue) || optionsValue is null)
         {
             error = "Missing options array.";
             return false;
         }
 
-        var parsed = new List<StoryScriptOption>();
-        foreach (var item in optionsList)
+        if (!TryGetArray(optionsValue, out var optionItems))
         {
-            if (item is not ScriptObject optionObject)
+            error = "options is not an array.";
+            return false;
+        }
+
+        var parsed = new List<StoryScriptOption>(optionItems.Count);
+        foreach (var item in optionItems)
+        {
+            if (item is null || !IsObjectContainer(item))
             {
                 error = "options item is not an object.";
                 return false;
             }
 
-            if (!TryGetMember(optionObject, "optionId", out var optionIdValue) || optionIdValue is not string optionId)
+            if (!TryReadRequiredString(item, "optionId", out var optionId, out var fieldError))
             {
-                error = "options item missing optionId.";
+                error = $"options item {fieldError}";
                 return false;
             }
 
-            if (!TryGetMember(optionObject, "labelId", out var labelIdValue) || labelIdValue is not string labelId)
+            if (!TryReadRequiredString(item, "labelId", out var labelId, out fieldError))
             {
-                error = "options item missing labelId.";
+                error = $"options item {fieldError}";
                 return false;
             }
 
             string? nextNodeType = null;
             string? nextNodeId = null;
-            if (TryGetMember(optionObject, "next", out var nextValue) && nextValue is ScriptObject nextObject)
+            if (TryGetProperty(item, "next", out var nextValue)
+                && nextValue is not null
+                && IsObjectContainer(nextValue))
             {
-                if (TryGetMember(nextObject, "nodeType", out var nodeTypeValue))
-                {
-                    nextNodeType = nodeTypeValue?.ToString();
-                }
-
-                if (TryGetMember(nextObject, "nodeId", out var nodeIdValue))
-                {
-                    nextNodeId = nodeIdValue?.ToString();
-                }
+                nextNodeType = ReadStringLikeOrNull(nextValue, "nodeType");
+                nextNodeId = ReadStringLikeOrNull(nextValue, "nodeId");
             }
 
             parsed.Add(new StoryScriptOption(optionId, labelId, nextNodeType, nextNodeId));
@@ -121,25 +206,26 @@ public static class ModScriptResultParser
     {
         result = EventScriptResult.Empty;
         error = null;
-        if (raw is not ScriptObject scriptObject)
+        if (!TryGetObjectArgument(raw, reportNullSeparately: false, out error))
         {
-            error = "Script return is not an object.";
             return false;
         }
 
-        var pages = ReadStringList(scriptObject, "pages");
+        var pages = ReadStringList(raw!, "pages");
         var options = new List<EventScriptOption>();
-        if (TryGetMember(scriptObject, "options", out var optionsValue) && optionsValue is IList optionsList)
+        if (TryGetProperty(raw!, "options", out var optionsValue)
+            && optionsValue is not null
+            && TryGetArray(optionsValue, out var optionItems))
         {
-            foreach (var item in optionsList)
+            foreach (var item in optionItems)
             {
-                if (item is not ScriptObject optionObject)
+                if (item is null || !IsObjectContainer(item))
                 {
                     continue;
                 }
 
-                var optionId = TryGetMember(optionObject, "optionId", out var idValue) ? idValue?.ToString() ?? "" : "";
-                var labelId = TryGetMember(optionObject, "labelId", out var labelValue) ? labelValue?.ToString() ?? "" : "";
+                var optionId = ReadStringLike(item, "optionId");
+                var labelId = ReadStringLike(item, "labelId");
                 if (string.IsNullOrWhiteSpace(optionId) || string.IsNullOrWhiteSpace(labelId))
                 {
                     continue;
@@ -160,14 +246,15 @@ public static class ModScriptResultParser
     {
         result = BattleScriptResult.Empty;
         error = null;
-        if (raw is not ScriptObject scriptObject)
+        if (!TryGetObjectArgument(raw, reportNullSeparately: false, out error))
         {
-            error = "Script return is not an object.";
             return false;
         }
 
-        var phase = TryGetMember(scriptObject, "phase", out var phaseValue) ? phaseValue?.ToString() : null;
-        var hooks = ReadStringList(scriptObject, "hooks");
+        var phase = TryGetProperty(raw!, "phase", out var phaseValue)
+            ? ConvertToString(phaseValue)
+            : null;
+        var hooks = ReadStringList(raw!, "hooks");
         result = new BattleScriptResult(phase, hooks);
         return true;
     }
@@ -179,127 +266,298 @@ public static class ModScriptResultParser
     {
         result = EnemyAiScriptResult.Empty;
         error = null;
-        if (raw is not ScriptObject scriptObject)
+        if (!TryGetObjectArgument(raw, reportNullSeparately: false, out error))
         {
-            error = "Script return is not an object.";
             return false;
         }
 
-        if (TryGetMember(scriptObject, "skillId", out var skillIdValue) && skillIdValue is string skillId)
+        if (TryGetProperty(raw!, "skillId", out var skillIdValue) && skillIdValue is string skillId)
         {
             result = new EnemyAiScriptResult(skillId, null);
             return true;
         }
 
-        if (TryGetMember(scriptObject, "weights", out var weightsValue) && weightsValue is not null)
+        if (TryGetProperty(raw!, "weights", out var weightsValue) && weightsValue is not null)
         {
-            var weights = ConvertToDictionary(weightsValue);
-            var numericWeights = weights.ToDictionary(
-                static pair => pair.Key,
-                static pair => Convert.ToInt32(pair.Value),
-                StringComparer.Ordinal);
+            if (!TryConvertToDictionary(weightsValue, out var weights))
+            {
+                error = "weights is not an object.";
+                return false;
+            }
+
+            var numericWeights = new Dictionary<string, int>(weights.Count, StringComparer.Ordinal);
+            foreach (var (skillKey, rawWeight) in weights)
+            {
+                // 防御性解析：不接受区域文化、NaN、Infinity 与溢出值，坏权重返回 false + error。
+                if (!ContentParameters.TryInt(rawWeight, out var weight))
+                {
+                    error = $"weights['{skillKey}'] is not a valid integer.";
+                    return false;
+                }
+
+                numericWeights[skillKey] = weight;
+            }
+
+            if (numericWeights.Count == 0)
+            {
+                error = "weights must contain at least one entry.";
+                return false;
+            }
+
             result = new EnemyAiScriptResult(null, numericWeights);
-            return numericWeights.Count > 0;
+            return true;
         }
 
         error = "Missing skillId or weights.";
         return false;
     }
 
-    private static bool TryGetEffectsEnumerable(ScriptObject scriptObject, out IEnumerable? enumerable)
+    private static bool TryGetObjectArgument(object? raw, bool reportNullSeparately, out string? error)
     {
-        enumerable = null;
-        if (!TryGetMember(scriptObject, "proposedEffects", out var effectsValue) || effectsValue is null)
+        error = null;
+        if (raw is null)
+        {
+            error = reportNullSeparately ? "Script returned null." : "Script return is not an object.";
+            return false;
+        }
+
+        if (IsObjectContainer(raw))
+        {
+            return true;
+        }
+
+        error = reportNullSeparately
+            ? $"Unexpected return type: {raw.GetType().FullName}"
+            : "Script return is not an object.";
+        return false;
+    }
+
+    private static bool IsObjectContainer(object value) =>
+        value is ScriptObject
+            or IReadOnlyDictionary<string, object>
+            or IDictionary<string, object>
+            or IDictionary;
+
+    private static bool TryGetProperty(object container, string key, out object? value)
+    {
+        switch (container)
+        {
+            case ScriptObject scriptObject:
+                try
+                {
+                    value = scriptObject.Get<object>(key);
+                    return true;
+                }
+                catch
+                {
+                    value = null;
+                    return false;
+                }
+
+            case IReadOnlyDictionary<string, object> readOnlyDictionary:
+                return readOnlyDictionary.TryGetValue(key, out value);
+
+            case IDictionary<string, object> dictionary:
+                return dictionary.TryGetValue(key, out value);
+
+            case IDictionary nonGenericDictionary:
+                if (nonGenericDictionary.Contains(key))
+                {
+                    value = nonGenericDictionary[key];
+                    return true;
+                }
+
+                value = null;
+                return false;
+
+            default:
+                value = null;
+                return false;
+        }
+    }
+
+    private static bool TryGetArray(object value, out IReadOnlyList<object?> items)
+    {
+        items = Array.Empty<object?>();
+        if (value is string)
         {
             return false;
         }
 
-        if (effectsValue is IEnumerable effects && effectsValue is not string)
+        if (value is ScriptObject scriptObject)
         {
-            enumerable = effects;
+            try
+            {
+                // JS 越界索引会返回 undefined/null 而不抛异常，必须以 length 为界且不再探测 0..31。
+                if (!TryGetProperty(scriptObject, "length", out var lengthValue)
+                    || !ContentParameters.TryInt(lengthValue, out var length)
+                    || length < 0)
+                {
+                    return false;
+                }
+
+                if (length == 0)
+                {
+                    return true;
+                }
+
+                var indexed = new List<object?>(length);
+                for (var i = 0; i < length; i++)
+                {
+                    indexed.Add(scriptObject.Get<object>(i.ToString(CultureInfo.InvariantCulture)));
+                }
+
+                items = indexed;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        if (value is IReadOnlyDictionary<string, object>
+            or IDictionary<string, object>
+            or IDictionary)
+        {
+            return false;
+        }
+
+        if (value is IList list)
+        {
+            var copied = new List<object?>(list.Count);
+            for (var i = 0; i < list.Count; i++)
+            {
+                copied.Add(list[i]);
+            }
+
+            items = copied;
             return true;
         }
 
-        if (effectsValue is ScriptObject arrayObject)
+        if (value is IEnumerable enumerable)
         {
-            if (TryGetIndexedObjects(arrayObject, out var indexedItems))
+            var copied = new List<object?>();
+            foreach (var item in enumerable)
             {
-                enumerable = indexedItems;
-                return true;
+                copied.Add(item);
             }
-        }
 
-        try
-        {
-            var arr = scriptObject.Get<object[]>("proposedEffects");
-            if (arr is not null)
-            {
-                enumerable = arr;
-                return true;
-            }
-        }
-        catch
-        {
-            // fall through
+            items = copied;
+            return true;
         }
 
         return false;
     }
 
-    private static bool TryGetIndexedObjects(ScriptObject arrayObject, out List<object> items)
+    private static bool TryConvertToDictionary(object? value, out Dictionary<string, object> dictionary)
     {
-        items = [];
-        try
+        dictionary = new Dictionary<string, object>(StringComparer.Ordinal);
+        switch (value)
         {
-            var length = arrayObject.Get<int>("length");
-            for (var i = 0; i < length; i++)
-            {
-                items.Add(arrayObject.Get<object>(i.ToString()));
-            }
+            case null:
+                return false;
 
-            return items.Count > 0;
-        }
-        catch
-        {
-            for (var i = 0; i < 32; i++)
-            {
-                try
-                {
-                    items.Add(arrayObject.Get<object>(i.ToString()));
-                }
-                catch
-                {
-                    break;
-                }
-            }
+            case IReadOnlyDictionary<string, object> readOnlyDictionary:
+                dictionary = new Dictionary<string, object>(readOnlyDictionary, StringComparer.Ordinal);
+                return true;
 
-            return items.Count > 0;
+            case IDictionary<string, object> genericDictionary:
+                dictionary = new Dictionary<string, object>(genericDictionary, StringComparer.Ordinal);
+                return true;
+
+            case IDictionary nonGenericDictionary:
+                foreach (DictionaryEntry entry in nonGenericDictionary)
+                {
+                    if (entry.Key is string key)
+                    {
+                        dictionary[key] = entry.Value!;
+                    }
+                }
+
+                return true;
+
+            // 单个 ScriptObject 无公开键枚举 API，需由 ModScriptRuntime 在锁内物化后传入。
+            default:
+                return false;
         }
     }
 
-    private static bool TryGetMember(ScriptObject scriptObject, string key, out object? value)
+    private static bool TryReadOptionalString(
+        object container,
+        string key,
+        out string? value,
+        out string? error)
     {
         value = null;
-        try
+        error = null;
+        if (!TryGetProperty(container, key, out var rawValue) || rawValue is null)
         {
-            value = scriptObject.Get<object>(key);
             return true;
         }
-        catch
+
+        if (rawValue is not string text)
         {
+            error = $"{key} must be a string.";
             return false;
         }
+
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            value = text;
+        }
+
+        return true;
     }
 
-    private static IReadOnlyList<string> ReadStringList(ScriptObject scriptObject, string key)
+    private static bool TryReadRequiredString(
+        object container,
+        string key,
+        out string value,
+        out string? error)
     {
-        if (!TryGetMember(scriptObject, key, out var value) || value is not IList list)
+        value = string.Empty;
+        error = null;
+        if (!TryGetProperty(container, key, out var rawValue) || rawValue is null)
+        {
+            error = $"missing {key}.";
+            return false;
+        }
+
+        if (rawValue is not string text)
+        {
+            error = $"{key} must be a string.";
+            return false;
+        }
+
+        value = text;
+        return true;
+    }
+
+    private static string ReadStringLike(object container, string key) =>
+        TryGetProperty(container, key, out var value)
+            ? ConvertToString(value) ?? string.Empty
+            : string.Empty;
+
+    private static string? ReadStringLikeOrNull(object container, string key) =>
+        TryGetProperty(container, key, out var value) ? ConvertToString(value) : null;
+
+    private static string? ConvertToString(object? value) =>
+        value is null
+            ? null
+            : value as string ?? Convert.ToString(value, CultureInfo.InvariantCulture);
+
+    private static IReadOnlyList<string> ReadStringList(object container, string key)
+    {
+        if (!TryGetProperty(container, key, out var value)
+            || value is null
+            || !TryGetArray(value, out var items))
         {
             return Array.Empty<string>();
         }
 
-        var result = new List<string>();
-        foreach (var item in list)
+        var result = new List<string>(items.Count);
+        foreach (var item in items)
         {
             if (item is string text)
             {
@@ -308,16 +566,6 @@ public static class ModScriptResultParser
         }
 
         return result;
-    }
-
-    private static Dictionary<string, object> ConvertToDictionary(object value)
-    {
-        if (value is IDictionary<string, object> dictionary)
-        {
-            return new Dictionary<string, object>(dictionary, StringComparer.Ordinal);
-        }
-
-        return new Dictionary<string, object>(StringComparer.Ordinal);
     }
 }
 

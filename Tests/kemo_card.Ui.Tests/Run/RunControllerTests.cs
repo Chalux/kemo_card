@@ -2,7 +2,9 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Scripting;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Run;
+using KemoCard.Mod.Run.Adventure;
 using KemoCard.Mod.Run.Debug;
+using KemoCard.Mod.Run.Events;
 using KemoCard.Ui.Tests.Combat;
 using NUnit.Framework;
 
@@ -439,5 +441,58 @@ public sealed class RunControllerTests
 
         Assert.That(mod.Phase, Is.EqualTo(ERunPhase.Event));
         Assert.That(mod.SharedGold, Is.EqualTo(500));
+    }
+
+    [Test]
+    public void CreateRun_resets_state_left_by_a_reused_controller()
+    {
+        var controller = new RunController(new RunMod());
+        controller.CreateRun("story_a", new HostRng(1, "first"), []);
+        controller.AddToCharacterPool(RunTestHelper.CreateCharacterWithHp(0));
+        controller.AddCard("card.old", ERole.Attack);
+        controller.AddGold(120);
+        controller.State.Map = new RunMapState { Ring = 1 };
+        controller.State.ReservedEventIds.Add("event.old");
+        controller.State.ExperiencedBattles.Add("battle.old");
+        controller.State.AddBattleRecord(new BattleRecordDto { Ring = 1, BattleId = "battle.old", Won = true });
+        controller.State.PlayerStates[0].AddModifier(new RunModifierDto { ModifierId = "old.mod" });
+        controller.State.PlayerStates[0].SetEventFlag("old.flag", true);
+
+        controller.CreateRun("story_b", new HostRng(2, "second"), []);
+
+        var state = controller.State;
+        Assert.That(state.StoryId, Is.EqualTo("story_b"));
+        Assert.That(state.RunSeed, Is.EqualTo(2));
+        Assert.That(state.CharacterPool, Is.Empty);
+        Assert.That(state.ActiveParty.All(character => character is null), Is.True);
+        Assert.That(state.CardCollection, Is.Empty);
+        Assert.That(state.GetRoleCardPool(ERole.Attack), Is.Empty);
+        Assert.That(state.SharedGold, Is.Zero);
+        Assert.That(state.Map, Is.Null);
+        Assert.That(state.ReservedEventIds, Is.Empty);
+        Assert.That(state.ExperiencedBattles, Is.Empty);
+        Assert.That(state.BattleHistory, Is.Empty);
+        Assert.That(state.PlayerStates[0].Modifiers, Is.Empty);
+        Assert.That(state.PlayerStates[0].EventFlags, Is.Empty);
+    }
+
+    [Test]
+    public void RemoveFromCharacterPool_notifies_the_slot_left_behind()
+    {
+        var controller = new RunController(new RunMod { Phase = ERunPhase.Event });
+        var character = RunTestHelper.CreateCharacterWithHp(0);
+        controller.AddToCharacterPool(character);
+        Assert.That(controller.State.PlayerStates[0].ActiveCharacter, Is.SameAs(character));
+        var events = new List<RunCharacterAssignedPayload>();
+        var listener = controller.State.OnRunCharacterAssigned((payload, _) => events.Add(payload));
+
+        Assert.That(controller.RemoveFromCharacterPool(character.InstanceId), Is.True);
+        listener.Off();
+
+        Assert.That(controller.State.PlayerStates[0].ActiveCharacter, Is.Null);
+        Assert.That(events, Has.Count.EqualTo(1));
+        Assert.That(events[0].SlotIndex, Is.Zero);
+        Assert.That(events[0].PreviousInstanceId, Is.EqualTo(character.InstanceId));
+        Assert.That(events[0].CurrentInstanceId, Is.Null);
     }
 }

@@ -1,12 +1,23 @@
+using System.Threading.Tasks;
 using Godot;
+using KemoCard.Frame.UI;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
 /// <summary>调试面板和独立预览共用；不调用任何战斗服务。</summary>
 public partial class AttackVfxPreview : HFlowContainer
 {
-    [Export] private Control _panel = null!;
+    [Export] private Control? _panel;
     [Export] private Control? _scrim;
+    [Export] private PackedScene? _controlsScene;
+    [Export] private PackedScene? _frameInfoScene;
+    [Export] private PackedScene? _pickOverlayScene;
+
+    private readonly BindingScope _binder = new();
+    private readonly BindingScope _activeBinder = new();
+    private readonly BindingScope _pickBinder = new();
+
+    private AttackVfxControlsCmp? _controls;
     private OptionButton _effect = null!;
     private SpinBox _strength = null!;
     private SpinBox _speed = null!;
@@ -14,6 +25,8 @@ public partial class AttackVfxPreview : HFlowContainer
     private HBoxContainer _colors = null!;
     private OptionButton _preset = null!;
     private ColorPickerButton _edge = null!, _body = null!, _glow = null!;
+    private Button _export = null!;
+    private LinkButton _result = null!;
     private SlashPalette _custom = SlashPalette.Amber;
     private readonly Dictionary<AttackVfx, (int Preset, SlashPalette Custom)> _colorsByEffect = [];
     private AttackVfx _selected;
@@ -24,21 +37,89 @@ public partial class AttackVfxPreview : HFlowContainer
     private AttackVfxPlayer? _active;
     private Label? _frameInfo;
     private Color _scrimColor;
-    private Button _export = null!;
-    private LinkButton _result = null!;
     private bool _exporting;
     private string? _saved;
     private readonly Dictionary<AttackVfx, (Vector2 Center, int Seed)> _last = [];
 
+    public override void _EnterTree()
+    {
+        base._EnterTree();
+        // 首次进入树时 _controls 尚未创建（AddChild 必须等 _Ready，_EnterTree 传播期不能同步挂子节点）；
+        // 缓存/离树重进时控件仍在，补绑被 _ExitTree 解掉的订阅。
+        if (_controls is not null)
+            BindEvents();
+    }
+
+    public sealed override void _ExitTree()
+    {
+        try
+        {
+            EndPick();
+            _activeBinder.UnbindAll();
+        }
+        finally
+        {
+            _binder.UnbindAll();
+            _pickBinder.UnbindAll();
+            base._ExitTree();
+        }
+    }
+
+    private void EnsureControls()
+    {
+        if (_controls is not null || _controlsScene?.Instantiate() is not AttackVfxControlsCmp controls)
+            return;
+
+        _controls = controls;
+        AddChild(controls);
+        _effect = controls.Effect;
+        _strength = controls.Strength;
+        _speed = controls.Speed;
+        _flash = controls.Flash;
+        _colors = controls.Colors;
+        _preset = controls.Preset;
+        _edge = controls.Edge;
+        _body = controls.Body;
+        _glow = controls.Glow;
+        _export = controls.ExportButton;
+        _result = controls.Result;
+    }
+
+    private void BindEvents()
+    {
+        if (_controls is null)
+            return;
+
+        _binder.OnPressed(_controls.PlayButton, () => Begin(false));
+        _binder.OnPressed(_controls.PickButton, () => Begin(true));
+        _binder.OnPressed(_controls.StepButton, () => Begin(false, true));
+        _binder.OnPressed(_controls.ExportButton, () => _ = ExportGifAsync());
+        _binder.OnPressed(_controls.ResetButton, OnResetPressed);
+        _binder.OnPressed(_controls.Result, OnShowResultPressed);
+        BindSignal(_effect, () => _effect.ItemSelected += OnEffectSelected, () => _effect.ItemSelected -= OnEffectSelected);
+        BindSignal(_preset, () => _preset.ItemSelected += OnPresetSelected, () => _preset.ItemSelected -= OnPresetSelected);
+        BindSignal(_edge, () => _edge.ColorChanged += OnEdgeColorChanged, () => _edge.ColorChanged -= OnEdgeColorChanged);
+        BindSignal(_body, () => _body.ColorChanged += OnBodyColorChanged, () => _body.ColorChanged -= OnBodyColorChanged);
+        BindSignal(_glow, () => _glow.ColorChanged += OnGlowColorChanged, () => _glow.ColorChanged -= OnGlowColorChanged);
+    }
+
+    private void BindSignal(GodotObject target, Action subscribe, Action unsubscribe) =>
+        _binder.Bind(
+            subscribe,
+            () =>
+            {
+                if (GodotObject.IsInstanceValid(target))
+                    unsubscribe();
+            });
+
     public override void _Ready()
     {
-        _effect = new() { Name = "Effect" };
-        _strength = new() { Name = "Strength", MinValue = .25, Step = .25, Value = AttackVfxPlayer.DefaultStrength };
-        _speed = new() { Name = "Speed", MinValue = AttackVfxPlayer.MinSpeed, MaxValue = 2, Step = .05, Value = AttackVfxPlayer.DefaultSpeed };
-        _flash = new() { Name = "Flash", ButtonPressed = true };
-        AddThemeConstantOverride("h_separation", 10);
-        AddThemeConstantOverride("v_separation", 6);
-        AddChild(new Label { Text = "UI_DEBUG_ATTACK_FX" });
+        EnsureControls();
+        if (_controls is null)
+            return;
+
+        BindEvents();
+        _effect.Clear();
         _effect.AddItem("UI_DEBUG_FX_SLASH");
         _effect.AddItem("UI_DEBUG_FX_GLASS");
         _effect.AddItem("UI_DEBUG_FX_THUNDER");
@@ -49,92 +130,54 @@ public partial class AttackVfxPreview : HFlowContainer
         _effect.AddItem("UI_DEBUG_FX_ICE_TORNADO");
         _effect.AddItem("UI_DEBUG_FX_CHAIN");
         _effect.AddItem("UI_DEBUG_FX_BUTTERFLY");
-        AddChild(_effect);
-        AddChild(new Label { Text = "UI_DEBUG_FX_POWER" });
-        AddChild(_strength);
-        AddChild(new Label { Text = "UI_DEBUG_FX_SPEED" });
-        AddChild(_speed);
-        _flash.Text = "UI_DEBUG_FX_FLASH";
-        AddChild(_flash);
-        Button ActionButton(string name, string text)
-        {
-            var button = new Button { Name = name, Text = text, CustomMinimumSize = new(96,40) };
-            AddChild(button);
-            return button;
-        }
-        ActionButton("Play", "UI_DEBUG_FX_PLAY").Pressed += () => Begin(false);
-        ActionButton("Pick", "UI_DEBUG_FX_PICK").Pressed += () => Begin(true);
-        ActionButton("Step", "UI_DEBUG_FX_STEP").Pressed += () => Begin(false, true);
-        _export = ActionButton("ExportGif", "UI_DEBUG_FX_EXPORT");
-        _export.Pressed += ExportGif;
-        ActionButton("Reset", "UI_DEBUG_FX_RESET").Pressed += () =>
-        {
-            _effect.Select(0);
-            _colorsByEffect.Clear();
-            _selected = AttackVfx.DimensionSlash;
-            UpdateEffectControls();
-            _strength.Value = AttackVfxPlayer.DefaultStrength;
-            _speed.Value = AttackVfxPlayer.DefaultSpeed;
-            _flash.ButtonPressed = true;
-            _last.Clear();
-            _result.Hide();
-        };
-        AddPaletteControls();
-        _effect.ItemSelected += _ => UpdateEffectControls();
+        _preset.Clear();
+        foreach (var key in new[] { "AMBER", "FROST", "ORCHID", "JADE", "CUSTOM" })
+            _preset.AddItem("UI_DEBUG_SLASH_" + key);
+        _effect.Select(0);
+        _strength.Value = AttackVfxPlayer.DefaultStrength;
+        _speed.Value = AttackVfxPlayer.DefaultSpeed;
+        _flash.ButtonPressed = true;
+        SetPreset(0);
         UpdateEffectControls();
-        _result = new LinkButton { Name = "ExportResult", Visible = false };
-        _result.Pressed += () =>
-        {
-            if (_saved != null) OS.ShellShowInFileManager(_saved);
-        };
-        AddChild(_result);
+        _result.Hide();
         SetProcessInput(false);
     }
 
     private void UpdateEffectControls()
     {
-        var effect = (AttackVfx)_effect.Selected;
+        var selected = _effect.Selected;
+        if (selected < 0 || selected >= _effect.ItemCount)
+        {
+            selected = 0;
+            _effect.Select(0);
+        }
+
+        var effect = (AttackVfx)selected;
         if (_selected != effect)
             _colorsByEffect[_selected] = (_preset.Selected, _custom);
         _selected = effect;
         _colors.Visible = effect != AttackVfx.GlassShatter;
         var (preset, custom) = _colorsByEffect.GetValueOrDefault(effect,
-            (Array.IndexOf(Presets,ArcaneImpact.DefaultPalette(effect)), SlashPalette.Amber));
+            (Array.IndexOf(Presets, ArcaneImpact.DefaultPalette(effect)), SlashPalette.Amber));
         _custom = custom;
         SetPreset(preset);
         _strength.MaxValue = AttackVfxPlayer.MaxStrength(effect);
     }
 
-    private void AddPaletteControls()
+    private void OnEffectSelected(long _) => UpdateEffectControls();
+
+    private void OnPresetSelected(long index) => SetPreset((int)index);
+
+    private void OnEdgeColorChanged(Color _) => OnCustomColorChanged();
+
+    private void OnBodyColorChanged(Color _) => OnCustomColorChanged();
+
+    private void OnGlowColorChanged(Color _) => OnCustomColorChanged();
+
+    private void OnCustomColorChanged()
     {
-        _colors = new HBoxContainer { Name = "SlashColors" };
-        _colors.AddThemeConstantOverride("separation", 10);
-        AddChild(_colors);
-        _colors.AddChild(new Label { Text = "UI_DEBUG_SLASH_PALETTE" });
-        _preset = new OptionButton { Name = "Preset" };
-        foreach (var key in new[] { "AMBER", "FROST", "ORCHID", "JADE", "CUSTOM" })
-            _preset.AddItem("UI_DEBUG_SLASH_" + key);
-        _colors.AddChild(_preset);
-        ColorPickerButton Picker(string name, string text)
-        {
-            var picker = new ColorPickerButton
-            {
-                Name = name, EditAlpha = false, CustomMinimumSize = new(58,34), TooltipText = text
-            };
-            _colors.AddChild(new Label { Text = text });
-            _colors.AddChild(picker);
-            picker.ColorChanged += _ =>
-            {
-                _custom = Palette;
-                _preset.Select(Presets.Length);
-            };
-            return picker;
-        }
-        _edge = Picker("Edge","UI_DEBUG_SLASH_EDGE");
-        _body = Picker("Body","UI_DEBUG_SLASH_BODY");
-        _glow = Picker("Glow","UI_DEBUG_SLASH_GLOW");
-        _preset.ItemSelected += index => SetPreset((int)index);
-        SetPreset(0);
+        _custom = Palette;
+        _preset.Select(Presets.Length);
     }
 
     private void SetPreset(int index)
@@ -157,7 +200,7 @@ public partial class AttackVfxPreview : HFlowContainer
 
     private void HidePanel()
     {
-        _panel.Hide();
+        _panel?.Hide();
         if (_scrim != null)
         {
             _scrimColor = _scrim.SelfModulate;
@@ -167,21 +210,34 @@ public partial class AttackVfxPreview : HFlowContainer
 
     private void BeginPick()
     {
+        if (_pickOverlayScene?.Instantiate() is not CanvasLayer picker)
+            return;
+
         // 仅调试选点期间接收鼠标，实际特效只有 Node2D。
-        _picker = new CanvasLayer { Layer = 111 };
-        AddChild(_picker);
-        var area = new Control { MouseDefaultCursorShape = CursorShape.Cross };
-        _picker.AddChild(area);
-        area.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        area.AddChild(new Label { Text = "UI_DEBUG_FX_HINT", Position = new(22,18),
-            MouseFilter = MouseFilterEnum.Ignore });
-        area.GuiInput += input =>
+        AddChild(picker);
+        if (picker.GetNodeOrNull<Control>("Area") is not { } area)
         {
-            if (input is not InputEventMouseButton { Pressed: true } mouse) return;
-            if (mouse.ButtonIndex == MouseButton.Left) ShowEffect(mouse.Position);
-            else if (mouse.ButtonIndex == MouseButton.Right) Restore();
-        };
+            picker.QueueFree();
+            return;
+        }
+
+        _picker = picker;
+        area.MouseDefaultCursorShape = CursorShape.Cross;
+        _pickBinder.Bind(
+            () => area.GuiInput += OnPickGuiInput,
+            () =>
+            {
+                if (GodotObject.IsInstanceValid(area))
+                    area.GuiInput -= OnPickGuiInput;
+            });
         SetProcessInput(true);
+    }
+
+    private void OnPickGuiInput(InputEvent input)
+    {
+        if (input is not InputEventMouseButton { Pressed: true } mouse) return;
+        if (mouse.ButtonIndex == MouseButton.Left) ShowEffect(mouse.Position);
+        else if (mouse.ButtonIndex == MouseButton.Right) Restore();
     }
 
     public override void _Input(InputEvent input)
@@ -221,23 +277,22 @@ public partial class AttackVfxPreview : HFlowContainer
     {
         if (_active == null) return;
         int frame = _active.StepFrame(delta);
-        if (_frameInfo == null)
+        if (_frameInfo == null && _frameInfoScene?.Instantiate() is Label info)
         {
-            _frameInfo = new Label { Name = "FrameInfo", Position = new(16,14), MouseFilter = MouseFilterEnum.Ignore };
-            _frameInfo.AddThemeColorOverride("font_color", Colors.White);
-            _frameInfo.AddThemeStyleboxOverride("normal", new StyleBoxFlat
-            {
-                BgColor = new Color("0a1022dc"), ContentMarginLeft = 12, ContentMarginRight = 12,
-                ContentMarginTop = 6, ContentMarginBottom = 6
-            });
-            _active.AddChild(_frameInfo);
+            _frameInfo = info;
+            _active.AddChild(info);
         }
+
+        if (_frameInfo == null)
+            return;
+
         _frameInfo.Text = $"{frame+1} / {_active.FrameCount}    {Tr("UI_DEBUG_FX_STEP_HINT")}";
         _frameInfo.Show();
     }
 
     private void EndPick()
     {
+        _pickBinder.UnbindAll();
         SetProcessInput(false);
         _picker?.Hide();
         _picker?.QueueFree();
@@ -259,12 +314,28 @@ public partial class AttackVfxPreview : HFlowContainer
         _active = AttackVfxPlayer.Play(this, effect, center,
             (float)_strength.Value, (float)_speed.Value, _flash.ButtonPressed, seed, Palette);
         if (_active == null) { Restore(); return; }
-        _active.TreeExited += Restore;
+        _activeBinder.UnbindAll();
+        var active = _active;
+        _activeBinder.Bind(
+            () => active.TreeExited += Restore,
+            () =>
+            {
+                if (!GodotObject.IsInstanceValid(active))
+                    return;
+                try
+                {
+                    active.TreeExited -= Restore;
+                }
+                catch (ObjectDisposedException)
+                {
+                    // 节点已释放：无需再解绑。
+                }
+            });
         SetProcessInput(true);
         if (step) Step(0);
     }
 
-    private async void ExportGif()
+    private async Task ExportGifAsync()
     {
         if (_active != null || _picker != null || _exporting) return;
         _exporting = true;
@@ -284,18 +355,18 @@ public partial class AttackVfxPreview : HFlowContainer
             HidePanel();
             hidden = true;
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-            if (!IsInstanceValid(this) || !IsInsideTree()) return;
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree()) return;
             var size = GetViewport().GetVisibleRect().Size;
             using var background = AttackVfxPlayer.Snapshot(GetViewport());
             Restore();
             hidden = false;
             var gif = await RenderGif(background, size, center*size, effect, seed, strength, speed, flash, palette);
-            if (gif == null || !IsInstanceValid(this) || !IsInsideTree()) return;
+            if (gif == null || !GodotObject.IsInstanceValid(this) || !IsInsideTree()) return;
             _export.Text = "UI_DEBUG_FX_ENCODING";
             string path = ProjectSettings.GlobalizePath($"user://AttackVfx/{effect}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.gif");
             await Task.Run(() => gif.Save(path));
             GD.Print($"GIF: {path}");
-            if (!IsInstanceValid(this) || !IsInsideTree()) return;
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree()) return;
             _saved = path;
             _result.Text = "UI_DEBUG_FX_SAVED";
             _result.TooltipText = path;
@@ -303,14 +374,14 @@ public partial class AttackVfxPreview : HFlowContainer
         catch (Exception e)
         {
             GD.PushError($"GIF export: {e}");
-            if (!IsInstanceValid(this) || !IsInsideTree()) return;
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree()) return;
             _result.Text = "UI_DEBUG_FX_FAILED";
             _result.TooltipText = e.Message;
         }
         finally
         {
             _exporting = false;
-            if (IsInstanceValid(this) && IsInsideTree())
+            if (GodotObject.IsInstanceValid(this) && IsInsideTree())
             {
                 if (hidden) Restore();
                 _export.Disabled = false;
@@ -348,7 +419,7 @@ public partial class AttackVfxPreview : HFlowContainer
                 surface.Advance(i*speed/AttackGif.Fps);
                 view.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-                if (!IsInstanceValid(view) || !view.IsInsideTree()) return null;
+                if (!GodotObject.IsInstanceValid(view) || !view.IsInsideTree()) return null;
                 using var image = view.GetTexture().GetImage();
                 if (image == null || image.IsEmpty()) throw new InvalidOperationException("Empty GIF frame");
                 image.Convert(Image.Format.Rgb8);
@@ -358,17 +429,36 @@ public partial class AttackVfxPreview : HFlowContainer
         }
         finally
         {
-            if (IsInstanceValid(view)) view.QueueFree();
+            if (GodotObject.IsInstanceValid(view)) view.QueueFree();
         }
+    }
+
+    private void OnResetPressed()
+    {
+        _effect.Select(0);
+        _colorsByEffect.Clear();
+        _selected = AttackVfx.DimensionSlash;
+        UpdateEffectControls();
+        _strength.Value = AttackVfxPlayer.DefaultStrength;
+        _speed.Value = AttackVfxPlayer.DefaultSpeed;
+        _flash.ButtonPressed = true;
+        _last.Clear();
+        _result.Hide();
+    }
+
+    private void OnShowResultPressed()
+    {
+        if (_saved != null) OS.ShellShowInFileManager(_saved);
     }
 
     private void Restore()
     {
         EndPick();
+        _activeBinder.UnbindAll();
         _active = null;
         _frameInfo = null;
         if (!IsInsideTree() || IsQueuedForDeletion()) return;
         if (_scrim != null) _scrim.SelfModulate = _scrimColor;
-        _panel.Show();
+        _panel?.Show();
     }
 }

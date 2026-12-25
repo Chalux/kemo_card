@@ -41,6 +41,12 @@ public sealed class UIVoRegistry(UIManager manager, IEnumerable<IStateHandler<EU
         _map.Remove(id);
     }
 
+    public void Clear()
+    {
+        _map.Clear();
+        _cacheCheckAccumulator = 0;
+    }
+
     public void Tick(double delta)
     {
         _cacheCheckAccumulator += delta;
@@ -50,9 +56,18 @@ public sealed class UIVoRegistry(UIManager manager, IEnumerable<IStateHandler<EU
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         // 快照：强制流转 / 销毁会同步修改 _map（Destroy handler 里 Remove），不能边枚举边改。
         UIVo[] snapshot = [.. _map.Values];
-        foreach (var vo in snapshot) ForceCloseTimeout(vo, now);
+        foreach (var vo in snapshot)
+        {
+            if (!IsPending(vo))
+            {
+                ForceCloseTimeout(vo, now);
+            }
+        }
         foreach (var vo in snapshot) DestroyExpiredCache(vo, now);
     }
+
+    private bool IsPending(UIVo vo) =>
+        vo.OpenTaskSource != null || _manager.OpenCoordinator.IsPending(vo);
 
     /// <summary>
     /// 关闭超时看门狗：OnCloseAnim 的 done 永不回调（Tween 被 kill / 节点离树 / 业务漏调）时，
@@ -68,6 +83,9 @@ public sealed class UIVoRegistry(UIManager manager, IEnumerable<IStateHandler<EU
         if (elapsed <= UIConsts.UI_CLOSE_TIMEOUT_MS) return;
 
         AppLog.Error($"UI 管理器: 关闭UI<{vo.Id}> 超时（{elapsed}ms），强制进入关闭完成。", "UI");
+        // 中止残留的关闭动画并复位 AnimState，避免后续重开误判动画仍活跃。
+        vo.Anim.ClearAnim();
+        vo.Anim.ClearMaskAnim();
         vo.StateMachine.TransitionTo(EUIState.CloseDone, vo);
     }
 
@@ -75,6 +93,8 @@ public sealed class UIVoRegistry(UIManager manager, IEnumerable<IStateHandler<EU
     {
         if (vo.StateMachine.CurrentState != EUIState.Cache) return;
         if (vo.Lifecycle.DestroyTime == -1 || now < vo.Lifecycle.DestroyTime) return;
+        // 排队中的再次打开请求不得被缓存到期销毁；等真正出队启动或显式关闭再处理。
+        if (vo.OpenTaskSource != null || _manager.OpenCoordinator.IsPending(vo)) return;
         // 二次校验：期间可能已被销毁，或同名 id 已重建为另一个 VO。
         if (!_map.TryGetValue(vo.Id, out UIVo? current) || !ReferenceEquals(current, vo)) return;
 

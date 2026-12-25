@@ -24,14 +24,32 @@ public static class CharacterHeadCrop
 
     private static readonly Dictionary<string, Texture2D?> Cache = new(StringComparer.Ordinal);
     private static readonly object CacheGate = new();
+    private static int _cacheDefinitionVersion = int.MinValue;
+
+    /// <summary>清空头部裁剪缓存（内容重载 / 应用关闭时调用）。</summary>
+    public static void ClearCache()
+    {
+        lock (CacheGate)
+        {
+            Cache.Clear();
+            _cacheDefinitionVersion = int.MinValue;
+        }
+    }
 
     /// <summary>取角色头部裁剪；立绘缺失或裁不出有效区域时返回 null。</summary>
     public static Texture2D? Resolve(CharacterDto character)
     {
         ArgumentNullException.ThrowIfNull(character);
 
+        var version = ModArtAssets.SyncDefinitionVersion();
         lock (CacheGate)
         {
+            if (_cacheDefinitionVersion != version)
+            {
+                Cache.Clear();
+                _cacheDefinitionVersion = version;
+            }
+
             if (Cache.TryGetValue(character.Id, out var cached))
                 return cached;
         }
@@ -39,7 +57,8 @@ public static class CharacterHeadCrop
         var crop = Build(character);
         lock (CacheGate)
         {
-            Cache[character.Id] = crop;
+            if (_cacheDefinitionVersion == version)
+                Cache[character.Id] = crop;
         }
 
         return crop;

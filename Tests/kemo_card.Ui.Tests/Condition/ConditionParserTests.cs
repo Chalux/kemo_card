@@ -35,14 +35,37 @@ public sealed class ConditionParserTests
     private static JsonElement El(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
     [Test]
-    public void Parse_empty_object_and_array()
+    public void Parse_empty_object_is_true_and_empty_array_is_rejected()
     {
         Assert.That(ConditionParser.TryParse(El("{}"), Registry(), "c.json:unlock", out var and, out _), Is.True);
         Assert.That(and, Is.TypeOf<AndNode>());
         Assert.That(((AndNode)and!).Children, Is.Empty);
 
-        Assert.That(ConditionParser.TryParse(El("[]"), Registry(), "c.json:unlock", out var or, out _), Is.True);
-        Assert.That(or, Is.TypeOf<OrNode>());
+        var ok = ConditionParser.TryParse(El("[]"), Registry(), "c.json:unlock", out var or, out var error);
+        Assert.That(ok, Is.False);
+        Assert.That(or, Is.Null);
+        Assert.That(error, Does.Contain("c.json:unlock"));
+    }
+
+    [Test]
+    public void Parse_rejects_nested_empty_array_with_child_path()
+    {
+        var ok = ConditionParser.TryParse(El("""[{"Tag": ["a"]}, []]"""), Registry(), "c.json:unlock", out _, out var error);
+        Assert.That(ok, Is.False);
+        Assert.That(error, Does.Contain("c.json:unlock[1]"));
+    }
+
+    [Test]
+    public void Parse_rejects_excessive_nesting_depth()
+    {
+        const int depth = ConditionParser.MaxDepth + 6;
+        var json = new string('[', depth) + """{"Tag":["a"]}""" + new string(']', depth);
+        using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = depth + 8 });
+
+        var ok = ConditionParser.TryParse(doc.RootElement, Registry(), "deep.json:cond", out _, out var error);
+        Assert.That(ok, Is.False);
+        Assert.That(error, Does.Contain("deep.json:cond"));
+        Assert.That(error, Does.Contain("嵌套"));
     }
 
     [Test]

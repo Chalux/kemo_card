@@ -92,6 +92,13 @@ public sealed class GameplayEffectApplicator
         var damageDealt = 0f;
         foreach (var target in targets)
         {
+            // 多目标 / 后续载荷可能已被前置钩子击杀；已阵亡敌人不再吃效果（待换条目标仍保留存活判定）。
+            if (target.Side == ECombatSide.Enemy && target.Index >= 0 &&
+                target.Index < simulation.EnemyTeam.Enemies.Count &&
+                !simulation.EnemyTeam.Enemies[target.Index].IsAlive)
+            {
+                continue;
+            }
             var targetAsc = CombatGasBridge.ResolveTargetAsc(simulation, target);
             if (targetAsc is null)
                 continue;

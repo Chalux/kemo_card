@@ -174,6 +174,8 @@ public sealed class BuffRuntime
         var instance = container.Add(def, parameters, BuildConditionContext(simulation, holder), applier);
         if (holder.Side == ECombatSide.Player)
             RefreshTeamStackScaledModifiers(simulation);
+        // 提交冲突移除与新实例后再重估休眠，钩子看到的是最终生效状态。
+        RefreshHolderDormancy(simulation, holder);
         simulation.Presentation.Emit(new BuffAppliedEvent(holderRef, def.Id, instance.Stacks));
         foreach (var removed in removedInstances)
         {
@@ -309,6 +311,10 @@ public sealed class BuffRuntime
         var instance = container.Add(def, reference.Params, BuildConditionContext(simulation, holder));
         instance.IsDomainOwned = true;
         beforeOnApply?.Invoke(instance);
+        // 领域先发布所属槽位，再重估休眠 / 队级缩放 / 敌方存在条件，最后发 onApply。
+        RefreshHolderDormancy(simulation, holder);
+        if (holder.Side == ECombatSide.Enemy)
+            RefreshEnemyPresenceConditions(simulation);
         simulation.Presentation.Emit(new BuffAppliedEvent(new BuffHolderRef(holder), def.Id, instance.Stacks));
         if (container.All.Contains(instance) && !instance.IsDormant)
             FireHook(simulation, holder, instance, def.Hooks.OnApply);
@@ -385,6 +391,17 @@ public sealed class BuffRuntime
         finally { _refreshingTeamHp = false; }
     }
 
+    /// <summary>批次快照后逐条复查：本轮刚被击杀 / 已被新波同槽位实例顶替的敌人不再触发钩子、tick 或注册修正。</summary>
+    private bool IsHolderActive(CombatSimulation simulation, CombatTargetRef holder, BuffContainer container)
+    {
+        if (holder.Side != ECombatSide.Enemy)
+            return true;
+        if (holder.Index < 0 || holder.Index >= simulation.EnemyTeam.Enemies.Count)
+            return false;
+        return simulation.EnemyTeam.Enemies[holder.Index].IsAlive &&
+            ReferenceEquals(TryResolveContainer(simulation, holder), container);
+    }
+
     /// <summary>回合开始：重估休眠 + 触发 onTurnStart（支持 per-effect <c>turnInterval</c> 按波内回合计数分档触发）。</summary>
     public void FireTurnStart(CombatSimulation simulation, bool expireBoundary = true)
     {
@@ -392,12 +409,14 @@ public sealed class BuffRuntime
             ExpireTurnStartBuffs(simulation);
         foreach (var (holder, container, instances) in SnapshotContainers(simulation))
         {
+            if (!IsHolderActive(simulation, holder, container))
+                continue;
             container.EvaluateDormancy(BuildConditionContext(simulation, holder));
             // 钩子可能对自己容器挂/删 buff，必须快照枚举（活列表枚举中修改会抛异常）。
             // 无论是否休眠，回合初都先清本回合次数门闩，避免休眠跨回合后残留旧门闩。
             foreach (var instance in instances)
             {
-                if (!container.All.Contains(instance))
+                if (!IsHolderActive(simulation, holder, container) || !container.All.Contains(instance))
                     continue;
                 instance.ResetTurnFlags();
                 if (instance.IsDormant)
@@ -571,19 +590,21 @@ public sealed class BuffRuntime
     {
         foreach (var (holder, container, instances) in SnapshotContainers(simulation))
         {
+            if (!IsHolderActive(simulation, holder, container))
+                continue;
             var holderRef = new BuffHolderRef(holder);
             // 以触发前的快照为本回合基准：钩子期间新增的 buff 本回合不 tick（刚挂上不应立刻扣时长）。
 
             foreach (var instance in instances)
             {
-                if (instance.IsDormant || !container.All.Contains(instance))
+                if (!IsHolderActive(simulation, holder, container) || instance.IsDormant || !container.All.Contains(instance))
                     continue;
                 FireHook(simulation, holder, instance, instance.Def.Hooks.OnTurnEnd);
             }
 
             foreach (var instance in instances)
             {
-                if (!container.All.Contains(instance))
+                if (!IsHolderActive(simulation, holder, container) || !container.All.Contains(instance))
                     continue;
                 // 独立计时的层会随时间逐层脱落（2026-09-24）：层数变了必须重算属性修正，
                 // 否则聚合器里还留着旧层数的幅度（例：两层 +6 掉成一层后仍按 +12 结算）。
@@ -597,6 +618,8 @@ public sealed class BuffRuntime
                         container.RefreshStackScaledModifiers(instance.Def.Id);
                         RefreshHolderDormancy(simulation, holder);
                         simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, instance.Def.Id, instance.Stacks));
+                        if (instance.Stacks > 0 && !instance.IsDormant)
+                            FireHook(simulation, holder, instance, instance.Def.Hooks.OnStackChanged);
                     }
                 }
             }
@@ -604,6 +627,8 @@ public sealed class BuffRuntime
             var expired = instances.Where(instance => instance.IsExpired).ToList();
             foreach (var instance in expired)
             {
+                if (!IsHolderActive(simulation, holder, container))
+                    break;
                 // 钩子期间可能已被驱散或被刷新（不再到期）：只对仍持有且仍到期的实例移除并补发 onRemove。
                 if (!container.All.Contains(instance) || !instance.IsExpired)
                     continue;
@@ -627,9 +652,11 @@ public sealed class BuffRuntime
             ExpireWaveBuffs(simulation);
         foreach (var (holder, container, instances) in SnapshotContainers(simulation))
         {
+            if (!IsHolderActive(simulation, holder, container))
+                continue;
             foreach (var instance in instances)
             {
-                if (!container.All.Contains(instance))
+                if (!IsHolderActive(simulation, holder, container) || !container.All.Contains(instance))
                     continue;
                 // 阶层记账在触发前清空（含休眠实例）：本阶层的"仅 1 次"从这一刻重新计数。
                 instance.ResetWaveFlags();
@@ -698,8 +725,8 @@ public sealed class BuffRuntime
             if (instance.IsDormant || !character.Buffs.All.Contains(instance) || instance.Def.Hooks.OnDamaged.Count == 0)
                 continue;
 
-            // 逐次触发：`oncePerTurn` 之类的门闩由 FireHook 按实例自行处理。
-            for (var hit = 0; hit < hits && character.Buffs.All.Contains(instance); hit++)
+            // 逐次触发：`oncePerTurn` 之类的门闩由 FireHook 按实例自行处理；首击后可能已休眠/移除。
+            for (var hit = 0; hit < hits && character.Buffs.All.Contains(instance) && !instance.IsDormant; hit++)
                 FireHook(simulation, holder, instance, instance.Def.Hooks.OnDamaged, attacker: attacker);
         }
     }
@@ -733,8 +760,12 @@ public sealed class BuffRuntime
     {
         foreach (var (holder, container, instances) in SnapshotContainers(simulation))
         {
+            if (!IsHolderActive(simulation, holder, container))
+                continue;
             foreach (var instance in instances)
             {
+                if (!IsHolderActive(simulation, holder, container))
+                    break;
                 if (instance.Def.DurationType != durationType || !container.Remove(instance))
                     continue;
                 simulation.Presentation.Emit(new BuffRemovedEvent(new BuffHolderRef(holder), instance.Def.Id));
@@ -855,8 +886,6 @@ public sealed class BuffRuntime
             var triggerInterval = merged.Params is not null
                 ? ContentParameters.ReadInt(merged.Params, "triggerInterval", 0)
                 : 0;
-            if (triggerInterval > 1 && !instance.AdvanceHookTriggerInterval(limitKey, triggerInterval))
-                continue;
 
             var oncePerTurn = IsOncePerTurn(merged.Params);
             var maxPerTurn = merged.Params is not null ? ContentParameters.ReadInt(merged.Params, "maxPerTurn", 0) : 0;
@@ -887,10 +916,21 @@ public sealed class BuffRuntime
                     merged = new EffectRefDto { EffectId = merged.EffectId, Params = stripped.Count > 0 ? stripped : null };
                 }
             }
-            if (oncePerTurn || oncePerWave || oncePerCombat || maxPerTurn > 0)
+            if (triggerInterval > 1 || oncePerTurn || oncePerWave || oncePerCombat || maxPerTurn > 0)
             {
-                _executor.ExecuteEffectRefWhen(merged, simulation, holder, targets,
-                    () => instance.TryMarkHookFired(limitKey, oncePerTurn, oncePerWave, oncePerCombat, maxPerTurn));
+                // 间隔计数与次数门闩都在条件、目标与执行预算通过后原子登记：未实际触发的事件不消耗间隔。
+                _executor.ExecuteEffectRefWhen(merged, simulation, holder, targets, () =>
+                {
+                    if (!instance.CanFireHook(limitKey, oncePerTurn, oncePerWave, oncePerCombat, maxPerTurn))
+                        return false;
+                    if (triggerInterval > 1 &&
+                        !instance.AdvanceHookTriggerInterval(limitKey, triggerInterval))
+                    {
+                        return false;
+                    }
+
+                    return instance.TryMarkHookFired(limitKey, oncePerTurn, oncePerWave, oncePerCombat, maxPerTurn);
+                });
             }
             else
                 _executor.ExecuteEffectRef(merged, simulation, holder, targets);

@@ -335,8 +335,8 @@ Src/frame/ui/
 │   ├── EUIAlign.cs / EUIAnimState.cs / EUIEvent.cs / UIConsts.cs
 │   ├── UIOpenOpt.cs          # 含 UIMaskOpt / UIPopOpt / UIPopPosOpt
 │   ├── DefaultUIOpenOpt.cs
-│   ├── UiId.cs / EmptyPayload.cs / OpenTransitionData.cs / UIStateTags.cs
-│   └── IUIMeta.cs / IUIVoHandle.cs / IUIPayloadHandle.cs
+│   ├── UiId.cs / EmptyPayload.cs / OpenTransitionData.cs
+│   └── IUIMeta.cs / IUIVoHandle.cs
 └── （主线程同步上下文在 Src/frame/util/GodotMainThreadSyncContext.cs）
 ```
 

@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.UI.Base;
@@ -67,7 +68,8 @@ public partial class AlertDlg : BaseDlg
         }
 
         RefreshDesc(force: true);
-        SetProcess(_countdownActive);
+        // BaseDlg 的毛玻璃鼠标微光依赖 _Process，不能在没有倒计时时关闭处理。
+        SetProcess(true);
     }
 
     protected override void UpdateView()
@@ -86,7 +88,7 @@ public partial class AlertDlg : BaseDlg
         switch (_payload.CallbackWhenClose)
         {
             case AlertClosePolicy.Ok:
-                _payload.OkCallback?.Invoke();
+                InvokeOkCallback();
                 break;
             case AlertClosePolicy.Cancel:
                 _payload.CancelCallback?.Invoke();
@@ -133,10 +135,7 @@ public partial class AlertDlg : BaseDlg
         {
             if (ok)
             {
-                if (_payload.OkCallbackWithCheckbox is { } withCheckbox)
-                    withCheckbox(_chkDontRemind?.ButtonPressed ?? false);
-                else
-                    _payload.OkCallback?.Invoke();
+                InvokeOkCallback();
             }
             else
             {
@@ -149,10 +148,17 @@ public partial class AlertDlg : BaseDlg
         }
     }
 
+    private void InvokeOkCallback()
+    {
+        if (_payload.OkCallbackWithCheckbox is { } withCheckbox)
+            withCheckbox(_chkDontRemind?.ButtonPressed ?? false);
+        else
+            _payload.OkCallback?.Invoke();
+    }
+
     private void StopCountdown()
     {
         _countdownActive = false;
-        SetProcess(false);
     }
 
     private void RefreshDesc(bool force)
@@ -172,7 +178,7 @@ public partial class AlertDlg : BaseDlg
 
             _displayedSeconds = seconds;
             _lblDesc.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
-            _lblDesc.Text = string.Format(Localization.Tr(_payload.DescKey), seconds);
+            _lblDesc.Text = SafeFormat(Localization.Tr(_payload.DescKey), seconds);
             return;
         }
 
@@ -180,12 +186,24 @@ public partial class AlertDlg : BaseDlg
         {
             // 已自行翻译并注入参数：关掉节点自动翻译，避免对成品文案再做一次查表。
             _lblDesc.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
-            _lblDesc.Text = string.Format(Localization.Tr(_payload.DescKey), args);
+            _lblDesc.Text = SafeFormat(Localization.Tr(_payload.DescKey), args);
             return;
         }
 
         _lblDesc.AutoTranslateMode = Node.AutoTranslateModeEnum.Inherit;
         _lblDesc.Text = _payload.DescKey;
+    }
+
+    private static string SafeFormat(string format, params object?[] args)
+    {
+        try
+        {
+            return string.Format(format, args);
+        }
+        catch (FormatException)
+        {
+            return format;
+        }
     }
 
     #endregion

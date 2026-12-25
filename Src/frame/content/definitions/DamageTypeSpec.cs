@@ -54,8 +54,7 @@ public static class DamageTypeParser
             {
                 kind = ParseKind(text);
             }
-            else if (Enum.TryParse<EElement>(text, ignoreCase: true, out var legacyElement) &&
-                     legacyElement != EElement.None)
+            else if (StrictEnumNames.TryParse<EElement>(text, out var legacyElement, allowCombinedFlags: true))
             {
                 // 旧写法：damageType 承担属性标签，伤害类型按物理算（迁移前 blue_damage 等即此形态）。
                 parsedElement = legacyElement;
@@ -101,7 +100,7 @@ public static class DamageTypeParser
                 continue;
             }
 
-            if (!Enum.TryParse<EElement>(name, ignoreCase: true, out var parsed))
+            if (!StrictEnumNames.TryParse<EElement>(name, out var parsed, allowCombinedFlags: false))
             {
                 error = $"Unknown element '{name}' (expected {NoneName}/{nameof(EElement.Red)}/{nameof(EElement.Blue)}"
                     + $"/{nameof(EElement.Green)}/{nameof(EElement.Yellow)}).";

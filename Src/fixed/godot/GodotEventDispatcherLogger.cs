@@ -9,6 +9,7 @@ public sealed class GodotEventDispatcherLogger : IEventDispatcherLogger
 
     public GodotEventDispatcherLogger(IAppLog log)
     {
+        ArgumentNullException.ThrowIfNull(log);
         _log = log;
     }
 

@@ -129,8 +129,15 @@ internal static class SkillPayloadExecutor
         var resolved = ResolveEffectPhase(effect, effectRef);
         if (resolved is null)
         {
+            // 链式容器自身也要过条件与目标筛选（与整条 ExecuteEffectRef 通道一致），再按阶段展开子效果。
+            if (!simulation.EffectExecutor.TryResolvePhaseContainerTargets(
+                    effect, effectRef, simulation, source, targets, skillParams, out var containerTargets))
+            {
+                return;
+            }
+
             foreach (var child in effect.EffectRefs)
-                ExecuteEffectRef(simulation, child, source, targets, skillParams, phase, depth + 1);
+                ExecuteEffectRef(simulation, child, source, containerTargets, skillParams, phase, depth + 1);
             return;
         }
 

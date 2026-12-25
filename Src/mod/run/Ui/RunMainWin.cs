@@ -190,15 +190,16 @@ public partial class RunMainWin : BaseWin
 
         var state = run.State;
         var service = RunRuntime.CreateAdventureService();
+        var store = service?.Store;
         if (service is not null)
         {
             _items?.Bind(state.Items, service.Store, !state.Phase.IsCombatPhase());
             _adventure?.Bind(service);
         }
-        _partyStrip?.Bind(state.ActiveParty, service?.Store ?? AppRoot.Services.ContentModPipeline.Registry.Store);
+        _partyStrip?.Bind(state.ActiveParty, store);
         UpdateAtmosphereMood(state, service);
         var storyName = state.StoryId;
-        if (AppRoot.Services.ContentModPipeline.Registry.Store.TryGetStory(state.StoryId, out var story)
+        if (store is not null && store.TryGetStory(state.StoryId, out var story)
             && !string.IsNullOrWhiteSpace(story.DisplayNameId))
         {
             storyName = Localization.Tr(story.DisplayNameId);

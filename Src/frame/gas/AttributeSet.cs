@@ -6,9 +6,19 @@ public sealed class AttributeSet
 
     public event EventHandler<AttributeChangedEventArgs>? AttributeChanged;
 
+    /// <summary>初始化/重置属性后通知聚合器重算已有修饰符（无聚合器时由 <see cref="InitAttribute"/> 直接发变更事件）。</summary>
+    internal event Action<string>? AttributeInitialized;
+
     public void InitAttribute(string attributeId, float baseValue)
     {
+        if (string.IsNullOrWhiteSpace(attributeId))
+            return;
+
         _values[attributeId] = new AttributeValue(baseValue);
+        if (AttributeInitialized is not null)
+            AttributeInitialized(attributeId);
+        else
+            RaiseChanged(attributeId);
     }
 
     public bool HasAttribute(string attributeId) => _values.ContainsKey(attributeId);
@@ -33,7 +43,6 @@ public sealed class AttributeSet
         if (!_values.TryGetValue(attributeId, out var value))
         {
             InitAttribute(attributeId, baseValue);
-            RaiseChanged(attributeId);
             return;
         }
         value.SetBase(baseValue);

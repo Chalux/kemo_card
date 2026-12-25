@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Threading;
 
 namespace KemoCard.Frame.Content;
 
@@ -11,12 +12,27 @@ public sealed class GameDefinitionRegistry
     /// <summary>FNV-1a 64 位质数。</summary>
     private const ulong FnvPrime = 1099511628211UL;
 
+    private sealed record RegistrySnapshot(
+        GameDefinitionStore Store,
+        Dictionary<(EContentCategory Category, string Id), string> OwnerModIds,
+        int DefinitionVersion,
+        string ContentVersionHash);
+
     private readonly object _gate = new();
-    private readonly Dictionary<(EContentCategory Category, string Id), string> _ownerModIds = new();
+    private RegistrySnapshot _snapshot = CreateInitialSnapshot();
 
-    public GameDefinitionStore Store { get; } = new();
+    private static RegistrySnapshot CreateInitialSnapshot() => new(
+        new GameDefinitionStore(),
+        new Dictionary<(EContentCategory Category, string Id), string>(),
+        0,
+        ComputeInitialHash());
 
-    public int DefinitionVersion { get; private set; }
+    private static string ComputeInitialHash() =>
+        ComputeFnv1a64Hex(BuildFingerprintPayload(static _ => Array.Empty<string>()));
+
+    public GameDefinitionStore Store => Volatile.Read(ref _snapshot).Store;
+
+    public int DefinitionVersion => Volatile.Read(ref _snapshot).DefinitionVersion;
 
     /// <summary>
     /// 当前生效定义集的内容版本指纹（16 位小写十六进制，FNV-1a 64 位）。
@@ -27,89 +43,125 @@ public sealed class GameDefinitionRegistry
     /// （内容 Mod 规格 §5：与 <see cref="DefinitionVersion"/> 联动）。
     /// 未执行过 <see cref="Rebuild"/> 时为空定义集的指纹。
     /// </summary>
-    public string ContentVersionHash { get; private set; } =
-        ComputeFnv1a64Hex(BuildFingerprintPayload(static _ => Array.Empty<string>()));
+    public string ContentVersionHash => Volatile.Read(ref _snapshot).ContentVersionHash;
 
     public void Rebuild(IReadOnlyList<ModContentBundle> bundles, out ContentLoadReport report)
     {
+        ArgumentNullException.ThrowIfNull(bundles);
+
+        ContentLoadReport result = null!;
         lock (_gate)
         {
+            var current = Volatile.Read(ref _snapshot);
+            // 先在全新 Store 上合并 / 校验 / 级联剔除，全部成功后再原子替换引用；
+            // 并发读取方要么看到上一份完整定义集，要么看到新定义集，不会读到半成品。
+            var nextStore = new GameDefinitionStore();
             var merger = new ContentRegistryMerger();
-            var mergeResult = merger.Merge(bundles, Store);
+            var mergeResult = merger.Merge(bundles, nextStore);
 
-            _ownerModIds.Clear();
+            var nextOwnerModIds = new Dictionary<(EContentCategory Category, string Id), string>();
             foreach (var (key, modId) in mergeResult.OwnerModIds)
             {
-                _ownerModIds[key] = modId;
+                nextOwnerModIds[key] = modId;
             }
 
             var validator = new ContentDefinitionValidator();
             // 迭代校验并级联剔除：底层定义（如 Effect/Buff/SkillAction）被剔除后，
             // 引用它的父定义（Skill/Card/Character/Battle）在同一轮 Rebuild 中一并剔除，杜绝悬空引用。
+            // 每轮至少剔除一个定义才会继续，因此定义数量有限即必然收敛。
             var removedList = new List<ContentDefinitionValidationError>();
-            var pass = 0;
-            while (pass++ < 16)
+            var remainingErrors = new List<ContentDefinitionValidationError>();
+            while (true)
             {
-                var foundValidationErrors = validator.Validate(Store);
+                var foundValidationErrors = validator.Validate(nextStore);
                 if (foundValidationErrors.Count == 0)
+                {
                     break;
+                }
 
-                var removedCount = RemoveInvalidDefinitions(foundValidationErrors);
-                removedList.AddRange(foundValidationErrors);
-                if (removedCount == 0)
+                var removedAny = false;
+                var removedThisPass = new HashSet<(EContentCategory Category, string Id)>();
+                foreach (var error in foundValidationErrors)
+                {
+                    var key = (error.Category, error.DefinitionId);
+                    if (removedThisPass.Contains(key) || nextStore.Contains(error.Category, error.DefinitionId))
+                    {
+                        if (removedThisPass.Add(key))
+                        {
+                            nextStore.Remove(error.Category, error.DefinitionId);
+                            nextOwnerModIds.Remove(key);
+                            removedAny = true;
+                        }
+
+                        removedList.Add(error);
+                    }
+                    else if (!remainingErrors.Any(existing =>
+                                 existing.Category == error.Category &&
+                                 existing.DefinitionId == error.DefinitionId &&
+                                 string.Equals(existing.Message, error.Message, StringComparison.Ordinal)))
+                    {
+                        remainingErrors.Add(error);
+                    }
+                }
+
+                if (!removedAny)
+                {
                     break;
+                }
             }
-            var removedValidationErrors = removedList.ToArray();
 
-            DefinitionVersion++;
-            ContentVersionHash = ComputeFnv1a64Hex(BuildFingerprintPayload(CollectSortedIds));
-            report = new ContentLoadReport(
+            var nextVersion = current.DefinitionVersion + 1;
+            var nextHash = ComputeFnv1a64Hex(BuildFingerprintPayload(category => CollectSortedIds(nextStore, category)));
+
+            // 一次引用替换：Store / owner 映射 / 版本 / 指纹永远来自同一份快照。
+            Volatile.Write(ref _snapshot, new RegistrySnapshot(nextStore, nextOwnerModIds, nextVersion, nextHash));
+            result = new ContentLoadReport(
                 Array.Empty<ModSkipEntry>(),
                 mergeResult.IdConflicts,
-                Array.Empty<ContentDefinitionValidationError>(),
+                remainingErrors.ToArray(),
                 Array.Empty<ScriptLoadError>(),
-                removedValidationErrors);
+                removedList.ToArray());
         }
+
+        report = result;
     }
 
-    public bool Contains(EContentCategory category, string id)
-    {
-        lock (_gate)
-        {
-            return Store.Contains(category, id);
-        }
-    }
+    public bool Contains(EContentCategory category, string id) =>
+        Volatile.Read(ref _snapshot).Store.Contains(category, id);
 
     public bool TryGetOwnerModId(EContentCategory category, string id, out string modId)
     {
-        lock (_gate)
+        if (id is null)
         {
-            return _ownerModIds.TryGetValue((category, id), out modId!);
+            modId = null!;
+            return false;
         }
+
+        return Volatile.Read(ref _snapshot).OwnerModIds.TryGetValue((category, id), out modId!);
     }
 
     /// <summary>
     /// 按内容类别取当前生效定义集的 id，并按序数排序；排序保证指纹与注册顺序无关。
     /// </summary>
-    private IReadOnlyList<string> CollectSortedIds(EContentCategory category)
+    private static IReadOnlyList<string> CollectSortedIds(GameDefinitionStore store, EContentCategory category)
     {
         IEnumerable<string> ids = category switch
         {
-            EContentCategory.Character => Store.Characters.Keys,
-            EContentCategory.Enemy => Store.Enemies.Keys,
-            EContentCategory.Battle => Store.Battles.Keys,
-            EContentCategory.Event => Store.Events.Keys,
-            EContentCategory.Card => Store.Cards.Keys,
-            EContentCategory.Item => Store.Items.Keys,
-            EContentCategory.Skill => Store.Skills.Keys,
-            EContentCategory.Buff => Store.Buffs.Keys,
-            EContentCategory.Effect => Store.Effects.Keys,
-            EContentCategory.SkillAction => Store.SkillActions.Keys,
-            EContentCategory.Attribute => Store.Attributes.Keys,
-            EContentCategory.GameplayEffect => Store.GameplayEffects.Keys,
-            EContentCategory.GameplayTag => Store.GameplayTags.Keys,
-            EContentCategory.Story => Store.Stories.Keys,
-            EContentCategory.OrbType => Store.OrbTypes.Keys,
+            EContentCategory.Character => store.Characters.Keys,
+            EContentCategory.Enemy => store.Enemies.Keys,
+            EContentCategory.Battle => store.Battles.Keys,
+            EContentCategory.Event => store.Events.Keys,
+            EContentCategory.Card => store.Cards.Keys,
+            EContentCategory.Item => store.Items.Keys,
+            EContentCategory.Skill => store.Skills.Keys,
+            EContentCategory.Buff => store.Buffs.Keys,
+            EContentCategory.Effect => store.Effects.Keys,
+            EContentCategory.SkillAction => store.SkillActions.Keys,
+            EContentCategory.Attribute => store.Attributes.Keys,
+            EContentCategory.GameplayEffect => store.GameplayEffects.Keys,
+            EContentCategory.GameplayTag => store.GameplayTags.Keys,
+            EContentCategory.Story => store.Stories.Keys,
+            EContentCategory.OrbType => store.OrbTypes.Keys,
             _ => Array.Empty<string>(),
         };
 
@@ -150,22 +202,5 @@ public sealed class GameDefinitionRegistry
         }
 
         return hash.ToString("x16", CultureInfo.InvariantCulture);
-    }
-
-    private int RemoveInvalidDefinitions(IReadOnlyList<ContentDefinitionValidationError> errors)
-    {
-        var removedCount = 0;
-        foreach (var error in errors)
-        {
-            if (Store.Contains(error.Category, error.DefinitionId))
-            {
-                Store.Remove(error.Category, error.DefinitionId);
-                removedCount++;
-            }
-
-            _ownerModIds.Remove((error.Category, error.DefinitionId));
-        }
-
-        return removedCount;
     }
 }

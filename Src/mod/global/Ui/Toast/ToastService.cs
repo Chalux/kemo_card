@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Logging;
@@ -27,8 +28,11 @@ public static class ToastService
             ? ResourceLoader.Load<PackedScene>(DefaultLayerScenePath)
             : null);
 
-        if (packed?.Instantiate() is not ToastLayer layer)
+        var node = packed?.Instantiate();
+        if (node is not ToastLayer layer)
         {
+            if (node is not null)
+                node.Free();
             AppLog.Warning($"ToastService: 无法加载 ToastLayer 预制体 ({DefaultLayerScenePath})。", "Toast");
             return;
         }
@@ -46,9 +50,18 @@ public static class ToastService
         if (layer == null || !GodotObject.IsInstanceValid(layer))
             return;
 
-        var text = args is { Length: > 0 }
-            ? string.Format(Localization.Tr(textKey), args)
-            : Localization.Tr(textKey);
+        var text = Localization.Tr(textKey);
+        if (args is { Length: > 0 })
+        {
+            try
+            {
+                text = string.Format(text, args);
+            }
+            catch (FormatException)
+            {
+                // 文案与参数不匹配时回退到未格式化模板，避免运行期崩溃。
+            }
+        }
 
         layer.ShowFormatted(text);
     }

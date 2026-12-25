@@ -128,11 +128,11 @@ public partial class AllyUnitCmp : BaseCmp
                     : KemoPalette.Accent;
                 _cSkillGlow.SelfModulate = new Color(color.R, color.G, color.B, 0.42f);
                 _cSkillGlow.Visible = true;
-                _ = UnitTweens.PulseAsync(_cSkillGlow, 1.04f, 0.45f);
+                _ = UnitTweens.PulseAsync(_cSkillGlow, 1.04f, 0.45f, throwOnCancellation: false);
             }
 
             if (_lblCCount is not null)
-                _ = UnitTweens.PulseAsync(_lblCCount, 1.5f, 0.45f);
+                _ = UnitTweens.PulseAsync(_lblCCount, 1.5f, 0.45f, throwOnCancellation: false);
 
             await UnitTweens.WaitAsync(this, 0.5f);
         }
@@ -168,7 +168,7 @@ public partial class AllyUnitCmp : BaseCmp
             : KemoPalette.Accent;
 
         if (increased && _lblCCount.Visible)
-            _ = UnitTweens.PulseAsync(_lblCCount, 1.28f, 0.16f);
+            _ = UnitTweens.PulseAsync(_lblCCount, 1.28f, 0.16f, throwOnCancellation: false);
     }
 
     /// <summary>当前操控和可选目标分别使用强调色和警示色描边。</summary>

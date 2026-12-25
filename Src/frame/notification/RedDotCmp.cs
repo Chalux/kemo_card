@@ -19,7 +19,11 @@ public partial class RedDotCmp : Node2D
     public override void _EnterTree()
     {
         base._EnterTree();
-        _binder.BindDecorated(RedDotService.Events, this);
+        // 只有真正 watch 了红点 id 的节点才订阅事件总线，避免大量未使用的红点组件参与全局广播。
+        if (_watchedId is not null && !_binder.HasBindings)
+        {
+            _binder.BindDecorated(RedDotService.Events, this);
+        }
 
         // 离场期间状态可能已变化：重新进树时主动对账一次。
         if (_watchedId is not null)
@@ -63,6 +67,18 @@ public partial class RedDotCmp : Node2D
         }
 
         _watchedId = redDotId;
+        if (redDotId is null)
+        {
+            if (_binder.HasBindings)
+            {
+                _binder.UnbindAll();
+            }
+        }
+        else if (IsInsideTree() && !_binder.HasBindings)
+        {
+            _binder.BindDecorated(RedDotService.Events, this);
+        }
+
         Visible = redDotId != null && RedDotService.IsActive(redDotId);
     }
 
@@ -77,7 +93,7 @@ public partial class RedDotCmp : Node2D
     /// 这里只按目标 id 过滤，重复通知是幂等赋值。
     /// </remarks>
     [EventSubscribe(ERedDotEvent.Changed)]
-    private void OnRedChanged(RedDotChangedPayload payload)
+    protected void OnRedChanged(RedDotChangedPayload payload)
     {
         if (payload.Id == _watchedId)
         {

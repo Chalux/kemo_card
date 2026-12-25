@@ -1,3 +1,4 @@
+using Godot;
 using KemoCard.Frame.StateMachine;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Frame.UI.Def;
@@ -25,7 +26,18 @@ public sealed class UIOpenStateHandler : IStateHandler<EUIState, IUIStateContext
         if (context == null) return;
         UIVo vo = context.UIVo;
         UIManager manager = context.UIManager;
-        BaseWin win = vo.Runtime.UI!;
+        BaseWin? ui = vo.Runtime.UI;
+        if (ui == null || !GodotObject.IsInstanceValid(ui) || ui.IsQueuedForDeletion())
+        {
+            AppLog.Error($"UI<{vo.Id}> 打开失败：窗口节点不存在或已失效。", "UI");
+            if (vo.StateMachine.CurrentState == EUIState.Open)
+            {
+                vo.StateMachine.TransitionTo(EUIState.Destroy, context);
+                context.OpenNext();
+            }
+            return;
+        }
+        BaseWin win = ui;
         int requestFlag = vo.Load.PreLoadFlag;
         var openOpt = vo.OpenOpt;
         var task = vo.OpenTaskSource;
@@ -39,14 +51,22 @@ public sealed class UIOpenStateHandler : IStateHandler<EUIState, IUIStateContext
 
             // 规格 ui-manager §HideBelow：全屏界面（HideBelow = true）打开时自动压入导航栈，
             // 供 BackAsync 关闭当前并恢复上一层。此前 NavStack.Push 全仓无调用者，BackAsync 恒返回 null。
-            if (vo.OpenOpt.EffectiveHideBelow && !manager.NavStack.Contains(vo.Id))
+            // 重开已打开窗口也必须提顶：先移除旧位置再压栈，BackAsync 才能按最新层级回退。
+            if (vo.OpenOpt.EffectiveHideBelow)
             {
+                manager.NavStack.Remove(vo.Id);
                 manager.NavStack.Push(vo.Id);
+            }
+
+            if (vo.Runtime.Mask is { } cachedMask
+                && (!GodotObject.IsInstanceValid(cachedMask) || cachedMask.IsQueuedForDeletion()))
+            {
+                vo.Runtime.Mask = null;
             }
 
             // 挂载是流程必需项，不能由「过渡数据是否为空」隐式决定：
             // 首开由 Create 挂载、缓存重开由 Load 挂载，这里只兜住「本应已挂树却没挂」的异常路径。
-            if (vo.Runtime.UI is { } mountTarget && mountTarget.GetParent() == null)
+            if (win.GetParent() == null)
             {
                 vo.Runtime.AddToNode();
             }
@@ -89,7 +109,7 @@ public sealed class UIOpenStateHandler : IStateHandler<EUIState, IUIStateContext
                 return;
             }
 
-            OpenTransitionData transitionData = data as OpenTransitionData? ?? default;
+            OpenTransitionData transitionData = data is OpenTransitionData transition ? transition : default;
             vo.Runtime.UpdateVisible();
             if (!IsCurrentRequest()) return;
             vo.Anim.StartOpenAnim(vo.OpenOpt.EffectiveAnimType, transitionData, win,

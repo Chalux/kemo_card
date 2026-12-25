@@ -3,6 +3,7 @@ using KemoCard.Frame.Gas;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Effects;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Orbs;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules;
@@ -197,5 +198,36 @@ public sealed class CombatPresentationLogTests
 
         var hits = sim.Presentation.Drain().OfType<EnemyAttackHitEvent>().ToArray();
         Assert.That(hits.Select(hit => hit.Target.Index), Is.EqualTo(new[] { 1, 3, 1 }));
+    }
+
+    [Test]
+    public void Emit_freezes_retained_orbs_and_marble_fx_lists()
+    {
+        var log = new CombatPresentationLog();
+        var retained = new List<OrbInstance> { new("blue", 0), new("green", 1) };
+        var hitPegIds = new List<string> { "p0" };
+
+        log.Emit(new OrbsTriggeredEvent(["blue", "green"], Automatic: true, RetainedOrbs: retained));
+        log.Emit(new MarbleFxEvent(new MarbleLaserFiredEvent(
+            EMarbleLaserDirection.Top,
+            EMarbleLaserWidth.Normal,
+            MarbleColor.None,
+            new MarbleVec(260f, 0f),
+            new MarbleVec(260f, 640f),
+            hitPegIds)));
+
+        // 入队后调用方继续修改原可变列表不得污染日志内的事件。
+        retained.Clear();
+        hitPegIds.Clear();
+
+        var drained = log.Drain();
+        var orbEvent = drained.OfType<OrbsTriggeredEvent>().Single();
+        Assert.That(orbEvent.OrbTypeIds, Is.EqualTo(new[] { "blue", "green" }));
+        Assert.That(orbEvent.RetainedOrbs, Is.Not.Null);
+        Assert.That(orbEvent.RetainedOrbs!.Select(orb => orb.OrbTypeId), Is.EqualTo(new[] { "blue", "green" }));
+
+        var laser = drained.OfType<MarbleFxEvent>().Single().Event as MarbleLaserFiredEvent;
+        Assert.That(laser, Is.Not.Null);
+        Assert.That(laser!.HitPegIds, Is.EqualTo(new[] { "p0" }));
     }
 }

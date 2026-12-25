@@ -25,6 +25,8 @@ public partial class MarblePanelCmp : BaseCmp
     [Export] private MarginContainer? _margin;
     [Export] private AudioStreamPlayer? _sfx;
     [Export] private MarbleCCountListCmp? _ccountList;
+    [Export] private MarbleQueueStripCmp? _queueStrip;
+    [Export] private Control? _panelVfx;
 
     /// <summary>缩略模式：盘面较矮、队列最多两行；大盘预览取 false。</summary>
     [Export] public bool Compact { get; set; } = true;
@@ -77,8 +79,6 @@ public partial class MarblePanelCmp : BaseCmp
 
     private readonly MarbleAudioSynth _audio = new();
     private readonly List<EnergyComet> _energyComets = [];
-    private MarbleQueueStripCmp? _queueStrip;
-    private Control? _panelVfx;
     private Texture2D? _softGlowTex;
     private MarbleRuntime? _boundRuntime;
     private double _lastCount = -1d;
@@ -200,66 +200,56 @@ public partial class MarblePanelCmp : BaseCmp
             OnClicks(_btnToggle, () => ToggleRequested?.Invoke());
         if (_btnCollapse != null)
             OnClicks(_btnCollapse, ToggleCollapsed);
+        if (_panelVfx is not null)
+        {
+            var panelVfx = _panelVfx;
+            Bind(
+                () => panelVfx.Draw += DrawEnergyComets,
+                () =>
+                {
+                    if (GodotObject.IsInstanceValid(panelVfx))
+                        panelVfx.Draw -= DrawEnergyComets;
+                });
+        }
+        if (_board is not null)
+        {
+            var fx = _board.Fx;
+            Bind(
+                () => fx.EnergyOrbTriggered += OnEnergyOrbTriggered,
+                () => fx.EnergyOrbTriggered -= OnEnergyOrbTriggered);
+        }
     }
 
     protected override void OnExitTree()
     {
-        if (_board is not null)
-            _board.Fx.EnergyOrbTriggered = null;
         _energyComets.Clear();
         KillUiTweens();
+        base.OnExitTree();
     }
 
     protected override void OnReady()
     {
-        InitializeGraphicQueue();
         InitializeEnergyVfxOverlay();
+        if (_lblQueue is not null)
+            _lblQueue.Visible = false;
         ApplyCompact();
         ApplyCCountListVisibility();
         if (_lblTitle != null && !string.IsNullOrWhiteSpace(TitleKey))
             _lblTitle.Text = Localization.Tr(TitleKey);
     }
 
-    private void InitializeGraphicQueue()
-    {
-        if (_queueStrip is not null || _queueScroll is null)
-            return;
-
-        // 保留 _lblQueue 节点与 Text/MaxLinesVisible 同步以兼容既有 UI 集成测试，
-        // 视觉显示由同级图形化弹珠条接管。
-        if (_lblQueue is not null)
-            _lblQueue.Visible = false;
-
-        _queueStrip = new MarbleQueueStripCmp
-        {
-            Name = "QueueStrip",
-            MouseFilter = MouseFilterEnum.Ignore,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-        };
-        _queueScroll.AddChild(_queueStrip);
-    }
-
     private void InitializeEnergyVfxOverlay()
     {
-        if (_panelVfx is not null)
+        if (_panelVfx is null)
+            return;
+
+        if (_panelVfx.Material is null)
+            _panelVfx.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
+        if (_softGlowTex is not null)
             return;
 
         const string glowPath = "res://Resource/Asset/Theme/light_radial_soft.tres";
         _softGlowTex = ResourceLoader.Exists(glowPath) ? GD.Load<Texture2D>(glowPath) : null;
-
-        _panelVfx = new Control
-        {
-            Name = "EnergyCometOverlay",
-            MouseFilter = MouseFilterEnum.Ignore,
-            ZIndex = 10,
-            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
-        };
-        _panelVfx.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _panelVfx.Draw += DrawEnergyComets;
-        AddChild(_panelVfx);
-
-        if (_board is not null)
-            _board.Fx.EnergyOrbTriggered = OnEnergyOrbTriggered;
     }
 
     private void OnEnergyOrbTriggered(MarbleBoardFx.MarbleEnergyOrbTrigger trigger)

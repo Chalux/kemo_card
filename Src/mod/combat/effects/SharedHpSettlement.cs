@@ -115,13 +115,21 @@ internal static class SharedHpSettlement
         var restoreBase = asc.GetBaseValue(AttributeIds.Health);
         var restoreCurrent = asc.GetCurrentValue(AttributeIds.Health);
 
-        apply();
-        var delta = restoreCurrent - asc.GetCurrentValue(AttributeIds.Health);
+        float delta;
+        try
+        {
+            apply();
+            delta = restoreCurrent - asc.GetCurrentValue(AttributeIds.Health);
+        }
+        finally
+        {
+            // 异常路径也必须恢复工作血量，避免半截写入污染队伍账本。
+            asc.Attributes.SetBaseValue(AttributeIds.Health, restoreBase);
+            asc.Attributes.SetCurrentValue(AttributeIds.Health, restoreCurrent);
+        }
+
         if (delta == 0f)
             return 0f;
-
-        asc.Attributes.SetBaseValue(AttributeIds.Health, restoreBase);
-        asc.Attributes.SetCurrentValue(AttributeIds.Health, restoreCurrent);
 
         if (delta < 0f)
         {

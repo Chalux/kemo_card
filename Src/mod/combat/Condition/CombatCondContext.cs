@@ -186,27 +186,40 @@ internal sealed class CombatCondContext : ICombatCondContext
 
         if (teamWide)
         {
-            var max = 0;
+            // 与 BuffStacksScaled teamWide 同口径：全队所有角色身上该 Buff 的生效（非休眠）层数之和。
+            var total = 0;
             foreach (var ch in _simulation.PlayerTeam.Characters)
-                max = Math.Max(max, ch.Buffs.Find(buffId)?.Stacks ?? 0);
-            return max;
+                total += CountActiveStacks(ch.Buffs, buffId);
+            return total;
         }
 
         if (_subject.Side == ECombatSide.Player &&
             _subject.Index >= 0 &&
             _subject.Index < _simulation.PlayerTeam.Characters.Count)
         {
-            return _simulation.PlayerTeam.Characters[_subject.Index].Buffs.Find(buffId)?.Stacks ?? 0;
+            return CountActiveStacks(_simulation.PlayerTeam.Characters[_subject.Index].Buffs, buffId);
         }
 
         if (_subject.Side == ECombatSide.Enemy &&
             _subject.Index >= 0 &&
             _subject.Index < _simulation.EnemyTeam.Enemies.Count)
         {
-            return _simulation.EnemyTeam.Enemies[_subject.Index].Buffs.Find(buffId)?.Stacks ?? 0;
+            return CountActiveStacks(_simulation.EnemyTeam.Enemies[_subject.Index].Buffs, buffId);
         }
 
         return 0;
+    }
+
+    private static int CountActiveStacks(BuffContainer container, string buffId)
+    {
+        var total = 0;
+        foreach (var instance in container.All)
+        {
+            if (!instance.IsDormant && string.Equals(instance.Def.Id, buffId, StringComparison.Ordinal))
+                total += instance.Stacks;
+        }
+
+        return total;
     }
 
     public int MaxLivingEnemyDebuffCount
@@ -319,7 +332,7 @@ internal sealed class CombatCondContext : ICombatCondContext
         var count = 0;
         foreach (var inst in buffs)
         {
-            if (inst.Def.EffectiveTags.Any(KemoCard.Frame.Content.Definitions.BuiltinBuffTags.IsDebuffTag))
+            if (!inst.IsDormant && inst.Def.EffectiveTags.Any(KemoCard.Frame.Content.Definitions.BuiltinBuffTags.IsDebuffTag))
                 count++;
         }
 

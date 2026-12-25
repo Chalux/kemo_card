@@ -100,6 +100,28 @@ public sealed class CombatTutorialGuideTests
     }
 
     [Test]
+    public void Step2_allows_a_single_deployed_character_to_end_turn()
+    {
+        var guide = CombatTutorialGuide.CreateForStory(CombatTutorialGuide.TutorialStoryId);
+        guide.OnCardPlayed(0);
+
+        // 单人队（无第二个可切换槽位）直接放行。
+        Assert.That(guide.CanEndTurn(anyOtherSlotCanPlay: false, out var hint, hasSwitchableSlot: false), Is.True);
+        Assert.That(hint, Is.Null);
+        Assert.That(guide.Step, Is.EqualTo(CombatTutorialStep.EndTurnEnterMarble));
+
+        // 多人队但尚未换人：即使其它槽位当前打不出牌也必须先换人（保留第二步引导）。
+        guide.Reset();
+        guide.OnCardPlayed(0);
+        Assert.That(guide.CanEndTurn(anyOtherSlotCanPlay: false, out var blockHint, hasSwitchableSlot: true), Is.False);
+        Assert.That(blockHint, Is.EqualTo("UI_TUTORIAL_RETRY_SWITCH_AND_PLAY"));
+
+        // 完成换人且该角色无牌可打后则放行。
+        guide.OnSlotSwitched(1, canThatSlotPlayAnyCard: false);
+        Assert.That(guide.Step, Is.EqualTo(CombatTutorialStep.EndTurnEnterMarble));
+    }
+
+    [Test]
     public void RebindForTurn_exits_failed_and_resumes_from_the_current_turn()
     {
         var guide = CombatTutorialGuide.CreateForStory(CombatTutorialGuide.TutorialStoryId);

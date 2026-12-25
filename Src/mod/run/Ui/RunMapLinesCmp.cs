@@ -33,6 +33,11 @@ public partial class RunMapLinesCmp : BaseCmp
     private float _markerPulse;
     private Tween? _veilTween;
     private Tween? _igniteTween;
+    private readonly List<Vector2> _waypoints = new(8);
+    private readonly Vector2[] _veilQuad = new Vector2[4];
+    private readonly Color[] _veilColors = new Color[4];
+    private readonly Vector2[] _markerDiamond = new Vector2[4];
+    private readonly Vector2[] _markerPolyline = new Vector2[5];
 
     public override void _Process(double delta)
     {
@@ -93,6 +98,7 @@ public partial class RunMapLinesCmp : BaseCmp
         _igniteTween = null;
         SetProcess(false);
         _layoutBinder.UnbindAll();
+        base.OnExitTree();
     }
 
     public void Bind(
@@ -195,7 +201,9 @@ public partial class RunMapLinesCmp : BaseCmp
                 DrawHoverVeil(branch, wiring, _veilProgress);
 
             // 路线自下而上：先接住最低节点，再逐级连到最高节点，最后由顶端接入 BOSS。
-            var waypoints = new List<Vector2>(branch.ActiveNodeCount + 3) { wiring.Start, wiring.Select };
+            _waypoints.Clear();
+            _waypoints.Add(wiring.Start);
+            _waypoints.Add(wiring.Select);
             DrawPath(wiring.Start, wiring.Select, branchPathColor, branchMarkColor, isSelected);
 
             Vector2? bottom = null;
@@ -206,7 +214,7 @@ public partial class RunMapLinesCmp : BaseCmp
                 if (node is null)
                     continue;
                 var center = inverse * (node.GetGlobalTransform() * (node.Size * 0.5f));
-                waypoints.Add(center);
+                _waypoints.Add(center);
                 if (top is { } above)
                     DrawPath(center, above, branchPathColor, branchMarkColor, isSelected);
                 top = center;
@@ -217,10 +225,10 @@ public partial class RunMapLinesCmp : BaseCmp
                 DrawPath(wiring.Select, lowest, branchPathColor, branchMarkColor, isSelected);
             if (top is { } highest)
                 DrawPath(highest, wiring.Boss, branchPathColor, branchMarkColor, isSelected);
-            waypoints.Add(wiring.Boss);
+            _waypoints.Add(wiring.Boss);
 
             if (isSelected && _igniteProgress is > 0.001f and < 0.999f)
-                DrawIgnitionSpark(waypoints, _igniteProgress);
+                DrawIgnitionSpark(_waypoints, _igniteProgress);
 
             // 已选路线的当前进驻点标记：帮助玩家一眼定位小队进度。
             if (isSelected)
@@ -284,9 +292,15 @@ public partial class RunMapLinesCmp : BaseCmp
             var colorA = new Color(1f, 1f, 1f, coreStrength * wa);
             var colorB = new Color(1f, 1f, 1f, coreStrength * wb);
 
-            DrawPolygon(
-                [new Vector2(xa, top), new Vector2(xb, top), new Vector2(xb, bottom), new Vector2(xa, bottom)],
-                [colorA, colorB, colorB, colorA]);
+            _veilQuad[0] = new Vector2(xa, top);
+            _veilQuad[1] = new Vector2(xb, top);
+            _veilQuad[2] = new Vector2(xb, bottom);
+            _veilQuad[3] = new Vector2(xa, bottom);
+            _veilColors[0] = colorA;
+            _veilColors[1] = colorB;
+            _veilColors[2] = colorB;
+            _veilColors[3] = colorA;
+            DrawPolygon(_veilQuad, _veilColors);
         }
     }
 
@@ -359,15 +373,17 @@ public partial class RunMapLinesCmp : BaseCmp
     {
         var wave = 0.5f + 0.5f * Mathf.Sin(_markerPulse);
         var r = 6f + 1.5f * wave;
-        Vector2[] pts =
-        [
-            pos + new Vector2(0f, -r),
-            pos + new Vector2(r, 0f),
-            pos + new Vector2(0f, r),
-            pos + new Vector2(-r, 0f),
-        ];
-        DrawColoredPolygon(pts, new Color(1.32f, 1.02f, 0.42f, 0.78f + 0.2f * wave));
-        DrawPolyline([pts[0], pts[1], pts[2], pts[3], pts[0]], new Color(1.4f, 1.28f, 0.9f, 0.95f), 1.2f);
+        _markerDiamond[0] = pos + new Vector2(0f, -r);
+        _markerDiamond[1] = pos + new Vector2(r, 0f);
+        _markerDiamond[2] = pos + new Vector2(0f, r);
+        _markerDiamond[3] = pos + new Vector2(-r, 0f);
+        DrawColoredPolygon(_markerDiamond, new Color(1.32f, 1.02f, 0.42f, 0.78f + 0.2f * wave));
+        _markerPolyline[0] = _markerDiamond[0];
+        _markerPolyline[1] = _markerDiamond[1];
+        _markerPolyline[2] = _markerDiamond[2];
+        _markerPolyline[3] = _markerDiamond[3];
+        _markerPolyline[4] = _markerDiamond[0];
+        DrawPolyline(_markerPolyline, new Color(1.4f, 1.28f, 0.9f, 0.95f), 1.2f);
     }
 
     /// <summary>一条路线的连线：起点 → 选择按钮 → 该路线的节点框 → BOSS（均为本节点局部坐标）。</summary>
@@ -398,8 +414,6 @@ public partial class RunMapLinesCmp : BaseCmp
             return false;
 
         var inverse = GetGlobalTransform().AffineInverse();
-        Vector2 Center(Control control) =>
-            inverse * (control.GetGlobalTransform() * (control.Size / 2f));
 
         var hasBounds = false;
         var min = Vector2.Zero;
@@ -434,12 +448,15 @@ public partial class RunMapLinesCmp : BaseCmp
         var frame = new Rect2(topLeft, bottomRight - topLeft);
 
         wiring = new Wiring(
-            Center(_start),
-            Center(selectButton),
+            CenterOf(inverse, _start),
+            CenterOf(inverse, selectButton),
             frame,
             new Vector2(frame.Position.X, frame.GetCenter().Y),
             new Vector2(frame.End.X, frame.GetCenter().Y),
-            Center(_boss));
+            CenterOf(inverse, _boss));
         return true;
     }
+
+    private static Vector2 CenterOf(Transform2D inverse, Control control) =>
+        inverse * (control.GetGlobalTransform() * (control.Size / 2f));
 }

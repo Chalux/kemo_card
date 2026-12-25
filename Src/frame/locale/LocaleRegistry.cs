@@ -17,6 +17,8 @@ public static class LocaleRegistry
     public static void Register(LocaleEntry entry)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(entry.Code);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entry.DisplayNameKey);
+
         lock (Gate)
         {
             if (Entries.Any(e => e.Code == entry.Code))
@@ -27,6 +29,12 @@ public static class LocaleRegistry
 
     public static bool TryGet(string code, out LocaleEntry entry)
     {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            entry = default;
+            return false;
+        }
+
         lock (Gate)
         {
             foreach (var e in Entries)
@@ -42,7 +50,8 @@ public static class LocaleRegistry
         return false;
     }
 
-    public static void ResetToBuiltinsForTests()
+    /// <summary>测试专用：恢复内置语言列表（通过 InternalsVisibleTo 暴露给测试程序集）。</summary>
+    internal static void ResetToBuiltinsForTests()
     {
         lock (Gate)
         {

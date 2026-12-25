@@ -58,13 +58,19 @@ public static class BindingScopeEvents
     /// <para>登记与解绑走 <see cref="BindingScope"/>：缓存重开时 <c>InvokeResetBindings</c> 先清账，
     /// 不会积累重复订阅。</para>
     /// </remarks>
-    public static void BindOwnerDecorated(this BindingScope scope, UIVo? vo, object target)
+    public static void BindOwnerDecorated(
+        this BindingScope scope,
+        UIVo? vo,
+        object target,
+        List<EventBinding>? trackBindings = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(target);
 
         // Global 作用域不依赖归属解析；没有 Global 标注时得到空句柄且不占账本。
-        scope.BindDecorated(GlobalEvents.Bus, target, scopeFilter: EventBusScope.Global);
+        var globalBinding = scope.BindDecorated(GlobalEvents.Bus, target, scopeFilter: EventBusScope.Global);
+        if (globalBinding.Count > 0)
+            trackBindings?.Add(globalBinding);
 
         if (vo is null || string.IsNullOrEmpty(vo.OwnerModId))
         {
@@ -82,7 +88,26 @@ public static class BindingScopeEvents
             return;
         }
 
-        scope.BindDecorated(busProvider.EventBus, target, scopeFilter: EventBusScope.Owner);
+        var ownerBinding = scope.BindDecorated(busProvider.EventBus, target, scopeFilter: EventBusScope.Owner);
+        if (ownerBinding.Count > 0)
+            trackBindings?.Add(ownerBinding);
+    }
+
+    /// <summary>解析界面归属功能总线；未绑定 / 未提供时返回 null（不产生告警，供重绑去重比较）。</summary>
+    internal static EventDispatcher? ResolveOwnerBus(UIVo? vo)
+    {
+        if (vo is null || string.IsNullOrEmpty(vo.OwnerModId))
+        {
+            return null;
+        }
+
+        var facade = vo.Manager.FacadeProvider?.ResolveUiFacade(vo.OwnerModId);
+        return facade is IEventBusProvider provider ? provider.EventBus : null;
+    }
+
+    internal static bool HasAnyDecoratedMethods(object target)
+    {
+        return EventDecoratorBinder.HasDecoratedMethods(target.GetType());
     }
 
     private static void WarnUnresolvedOwner(object target, string reason)
@@ -104,8 +129,16 @@ public static class BindingScopeEvents
     /// </summary>
     internal static void RebindDescendantDecoratedEvents(Node root)
     {
-        foreach (var child in root.GetChildren())
+        // 不分配 GetChildren() 数组；在子窗口/遮罩边界停止递归（它们自己的 InitEvent 负责子树）。
+        int childCount = root.GetChildCount();
+        for (int i = 0; i < childCount; i++)
         {
+            Node child = root.GetChild(i);
+            if (child is BaseWin or BaseMask)
+            {
+                continue;
+            }
+
             if (child is BaseCmp component)
             {
                 component.RebindForOwnerChange(FindOwnerVo(component));

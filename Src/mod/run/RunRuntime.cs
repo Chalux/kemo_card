@@ -3,9 +3,11 @@ using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.Scripting;
 using KemoCard.Frame.UI;
+using KemoCard.Mod.Global.Condition;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Run.Debug;
 using KemoCard.Mod.Run.Save;
+using KemoCard.Mod.Run.Ui;
 
 namespace KemoCard.Mod.Run;
 
@@ -68,9 +70,8 @@ public static class RunRuntime
         storyId = string.Empty;
         currentRing = 0;
         maxRing = 0;
-        if (!HasSave)
-            return false;
 
+        // 直接读一次存档即可；此前先 HasSave 再 LoadOrDefault 会把坏档/备份扫描与 JSON 反序列化做两遍。
         var dto = SaveService.LoadOrDefault();
         if (string.IsNullOrEmpty(dto.RunId))
             return false;
@@ -112,6 +113,33 @@ public static class RunRuntime
     /// </remarks>
     private static void CloseRunUi() =>
         UIManager.Instance?.CloseByOwner(RunMod.FeatureId, destroy: true);
+
+    private static readonly string[] SecondaryRunUiIds =
+    [
+        RunUiIds.StorySelect,
+        RunUiIds.Consumable,
+        RunUiIds.NodeDialog,
+        RunUiIds.RunDebug,
+        RunUiIds.TeamEdit,
+        RunUiIds.DeckOverview,
+        RunUiIds.CharacterDeck,
+        RunUiIds.PauseMenu,
+        RunUiIds.Combat,
+        RunUiIds.CombatLog,
+    ];
+
+    /// <summary>只关闭 Run 的次级弹窗，保留 <c>RunMain</c>（用于换档后重绑而非整窗销毁）。</summary>
+    private static void CloseSecondaryRunUi()
+    {
+        var manager = UIManager.Instance;
+        if (manager is null)
+            return;
+        foreach (var id in SecondaryRunUiIds)
+        {
+            if (manager.GetUIVo(id) is { IsOpen: true })
+                manager.Close(id);
+        }
+    }
 
     /// <summary>
     /// 组合根装配：Run 只从菜单进入，此时 <c>MainRoot</c> 已执行 <c>ModFactory.Bootstrap</c>，
@@ -187,6 +215,20 @@ public static class RunRuntime
     }
 
     /// <summary>
+    /// 构造故事选择界面的数据服务；组合根未就绪时返回 <c>null</c>。
+    /// </summary>
+    /// <remarks>把跨功能读取（故事表 + 全局解锁条件上下文）收口在功能侧，界面不再直接触碰 <c>AppRoot.Services</c>。</remarks>
+    public static Adventure.RunStorySelectService? CreateStorySelectService()
+    {
+        if (!AppRoot.IsInitialized)
+            return null;
+
+        return new Adventure.RunStorySelectService(
+            AppRoot.Services.ContentModPipeline.Registry,
+            new GlobalPersistentCondContext(AppRoot.Services.GlobalController));
+    }
+
+    /// <summary>
     /// 从最近存档恢复会话；失败（无档）返回 false。
     /// </summary>
     public static bool TryLoadLatest()
@@ -202,6 +244,8 @@ public static class RunRuntime
         controller.EnableAutoSave(SaveService);
         controller.LoadRun(loaded);
         _current = controller;
+        // 次级弹窗仍订阅旧 RunMod；换档后必须关闭并销毁，否则会向已废弃的会话写状态/回放。
+        CloseSecondaryRunUi();
         return true;
     }
 

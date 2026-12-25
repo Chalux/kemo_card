@@ -154,7 +154,7 @@ public sealed class ContentDefinitionValidator
     private static void ValidateCardGroups(GameDefinitionStore store, List<ContentDefinitionValidationError> errors)
     {
         var tierByGroup = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
-        foreach (var card in store.Cards.Values)
+        foreach (var card in store.Cards.Values.OrderBy(static card => card.Id, StringComparer.Ordinal))
         {
             if (string.IsNullOrWhiteSpace(card.CardGroupId))
             {
@@ -478,8 +478,29 @@ public sealed class ContentDefinitionValidator
                             "Data event requires at least one option."));
                     }
 
-                    foreach (var option in eventDef.Options)
+                    for (var optionIndex = 0; optionIndex < eventDef.Options.Count; optionIndex++)
                     {
+                        var option = eventDef.Options[optionIndex];
+                        if (option.NextPageIndex is { } nextPage &&
+                            (nextPage < 0 || nextPage >= eventDef.Pages.Count))
+                        {
+                            errors.Add(new ContentDefinitionValidationError(
+                                EContentCategory.Event,
+                                eventDef.Id,
+                                $"options[{optionIndex}].nextPageIndex ({nextPage}) is out of range 0..{eventDef.Pages.Count - 1}."));
+                        }
+
+                        foreach (var condition in option.Conditions)
+                        {
+                            if (string.IsNullOrWhiteSpace(condition.Kind))
+                            {
+                                errors.Add(new ContentDefinitionValidationError(
+                                    EContentCategory.Event,
+                                    eventDef.Id,
+                                    $"options[{optionIndex}] condition requires a non-empty kind."));
+                            }
+                        }
+
                         foreach (var id in option.ItemRewards)
                             if (!store.TryGetItem(id, out _))
                                 errors.Add(new(EContentCategory.Event, eventDef.Id, $"Invalid item reward '{id}'."));
@@ -545,6 +566,38 @@ public sealed class ContentDefinitionValidator
                     "targetCount must be >= 1."));
             }
 
+            const int knownElementMask =
+                (int)(EElement.Red | EElement.Blue | EElement.Green | EElement.Yellow);
+            if ((card.Element & ~knownElementMask) != 0)
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    EContentCategory.Card,
+                    card.Id,
+                    $"element ({card.Element}) must be a bitmask of defined EElement values."));
+            }
+
+            if (card.Stats is { Attributes: { } statsAttributes })
+            {
+                foreach (var (attributeId, value) in statsAttributes)
+                {
+                    if (!float.IsFinite(value))
+                    {
+                        errors.Add(new ContentDefinitionValidationError(
+                            EContentCategory.Card,
+                            card.Id,
+                            $"stats.attributes.{attributeId} must be finite."));
+                    }
+
+                    if (store.Attributes.Count > 0 && !IsKnownStatAttribute(store, attributeId))
+                    {
+                        errors.Add(new ContentDefinitionValidationError(
+                            EContentCategory.Card,
+                            card.Id,
+                            $"Unknown attributeId '{attributeId}' in stats.attributes."));
+                    }
+                }
+            }
+
             ValidateSkillRefs(EContentCategory.Card, card.Id, card.SkillRefs, store, errors);
             ValidateCombatConditions(EContentCategory.Card, card.Id, card.PlayConditions, errors);
             foreach (var mod in card.CostModifiers)
@@ -587,53 +640,64 @@ public sealed class ContentDefinitionValidator
     {
         foreach (var buff in store.Buffs.Values)
         {
+            if (buff.MaxStacks < 1)
+            {
+                errors.Add(new(EContentCategory.Buff, buff.Id, "maxStacks must be >= 1."));
+            }
+
+            if (buff.DurationType == EBuffDurationType.Turns && buff.Duration < 1)
+            {
+                errors.Add(new(EContentCategory.Buff, buff.Id, "duration must be >= 1 for Turns buffs."));
+            }
+
             if (buff.DeferFirstTurnEnd && (buff.DurationType != EBuffDurationType.Turns || buff.StackRule == EBuffStackRule.Add))
                 errors.Add(new(EContentCategory.Buff, buff.Id, "deferFirstTurnEnd requires Turns duration with Independent, Refresh or Replace stacking."));
+
             foreach (var modifier in buff.Modifiers)
-                if (modifier.Magnitude.Kind is not (EMagnitudeKind.Scalar or EMagnitudeKind.SetByCaller or
+            {
+                if (store.Attributes.Count > 0 && !store.TryGetAttribute(modifier.AttributeId, out _))
+                {
+                    errors.Add(new(EContentCategory.Buff, buff.Id, $"Unknown attributeId '{modifier.AttributeId}' in modifier."));
+                }
+
+                if (!Enum.IsDefined(modifier.Operation))
+                {
+                    errors.Add(new(EContentCategory.Buff, buff.Id, $"Unsupported modifier operation '{modifier.Operation}'."));
+                }
+
+                var magnitude = modifier.Magnitude;
+                if (magnitude.Kind is not (EMagnitudeKind.Scalar or EMagnitudeKind.SetByCaller or
                     EMagnitudeKind.PartyCountScaled or EMagnitudeKind.TeamMaxHealthScaled or
                     EMagnitudeKind.PegColorCountScaled or EMagnitudeKind.TeamMaxHealthStepScaled or
                     EMagnitudeKind.BuffStacksScaled))
-                    errors.Add(new(EContentCategory.Buff, buff.Id, $"Unsupported buff magnitude kind '{modifier.Magnitude.Kind}'."));
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnApply, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnTurnStart, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnTurnEnd, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnStackChanged, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnRemove, store, errors);
-            // 2026-09-19 buff 运行时新增的三条钩子（chalux 被动全靠它们接线）：
-            // 悬空 effectId 会静默失效，必须与旧钩子同标准校验。
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnWaveStart, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnActiveSkillCast, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnSlotCardPlayed, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnSlotChargeTriggered, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnEnemyEntered, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCardSettled, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnOrbTriggered, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnOrbGranted, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnOrbAutoTriggered, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnStarburst, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnShieldDepleted, store, errors);
-            // 2026-09-25 受击钩子（参宿四被动4）：悬空 effectId 会让"受击回血"完全静默。
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnDamaged, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnBeforeFatalDamage, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnAnyAllyActiveSkillCast, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnAnyAllyCardSettled, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnAnyAllyCounterattack, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnAnyAllyShieldGained, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnDebuffAppliedToEnemy, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnEnemyKilled, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnBeforeMarbleAttackSettle, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleSettled, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleBallSettled, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleLaunched, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCSkillSettled, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnCardDiscarded, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleCountMilestone, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarblePhaseStart, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnMarbleChainTriggered, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnChargePegTriggered, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnDestructionTriggered, store, errors);
-            ValidateEffectRefs(EContentCategory.Buff, buff.Id, buff.Hooks.OnHealDestructionTriggered, store, errors);
+                    errors.Add(new(EContentCategory.Buff, buff.Id, $"Unsupported buff magnitude kind '{magnitude.Kind}'."));
+
+                if (!AreMagnitudeNumbersFinite(magnitude))
+                {
+                    errors.Add(new(EContentCategory.Buff, buff.Id, $"Modifier on '{modifier.AttributeId}' requires finite magnitude numbers."));
+                }
+
+                if (magnitude.Kind == EMagnitudeKind.BuffStacksScaled)
+                {
+                    if (string.IsNullOrWhiteSpace(magnitude.BuffId) || !store.TryGetBuff(magnitude.BuffId, out _))
+                    {
+                        errors.Add(new(EContentCategory.Buff, buff.Id, $"BuffStacksScaled references unknown buffId '{magnitude.BuffId}'."));
+                    }
+                }
+                else if (magnitude.Kind == EMagnitudeKind.TeamMaxHealthStepScaled && magnitude.Step <= 0f)
+                {
+                    errors.Add(new(EContentCategory.Buff, buff.Id, "TeamMaxHealthStepScaled requires step > 0."));
+                }
+                else if (magnitude.Kind == EMagnitudeKind.PegColorCountScaled && magnitude.PerGroup <= 0 && magnitude.Step <= 0f)
+                {
+                    errors.Add(new(EContentCategory.Buff, buff.Id, "PegColorCountScaled requires perGroup > 0 (or step alias > 0)."));
+                }
+            }
+
+            foreach (var (_, refs) in buff.Hooks.EnumerateAll())
+            {
+                ValidateEffectRefs(EContentCategory.Buff, buff.Id, refs, store, errors);
+            }
 
             // 持有者条件（2026-09-26 统一为战斗条件列表）与连携属性注入：
             // 条件写错 = buff 永远休眠，注入写错 = 连携统计静默缺属性，都必须拦下。
@@ -650,6 +714,18 @@ public sealed class ContentDefinitionValidator
             }
         }
     }
+
+    private static bool AreMagnitudeNumbersFinite(MagnitudeDefDto magnitude) =>
+        float.IsFinite(magnitude.Scalar) &&
+        float.IsFinite(magnitude.Coefficient) &&
+        float.IsFinite(magnitude.PerCount) &&
+        float.IsFinite(magnitude.Ratio) &&
+        float.IsFinite(magnitude.Flat) &&
+        float.IsFinite(magnitude.ValuePerStep) &&
+        float.IsFinite(magnitude.MaxValue) &&
+        float.IsFinite(magnitude.Cap) &&
+        float.IsFinite(magnitude.Step) &&
+        float.IsFinite(magnitude.ValuePerStack);
 
     private static void ValidateEffects(GameDefinitionStore store, List<ContentDefinitionValidationError> errors)
     {
@@ -670,64 +746,59 @@ public sealed class ContentDefinitionValidator
                 ValidateEffectRefs(EContentCategory.Effect, effect.Id, effect.EffectRefs, store, errors);
             }
 
-            if (effect.Kind == EEffectKind.ApplyBuff)
-            {
-                ValidateBuffIdInParams(effect, store, errors);
-            }
-
-            if (effect.Kind == EEffectKind.DetonateBuff)
-            {
-                ValidateDetonateBuffParams(EContentCategory.Effect, effect.Id, effect.Params, store, errors);
-            }
-
-            if (effect.Kind == EEffectKind.RemoveBuff)
-            {
-                ValidateBuffRemovalParams(EContentCategory.Effect, effect.Id, effect.Params, store, errors);
-            }
-
-            if (effect.Kind is EEffectKind.GainOrb or EEffectKind.GainOrbPerPlayedCard or EEffectKind.GainOrbByDeckCount)
-            {
-                ValidateOrbTypeIdInParams(EContentCategory.Effect, effect.Id, effect.Params, store, errors);
-            }
-
-            if (effect.Kind == EEffectKind.AttachSlotBuff)
-            {
-                ValidateAttachSlotParams(EContentCategory.Effect, effect.Id, effect.Params, store, errors);
-            }
-
-            if (effect.Kind == EEffectKind.SetDomain)
-            {
-                ValidateGameplayEffectIdParam(EContentCategory.Effect, effect.Id, effect.Kind.ToString(), effect.Params, store, errors);
-            }
-
-            // 抽卡数量修正（2026-09-26 效果通道）：amount 非整数 / 缺失 ⇒ 运行期无操作，
-            // 常驻抽卡光环会静默失效，必须在内容准入阶段拦下。
-            if (effect.Kind == EEffectKind.ModifyDrawCount && effect.Params is not null)
-            {
-                ValidateIntParam(EContentCategory.Effect, effect.Id, effect.Params, "amount", errors, allowNegative: true);
-            }
-
-            // 护盾授予（2026-09-26 效果通道）：amount 非整数 ⇒ 发不出护盾（受击抵扣也就永远不生效）。
-            if (effect.Kind == EEffectKind.GainShield && effect.Params is not null)
-            {
-                ValidateIntParam(EContentCategory.Effect, effect.Id, effect.Params, "amount", errors, allowNegative: false);
-            }
-
-            // 按弃牌数补抽（2026-09-27 效果通道）：perCard 非整数 / 为负 ⇒ 运行期回落缺省或按 0 处理
-            // （"弃 X 张抽 X 张"静默变成不补抽），与 ModifyDrawCount 的 amount 同口径拦下。
-            if (effect.Kind == EEffectKind.ModifyDrawCountByDiscard && effect.Params is not null)
-            {
-                ValidateIntParam(EContentCategory.Effect, effect.Id, effect.Params, "perCard", errors, allowNegative: false);
-            }
-
-            if (effect.Kind == EEffectKind.Sacrifice)
-            {
-                ValidateSacrificeParams(EContentCategory.Effect, effect.Id, effect.Params, errors);
-            }
+            ValidateEffectKindParams(EContentCategory.Effect, effect.Id, effect.Kind, effect.Params, store, errors);
 
             ValidateCombatConditions(EContentCategory.Effect, effect.Id, effect.Conditions, errors);
             ValidateTargetFilterCondition(EContentCategory.Effect, effect.Id, effect.Params, errors);
             ValidateScaledRuntimeParams(EContentCategory.Effect, effect.Id, effect.Params, errors);
+        }
+    }
+
+    /// <summary>按效果类型校验该类型在运行期会静默失效的必填参数（定义本体与引用参数覆写共用）。</summary>
+    private static void ValidateEffectKindParams(
+        EContentCategory category,
+        string definitionId,
+        EEffectKind kind,
+        IReadOnlyDictionary<string, object>? parameters,
+        GameDefinitionStore store,
+        List<ContentDefinitionValidationError> errors)
+    {
+        switch (kind)
+        {
+            case EEffectKind.ApplyBuff:
+                ValidateApplyBuffParams(category, definitionId, parameters, store, errors);
+                break;
+            case EEffectKind.DetonateBuff:
+                ValidateDetonateBuffParams(category, definitionId, parameters, store, errors);
+                break;
+            case EEffectKind.RemoveBuff:
+                ValidateBuffRemovalParams(category, definitionId, parameters, store, errors);
+                break;
+            case EEffectKind.GainOrb:
+            case EEffectKind.GainOrbPerPlayedCard:
+            case EEffectKind.GainOrbByDeckCount:
+                ValidateOrbTypeIdInParams(category, definitionId, parameters, store, errors);
+                break;
+            case EEffectKind.AttachSlotBuff:
+                ValidateAttachSlotParams(category, definitionId, parameters, store, errors);
+                break;
+            case EEffectKind.SetDomain:
+                ValidateGameplayEffectIdParam(category, definitionId, kind.ToString(), parameters, store, errors);
+                break;
+            case EEffectKind.ModifyDrawCount:
+                ValidateRequiredIntParam(
+                    category, definitionId, parameters, "amount",
+                    allowNegative: true, "ModifyDrawCount requires integer params.amount.", errors);
+                break;
+            case EEffectKind.GainShield:
+                ValidateGainShieldParams(category, definitionId, parameters, errors);
+                break;
+            case EEffectKind.Sacrifice:
+                ValidateSacrificeParams(category, definitionId, parameters, errors, kind.ToString());
+                break;
+            case EEffectKind.DevourLife:
+                ValidateSacrificeParams(category, definitionId, parameters, errors, kind.ToString());
+                break;
         }
     }
 
@@ -859,9 +930,9 @@ public sealed class ContentDefinitionValidator
         try
         {
             var json = value is JsonElement element ? element.GetRawText() : JsonSerializer.Serialize(value);
-            return JsonSerializer.Deserialize<ConditionRefDto>(json);
+            return JsonSerializer.Deserialize<ConditionRefDto>(json, ContentDefinitionJson.Options);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
             return null;
         }
@@ -890,26 +961,18 @@ public sealed class ContentDefinitionValidator
             {
                 ValidateGameplayEffectIdParam(EContentCategory.SkillAction, action.Id, action.Kind.ToString(), action.Params, store, errors);
             }
+            if (action.Kind == ESkillActionKind.SetDomain && action.Params is not null && action.Params.ContainsKey("turns"))
+            {
+                ValidateOptionalIntRange(
+                    EContentCategory.SkillAction, action.Id, action.Params, "turns", minimum: 1, maximum: null,
+                    "SetDomain params.turns must be an integer >= 1 (omit for permanent domain).", errors);
+            }
 
             // buff 类技能动作（2026-09-19 buff 运行时启用）：buffId 悬空 / 槽位索引非法
             // 在运行期都是静默失败，必须在内容准入阶段拒绝。
-            if (action.Kind is ESkillActionKind.ApplyBuff or ESkillActionKind.AttachSlotBuff)
+            if (action.Kind == ESkillActionKind.ApplyBuff)
             {
-                var buffId = GetStringParam(action.Params, "buffId");
-                if (string.IsNullOrWhiteSpace(buffId))
-                {
-                    errors.Add(new ContentDefinitionValidationError(
-                        EContentCategory.SkillAction,
-                        action.Id,
-                        $"{action.Kind} requires params.buffId."));
-                }
-                else if (!store.TryGetBuff(buffId, out _))
-                {
-                    errors.Add(new ContentDefinitionValidationError(
-                        EContentCategory.SkillAction,
-                        action.Id,
-                        $"Unknown buffId '{buffId}'."));
-                }
+                ValidateApplyBuffParams(EContentCategory.SkillAction, action.Id, action.Params, store, errors);
             }
 
             if (action.Kind == ESkillActionKind.DetonateBuff)
@@ -928,16 +991,16 @@ public sealed class ContentDefinitionValidator
             }
 
             // 护盾授予（2026-09-26）：amount 非整数 ⇒ 发不出护盾，卡面效果静默失效。
-            if (action.Kind == ESkillActionKind.GainShield && action.Params is not null)
+            if (action.Kind == ESkillActionKind.GainShield)
             {
-                ValidateIntParam(EContentCategory.SkillAction, action.Id, action.Params, "amount", errors, allowNegative: false);
+                ValidateGainShieldParams(EContentCategory.SkillAction, action.Id, action.Params, errors);
             }
 
-            // 按弃牌数补抽（2026-09-27）：perCard 非整数 / 为负 ⇒ "弃 X 张抽 X 张"静默不补抽或反向减抽。
-            // DiscardAndRecord 的 count 由 ValidateScaledRuntimeParams 统一校验（>= 0），与 Discard 同口径。
-            if (action.Kind is ESkillActionKind.ModifyDrawCountByDiscard or ESkillActionKind.DrawByDiscard && action.Params is not null)
+            if (action.Kind == ESkillActionKind.ModifyDrawCount)
             {
-                ValidateIntParam(EContentCategory.SkillAction, action.Id, action.Params, "perCard", errors, allowNegative: false);
+                ValidateRequiredIntParam(
+                    EContentCategory.SkillAction, action.Id, action.Params, "amount",
+                    allowNegative: true, "ModifyDrawCount requires integer params.amount.", errors);
             }
 
             if (action.Kind == ESkillActionKind.GainOrb)
@@ -947,11 +1010,69 @@ public sealed class ContentDefinitionValidator
 
             if (action.Kind == ESkillActionKind.Sacrifice)
             {
-                ValidateSacrificeParams(EContentCategory.SkillAction, action.Id, action.Params, errors);
+                ValidateSacrificeParams(EContentCategory.SkillAction, action.Id, action.Params, errors, action.Kind.ToString());
+            }
+            else if (action.Kind == ESkillActionKind.DevourLife)
+            {
+                ValidateSacrificeParams(EContentCategory.SkillAction, action.Id, action.Params, errors, action.Kind.ToString());
             }
 
             ValidateScaledRuntimeParams(EContentCategory.SkillAction, action.Id, action.Params, errors);
             ValidateTargetFilterCondition(EContentCategory.SkillAction, action.Id, action.Params, errors);
+        }
+    }
+
+    private static void ValidateSkillActionKindParams(
+        EContentCategory category,
+        string definitionId,
+        ESkillActionKind kind,
+        IReadOnlyDictionary<string, object>? parameters,
+        GameDefinitionStore store,
+        List<ContentDefinitionValidationError> errors)
+    {
+        switch (kind)
+        {
+            case ESkillActionKind.ApplyBuff:
+                ValidateApplyBuffParams(category, definitionId, parameters, store, errors);
+                break;
+            case ESkillActionKind.DetonateBuff:
+                ValidateDetonateBuffParams(category, definitionId, parameters, store, errors);
+                break;
+            case ESkillActionKind.RemoveBuff:
+                ValidateBuffRemovalParams(category, definitionId, parameters, store, errors);
+                break;
+            case ESkillActionKind.GainOrb:
+                ValidateOrbTypeIdInParams(category, definitionId, parameters, store, errors);
+                break;
+            case ESkillActionKind.AttachSlotBuff:
+                ValidateAttachSlotParams(category, definitionId, parameters, store, errors);
+                break;
+            case ESkillActionKind.ApplyGameplayEffect:
+            case ESkillActionKind.RemoveGameplayEffect:
+            case ESkillActionKind.SetDomain:
+                ValidateGameplayEffectIdParam(category, definitionId, kind.ToString(), parameters, store, errors);
+                if (kind == ESkillActionKind.SetDomain && parameters is Dictionary<string, object> dict && dict.ContainsKey("turns"))
+                {
+                    ValidateOptionalIntRange(
+                        category, definitionId, dict, "turns", minimum: 1, maximum: null,
+                        "SetDomain params.turns must be an integer >= 1 (omit for permanent domain).", errors);
+                }
+                break;
+            case ESkillActionKind.SummonEnemy:
+                ValidateSummonParams(category, definitionId, parameters, store, errors);
+                break;
+            case ESkillActionKind.ModifyDrawCount:
+                ValidateRequiredIntParam(
+                    category, definitionId, parameters, "amount",
+                    allowNegative: true, "ModifyDrawCount requires integer params.amount.", errors);
+                break;
+            case ESkillActionKind.GainShield:
+                ValidateGainShieldParams(category, definitionId, parameters, errors);
+                break;
+            case ESkillActionKind.Sacrifice:
+            case ESkillActionKind.DevourLife:
+                ValidateSacrificeParams(category, definitionId, parameters, errors, kind.ToString());
+                break;
         }
     }
 
@@ -983,15 +1104,17 @@ public sealed class ContentDefinitionValidator
             return;
         }
 
-        ValidateIntParam(category, definitionId, parameters, "perCard", errors, allowNegative: true);
+        if (parameters.TryGetValue("perCard", out var perCardRaw) && perCardRaw is null)
+        {
+            errors.Add(new ContentDefinitionValidationError(category, definitionId, "params.perCard must be an integer."));
+        }
+        ValidateIntParam(category, definitionId, parameters, "perCard", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "offset", errors, allowNegative: true);
         ValidateIntParam(category, definitionId, parameters, "elementMask", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "count", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "turns", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "slotIndex", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "adjacentSlots", errors, allowNegative: false);
-        ValidateIntParam(category, definitionId, parameters, "stacks", errors, allowNegative: false);
-        ValidateIntParam(category, definitionId, parameters, "stackMultiplier", errors, allowNegative: false);
         // 高费溢价（2026-12-08）：阈值与每超出 1 费的叠层数都必须是非负整数；
         // 拼错阈值会静默回落 0，让所有卡都吃到超额叠层加成。
         ValidateIntParam(category, definitionId, parameters, "costThreshold", errors, allowNegative: false);
@@ -1000,16 +1123,20 @@ public sealed class ContentDefinitionValidator
         // [祝福] 治疗倍率与颜色缩放 C 技系数：非数字 / 组大小非法都只会静默退化。
         ValidateIntParam(category, definitionId, parameters, "blessingCostThreshold", errors, allowNegative: true);
         ValidateNumberParam(category, definitionId, parameters, "blessingMultiplier", errors, allowNegative: false);
-        ValidateIntParam(category, definitionId, parameters, "scalePegGroupSize", errors, allowNegative: false);
+        ValidateOptionalIntRange(category, definitionId, parameters, "scalePegGroupSize", minimum: 1, maximum: null,
+            "params.scalePegGroupSize must be >= 1.", errors);
         ValidateNumberParam(category, definitionId, parameters, "perCCountPerPegGroupAttackScale", errors, allowNegative: true);
-        if (parameters.ContainsKey("scalePegGroupSize") && parameters["scalePegGroupSize"] is not null &&
-            GetIntParam(parameters, "scalePegGroupSize") is { } pegGroupSize && pegGroupSize < 1)
-        {
-            errors.Add(new ContentDefinitionValidationError(category, definitionId, "params.scalePegGroupSize must be >= 1."));
-        }
         foreach (var key in new[] { "stacks", "stackMultiplier" })
-            if (parameters.ContainsKey(key) && ContentParameters.ReadInt(parameters, key, 0) is < 1 or > 100)
-                errors.Add(new(category, definitionId, $"{key} must be an integer in 1..100."));
+        {
+            if (parameters.TryGetValue(key, out var raw) && raw is null)
+            {
+                errors.Add(new ContentDefinitionValidationError(category, definitionId, $"{key} must be an integer in 1..100."));
+                continue;
+            }
+
+            ValidateOptionalIntRange(category, definitionId, parameters, key, minimum: 1, maximum: 100,
+                $"{key} must be an integer in 1..100.", errors);
+        }
         // 攻击次数（2026-09-27）：固定次数与"基准次数"都必须是 >= 0 的整数，按连携人数取次数必须是布尔。
         ValidateIntParam(category, definitionId, parameters, "AttackCount", errors, allowNegative: false, maximum: DamageExecution.MaxAttackCount);
         ValidateIntParam(category, definitionId, parameters, "AttackCountMinusDiscard", errors, allowNegative: false, maximum: DamageExecution.MaxAttackCount);
@@ -1023,13 +1150,8 @@ public sealed class ContentDefinitionValidator
         ValidateBoolParam(category, definitionId, parameters, "oncePerTurn", errors);
         ValidateBoolParam(category, definitionId, parameters, "anyProducer", errors);
         ValidateIntParam(category, definitionId, parameters, "maxPerTurn", errors, allowNegative: false);
-        ValidateIntParam(category, definitionId, parameters, "triggerInterval", errors, allowNegative: false);
-        if (parameters.ContainsKey("triggerInterval") && parameters["triggerInterval"] is not null &&
-            GetIntParam(parameters, "triggerInterval") is { } triggerInterval && triggerInterval < 1)
-        {
-            errors.Add(new ContentDefinitionValidationError(
-                category, definitionId, "params.triggerInterval must be >= 1."));
-        }
+        ValidateOptionalIntRange(category, definitionId, parameters, "triggerInterval", minimum: 1, maximum: null,
+            "params.triggerInterval must be >= 1.", errors);
         ValidateIntParam(category, definitionId, parameters, "maxTriggersPerTurn", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "chainCharges", errors, allowNegative: false);
         ValidateIntParam(category, definitionId, parameters, "chainTargets", errors, allowNegative: false);
@@ -1050,8 +1172,9 @@ public sealed class ContentDefinitionValidator
     private static void ValidateSacrificeParams(
         EContentCategory category,
         string definitionId,
-        Dictionary<string, object>? parameters,
-        List<ContentDefinitionValidationError> errors)
+        IReadOnlyDictionary<string, object>? parameters,
+        List<ContentDefinitionValidationError> errors,
+        string kindName = "Sacrifice")
     {
         if (parameters is null ||
             !parameters.TryGetValue("percent", out var value) ||
@@ -1062,7 +1185,7 @@ public sealed class ContentDefinitionValidator
             percent > 100f)
         {
             errors.Add(new ContentDefinitionValidationError(
-                category, definitionId, "Sacrifice requires params.percent as a finite number in 0..100."));
+                category, definitionId, $"{kindName} requires params.percent as a finite number in 0..100."));
         }
     }
 
@@ -1155,40 +1278,131 @@ public sealed class ContentDefinitionValidator
             return;
         }
 
-        double? parsed = value switch
-        {
-            double d => d,
-            float f => f,
-            int i => i,
-            long l => l,
-            JsonElement { ValueKind: JsonValueKind.Number } element when element.TryGetDouble(out var number) => number,
-            _ => double.TryParse(
-                value.ToString(),
-                System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture,
-                out var fallback)
-                ? fallback
-                : null,
-        };
-
-        if (parsed is null || !double.IsFinite(parsed.Value))
+        if (!ContentParameters.TryFloat(value, out var parsed) || !float.IsFinite(parsed))
         {
             errors.Add(new ContentDefinitionValidationError(
                 category, definitionId, $"params.{key} must be a finite number."));
             return;
         }
 
-        if (!allowNegative && parsed < 0)
+        if (!allowNegative && parsed < 0f)
         {
             errors.Add(new ContentDefinitionValidationError(
                 category, definitionId, $"params.{key} must be >= 0."));
         }
     }
 
-    private static void ValidateIntParam(
+    private static void ValidateRequiredIntParam(
+        EContentCategory category,
+        string definitionId,
+        IReadOnlyDictionary<string, object>? parameters,
+        string key,
+        bool allowNegative,
+        string requirementMessage,
+        List<ContentDefinitionValidationError> errors)
+    {
+        if (parameters is null || !parameters.TryGetValue(key, out var raw) || raw is null)
+        {
+            errors.Add(new ContentDefinitionValidationError(category, definitionId, requirementMessage));
+            return;
+        }
+
+        if (!ContentParameters.TryInt(raw, out var value))
+        {
+            errors.Add(new ContentDefinitionValidationError(
+                category, definitionId, $"params.{key} must be an integer."));
+            return;
+        }
+
+        if (!allowNegative && value < 0)
+        {
+            errors.Add(new ContentDefinitionValidationError(
+                category, definitionId, $"params.{key} must be >= 0."));
+        }
+    }
+
+    private static void ValidateOptionalIntRange(
         EContentCategory category,
         string definitionId,
         Dictionary<string, object> parameters,
+        string key,
+        int minimum,
+        int? maximum,
+        string rangeMessage,
+        List<ContentDefinitionValidationError> errors)
+    {
+        if (!parameters.TryGetValue(key, out var raw) || raw is null)
+        {
+            return;
+        }
+
+        if (!ContentParameters.TryInt(raw, out var value))
+        {
+            errors.Add(new ContentDefinitionValidationError(
+                category, definitionId, $"params.{key} must be an integer."));
+            return;
+        }
+
+        if (value < minimum || (maximum is { } max && value > max))
+        {
+            errors.Add(new ContentDefinitionValidationError(category, definitionId, rangeMessage));
+        }
+    }
+
+    private static readonly string[] GainShieldDynamicSourceKeys =
+    [
+        "teamMaxHealthRatio",
+        "perCCount",
+        "perCrescendo",
+        "perMarbleCount",
+        "perOrbTriggered",
+        "perExtraCostAbove",
+        "perMarbleCountStep",
+    ];
+
+    private static void ValidateGainShieldParams(
+        EContentCategory category,
+        string definitionId,
+        IReadOnlyDictionary<string, object>? parameters,
+        List<ContentDefinitionValidationError> errors)
+    {
+        if (parameters is not null && parameters.TryGetValue("amount", out var rawAmount))
+        {
+            if (rawAmount is null || !ContentParameters.TryInt(rawAmount, out var amount))
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    category, definitionId, "params.amount must be an integer."));
+                return;
+            }
+
+            if (amount < 0)
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    category, definitionId, "params.amount must be >= 0."));
+            }
+
+            return;
+        }
+
+        if (parameters is not null)
+        {
+            foreach (var key in GainShieldDynamicSourceKeys)
+            {
+                if (parameters.TryGetValue(key, out var value) && value is not null)
+                {
+                    return;
+                }
+            }
+        }
+
+        errors.Add(new ContentDefinitionValidationError(
+            category, definitionId, "GainShield requires params.amount."));
+    }
+
+    private static void ValidateIntParam(
+        EContentCategory category,
+        string definitionId,
+        IReadOnlyDictionary<string, object> parameters,
         string key,
         List<ContentDefinitionValidationError> errors,
         bool allowNegative,
@@ -1218,7 +1432,7 @@ public sealed class ContentDefinitionValidator
     private static void ValidateBoolParam(
         EContentCategory category,
         string definitionId,
-        Dictionary<string, object> parameters,
+        IReadOnlyDictionary<string, object> parameters,
         string key,
         List<ContentDefinitionValidationError> errors)
     {
@@ -1380,50 +1594,16 @@ public sealed class ContentDefinitionValidator
         return false;
     }
 
-    private static bool TryGetIntValue(object value, out int parsed)
-    {
-        switch (value)
-        {
-            case int i:
-                parsed = i;
-                return true;
-            case long l when l is >= int.MinValue and <= int.MaxValue:
-                parsed = (int)l;
-                return true;
-            case JsonElement { ValueKind: JsonValueKind.Number } element:
-                return element.TryGetInt32(out parsed);
-            case string text:
-                return int.TryParse(text, out parsed);
-            default:
-                parsed = 0;
-                return false;
-        }
-    }
+    private static bool TryGetIntValue(object value, out int parsed) =>
+        ContentParameters.TryInt(value, out parsed);
 
     private static bool TryGetFloatMember(IReadOnlyDictionary<string, object> members, string key, out float parsed)
     {
         parsed = 0f;
-        if (!members.TryGetValue(key, out var value) || value is null)
-        {
-            return false;
-        }
-
-        switch (value)
-        {
-            case float f:
-                parsed = f;
-                return true;
-            case double d:
-                parsed = (float)d;
-                return true;
-            case int i:
-                parsed = i;
-                return true;
-            case JsonElement { ValueKind: JsonValueKind.Number } element:
-                return element.TryGetSingle(out parsed);
-            default:
-                return false;
-        }
+        return members.TryGetValue(key, out var value) &&
+            value is not null &&
+            ContentParameters.TryFloat(value, out parsed) &&
+            float.IsFinite(parsed);
     }
 
     /// <summary>
@@ -1434,7 +1614,7 @@ public sealed class ContentDefinitionValidator
     private static void ValidateAttachSlotParams(
         EContentCategory category,
         string definitionId,
-        Dictionary<string, object>? parameters,
+        IReadOnlyDictionary<string, object>? parameters,
         GameDefinitionStore store,
         List<ContentDefinitionValidationError> errors)
     {
@@ -1470,7 +1650,7 @@ public sealed class ContentDefinitionValidator
     }
 
     /// <summary><c>params.slotSelection</c> 取值判定（AttachSlotBuff 的槽位选择写法）。</summary>
-    private static bool IsKnownSlotSelection(Dictionary<string, object>? parameters)
+    private static bool IsKnownSlotSelection(IReadOnlyDictionary<string, object>? parameters)
     {
         var selection = GetStringParam(parameters, "slotSelection");
         return string.Equals(selection, "randomNonEmpty", StringComparison.OrdinalIgnoreCase) ||
@@ -1482,7 +1662,7 @@ public sealed class ContentDefinitionValidator
     private static void ValidateOrbTypeIdInParams(
         EContentCategory category,
         string definitionId,
-        Dictionary<string, object>? parameters,
+        IReadOnlyDictionary<string, object>? parameters,
         GameDefinitionStore store,
         List<ContentDefinitionValidationError> errors)
     {
@@ -1509,7 +1689,7 @@ public sealed class ContentDefinitionValidator
     private static void ValidateBuffRemovalParams(
         EContentCategory category,
         string definitionId,
-        Dictionary<string, object>? parameters,
+        IReadOnlyDictionary<string, object>? parameters,
         GameDefinitionStore store,
         List<ContentDefinitionValidationError> errors)
     {
@@ -1536,7 +1716,7 @@ public sealed class ContentDefinitionValidator
 
     private static void ValidateGameplayTags(GameDefinitionStore store, List<ContentDefinitionValidationError> errors)
     {
-        foreach (var gameplayTag in store.GameplayTags.Values)
+        foreach (var gameplayTag in store.GameplayTags.Values.OrderBy(static tag => tag.Id, StringComparer.Ordinal))
         {
             if (!IsValidGameplayTagString(gameplayTag.Id))
             {
@@ -1562,6 +1742,25 @@ public sealed class ContentDefinitionValidator
                         gameplayTag.Id,
                         $"Unknown gameplay tag parent '{gameplayTag.Parent}'."));
                 }
+                else
+                {
+                    var seen = new HashSet<string>(StringComparer.Ordinal) { gameplayTag.Id };
+                    var current = gameplayTag.Parent;
+                    while (!string.IsNullOrWhiteSpace(current) &&
+                           store.TryGetGameplayTag(current, out var parentTag))
+                    {
+                        if (!seen.Add(current))
+                        {
+                            errors.Add(new ContentDefinitionValidationError(
+                                EContentCategory.GameplayTag,
+                                gameplayTag.Id,
+                                $"Gameplay tag parent cycle detected at '{current}'."));
+                            break;
+                        }
+
+                        current = parentTag.Parent;
+                    }
+                }
             }
         }
     }
@@ -1578,7 +1777,7 @@ public sealed class ContentDefinitionValidator
                     "lifestealScale must be finite and not negative."));
             }
 
-            ValidateDamageExecutions(gameplayEffect, errors);
+            ValidateDamageExecutions(gameplayEffect, store, errors);
             ValidateBuffRefs(EContentCategory.GameplayEffect, gameplayEffect.Id, gameplayEffect.DomainBuffRefs, store, errors);
             foreach (var reference in gameplayEffect.DomainBuffRefs)
                 if (store.TryGetBuff(reference.BuffId, out var domainBuff) &&
@@ -1597,6 +1796,14 @@ public sealed class ContentDefinitionValidator
                         $"Unknown attributeId '{modifier.AttributeId}' in modifier."));
                 }
 
+                if (!Enum.IsDefined(modifier.Operation))
+                {
+                    errors.Add(new ContentDefinitionValidationError(
+                        EContentCategory.GameplayEffect,
+                        gameplayEffect.Id,
+                        $"Unsupported modifier operation '{modifier.Operation}'."));
+                }
+
                 if (modifier.Magnitude.Kind is not (EMagnitudeKind.Scalar or EMagnitudeKind.SetByCaller or EMagnitudeKind.AttributeBased))
                 {
                     errors.Add(new ContentDefinitionValidationError(
@@ -1605,12 +1812,30 @@ public sealed class ContentDefinitionValidator
                         $"Unsupported gameplay effect magnitude kind '{modifier.Magnitude.Kind}'."));
                 }
 
-                if (!float.IsFinite(modifier.Magnitude.Scalar) || !float.IsFinite(modifier.Magnitude.Coefficient))
+                if (!AreMagnitudeNumbersFinite(modifier.Magnitude))
                 {
                     errors.Add(new ContentDefinitionValidationError(
                         EContentCategory.GameplayEffect,
                         gameplayEffect.Id,
                         $"Modifier on '{modifier.AttributeId}' requires finite scalar/coefficient."));
+                }
+
+                if (modifier.Magnitude.Kind == EMagnitudeKind.AttributeBased)
+                {
+                    if (string.IsNullOrWhiteSpace(modifier.Magnitude.AttributeId))
+                    {
+                        errors.Add(new ContentDefinitionValidationError(
+                            EContentCategory.GameplayEffect,
+                            gameplayEffect.Id,
+                            "AttributeBased magnitude requires attributeId."));
+                    }
+                    else if (store.Attributes.Count > 0 && !store.TryGetAttribute(modifier.Magnitude.AttributeId, out _))
+                    {
+                        errors.Add(new ContentDefinitionValidationError(
+                            EContentCategory.GameplayEffect,
+                            gameplayEffect.Id,
+                            $"Unknown AttributeBased attributeId '{modifier.Magnitude.AttributeId}'."));
+                    }
                 }
             }
 
@@ -1642,6 +1867,7 @@ public sealed class ContentDefinitionValidator
     /// </summary>
     private static void ValidateDamageExecutions(
         GameplayEffectDefDto gameplayEffect,
+        GameDefinitionStore store,
         List<ContentDefinitionValidationError> errors)
     {
         foreach (var execution in gameplayEffect.Executions)
@@ -1657,6 +1883,16 @@ public sealed class ContentDefinitionValidator
                     EContentCategory.GameplayEffect,
                     gameplayEffect.Id,
                     "Damage execution attackScale must be finite."));
+            }
+
+            if (!string.IsNullOrWhiteSpace(execution.AttackAttribute) &&
+                store.Attributes.Count > 0 &&
+                !store.TryGetAttribute(execution.AttackAttribute, out _))
+            {
+                errors.Add(new ContentDefinitionValidationError(
+                    EContentCategory.GameplayEffect,
+                    gameplayEffect.Id,
+                    $"Unknown damage execution attackAttribute '{execution.AttackAttribute}'."));
             }
 
             if (DamageTypeParser.TryParse(execution.DamageType, execution.Element, out _, out var error))
@@ -1712,7 +1948,7 @@ public sealed class ContentDefinitionValidator
     private static void ValidateDetonateBuffParams(
         EContentCategory category,
         string definitionId,
-        Dictionary<string, object>? parameters,
+        IReadOnlyDictionary<string, object>? parameters,
         GameDefinitionStore store,
         List<ContentDefinitionValidationError> errors)
     {
@@ -1755,17 +1991,19 @@ public sealed class ContentDefinitionValidator
         }
     }
 
-    private static void ValidateBuffIdInParams(
-        EffectDto effect,
+    private static void ValidateApplyBuffParams(
+        EContentCategory category,
+        string definitionId,
+        IReadOnlyDictionary<string, object>? parameters,
         GameDefinitionStore store,
         List<ContentDefinitionValidationError> errors)
     {
-        var buffId = GetStringParam(effect.Params, "buffId");
-        if (buffId is null)
+        var buffId = GetStringParam(parameters, "buffId");
+        if (string.IsNullOrWhiteSpace(buffId))
         {
             errors.Add(new ContentDefinitionValidationError(
-                EContentCategory.Effect,
-                effect.Id,
+                category,
+                definitionId,
                 "ApplyBuff requires params.buffId."));
             return;
         }
@@ -1773,8 +2011,8 @@ public sealed class ContentDefinitionValidator
         if (!store.TryGetBuff(buffId, out _))
         {
             errors.Add(new ContentDefinitionValidationError(
-                EContentCategory.Effect,
-                effect.Id,
+                category,
+                definitionId,
                 $"Unknown buffId '{buffId}'."));
         }
     }
@@ -1795,11 +2033,12 @@ public sealed class ContentDefinitionValidator
                     definitionId,
                     $"Unknown effectId '{effectRef.EffectId}'."));
             }
-            else if (referencedEffect.Kind == EEffectKind.SetDomain &&
-                     effectRef.Params is not null &&
-                     effectRef.Params.ContainsKey("gameplayEffectId"))
+            else if (effectRef.Params is { Count: > 0 })
             {
-                ValidateGameplayEffectIdParam(category, definitionId, referencedEffect.Kind.ToString(), effectRef.Params, store, errors);
+                // 引用级参数覆写会改写 buffId / withTags / orbTypeId / percent 等关键参数，
+                // 必须按合并后的有效参数重新做一次类型校验，避免绕过定义本体的校验。
+                var merged = ContentParameters.Merge(referencedEffect.Params, effectRef.Params);
+                ValidateEffectKindParams(category, definitionId, referencedEffect.Kind, merged, store, errors);
             }
 
             // 钩子 ref 的 targetFilter 与运行时参数覆盖同样在准入阶段校验。
@@ -1824,7 +2063,7 @@ public sealed class ContentDefinitionValidator
                 errors.Add(new(category, id, "Mechanisms require unique nonempty IDs, finite maxHpDamagePercent in (0,100000] and a valid trigger turn."));
     }
 
-    private static void ValidateSummonParams(EContentCategory category, string id, Dictionary<string, object>? parameters,
+    private static void ValidateSummonParams(EContentCategory category, string id, IReadOnlyDictionary<string, object>? parameters,
         GameDefinitionStore store, List<ContentDefinitionValidationError> errors)
     {
         if (parameters is null || !store.TryGetEnemy(GetStringParam(parameters, "enemyId") ?? "", out _))
@@ -1832,13 +2071,26 @@ public sealed class ContentDefinitionValidator
             errors.Add(new(category, id, "SummonEnemy requires a valid params.enemyId."));
             return;
         }
+
         foreach (var key in new[] { "count", "maxAlive" })
         {
-            var value = ContentParameters.ReadInt(parameters, key, key == "count" ? 1 : 0);
-            if (value is < 1 or > 16)
+            var hasKey = parameters.TryGetValue(key, out var raw);
+            if (!hasKey)
+            {
+                if (key == "maxAlive")
+                {
+                    errors.Add(new(category, id, "SummonEnemy maxAlive must be an integer in 1..16."));
+                }
+
+                continue;
+            }
+
+            if (raw is null || !ContentParameters.TryInt(raw, out var value) || value is < 1 or > 16)
+            {
                 errors.Add(new(category, id, $"SummonEnemy {key} must be an integer in 1..16."));
-            ValidateIntParam(category, id, parameters, key, errors, allowNegative: false, maximum: 16);
+            }
         }
+
         ValidateBoolParam(category, id, parameters, "trackLifeBarSummons", errors);
         ValidateIntParam(category, id, parameters, "maxSummons", errors, allowNegative: false, maximum: 100);
         if (parameters.TryGetValue("trackLifeBarSummons", out var track) &&
@@ -1865,20 +2117,10 @@ public sealed class ContentDefinitionValidator
                     definitionId,
                     $"Unknown actionId '{actionRef.ActionId}'."));
             }
-            else
+            else if (actionRef.Params is { Count: > 0 })
             {
-                if (referencedAction.Kind == ESkillActionKind.SummonEnemy)
-                {
-                    ValidateSummonParams(category, definitionId,
-                        new Dictionary<string, object>(ContentParameters.Merge(referencedAction.Params, actionRef.Params)), store, errors);
-                }
-
-                if (referencedAction.Kind is ESkillActionKind.ApplyGameplayEffect or ESkillActionKind.RemoveGameplayEffect or ESkillActionKind.SetDomain &&
-                    actionRef.Params is not null &&
-                    actionRef.Params.ContainsKey("gameplayEffectId"))
-                {
-                    ValidateGameplayEffectIdParam(category, definitionId, referencedAction.Kind.ToString(), actionRef.Params, store, errors);
-                }
+                var merged = ContentParameters.Merge(referencedAction.Params, actionRef.Params);
+                ValidateSkillActionKindParams(category, definitionId, referencedAction.Kind, merged, store, errors);
             }
 
             ValidateTargetFilterCondition(category, definitionId, actionRef.Params, errors);
@@ -1949,11 +2191,11 @@ public sealed class ContentDefinitionValidator
     private static bool HasMixedExecutions(GameplayEffectDefDto gameplayEffect)
     {
         var hasDamage = gameplayEffect.Executions.Any(execution =>
-            string.Equals(execution.Kind, DamageExecution.DamageKind, StringComparison.Ordinal));
+            string.Equals(execution.Kind, DamageExecution.DamageKind, StringComparison.OrdinalIgnoreCase));
         var hasSupport = gameplayEffect.Modifiers.Count > 0 ||
             gameplayEffect.DomainBuffRefs.Count > 0 ||
             gameplayEffect.Executions.Any(execution =>
-                !string.Equals(execution.Kind, DamageExecution.DamageKind, StringComparison.Ordinal));
+                !string.Equals(execution.Kind, DamageExecution.DamageKind, StringComparison.OrdinalIgnoreCase));
         return hasDamage && hasSupport;
     }
 
@@ -1961,7 +2203,7 @@ public sealed class ContentDefinitionValidator
         EContentCategory category,
         string definitionId,
         string kindName,
-        Dictionary<string, object>? parameters,
+        IReadOnlyDictionary<string, object>? parameters,
         GameDefinitionStore store,
         List<ContentDefinitionValidationError> errors)
     {
@@ -1973,7 +2215,7 @@ public sealed class ContentDefinitionValidator
                 definitionId,
                 $"{kindName} requires params.gameplayEffectId."));
         }
-        else if (store.GameplayEffects.Count > 0 && !store.TryGetGameplayEffect(gameplayEffectId, out _))
+        else if (!store.TryGetGameplayEffect(gameplayEffectId, out _))
         {
             errors.Add(new ContentDefinitionValidationError(
                 category,
@@ -2040,9 +2282,9 @@ public sealed class ContentDefinitionValidator
         return true;
     }
 
-    private static string? GetStringParam(Dictionary<string, object>? parameters, string key)
+    private static string? GetStringParam(IReadOnlyDictionary<string, object>? parameters, string key)
     {
-        if (parameters is null || !parameters.TryGetValue(key, out var value))
+        if (parameters is null || !parameters.TryGetValue(key, out var value) || value is null)
         {
             return null;
         }
@@ -2052,17 +2294,19 @@ public sealed class ContentDefinitionValidator
             return text;
         }
 
-        if (value is System.Text.Json.JsonElement element && element.ValueKind == System.Text.Json.JsonValueKind.String)
+        if (value is System.Text.Json.JsonElement element)
         {
-            return element.GetString();
+            return element.ValueKind == System.Text.Json.JsonValueKind.String
+                ? element.GetString()
+                : null;
         }
 
-        return value.ToString();
+        return Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    private static int? GetIntParam(Dictionary<string, object>? parameters, string key)
+    private static int? GetIntParam(IReadOnlyDictionary<string, object>? parameters, string key)
     {
-        if (parameters is null || !parameters.TryGetValue(key, out var value))
+        if (parameters is null || !parameters.TryGetValue(key, out var value) || value is null)
         {
             return null;
         }
@@ -2070,9 +2314,9 @@ public sealed class ContentDefinitionValidator
         return ContentParameters.TryInt(value, out var parsed) ? parsed : null;
     }
 
-    private static IReadOnlyList<string>? GetStringListParam(Dictionary<string, object>? parameters, string key)
+    private static IReadOnlyList<string>? GetStringListParam(IReadOnlyDictionary<string, object>? parameters, string key)
     {
-        if (parameters is null || !parameters.TryGetValue(key, out var value))
+        if (parameters is null || !parameters.TryGetValue(key, out var value) || value is null)
         {
             return null;
         }
@@ -2098,13 +2342,52 @@ public sealed class ContentDefinitionValidator
         // 程序化构造的 store（测试 / 工具）传内存列表，与 JSON 反序列化路径同语义。
         if (value is IEnumerable<object> list)
         {
-            var result = list
-                .Select(item => item.ToString() ?? string.Empty)
-                .Where(text => !string.IsNullOrWhiteSpace(text))
-                .ToList();
-            return result.Count > 0 ? result : null;
+            var result = new List<string>();
+            foreach (var item in list)
+            {
+                var text = item switch
+                {
+                    null => null,
+                    string direct => direct,
+                    System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.String } json =>
+                        json.GetString(),
+                    _ => item.ToString(),
+                };
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    result.Add(text);
+                }
+            }
+
+            return result;
         }
 
         return null;
+    }
+
+    private static readonly Dictionary<string, string> LegacyStatAttributeAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["hpCap"] = AttributeIds.MaxHealth,
+        ["maxHp"] = AttributeIds.MaxHealth,
+        ["attack"] = AttributeIds.Attack,
+        ["defense"] = AttributeIds.Defense,
+        ["physicalAttack"] = AttributeIds.Attack,
+        ["magicAttack"] = AttributeIds.Attack,
+        ["physicalDefense"] = AttributeIds.Defense,
+        ["magicDefense"] = AttributeIds.Defense,
+        ["healPower"] = AttributeIds.HealPower,
+        ["maxEnergy"] = AttributeIds.MaxEnergy,
+        ["initialEnergy"] = AttributeIds.InitialEnergy,
+    };
+
+    private static bool IsKnownStatAttribute(GameDefinitionStore store, string attributeId)
+    {
+        if (store.TryGetAttribute(attributeId, out _))
+        {
+            return true;
+        }
+
+        return LegacyStatAttributeAliases.TryGetValue(attributeId, out var mapped) &&
+            store.TryGetAttribute(mapped, out _);
     }
 }

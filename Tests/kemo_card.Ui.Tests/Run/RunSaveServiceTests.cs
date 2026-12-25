@@ -209,6 +209,99 @@ public sealed class RunSaveServiceTests
 
     #endregion
 
+    #region 存档完整性：排序 / 清理 / 结构校验
+
+    [Test]
+    public void Save_removes_stale_run_id_files_but_keeps_current_backup()
+    {
+        var service = new RunSaveService(_tempDir);
+        var oldDto = new RunDto { RunId = "r-old", RunSeed = 1 };
+        Assert.That(service.Save(oldDto), Is.True);
+        Assert.That(service.Save(oldDto with { SharedGold = 5 }), Is.True);
+        Assert.That(File.Exists(Path.Combine(_tempDir, "r-old.json")), Is.True);
+        Assert.That(File.Exists(Path.Combine(_tempDir, "r-old.bak.json")), Is.True);
+
+        Assert.That(service.Save(new RunDto { RunId = "r-new", RunSeed = 2 }), Is.True);
+
+        Assert.That(File.Exists(Path.Combine(_tempDir, "r-old.json")), Is.False);
+        Assert.That(File.Exists(Path.Combine(_tempDir, "r-old.bak.json")), Is.False);
+        Assert.That(service.LoadOrDefault().RunId, Is.EqualTo("r-new"));
+    }
+
+    [Test]
+    public void LoadOrDefault_picks_newest_primary_by_write_time()
+    {
+        var service = new RunSaveService(_tempDir);
+        var older = Path.Combine(_tempDir, "r-older.json");
+        var newer = Path.Combine(_tempDir, "r-newer.json");
+        File.WriteAllText(older, """{"runId":"r-older","schemaVersion":6,"runSeed":1}""");
+        File.WriteAllText(newer, """{"runId":"r-newer","schemaVersion":6,"runSeed":2}""");
+        File.SetLastWriteTimeUtc(older, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(newer, new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+
+        Assert.That(service.LoadOrDefault().RunId, Is.EqualTo("r-newer"));
+    }
+
+    [Test]
+    public void Null_on_disk_is_archived_as_unusable_primary()
+    {
+        var service = new RunSaveService(_tempDir);
+        File.WriteAllText(Path.Combine(_tempDir, "r-null.json"), "null");
+
+        var loaded = service.LoadOrDefault();
+
+        Assert.That(loaded.RunId, Is.Empty);
+        Assert.That(File.Exists(Path.Combine(_tempDir, "r-null.json")), Is.False);
+        Assert.That(Directory.GetFiles(_tempDir, "*.corrupt.*.json"), Has.Length.EqualTo(1));
+    }
+
+    [TestCase(ERunPhase.Battle)]
+    [TestCase(ERunPhase.BattleEnd)]
+    [TestCase(ERunPhase.Finished)]
+    public void Combat_and_finished_phases_are_not_restorable(ERunPhase phase)
+    {
+        var dto = new RunDto
+        {
+            RunId = "r-phase",
+            Phase = phase,
+            CharacterPool = [new CharacterPoolEntryDto { DefinitionId = "hero", InstanceId = "inst-1" }],
+        }.Normalize();
+
+        Assert.That(dto.HasRestorableStructure(), Is.False);
+    }
+
+    [TestCase(0)]
+    [TestCase(-10)]
+    public void Non_positive_ring_and_negative_gold_are_not_restorable(int value)
+    {
+        Assert.That(new RunDto { RunId = "r-ring", CurrentRing = value }.Normalize().HasRestorableStructure(), Is.False);
+        Assert.That(new RunDto { RunId = "r-gold", SharedGold = -1 }.Normalize().HasRestorableStructure(), Is.False);
+    }
+
+    [Test]
+    public void Current_ring_beyond_max_and_duplicate_character_index_are_not_restorable()
+    {
+        Assert.That(new RunDto { RunId = "r-max", CurrentRing = 4, MaxRing = 3 }.Normalize().HasRestorableStructure(), Is.False);
+
+        var dto = new RunDto
+        {
+            RunId = "r-dup-index",
+            CharacterPool =
+            [
+                new CharacterPoolEntryDto { DefinitionId = "hero", InstanceId = "inst-1" },
+            ],
+            PlayerStates =
+            [
+                new PlayerRunStateDto { ActiveCharacterIndex = 0 },
+                new PlayerRunStateDto { ActiveCharacterIndex = 0 },
+                new PlayerRunStateDto(),
+            ],
+        }.Normalize();
+        Assert.That(dto.HasRestorableStructure(), Is.False);
+    }
+
+    #endregion
+
     #region P1：schema 版本语义
 
     [TestCase(4)]

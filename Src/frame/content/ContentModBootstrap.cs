@@ -35,6 +35,12 @@ public static class ContentModBootstrap
         foreach (var sourceDir in Directory.EnumerateDirectories(bundledModsSourceDirectory))
         {
             var folderName = Path.GetFileName(sourceDir);
+            if (folderName.EndsWith(".staging", StringComparison.OrdinalIgnoreCase) ||
+                folderName.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var destDir = Path.Combine(modRootDirectory, folderName);
             EnsureModCopied(sourceDir, destDir, forceRefresh);
         }
@@ -42,6 +48,24 @@ public static class ContentModBootstrap
 
     private static void EnsureModCopied(string sourceDir, string destDir, bool forceRefresh)
     {
+        var stagingDir = destDir + ".staging";
+        var backupDir = destDir + ".bak";
+
+        // 上次进程中断可能留下「旧目录已改名、暂存尚未就位」的现场，先恢复旧安装。
+        if (!Directory.Exists(destDir) && Directory.Exists(backupDir))
+        {
+            try
+            {
+                Directory.Move(backupDir, destDir);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // 恢复失败时保留备份，继续尝试用新暂存覆盖安装。
+            }
+        }
+
+        DeleteDirectoryIfExists(stagingDir);
+
         if (!TryReadManifestVersion(sourceDir, out var bundledVersion))
         {
             return;
@@ -55,22 +79,41 @@ public static class ContentModBootstrap
             {
                 return;
             }
-
-            DeleteDirectoryIfExists(destDir);
         }
-
-        var stagingDir = destDir + ".staging";
-        DeleteDirectoryIfExists(stagingDir);
 
         try
         {
+            // 先完整拷贝到临时目录，全部成功后再原子切换；中途失败不会清空已安装的 Mod。
             CopyDirectoryRecursive(sourceDir, stagingDir);
+
             if (Directory.Exists(destDir))
             {
-                DeleteDirectoryIfExists(destDir);
+                DeleteDirectoryIfExists(backupDir);
+                Directory.Move(destDir, backupDir);
             }
 
-            Directory.Move(stagingDir, destDir);
+            try
+            {
+                Directory.Move(stagingDir, destDir);
+            }
+            catch
+            {
+                if (!Directory.Exists(destDir) && Directory.Exists(backupDir))
+                {
+                    try
+                    {
+                        Directory.Move(backupDir, destDir);
+                    }
+                    catch (Exception restoreEx) when (restoreEx is IOException or UnauthorizedAccessException)
+                    {
+                        // 回滚失败时保留 backupDir，下一次启动会尝试恢复。
+                    }
+                }
+
+                throw;
+            }
+
+            DeleteDirectoryIfExists(backupDir);
         }
         catch
         {
@@ -100,7 +143,7 @@ public static class ContentModBootstrap
             version = manifest.Version;
             return true;
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             return false;
         }

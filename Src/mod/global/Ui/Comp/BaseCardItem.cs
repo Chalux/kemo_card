@@ -137,6 +137,7 @@ public partial class BaseCardItem : Control
         ApplyBodyFit();
         ApplyTiltState();
         PushShaderState();
+        SetProcess(EnableTilt);
     }
 
     /// <summary>
@@ -148,6 +149,7 @@ public partial class BaseCardItem : Control
     {
         base._EnterTree();
         _binder.OnMouseEnterExit(this, OnHoverTipEntered, OnHoverTipExited);
+        SetProcess(EnableTilt);
         if (_owner is not null && _owner.Visible && _ownerName is not null)
             ApplyOwnerBadge();
     }
@@ -204,6 +206,8 @@ public partial class BaseCardItem : Control
         ResetTilt();
         _pressed = false;
         _longPressFired = false;
+        _hoverTipActive = false;
+        SetProcess(false);
         KeywordTipService.Current?.HideTips(this);
     }
 
@@ -259,6 +263,12 @@ public partial class BaseCardItem : Control
         if (!wasPressed || longPressFired)
         {
             // 长按已经处理过本次手势（鼠标移出后抬起等）：不再触发单击。
+            return;
+        }
+
+        if (!new Rect2(Vector2.Zero, Size).HasPoint(mb.Position))
+        {
+            // 按下后拖出卡面再松手：视为取消本次点击。
             return;
         }
 
@@ -516,6 +526,8 @@ public partial class BaseCardItem : Control
     private void OnHoverTipExited()
     {
         _hoveredVisual = false;
+        _pressed = false;
+        CancelLongPressDelay();
         RefreshHoverJuice();
         _tiltTarget = Vector2.Zero;
         Hovered?.Invoke(this, null);
@@ -586,6 +598,7 @@ public partial class BaseCardItem : Control
     /// </summary>
     private void ApplyTiltState()
     {
+        SetProcess(EnableTilt);
         if (_body is null)
             return;
 
@@ -731,11 +744,12 @@ public partial class BaseCardItem : Control
         }
 
         var resolveSkill = (string id) => store.TryGetSkill(id, out var skill) ? skill : null;
-        var tip = CardSummaryBuilder.Build(
+        var tip = CardSummaryBuilder.BuildWithRaw(
             _card,
             resolveSkill,
             Localization.Tr,
             cardId => CardSummaryBuilder.ResolveExclusiveCharacterName(store, cardId, Localization.Tr),
+            out var rawDesc,
             store,
             _valueResolver);
 
@@ -745,7 +759,6 @@ public partial class BaseCardItem : Control
         }
 
         var tips = new List<(string Title, string Desc)> { (tip.Title, tip.Body) };
-        var rawDesc = CardDescBuilder.Build(_card, resolveSkill, Localization.Tr, store, _valueResolver);
         tips.AddRange(KeywordTipService.BuildKeywordEffectTips(rawDesc, KeywordCatalog.Shared, Localization.Tr));
         service.ShowCustomTips(this, tips, PreferTipSide);
     }

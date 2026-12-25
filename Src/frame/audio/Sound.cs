@@ -4,7 +4,7 @@ namespace KemoCard.Frame.Audio;
 
 public static class Sound
 {
-    private static ISoundService _implementation = NullSoundService.Instance;
+    private static volatile ISoundService _implementation = NullSoundService.Instance;
 
     public static void Configure(ISoundService implementation)
     {

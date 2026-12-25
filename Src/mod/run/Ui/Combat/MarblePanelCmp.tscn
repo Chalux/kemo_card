@@ -4,8 +4,10 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/MarbleBoardCmp.cs" id="3_board"]
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/MarbleCCountListCmp.cs" id="4_ccount"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/MarbleCCountItem.tscn" id="5_ccount_item"]
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/MarbleQueueStripCmp.cs" id="6_queue_strip"]
 
-[node name="MarblePanelCmp" type="Control" node_paths=PackedStringArray("_board", "_lblTitle", "_lblStats", "_lblQueue", "_queueScroll", "_btnToggle", "_btnCollapse", "_face", "_margin", "_sfx", "_ccountList")]
+[node name="MarblePanelCmp" type="Control" node_paths=PackedStringArray("_board", "_lblTitle", "_lblStats", "_lblQueue", "_queueScroll", "_btnToggle", "_btnCollapse", "_face", "_margin", "_sfx", "_ccountList", "_queueStrip", "_panelVfx")]
 texture_filter = 1
 custom_minimum_size = Vector2(184, 0)
 layout_mode = 3
@@ -25,6 +27,8 @@ _face = NodePath("Face")
 _margin = NodePath("Margin")
 _sfx = NodePath("SfxPlayer")
 _ccountList = NodePath("CCountList")
+_queueStrip = NodePath("Margin/VBox/QueueScroll/QueueStrip")
+_panelVfx = NodePath("EnergyCometOverlay")
 
 [node name="Face" type="Panel" parent="."]
 layout_mode = 1
@@ -92,13 +96,68 @@ theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
 
-[node name="Board" type="Control" parent="Margin/VBox"]
+[node name="Board" type="Control" parent="Margin/VBox" node_paths=PackedStringArray("_backdropRect", "_energyShaderRect", "_underGlowLayer", "_overGlowLayer", "_hudLayer")]
 clip_contents = true
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("3_board")
+_backdropRect = NodePath("BackdropShaderLayer")
+_energyShaderRect = NodePath("EnergyShaderLayer")
+_underGlowLayer = NodePath("UnderGlowLayer")
+_overGlowLayer = NodePath("OverGlowLayer")
+_hudLayer = NodePath("HudLayer")
+
+[node name="BackdropShaderLayer" type="ColorRect" parent="Margin/VBox/Board"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0980392, 0.0941176, 0.184314, 1)
+
+[node name="UnderGlowLayer" type="Control" parent="Margin/VBox/Board"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="EnergyShaderLayer" type="ColorRect" parent="Margin/VBox/Board"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
+[node name="OverGlowLayer" type="Control" parent="Margin/VBox/Board"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HudLayer" type="Control" parent="Margin/VBox/Board"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="QueueScroll" type="ScrollContainer" parent="Margin/VBox"]
 custom_minimum_size = Vector2(0, 36)
@@ -106,6 +165,7 @@ layout_mode = 2
 horizontal_scroll_mode = 0
 
 [node name="Queue" type="Label" parent="Margin/VBox/QueueScroll"]
+visible = false
 custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -113,6 +173,12 @@ mouse_filter = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
+
+[node name="QueueStrip" type="Control" parent="Margin/VBox/QueueScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("6_queue_strip")
 
 [node name="SfxPlayer" type="AudioStreamPlayer" parent="."]
 max_polyphony = 8
@@ -129,3 +195,14 @@ grow_horizontal = 1
 mouse_filter = 2
 theme_override_constants/separation = 6
 script = ExtResource("4_ccount")
+_itemScene = ExtResource("5_ccount_item")
+
+[node name="EnergyCometOverlay" type="Control" parent="."]
+z_index = 10
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

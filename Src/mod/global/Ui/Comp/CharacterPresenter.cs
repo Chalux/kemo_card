@@ -29,7 +29,23 @@ public partial class CharacterPresenter : Control
     [Export] private TextureRect? _portrait;
     [Export] private AnimatedSprite2D? _animSprite;
     [Export] public Texture2D? FallbackPortrait { get; set; }
-    [Export] public bool EnableIdleBreath { get; set; }
+
+    private bool _enableIdleBreath;
+
+    [Export]
+    public bool EnableIdleBreath
+    {
+        get => _enableIdleBreath;
+        set
+        {
+            if (_enableIdleBreath == value)
+                return;
+
+            _enableIdleBreath = value;
+            if (IsInsideTree())
+                SetProcess(value);
+        }
+    }
 
     private CharacterDto? _character;
     private CharacterPresentationDto? _presentation;
@@ -41,6 +57,8 @@ public partial class CharacterPresenter : Control
     private int _playSequence;
     private double _breathElapsed;
     private Tween? _fxTween;
+    private TaskCompletionSource<bool>? _fxCompletion;
+    private int _fxGeneration;
 
     public bool HasPresentation => _hasPresentation;
 
@@ -53,15 +71,15 @@ public partial class CharacterPresenter : Control
 
     public override void _ExitTree()
     {
-        _fxTween?.Kill();
-        _fxTween = null;
+        CancelFxTween();
+        _playSequence++;
         base._ExitTree();
     }
 
     public override void _Process(double delta)
     {
         if (!EnableIdleBreath || _hasPresentation || _portrait is null || !_portrait.Visible
-            || !UiJuice.CanAnimate(_portrait))
+            || !GodotObject.IsInstanceValid(_portrait) || !UiJuice.CanAnimate(_portrait))
         {
             return;
         }
@@ -79,9 +97,8 @@ public partial class CharacterPresenter : Control
     /// <summary>重置受击闪白、预告光、封印去饱和与像素溶解等材质参数（对象池复用时必调）。</summary>
     public void ResetVisualEffects()
     {
-        _fxTween?.Kill();
-        _fxTween = null;
-        if (Material is not ShaderMaterial sm)
+        CancelFxTween();
+        if (Material is not ShaderMaterial sm || !GodotObject.IsInstanceValid(sm))
             return;
 
         sm.SetShaderParameter("hit_flash", 0f);
@@ -96,47 +113,95 @@ public partial class CharacterPresenter : Control
             sm.SetShaderParameter("desaturate", isSealed ? 0.85f : 0f);
     }
 
-    public async Task PlayHitFlashAsync(float duration)
-    {
-        if (Material is not ShaderMaterial sm || !IsInsideTree() || duration <= 0f)
-            return;
+    public Task PlayHitFlashAsync(float duration) =>
+        PlayFxAsync(duration, (tween, sm) =>
+        {
+            sm.SetShaderParameter("hit_flash", 1f);
+            tween.TweenMethod(
+                    Callable.From<float>(v =>
+                    {
+                        if (GodotObject.IsInstanceValid(sm))
+                            sm.SetShaderParameter("hit_flash", v);
+                    }),
+                    1f, 0f, duration)
+                .SetTrans(Tween.TransitionType.Quart).SetEase(Tween.EaseType.Out);
+        });
 
-        _fxTween?.Kill();
-        sm.SetShaderParameter("hit_flash", 1f);
-        _fxTween = CreateTween();
-        _fxTween.TweenMethod(Callable.From<float>(v => sm.SetShaderParameter("hit_flash", v)), 1f, 0f, duration)
-            .SetTrans(Tween.TransitionType.Quart).SetEase(Tween.EaseType.Out);
-        await ToSignal(_fxTween, Tween.SignalName.Finished);
+    public Task PlayTelegraphAsync(Color tint, float duration) =>
+        PlayFxAsync(duration, (tween, sm) =>
+        {
+            var half = duration * 0.5f;
+            tween.TweenMethod(
+                    Callable.From<float>(v =>
+                    {
+                        if (GodotObject.IsInstanceValid(sm))
+                            sm.SetShaderParameter("rim_tint", new Color(tint.R, tint.G, tint.B, v));
+                    }),
+                    0f, 0.85f, half).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            tween.TweenMethod(
+                    Callable.From<float>(v =>
+                    {
+                        if (GodotObject.IsInstanceValid(sm))
+                            sm.SetShaderParameter("rim_tint", new Color(tint.R, tint.G, tint.B, v));
+                    }),
+                    0.85f, 0f, half).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        });
+
+    public Task PlayDissolveOutAsync(float duration) =>
+        PlayFxAsync(duration, (tween, sm) =>
+        {
+            sm.SetShaderParameter("dissolve", 0f);
+            tween.TweenMethod(
+                    Callable.From<float>(v =>
+                    {
+                        if (GodotObject.IsInstanceValid(sm))
+                            sm.SetShaderParameter("dissolve", v);
+                    }),
+                    0f, 1f, duration)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        });
+
+    private async Task PlayFxAsync(float duration, Action<Tween, ShaderMaterial> build)
+    {
+        if (Material is not ShaderMaterial sm || !GodotObject.IsInstanceValid(sm)
+            || !IsInsideTree() || duration <= 0f)
+        {
+            return;
+        }
+
+        CancelFxTween();
+        var generation = ++_fxGeneration;
+        var tween = CreateTween();
+        _fxTween = tween;
+        var completion = new TaskCompletionSource<bool>();
+        _fxCompletion = completion;
+        build(tween, sm);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            if (generation != _fxGeneration)
+                return;
+
+            _fxTween = null;
+            _fxCompletion = null;
+            completion.TrySetResult(true);
+        }));
+
+        await completion.Task;
+
+        if (generation != _fxGeneration || !GodotObject.IsInstanceValid(this) || !IsInsideTree())
+            return;
     }
 
-    public async Task PlayTelegraphAsync(Color tint, float duration)
+    /// <summary>取消当前特效 Tween 并唤醒等待方：Godot 的 <c>Tween.Kill()</c> 不会发出 <c>Finished</c>。</summary>
+    private void CancelFxTween()
     {
-        if (Material is not ShaderMaterial sm || !IsInsideTree() || duration <= 0f)
-            return;
-
-        _fxTween?.Kill();
-        var half = duration * 0.5f;
-        _fxTween = CreateTween();
-        _fxTween.TweenMethod(
-            Callable.From<float>(v => sm.SetShaderParameter("rim_tint", new Color(tint.R, tint.G, tint.B, v))),
-            0f, 0.85f, half).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-        _fxTween.TweenMethod(
-            Callable.From<float>(v => sm.SetShaderParameter("rim_tint", new Color(tint.R, tint.G, tint.B, v))),
-            0.85f, 0f, half).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-        await ToSignal(_fxTween, Tween.SignalName.Finished);
-    }
-
-    public async Task PlayDissolveOutAsync(float duration)
-    {
-        if (Material is not ShaderMaterial sm || !IsInsideTree() || duration <= 0f)
-            return;
-
-        _fxTween?.Kill();
-        sm.SetShaderParameter("dissolve", 0f);
-        _fxTween = CreateTween();
-        _fxTween.TweenMethod(Callable.From<float>(v => sm.SetShaderParameter("dissolve", v)), 0f, 1f, duration)
-            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-        await ToSignal(_fxTween, Tween.SignalName.Finished);
+        _fxGeneration++;
+        var tween = _fxTween;
+        _fxTween = null;
+        tween?.Kill();
+        var completion = _fxCompletion;
+        _fxCompletion = null;
+        completion?.TrySetResult(false);
     }
 
     public override void _Notification(int what)

@@ -490,4 +490,226 @@ public sealed class ContentDefinitionTests
         Assert.That(registry.Store.Characters["dis"].Disabled, Is.True);
         Assert.That(registry.Store.EnabledCharacters.Select(c => c.Id), Is.EqualTo(new[] { "en" }));
     }
+
+    [Test]
+    public void Validator_handles_null_and_missing_required_params_without_throwing()
+    {
+        var store = new GameDefinitionStore();
+        store.SkillActionsMutable["act.apply"] = new()
+        {
+            Id = "act.apply",
+            Kind = ESkillActionKind.ApplyBuff,
+            Params = new Dictionary<string, object> { ["buffId"] = null! },
+        };
+        store.SkillActionsMutable["act.shield"] = new()
+        {
+            Id = "act.shield",
+            Kind = ESkillActionKind.GainShield,
+            Params = new Dictionary<string, object> { ["amount"] = null! },
+        };
+        store.EffectsMutable["eff.draw"] = new()
+        {
+            Id = "eff.draw",
+            Kind = EEffectKind.ModifyDrawCount,
+            Params = new Dictionary<string, object>(),
+        };
+
+        List<ContentDefinitionValidationError> errors = null!;
+        Assert.DoesNotThrow(() => { errors = new ContentDefinitionValidator().Validate(store); });
+
+        Assert.That(errors.Any(e => e.DefinitionId == "act.apply" && e.Message.Contains("requires params.buffId")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "act.shield" && e.Message.Contains("params.amount")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "eff.draw" && e.Message.Contains("params.amount")), Is.True);
+    }
+
+    [Test]
+    public void Validator_rejects_dangling_gameplay_effect_even_when_no_gameplay_effects_are_defined()
+    {
+        var store = new GameDefinitionStore();
+        store.SkillActionsMutable["act.domain"] = new()
+        {
+            Id = "act.domain",
+            Kind = ESkillActionKind.SetDomain,
+            Params = new Dictionary<string, object> { ["gameplayEffectId"] = "ghost" },
+        };
+
+        var errors = new ContentDefinitionValidator().Validate(store);
+
+        Assert.That(errors.Any(e => e.DefinitionId == "act.domain" && e.Message.Contains("Unknown gameplayEffectId 'ghost'")), Is.True);
+    }
+
+    [Test]
+    public void Validator_rejects_invalid_buff_structure_and_scaled_magnitude_fields()
+    {
+        var store = new GameDefinitionStore();
+        store.AttributesMutable[AttributeIds.Attack] = new AttributeDefDto { Id = AttributeIds.Attack };
+        store.BuffsMutable["buff.bad"] = new()
+        {
+            Id = "buff.bad",
+            DurationType = EBuffDurationType.Turns,
+            Duration = 0,
+            MaxStacks = 0,
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = "MissingAttribute",
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto
+                    {
+                        Kind = EMagnitudeKind.BuffStacksScaled,
+                        BuffId = "missing.buff",
+                    },
+                },
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.Attack,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto
+                    {
+                        Kind = EMagnitudeKind.TeamMaxHealthStepScaled,
+                        Step = 0f,
+                    },
+                },
+            ],
+        };
+
+        var errors = new ContentDefinitionValidator().Validate(store);
+
+        Assert.That(errors.Any(e => e.DefinitionId == "buff.bad" && e.Message.Contains("maxStacks")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "buff.bad" && e.Message.Contains("duration")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "buff.bad" && e.Message.Contains("MissingAttribute")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "buff.bad" && e.Message.Contains("missing.buff")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "buff.bad" && e.Message.Contains("step")), Is.True);
+    }
+
+    [Test]
+    public void Validator_rejects_card_stats_element_event_pages_and_gameplay_tag_parent_cycle()
+    {
+        var store = new GameDefinitionStore();
+        store.AttributesMutable[AttributeIds.Health] = new AttributeDefDto { Id = AttributeIds.Health };
+        store.CardsMutable["card.bad"] = new()
+        {
+            Id = "card.bad",
+            Element = 16,
+            Stats = new CardStatBlockDto
+            {
+                Attributes = new Dictionary<string, float>(StringComparer.Ordinal)
+                {
+                    ["MissingAttribute"] = 1f,
+                    [AttributeIds.Health] = float.NaN,
+                },
+            },
+        };
+        store.EventsMutable["event.bad"] = new()
+        {
+            Id = "event.bad",
+            EventKind = EEventKind.Data,
+            Pages = [new EventPageDto { TextId = "page.0" }],
+            Options =
+            [
+                new EventOptionDto
+                {
+                    OptionId = "option",
+                    LabelId = "option.label",
+                    NextPageIndex = 1,
+                    Conditions = [new ConditionRefDto { Kind = "" }],
+                },
+            ],
+        };
+        store.GameplayTagsMutable["tag.a"] = new() { Id = "tag.a", Parent = "tag.b" };
+        store.GameplayTagsMutable["tag.b"] = new() { Id = "tag.b", Parent = "tag.a" };
+
+        var errors = new ContentDefinitionValidator().Validate(store);
+
+        Assert.That(errors.Any(e => e.DefinitionId == "card.bad" && e.Message.Contains("element")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "card.bad" && e.Message.Contains("MissingAttribute")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "card.bad" && e.Message.Contains("must be finite")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "event.bad" && e.Message.Contains("nextPageIndex")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "event.bad" && e.Message.Contains("non-empty kind")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "tag.a" && e.Message.Contains("cycle")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "tag.b" && e.Message.Contains("cycle")), Is.True);
+    }
+
+    [Test]
+    public void Validator_rejects_reference_param_overrides_that_bypass_kind_checks()
+    {
+        var store = new GameDefinitionStore();
+        store.BuffsMutable["buff.ok"] = new() { Id = "buff.ok" };
+        store.EffectsMutable["eff.apply"] = new()
+        {
+            Id = "eff.apply",
+            Kind = EEffectKind.ApplyBuff,
+            Params = new Dictionary<string, object> { ["buffId"] = "buff.ok" },
+        };
+        store.EffectsMutable["eff.chain"] = new()
+        {
+            Id = "eff.chain",
+            Kind = EEffectKind.ChainEffects,
+            EffectRefs =
+            [
+                new EffectRefDto
+                {
+                    EffectId = "eff.apply",
+                    Params = new Dictionary<string, object> { ["buffId"] = "buff.missing" },
+                },
+            ],
+        };
+        store.SkillActionsMutable["act.clear"] = new()
+        {
+            Id = "act.clear",
+            Kind = ESkillActionKind.RemoveBuff,
+            Params = new Dictionary<string, object> { ["buffId"] = "buff.ok" },
+        };
+        store.SkillsMutable["skill.bad"] = new()
+        {
+            Id = "skill.bad",
+            ActionRefs =
+            [
+                new SkillActionRefDto
+                {
+                    ActionId = "act.clear",
+                    Params = new Dictionary<string, object> { ["buffId"] = null! },
+                },
+            ],
+        };
+
+        var errors = new ContentDefinitionValidator().Validate(store);
+
+        Assert.That(errors.Any(e => e.DefinitionId == "eff.chain" && e.Message.Contains("buff.missing")), Is.True);
+        Assert.That(errors.Any(e => e.DefinitionId == "skill.bad" && e.Message.Contains("withTags")), Is.True);
+    }
+
+    [Test]
+    public void GameDefinitionStore_TryGet_and_Contains_handle_null_ids()
+    {
+        var store = new GameDefinitionStore();
+        Assert.That(store.TryGetCard(null!, out _), Is.False);
+        Assert.That(store.TryGetBuff(null!, out _), Is.False);
+        Assert.That(store.TryGetGameplayEffect(null!, out _), Is.False);
+        Assert.That(store.Contains(EContentCategory.Card, null!), Is.False);
+    }
+
+    [Test]
+    public void Registry_removes_buff_with_cyclic_parent_tag_and_reports_validation_errors()
+    {
+        var bundle = ContentModTestHelper.Bundle(
+            "base",
+            ModDefinitionsBundle.Empty with
+            {
+                GameplayTags = new Dictionary<string, GameplayTagDefDto>
+                {
+                    ["tag.a"] = new() { Id = "tag.a", Parent = "tag.b" },
+                    ["tag.b"] = new() { Id = "tag.b", Parent = "tag.a" },
+                },
+            });
+
+        var registry = new GameDefinitionRegistry();
+        registry.Rebuild([bundle], out var report);
+
+        Assert.That(registry.Contains(EContentCategory.GameplayTag, "tag.a"), Is.False);
+        Assert.That(registry.Contains(EContentCategory.GameplayTag, "tag.b"), Is.False);
+        Assert.That(report.RemovedValidationErrors.Any(e =>
+            e.Category == EContentCategory.GameplayTag && e.Message.Contains("cycle")), Is.True);
+    }
 }

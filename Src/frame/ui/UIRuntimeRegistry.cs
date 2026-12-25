@@ -39,21 +39,47 @@ public sealed class UIRuntimeRegistry
 {
     private readonly Dictionary<string, UIRuntimeEntry> _map = [];
     private readonly Dictionary<string, string> _parentMap = [];
+    private readonly Dictionary<string, string> _conflictOwners = [];
     private Dictionary<string, List<string>>? _childrenMap;
+    private IReadOnlyList<string>? _ownerModIds;
+    private IReadOnlyCollection<string>? _knownOwnerModIds;
 
     /// <summary>
-    /// 上次 <see cref="Validate"/> 是否发现致命问题（owner 缺失 / 跨 owner 抢注同名界面 / owner 未登记）。
+    /// 上次 <see cref="Validate"/> / 当前注册表是否发现致命问题
+    /// （owner 缺失 / 跨 owner 抢注同名界面 / owner 未登记 / 父路由缺失 / 路由成环）。
     /// 启动期应据此断言，避免"注册漏了归属"拖到运行期才暴露。
     /// </summary>
     public bool HasErrors { get; private set; }
 
-    /// <summary>已登记的归属 Mod id 集合（由注册项带下来，供批量关闭与门面解析校验）。</summary>
-    public IReadOnlyCollection<string> OwnerModIds =>
-        _map.Values.Select(entry => entry.OwnerModId).Distinct(StringComparer.Ordinal).ToList();
+    /// <summary>已登记的归属 Mod id 集合（缓存，注册/注销及冲突变更时失效）。</summary>
+    public IReadOnlyCollection<string> OwnerModIds
+    {
+        get
+        {
+            if (_ownerModIds is not null)
+            {
+                return _ownerModIds;
+            }
+
+            HashSet<string> owners = new(StringComparer.Ordinal);
+            foreach (var entry in _map.Values)
+            {
+                owners.Add(entry.OwnerModId);
+            }
+            _ownerModIds = [.. owners];
+            return _ownerModIds;
+        }
+    }
+
+    private void InvalidateCaches()
+    {
+        _childrenMap = null;
+        _ownerModIds = null;
+    }
 
     public void Register(UIRuntimeEntry entry)
     {
-        // 同一界面 id 被不同功能抢占属于装配错误：后者会静默覆盖前者，双方的生命周期管理都会错乱。
+        // 同一界面 id 被不同功能抢占属于装配错误：拒绝覆盖，否则双方生命周期管理都会错乱。
         if (_map.TryGetValue(entry.Id, out var existing) &&
             !string.Equals(existing.OwnerModId, entry.OwnerModId, StringComparison.Ordinal))
         {
@@ -61,9 +87,12 @@ public sealed class UIRuntimeRegistry
                 $"UIRoute: 界面 id {entry.Id} 已被归属 {existing.OwnerModId} 注册，"
                 + $"又被 {entry.OwnerModId} 覆盖；同一 id 只能属于一个功能 Mod",
                 "UI");
+            _conflictOwners[entry.Id] = entry.OwnerModId;
             HasErrors = true;
+            return;
         }
 
+        _conflictOwners.Remove(entry.Id);
         _map[entry.Id] = entry;
 
         var route = entry.RouteMeta;
@@ -72,7 +101,7 @@ public sealed class UIRuntimeRegistry
         {
             _parentMap[entry.Id] = route.ParentId;
         }
-        _childrenMap = null;
+        InvalidateCaches();
     }
 
     /// <summary>移除某功能的声明与父路由关系，阻止卸载后的界面再次打开。</summary>
@@ -83,14 +112,40 @@ public sealed class UIRuntimeRegistry
             _map.Remove(entry.Id);
             _parentMap.Remove(entry.Id);
         }
-        _childrenMap = null;
+
+        List<string>? clearedConflicts = null;
+        foreach (var pair in _conflictOwners)
+        {
+            if (string.Equals(pair.Value, ownerModId, StringComparison.Ordinal))
+            {
+                (clearedConflicts ??= []).Add(pair.Key);
+            }
+        }
+        if (clearedConflicts is not null)
+        {
+            foreach (var id in clearedConflicts)
+            {
+                _conflictOwners.Remove(id);
+            }
+        }
+
+        InvalidateCaches();
+        HasErrors = ComputeErrors(out _);
     }
 
     /// <summary>取某功能 Mod 名下的全部注册项。</summary>
     public IReadOnlyList<UIRuntimeEntry> GetByOwner(string ownerModId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerModId);
-        return [.. _map.Values.Where(entry => string.Equals(entry.OwnerModId, ownerModId, StringComparison.Ordinal))];
+        List<UIRuntimeEntry> owned = [];
+        foreach (var entry in _map.Values)
+        {
+            if (string.Equals(entry.OwnerModId, ownerModId, StringComparison.Ordinal))
+            {
+                owned.Add(entry);
+            }
+        }
+        return owned;
     }
 
     public void RegisterRange(IEnumerable<UIRuntimeEntry> entries)
@@ -136,31 +191,42 @@ public sealed class UIRuntimeRegistry
     /// <returns>是否发现致命问题（同时见 <see cref="HasErrors"/>）。</returns>
     public bool Validate(IReadOnlyCollection<string>? knownOwnerModIds = null)
     {
-        HashSet<string> registeredIds = [.. _map.Keys];
+        _knownOwnerModIds = knownOwnerModIds;
+        HasErrors = ComputeErrors(out List<string> errors);
+        foreach (var error in errors)
+        {
+            AppLog.Error(error, "UI");
+        }
+        return HasErrors;
+    }
+
+    private bool ComputeErrors(out List<string> errors)
+    {
+        errors = [];
+        bool hasErrors = false;
 
         foreach (var (id, entry) in _map)
         {
             // ① 归属必须声明
             if (string.IsNullOrWhiteSpace(entry.OwnerModId))
             {
-                AppLog.Error($"UIRoute: 界面 {id} 未声明归属 Mod（OwnerModId），无法按功能管理其生命周期", "UI");
-                HasErrors = true;
+                errors.Add($"UIRoute: 界面 {id} 未声明归属 Mod（OwnerModId），无法按功能管理其生命周期");
+                hasErrors = true;
             }
             // ② 归属必须是已装配的功能 Mod（防拼写错误）
-            else if (knownOwnerModIds is not null && !knownOwnerModIds.Contains(entry.OwnerModId))
+            else if (_knownOwnerModIds is not null && !_knownOwnerModIds.Contains(entry.OwnerModId))
             {
-                AppLog.Error(
-                    $"UIRoute: 界面 {id} 声明的归属 Mod {entry.OwnerModId} 未在 FeatureModCatalog 登记",
-                    "UI");
-                HasErrors = true;
+                errors.Add($"UIRoute: 界面 {id} 声明的归属 Mod {entry.OwnerModId} 未在 FeatureModCatalog 登记");
+                hasErrors = true;
             }
 
             var route = entry.RouteMeta;
             if (route == null) continue;
 
-            if (!string.IsNullOrEmpty(route.ParentId) && !registeredIds.Contains(route.ParentId))
+            if (!string.IsNullOrEmpty(route.ParentId) && !_map.ContainsKey(route.ParentId))
             {
-                AppLog.Error($"UIRoute: 路由 {id} 的父路由 {route.ParentId} 未注册", "UI");
+                errors.Add($"UIRoute: 路由 {id} 的父路由 {route.ParentId} 未注册");
+                hasErrors = true;
             }
         }
 
@@ -172,14 +238,20 @@ public sealed class UIRuntimeRegistry
             {
                 if (!idSet.Add(cur))
                 {
-                    AppLog.Error($"UIRoute: 路由 {cur} 存在循环引用", "UI");
+                    errors.Add($"UIRoute: 路由 {cur} 存在循环引用");
+                    hasErrors = true;
                     break;
                 }
                 cur = GetParentId(cur);
             }
         }
 
-        return HasErrors;
+        if (_conflictOwners.Count > 0)
+        {
+            hasErrors = true;
+        }
+
+        return hasErrors;
     }
 
     private void EnsureChildrenMap()

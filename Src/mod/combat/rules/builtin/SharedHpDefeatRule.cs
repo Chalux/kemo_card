@@ -4,7 +4,7 @@ public sealed class SharedHpDefeatRule : ICombatRule
 {
     public const string RuleId = "builtin.shared_hp_defeat";
     public string Id => RuleId;
-    public int Priority => 1000;
+    public int Priority => 900;
 
     public void OnCheckEndCondition(CombatContext ctx, ref EndDecision decision)
     {

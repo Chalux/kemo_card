@@ -10,6 +10,9 @@ public static class GameplayTag
         if (string.Equals(ownedTag, queryTag, StringComparison.Ordinal))
             return true;
 
-        return ownedTag.StartsWith(queryTag + ".", StringComparison.Ordinal);
+        // 避免 queryTag + "." 每次匹配都分配新字符串。
+        return ownedTag.Length > queryTag.Length &&
+            ownedTag[queryTag.Length] == '.' &&
+            ownedTag.StartsWith(queryTag, StringComparison.Ordinal);
     }
 }

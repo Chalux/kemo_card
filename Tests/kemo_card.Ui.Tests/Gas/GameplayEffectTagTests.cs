@@ -286,4 +286,70 @@ public sealed class GameplayEffectTagTests
 
         Assert.That(target.Tags.HasTag("buff.conditional"), Is.False);
     }
+
+    [Test]
+    public void Immunity_does_not_trigger_from_self_granted_debuff_tags()
+    {
+        var target = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
+        var first = new GameplayEffectDefDto
+        {
+            Id = "ge.weak.a",
+            DurationPolicy = EDurationPolicy.Infinite,
+            GrantedTags = ["debuff.weak"],
+            ImmunityTags = ["debuff"],
+            Modifiers =
+            [
+                new AttributeModifierDefDto
+                {
+                    AttributeId = AttributeIds.Attack,
+                    Operation = EAttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDefDto { Kind = EMagnitudeKind.Scalar, Scalar = -1f },
+                },
+            ],
+        };
+        var second = new GameplayEffectDefDto
+        {
+            Id = "ge.weak.b",
+            DurationPolicy = EDurationPolicy.Infinite,
+            GrantedTags = ["debuff.poison"],
+            ImmunityTags = ["debuff"],
+        };
+
+        var firstResult = target.ApplyGameplayEffect(new GameplayEffectSpec(first, targetAsc: target));
+        Assert.That(firstResult.Success, Is.True);
+        Assert.That(target.Tags.HasTag("debuff.weak"), Is.True);
+
+        var secondResult = target.ApplyGameplayEffect(new GameplayEffectSpec(second, targetAsc: target));
+
+        Assert.That(secondResult.Success, Is.True, "目标自己获得的 debuff.weak 不能构成对 debuff 的免疫");
+        Assert.That(target.Tags.HasTag("debuff.poison"), Is.True);
+        Assert.That(target.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(9f));
+    }
+
+    [Test]
+    public void Parent_immunity_blocks_child_category_but_child_does_not_block_parent()
+    {
+        var broad = new GameplayEffectDefDto
+        {
+            Id = "ge.immunity.broad",
+            DurationPolicy = EDurationPolicy.Infinite,
+            ImmunityTags = ["debuff.poison"],
+        };
+        var narrow = new GameplayEffectDefDto
+        {
+            Id = "ge.immunity.narrow",
+            DurationPolicy = EDurationPolicy.Infinite,
+            ImmunityTags = ["debuff"],
+        };
+
+        var parentImmune = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
+        parentImmune.Tags.AddTag("immunity.debuff");
+        Assert.That(parentImmune.ApplyGameplayEffect(new GameplayEffectSpec(broad, targetAsc: parentImmune)).Success, Is.False,
+            "持有 immunity.debuff 应拦截 debuff.poison");
+
+        var childImmune = GasTestHelper.CreateAscWithAttributes((AttributeIds.Attack, 10f));
+        childImmune.Tags.AddTag("immunity.debuff.poison");
+        Assert.That(childImmune.ApplyGameplayEffect(new GameplayEffectSpec(narrow, targetAsc: childImmune)).Success, Is.True,
+            "窄免疫 immunity.debuff.poison 不应拦截广义 debuff");
+    }
 }

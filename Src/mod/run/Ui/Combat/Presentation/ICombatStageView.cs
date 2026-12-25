@@ -14,6 +14,12 @@ public interface ICombatStageView
     /// <summary>当前角色信息面板显示的角色索引。</summary>
     int ControlledSlot { get; }
 
+    /// <summary>当前模拟器代次；模拟器被替换时递增，用于丢弃旧表现任务的后续写入。</summary>
+    int PlaybackGeneration { get => 0; }
+
+    /// <summary>界面节点是否仍有效且挂在场景树中。</summary>
+    bool IsPlaybackAlive { get => true; }
+
     /// <summary>当前战场友方单位总数（由实现按运行期队伍人数提供，不写死槽位数）。</summary>
     int AllyCount { get; }
 

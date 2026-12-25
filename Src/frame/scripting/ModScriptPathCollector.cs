@@ -74,13 +74,22 @@ public static class ModScriptPathCollector
             }
         }
 
-        foreach (var (id, action) in store.SkillActions)
+        foreach (var (id, skillAction) in store.SkillActions)
         {
-            if (action.Kind == ESkillActionKind.ExecuteScript &&
-                !string.IsNullOrWhiteSpace(action.ScriptPath) &&
+            if (skillAction.Kind == ESkillActionKind.ExecuteScript &&
+                !string.IsNullOrWhiteSpace(skillAction.ScriptPath) &&
                 registry.TryGetOwnerModId(EContentCategory.SkillAction, id, out var modId))
             {
-                paths.Add((modId, action.ScriptPath));
+                paths.Add((modId, skillAction.ScriptPath));
+            }
+        }
+
+        foreach (var (id, story) in store.Stories)
+        {
+            if (!string.IsNullOrWhiteSpace(story.ScriptPath)
+                && registry.TryGetOwnerModId(EContentCategory.Story, id, out var modId))
+            {
+                paths.Add((modId, story.ScriptPath));
             }
         }
 

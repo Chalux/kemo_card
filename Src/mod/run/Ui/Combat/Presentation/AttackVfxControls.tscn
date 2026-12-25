@@ -1,0 +1,128 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxControlsCmp.cs" id="1_script"]
+
+[node name="Controls" type="HFlowContainer" node_paths=PackedStringArray("_effect", "_strength", "_speed", "_flash", "_colors", "_preset", "_edge", "_body", "_glow", "_play", "_pick", "_step", "_export", "_reset", "_result")]
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+script = ExtResource("1_script")
+_effect = NodePath("Effect")
+_strength = NodePath("Strength")
+_speed = NodePath("Speed")
+_flash = NodePath("Flash")
+_colors = NodePath("SlashColors")
+_preset = NodePath("SlashColors/Preset")
+_edge = NodePath("SlashColors/Edge")
+_body = NodePath("SlashColors/Body")
+_glow = NodePath("SlashColors/Glow")
+_play = NodePath("Play")
+_pick = NodePath("Pick")
+_step = NodePath("Step")
+_export = NodePath("ExportGif")
+_reset = NodePath("Reset")
+_result = NodePath("ExportResult")
+
+[node name="EffectLabel" type="Label" parent="."]
+layout_mode = 2
+text = "UI_DEBUG_ATTACK_FX"
+
+[node name="Effect" type="OptionButton" parent="."]
+layout_mode = 2
+
+[node name="PowerLabel" type="Label" parent="."]
+layout_mode = 2
+text = "UI_DEBUG_FX_POWER"
+
+[node name="Strength" type="SpinBox" parent="."]
+layout_mode = 2
+min_value = 0.25
+max_value = 10.0
+step = 0.25
+value = 1.5
+
+[node name="SpeedLabel" type="Label" parent="."]
+layout_mode = 2
+text = "UI_DEBUG_FX_SPEED"
+
+[node name="Speed" type="SpinBox" parent="."]
+layout_mode = 2
+min_value = 0.1
+max_value = 2.0
+step = 0.05
+value = 0.5
+
+[node name="Flash" type="CheckButton" parent="."]
+layout_mode = 2
+text = "UI_DEBUG_FX_FLASH"
+button_pressed = true
+
+[node name="Play" type="Button" parent="."]
+custom_minimum_size = Vector2(96, 40)
+layout_mode = 2
+text = "UI_DEBUG_FX_PLAY"
+
+[node name="Pick" type="Button" parent="."]
+custom_minimum_size = Vector2(96, 40)
+layout_mode = 2
+text = "UI_DEBUG_FX_PICK"
+
+[node name="Step" type="Button" parent="."]
+custom_minimum_size = Vector2(96, 40)
+layout_mode = 2
+text = "UI_DEBUG_FX_STEP"
+
+[node name="ExportGif" type="Button" parent="."]
+custom_minimum_size = Vector2(96, 40)
+layout_mode = 2
+text = "UI_DEBUG_FX_EXPORT"
+
+[node name="Reset" type="Button" parent="."]
+custom_minimum_size = Vector2(96, 40)
+layout_mode = 2
+text = "UI_DEBUG_FX_RESET"
+
+[node name="SlashColors" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PaletteLabel" type="Label" parent="SlashColors"]
+layout_mode = 2
+text = "UI_DEBUG_SLASH_PALETTE"
+
+[node name="Preset" type="OptionButton" parent="SlashColors"]
+layout_mode = 2
+
+[node name="EdgeLabel" type="Label" parent="SlashColors"]
+layout_mode = 2
+text = "UI_DEBUG_SLASH_EDGE"
+
+[node name="Edge" type="ColorPickerButton" parent="SlashColors"]
+custom_minimum_size = Vector2(58, 34)
+layout_mode = 2
+tooltip_text = "UI_DEBUG_SLASH_EDGE"
+edit_alpha = false
+
+[node name="BodyLabel" type="Label" parent="SlashColors"]
+layout_mode = 2
+text = "UI_DEBUG_SLASH_BODY"
+
+[node name="Body" type="ColorPickerButton" parent="SlashColors"]
+custom_minimum_size = Vector2(58, 34)
+layout_mode = 2
+tooltip_text = "UI_DEBUG_SLASH_BODY"
+edit_alpha = false
+
+[node name="GlowLabel" type="Label" parent="SlashColors"]
+layout_mode = 2
+text = "UI_DEBUG_SLASH_GLOW"
+
+[node name="Glow" type="ColorPickerButton" parent="SlashColors"]
+custom_minimum_size = Vector2(58, 34)
+layout_mode = 2
+tooltip_text = "UI_DEBUG_SLASH_GLOW"
+edit_alpha = false
+
+[node name="ExportResult" type="LinkButton" parent="."]
+visible = false
+layout_mode = 2

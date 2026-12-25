@@ -255,6 +255,22 @@ public sealed class MarbleRaceMechanicsTests
     }
 
     [Test]
+    public void Predict_next_launch_applies_void_default_lifetime()
+    {
+        var config = QuietConfig() with { LaunchSpeed = 600f, MaxSpeed = 1200f };
+        var runtime = new MarbleRuntime(config, Array.Empty<MarblePegDefinition>());
+        runtime.BeginTurn(1, 1);
+        runtime.SetVoidField(active: true, floorY: 500f, ballLifetimeSeconds: 0.5f);
+
+        var trajectory = runtime.PredictNextLaunch(0f, 4000f);
+
+        Assert.That(trajectory, Is.Not.Null);
+        Assert.That(trajectory!.PathLength, Is.GreaterThan(0f));
+        Assert.That(trajectory.PathLength, Is.LessThan(400f),
+            "预测轨迹必须与实弹一样在虚无默认寿命耗尽时停止，而不是比实弹飞得更久");
+    }
+
+    [Test]
     public void Void_field_persists_across_turns_and_can_be_moved()
     {
         var runtime = new MarbleRuntime();

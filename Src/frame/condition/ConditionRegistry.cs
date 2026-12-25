@@ -2,6 +2,7 @@ namespace KemoCard.Frame.Condition;
 
 public sealed class ConditionRegistry<TContext>
 {
+    private readonly object _gate = new();
     private readonly Dictionary<string, ICondTypeHandler<TContext>> _handlers = new(StringComparer.Ordinal);
 
     public void Register(ICondTypeHandler<TContext> handler)
@@ -12,14 +13,27 @@ public sealed class ConditionRegistry<TContext>
             throw new ArgumentException("CondType id 不能为空。", nameof(handler));
         }
 
-        if (!_handlers.TryAdd(handler.Id, handler))
+        lock (_gate)
         {
-            throw new InvalidOperationException($"CondType '{handler.Id}' 已注册。");
+            if (!_handlers.TryAdd(handler.Id, handler))
+            {
+                throw new InvalidOperationException($"CondType '{handler.Id}' 已注册。");
+            }
         }
     }
 
-    public bool Contains(string id) =>
-        !string.IsNullOrWhiteSpace(id) && _handlers.ContainsKey(id);
+    public bool Contains(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return false;
+        }
+
+        lock (_gate)
+        {
+            return _handlers.ContainsKey(id);
+        }
+    }
 
     public bool TryGet(string id, out ICondTypeHandler<TContext>? handler)
     {
@@ -29,10 +43,13 @@ public sealed class ConditionRegistry<TContext>
             return false;
         }
 
-        if (_handlers.TryGetValue(id, out var found))
+        lock (_gate)
         {
-            handler = found;
-            return true;
+            if (_handlers.TryGetValue(id, out var found))
+            {
+                handler = found;
+                return true;
+            }
         }
 
         handler = null;
@@ -40,8 +57,13 @@ public sealed class ConditionRegistry<TContext>
     }
 
     /// <summary>条件是否依赖效果目标（用于效果执行前逐目标过滤）；未注册返回 false。</summary>
-    public bool IsTargetScoped(string id) =>
-        TryGet(id, out var handler) && handler is { TargetScoped: true };
+    public bool IsTargetScoped(string id) => TryGet(id, out var handler) && handler is { TargetScoped: true };
 
-    public void Clear() => _handlers.Clear();
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _handlers.Clear();
+        }
+    }
 }

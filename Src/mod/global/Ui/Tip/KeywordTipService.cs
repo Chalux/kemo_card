@@ -27,6 +27,7 @@ public partial class KeywordTipService : CanvasLayer
     /// <summary>按锚点动态订阅的独立账本：换锚点时只拆这一条，不影响其它订阅（见 ui-mod-binding 规格 §4.3）。</summary>
     private readonly BindingScope _anchorBinder = new();
     private TipSide _pendingPreferSide = TipSide.Right;
+    private bool _pendingShow;
 
     public override void _EnterTree()
     {
@@ -171,15 +172,27 @@ public partial class KeywordTipService : CanvasLayer
             return;
         }
 
-        _tipRoot.Visible = true;
+        // 先隐藏，等延迟布局完成后再定位并显示，避免首帧在旧坐标 / 旧尺寸上闪现。
+        _tipRoot.Visible = false;
         _pendingPreferSide = preferSide;
+        _pendingShow = true;
         CallDeferred(MethodName.DeferredPositionStack);
     }
 
-    private void DeferredPositionStack() => PositionStack(_pendingPreferSide);
+    private void DeferredPositionStack()
+    {
+        if (!_pendingShow)
+            return;
+
+        _pendingShow = false;
+        if (_tipRoot == null || !PositionStack(_pendingPreferSide))
+            return;
+        _tipRoot.Visible = true;
+    }
 
     public void HideTips()
     {
+        _pendingShow = false;
         DetachAnchorWatcher();
         ClearPanels();
         if (_tipRoot != null)
@@ -203,12 +216,12 @@ public partial class KeywordTipService : CanvasLayer
 
     #region 定位
 
-    private void PositionStack(TipSide preferSide)
+    private bool PositionStack(TipSide preferSide)
     {
         if (_tipRoot == null || _tipStack == null || _currentAnchor == null
             || !GodotObject.IsInstanceValid(_currentAnchor))
         {
-            return;
+            return false;
         }
 
         _tipStack.ResetSize();
@@ -232,11 +245,14 @@ public partial class KeywordTipService : CanvasLayer
         }
 
         var pos = ComputePosition(side, anchorRect, tipSize);
-        pos.X = Mathf.Clamp(pos.X, viewport.Position.X, viewport.End.X - tipSize.X);
-        pos.Y = Mathf.Clamp(pos.Y, viewport.Position.Y, viewport.End.Y - tipSize.Y);
+        var maxX = MathF.Max(viewport.Position.X, viewport.End.X - tipSize.X);
+        var maxY = MathF.Max(viewport.Position.Y, viewport.End.Y - tipSize.Y);
+        pos.X = Mathf.Clamp(pos.X, viewport.Position.X, maxX);
+        pos.Y = Mathf.Clamp(pos.Y, viewport.Position.Y, maxY);
 
         _tipRoot.GlobalPosition = pos;
         _tipRoot.Size = tipSize;
+        return true;
     }
 
     private bool FitsHorizontally(TipSide side, Rect2 anchorRect, Vector2 tipSize, Rect2 viewport)
@@ -277,13 +293,14 @@ public partial class KeywordTipService : CanvasLayer
 
     private void DetachAnchorWatcher()
     {
+        _pendingShow = false;
         _anchorBinder.UnbindAll();
         _currentAnchor = null;
     }
 
     private void OnAnchorTreeExited()
     {
-        _currentAnchor = null;
+        DetachAnchorWatcher();
         ClearPanels();
         if (_tipRoot != null)
         {

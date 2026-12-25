@@ -30,6 +30,31 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
             hasCache = false;
         }
 
+        // 缓存命中时一并校验遮罩有效性：已释放/待删除的遮罩不能继续复用。
+        if (vo.Runtime.Mask is { } cachedMask
+            && (!GodotObject.IsInstanceValid(cachedMask) || cachedMask.IsQueuedForDeletion()))
+        {
+            vo.Runtime.Mask = null;
+        }
+
+        // 需要遮罩但缓存遮罩缺失/失效时，不能走“只挂载旧 UI”的缓存快路径，转为冷加载重建。
+        bool maskExpected = vo.OpenOpt.Mask != null && !string.IsNullOrEmpty(vo.OpenOpt.Mask.Runtime);
+        bool maskMissing = maskExpected
+            && (vo.Runtime.Mask == null || !GodotObject.IsInstanceValid(vo.Runtime.Mask)
+                || vo.Runtime.Mask.IsQueuedForDeletion());
+        if (hasCache && maskMissing)
+        {
+            BaseWin? staleUi = vo.Runtime.UI;
+            if (staleUi != null && GodotObject.IsInstanceValid(staleUi))
+            {
+                staleUi.GetParent()?.RemoveChild(staleUi);
+                if (!staleUi.IsQueuedForDeletion())
+                    staleUi.QueueFree();
+            }
+            vo.Runtime.UI = null;
+            hasCache = false;
+        }
+
         switch (fromState)
         {
             case EUIState.Cache:
@@ -44,9 +69,12 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
                 if (hasCache)
                 {
                     vo.Runtime.AddToNode();
-                    OpenTransitionData reopenTag = fromState == EUIState.Close
-                        ? OpenTransitionData.CloseOpen
-                        : OpenTransitionData.Reopen;
+                    OpenTransitionData reopenTag = fromState switch
+                    {
+                        EUIState.Close => OpenTransitionData.CloseOpen,
+                        EUIState.Open => OpenTransitionData.AlreadyOpen,
+                        _ => OpenTransitionData.Reopen,
+                    };
                     vo.StateMachine.TransitionTo(EUIState.PreLoad, context, reopenTag);
                     return;
                 }
@@ -69,8 +97,11 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
 
         try
         {
-            List<string> paths = [manager.GetPath(vo.Id)];
+            List<string> scenePaths = [manager.GetPath(vo.Id)];
+            List<string>? preloadPaths = null;
             vo.Load.HasMaskLoaded = false;
+            // 真正走冷加载时替换上一轮预加载资源引用；缓存命中不经过这里，保留旧引用供复用。
+            vo.Load.PreloadedResources.Clear();
 
             if (vo.OpenOpt.Mask != null && !string.IsNullOrEmpty(vo.OpenOpt.Mask.Runtime))
             {
@@ -78,16 +109,20 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
                 if (!string.IsNullOrEmpty(maskPath))
                 {
                     vo.Load.HasMaskLoaded = true;
-                    paths.Add(maskPath);
+                    scenePaths.Add(maskPath);
                 }
             }
 
             if (vo.OpenOpt.PreLoadResList != null)
             {
-                paths.AddRange(vo.OpenOpt.PreLoadResList(vo));
+                string[]? extra = vo.OpenOpt.PreLoadResList(vo);
+                if (extra is not null && extra.Length > 0)
+                {
+                    preloadPaths = [.. extra];
+                }
             }
 
-            PackedScene?[] scenes = await UIResourceLoader.LoadScenesAsync(paths, token);
+            PackedScene?[] scenes = await UIResourceLoader.LoadScenesAsync(scenePaths, token);
             if (loadFlag != vo.Load.LoadFlag || vo.StateMachine.CurrentState != EUIState.Load)
             {
                 return;
@@ -95,10 +130,28 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
 
             if (scenes.Length == 0 || scenes[0] == null)
             {
-                AppLog.Error($"UI 管理器: 加载UI<{vo.Id}> 失败，资源<{string.Join(",", paths)}> 不存在。", "UI");
+                AppLog.Error($"UI 管理器: 加载UI<{vo.Id}> 失败，资源<{string.Join(",", scenePaths)}> 不存在。", "UI");
                 vo.StateMachine.TransitionTo(EUIState.Destroy, context);
                 context?.OpenNext();
                 return;
+            }
+
+            if (preloadPaths is not null)
+            {
+                Resource?[] preloads = await UIResourceLoader.LoadResourcesAsync(preloadPaths, token);
+                if (loadFlag != vo.Load.LoadFlag || vo.StateMachine.CurrentState != EUIState.Load)
+                {
+                    return;
+                }
+
+                vo.Load.PreloadedResources.Clear();
+                foreach (Resource? resource in preloads)
+                {
+                    if (resource is not null)
+                    {
+                        vo.Load.PreloadedResources.Add(resource);
+                    }
+                }
             }
 
             Node? node = scenes[0]!.Instantiate();

@@ -18,4 +18,23 @@ public sealed class AttributeModifier
         Order = order;
         SourceHandle = sourceHandle;
     }
+
+    /// <summary>
+    /// 按层数缩放修饰幅度：<c>Add = m × stacks</c>、<c>Multiply/Divide = m^stacks</c>、<c>Override = m</c>。
+    /// 修复此前对所有操作线性乘以层数导致 Multiply/Divide/Override 叠层失真。
+    /// </summary>
+    public static float ScaleMagnitudeByStacks(EAttributeModifierOp op, float magnitude, int stacks)
+    {
+        if (!float.IsFinite(magnitude))
+            return float.NaN;
+        if (stacks <= 1 || op == EAttributeModifierOp.Override)
+            return magnitude;
+
+        return op switch
+        {
+            EAttributeModifierOp.Add => magnitude * stacks,
+            EAttributeModifierOp.Multiply or EAttributeModifierOp.Divide => MathF.Pow(magnitude, stacks),
+            _ => magnitude,
+        };
+    }
 }

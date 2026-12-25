@@ -66,6 +66,74 @@ public sealed class ContentModPipelineTests
         Assert.That(result.SkippedMods, Has.Some.Matches<ModSkipEntry>(e => e.Reason == ModSkipReason.CyclicDependency));
     }
 
+    [Test]
+    public void Plan_prunes_transitive_dependents_when_required_dependency_is_missing()
+    {
+        using var root = new TempTestDirectory("kemo_mod_tests");
+        ContentModTestHelper.CreateModFolder(root, "c", "mod.c", required: ["missing.dep"]);
+        ContentModTestHelper.CreateModFolder(root, "b", "mod.b", required: ["mod.c"]);
+        ContentModTestHelper.CreateModFolder(root, "a", "mod.a", required: ["mod.b"]);
+
+        var scan = new ContentModDiscovery().Scan(root);
+        var result = new ContentModActivationPlanner().Plan(scan.ValidMods, ["mod.a"], scan.SkippedMods);
+
+        Assert.That(result.OrderedActiveMods, Is.Empty);
+        Assert.That(result.SkippedMods, Has.Some.Matches<ModSkipEntry>(e =>
+            e.ModId == "mod.c" && e.Reason == ModSkipReason.MissingRequiredDependency));
+        Assert.That(result.SkippedMods, Has.Some.Matches<ModSkipEntry>(e =>
+            e.ModId == "mod.b" && e.Reason == ModSkipReason.MissingRequiredDependency));
+        Assert.That(result.SkippedMods, Has.Some.Matches<ModSkipEntry>(e =>
+            e.ModId == "mod.a" && e.Reason == ModSkipReason.MissingRequiredDependency));
+    }
+
+    [Test]
+    public void Plan_orders_present_optional_dependencies_before_dependents()
+    {
+        using var root = new TempTestDirectory("kemo_mod_tests");
+        ContentModTestHelper.CreateModFolder(root, "base", "base.game", loadOrder: 0);
+        // 同名 loadOrder 下默认按 modId 字典序会先排 addon；Optional 软边必须让 base 先加载。
+        ContentModTestHelper.CreateModFolder(root, "addon", "addon.mod", loadOrder: 0, required: []);
+        var addonManifestPath = Path.Combine(root, "addon", "mod.json");
+        File.WriteAllText(
+            addonManifestPath,
+            File.ReadAllText(addonManifestPath).Replace("\"optional\": []", "\"optional\": [\"base.game\"]"));
+
+        var scan = new ContentModDiscovery().Scan(root);
+        var result = new ContentModActivationPlanner().Plan(scan.ValidMods, ["addon.mod", "base.game"], scan.SkippedMods);
+
+        Assert.That(
+            result.OrderedActiveMods.Select(static m => m.Manifest.ModId),
+            Is.EqualTo(new[] { "base.game", "addon.mod" }));
+    }
+
+    [Test]
+    public void Scan_normalizes_null_manifest_children_and_rejects_escaping_content_root()
+    {
+        using var root = new TempTestDirectory("kemo_mod_tests");
+        var goodDir = ContentModTestHelper.CreateModFolder(root, "good", "good.mod");
+        File.WriteAllText(
+            Path.Combine(goodDir, "mod.json"),
+            """{ "modId": "good.mod", "dependencies": { "required": null, "optional": null }, "contentRoot": null }""");
+
+        var badDir = ContentModTestHelper.CreateModFolder(root, "bad", "bad.mod");
+        File.WriteAllText(
+            Path.Combine(badDir, "mod.json"),
+            """{ "modId": "bad.mod", "contentRoot": "../outside" }""");
+
+        var stagingDir = ContentModTestHelper.CreateModFolder(root, "staging", "staging.mod");
+        Directory.Move(stagingDir, stagingDir + ".staging");
+
+        var scan = new ContentModDiscovery().Scan(root);
+
+        Assert.That(scan.ValidMods.Select(static m => m.Manifest.ModId), Is.EqualTo(new[] { "good.mod" }));
+        Assert.That(scan.ValidMods[0].Manifest.Dependencies.Required, Is.Empty);
+        Assert.That(scan.ValidMods[0].Manifest.Dependencies.Optional, Is.Empty);
+        Assert.That(scan.ValidMods[0].Manifest.ContentRoot, Is.EqualTo("content"));
+        Assert.That(scan.SkippedMods, Has.Some.Matches<ModSkipEntry>(e =>
+            e.ModId == "bad.mod" && e.Reason == ModSkipReason.InvalidManifest));
+        Assert.That(scan.SkippedMods, Has.None.Matches<ModSkipEntry>(e => e.ModId == "staging.mod"));
+    }
+
     #endregion
 
     #region Pipeline Rebuild
@@ -110,6 +178,33 @@ public sealed class ContentModPipelineTests
 
         Assert.That(report.ScriptLoadErrors, Is.Empty,
             () => string.Join(", ", report.ScriptLoadErrors.Select(e => $"{e.ModId}/{e.ScriptPath}")));
+    }
+
+    [Test]
+    public void Rebuild_cascades_load_failure_to_dependents_and_excludes_failed_mods_from_script_catalog()
+    {
+        using var root = new TempTestDirectory("kemo_mod_tests");
+        var brokenDir = ContentModTestHelper.CreateModFolder(root, "broken", "broken.mod");
+        Directory.CreateDirectory(Path.Combine(brokenDir, "content", "tables", "json"));
+        File.WriteAllText(Path.Combine(brokenDir, "content", "tables", "json", "tbcard.json"), "{ broken");
+        var dependentDir = ContentModTestHelper.CreateModFolder(root, "dependent", "dependent.mod", required: ["broken.mod"]);
+        ContentModTestHelper.AddCard(dependentDir, "card.from_dependent");
+
+        var registry = new GameDefinitionRegistry();
+        var catalog = new ModScriptCatalog();
+        var pipeline = new ContentModPipeline(
+            root, registry, new NullContentModLogger(), new NullContentModUserNotifier(),
+            NullScriptRuntimeResetter.Instance, catalog);
+
+        var report = pipeline.Rebuild(["broken.mod", "dependent.mod"]);
+
+        Assert.That(report.SkippedMods, Has.Some.Matches<ModSkipEntry>(e =>
+            e.ModId == "broken.mod" && e.Reason == ModSkipReason.LoadFailed));
+        Assert.That(report.SkippedMods, Has.Some.Matches<ModSkipEntry>(e =>
+            e.ModId == "dependent.mod" && e.Reason == ModSkipReason.LoadFailed));
+        Assert.That(registry.Contains(EContentCategory.Card, "card.from_dependent"), Is.False);
+        Assert.That(catalog.TryGetFolderPath("broken.mod", out _), Is.False);
+        Assert.That(catalog.TryGetFolderPath("dependent.mod", out _), Is.False);
     }
 
     #endregion

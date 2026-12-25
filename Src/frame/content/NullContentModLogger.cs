@@ -17,4 +17,8 @@ public sealed class NullContentModLogger : IContentModLogger
     public void LogScriptLoadError(ScriptLoadError entry)
     {
     }
+
+    public void LogWarning(string message)
+    {
+    }
 }

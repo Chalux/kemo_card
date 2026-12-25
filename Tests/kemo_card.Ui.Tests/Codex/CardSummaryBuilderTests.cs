@@ -144,6 +144,27 @@ public sealed class CardSummaryBuilderTests
         Assert.That(tip.Body, Is.EqualTo("消耗"));
     }
 
+    [Test]
+    public void BuildWithRaw_reuses_raw_description_for_keyword_tips()
+    {
+        var card = new CardDto
+        {
+            DisplayNameId = "card.strike.name",
+            CostType = ECostType.None,
+            SkillRefs = [new SkillRefDto { SkillId = "s2" }],
+        };
+
+        var tip = CardSummaryBuilder.BuildWithRaw(
+            card,
+            id => id == "s2" ? new SkillDto { Id = "s2", DescId = "d2" } : null,
+            Tr,
+            _ => null,
+            out var rawDesc);
+
+        Assert.That(tip.Body, Is.EqualTo("消耗"));
+        Assert.That(rawDesc, Is.EqualTo("[url=kw:exhaust]消耗[/url]"));
+    }
+
     /// <summary>专属卡归属角色反查（卡面 tip 与战斗界面的已标记卡图标共用）。</summary>
     [Test]
     public void ResolveExclusiveCharacterName_finds_owner_and_falls_back_to_null()

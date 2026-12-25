@@ -34,6 +34,17 @@ public sealed class AudioSystemTests
         Assert.That(flag, Is.EqualTo(0));
     }
 
+    [Test]
+    public void Bus_index_out_of_range_throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => MuteFlagBits.IsMuted(0, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => MuteFlagBits.IsMuted(0, 32));
+        Assert.Throws<ArgumentOutOfRangeException>(() => MuteFlagBits.WithMuted(0, -1, true));
+        Assert.Throws<ArgumentOutOfRangeException>(() => MuteFlagBits.WithMuted(0, 32, true));
+        Assert.That(MuteFlagBits.WithMuted(0, 31, true), Is.EqualTo(int.MinValue));
+        Assert.That(MuteFlagBits.WithMuted(int.MinValue, 31, false), Is.EqualTo(0));
+    }
+
     #endregion
 
     #region AudioSettingsLoader
@@ -93,6 +104,18 @@ public sealed class AudioSystemTests
             $"SetBusVolumePercent:{SoundBus.Sfx}:999",
             "SetMuteFlag:0",
         }));
+    }
+
+    [Test]
+    public void Apply_parses_numbers_with_invariant_culture()
+    {
+        var recording = new RecordingSoundService();
+        AudioSettingsLoader.Apply(recording, new Dictionary<string, string>
+        {
+            [AudioSettingKeys.MasterVolume] = " 80 ",
+        });
+
+        Assert.That(recording.Calls[0], Is.EqualTo($"SetBusVolumePercent:{SoundBus.Master}:80"));
     }
 
     #endregion

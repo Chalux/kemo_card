@@ -211,8 +211,13 @@ public sealed class BuffContainer
     {
         foreach (var instance in _instances.ToArray())
         {
-            if (conditionKind is null || instance.Def.Conditions.Any(condition => condition.Kind == conditionKind))
-                EvaluateDormancy(instance, context);
+            if ((conditionKind is null || instance.Def.Conditions.Any(condition => condition.Kind == conditionKind))
+                && EvaluateDormancy(instance, context))
+            {
+                // 后续实例的条件可能读取实时属性（HasTaunt / TeamHpRatio 等）：翻转后必须先发布当前值，
+                // 否则会把前一个实例已撤销/新增的修正延迟到整轮结束才反映出来。
+                _asc?.Aggregator.RecalculateAll();
+            }
 
             // 动态缩放属性（队伍人数 / 盘面撞钉数 / 队伍生命档位 / 指定 Buff 层数）在条件重估时同步刷新修正。
             if (!instance.IsDormant && instance.Def.Modifiers.Any(m => m.Magnitude.Kind is
@@ -228,23 +233,18 @@ public sealed class BuffContainer
         RefreshStackScaledModifiers();
     }
 
-    private void EvaluateDormancy(BuffInstance instance, ICombatCondContext? context)
+    private bool EvaluateDormancy(BuffInstance instance, ICombatCondContext? context)
     {
         var shouldDormant = instance.Def.Conditions.Count > 0 && !ConditionsPass(instance.Def, context);
         if (shouldDormant == instance.IsDormant)
-            return;
+            return false;
 
         instance.SetDormant(shouldDormant);
         if (shouldDormant)
-        {
             instance.UnregisterModifiers(_asc);
-            _asc?.Aggregator.RecalculateAll();
-        }
         else
-        {
             instance.RegisterModifiers(_asc);
-            _asc?.Aggregator.RecalculateAll();
-        }
+        return true;
     }
 
     /// <summary>

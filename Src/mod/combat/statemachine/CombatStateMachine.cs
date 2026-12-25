@@ -49,6 +49,7 @@ public sealed class CombatStateMachine
 
         var team = simulation.PlayerTeam;
         simulation.Presentation.Emit(new BattleStartedEvent());
+        simulation.Rules.DispatchBattleStart(simulation.CreateContext());
         team.SharedHpLocked = true;
         try
         {
@@ -150,7 +151,13 @@ public sealed class CombatStateMachine
     private static CombatApplyResult TryApplyMarblePhase(CombatSimulation simulation, ICombatCommand command)
     {
         if (command is LaunchMarbleCommand launch)
-            return simulation.LaunchMarble(launch.AngleRadians);
+        {
+            // 发射会触发 onMarbleLaunched 等钩子：成功后必须与其它弹珠指令一样冲刷受击、判终局并刷新瞄准。
+            var launchResult = simulation.LaunchMarble(launch.AngleRadians);
+            if (launchResult.Success)
+                AfterMarbleCommand(simulation);
+            return launchResult;
+        }
         if (command is FocusMarbleTargetCommand mark)
             return simulation.FocusMarbleTarget(mark.EnemyIndex);
         if (command is EndMarbleCommand)
@@ -163,16 +170,19 @@ public sealed class CombatStateMachine
             _ => new CombatApplyResult(false, "UI_COMBAT_MARBLE_ACTION_INVALID"),
         };
         if (result.Success)
-        {
-            simulation.FlushOnDamagedHits();
-            simulation.CheckEndConditions();
-            if (simulation.Phase == ECombatPhase.Marble)
-            {
-                simulation.RefreshMarbleFocus();
-                simulation.EnemyIntents.RefreshAll();
-            }
-        }
+            AfterMarbleCommand(simulation);
         return result;
+    }
+
+    private static void AfterMarbleCommand(CombatSimulation simulation)
+    {
+        simulation.FlushOnDamagedHits();
+        simulation.CheckEndConditions();
+        if (simulation.Phase == ECombatPhase.Marble)
+        {
+            simulation.RefreshMarbleFocus();
+            simulation.EnemyIntents.RefreshAll();
+        }
     }
 
     private static CombatApplyResult TryApplyPlayerPhase(CombatSimulation simulation, ICombatCommand command)
@@ -187,8 +197,13 @@ public sealed class CombatStateMachine
             _ => new CombatApplyResult(false, "玩家阶段尚未实现该指令。"),
         };
 
-        if (result.Success && simulation.Phase == ECombatPhase.Player)
-            simulation.CheckEndConditions();
+        if (result.Success)
+        {
+            // 主动技 / 消耗品 / 充能球触发的敌人反伤可能留下受击钩子，必须在本指令收尾冲刷后再判终局。
+            simulation.FlushOnDamagedHits();
+            if (simulation.Phase == ECombatPhase.Player)
+                simulation.CheckEndConditions();
+        }
 
         return result;
     }
@@ -296,9 +311,10 @@ public sealed class CombatStateMachine
 
     /// <summary>
     /// [跃迁]（<c>kw.leap</c>）：手牌被弃置后立即免费自动打出该卡的 <see cref="CardDto.SkillRefs"/>。
-    /// 不扣能量、<c>paidCost = 0</c>；目标按卡牌 <c>TargetSide / TargetScope / TargetCount</c> 取默认合法目标
-    /// （Self → 自己，Team → 队伍账本，Enemy All → 全部存活敌人，Enemy Single/Random → 首个存活敌人 / 随机存活敌人，Ally → 自己）。
-    /// 保留并恢复外层 <c>CurrentDiscardChannel / CurrentCardPaidCost / CurrentCardType / CurrentCardSourceIndex</c>，
+    /// 不扣能量、<c>paidCost = 0</c>；目标与玩家选目标共用合法池与嘲讽口径
+    /// （Self → 自己，Team → 队伍账本，Enemy All → 全部存活敌人，Enemy Single/Random → 首个存活敌人 / 随机存活敌人，
+    /// Ally → 其他队友，无其他队友时回退自身）。
+    /// 保留并恢复外层 <c>CurrentDiscardChannel / CurrentCardPaidCost / LastSettledCard / CurrentCardType / CurrentCardSourceIndex</c>，
     /// 递归由 <see cref="EffectExecutionBudget"/> 守护。
     /// </summary>
     internal static void ResolveFreePlayedCard(
@@ -323,8 +339,11 @@ public sealed class CombatStateMachine
         var targets = ResolveFreePlayedCardTargets(simulation, characterIndex, card);
         var previousChannel = simulation.CurrentDiscardChannel;
         var previousPaidCost = simulation.CurrentCardPaidCost;
+        var previousLastCard = simulation.LastSettledCard;
+        var previousLastCardOwner = simulation.LastSettledCardOwnerIndex;
         simulation.RecordPlayedCard(card.Id, characterIndex);
         simulation.Presentation.Emit(new CardSettleStartedEvent(characterIndex, slotIndex, card.Id, targets));
+        simulation.SetDiscardChannel(EDiscardChannel.CardExecution);
         try
         {
             simulation.SetCurrentCardPaidCost(0);
@@ -345,7 +364,7 @@ public sealed class CombatStateMachine
         }
         finally
         {
-            simulation.SetLastSettledCard(null, -1);
+            simulation.SetLastSettledCard(previousLastCard, previousLastCardOwner);
             simulation.SetCurrentCardPaidCost(previousPaidCost);
             simulation.SetDiscardChannel(previousChannel);
         }
@@ -365,56 +384,54 @@ public sealed class CombatStateMachine
         if (card.TargetScope == ETargetScope.Self || card.TargetSide == ETargetSide.Self)
             return [source];
 
-        var livingEnemies = new List<CombatTargetRef>();
-        for (var i = 0; i < simulation.EnemyTeam.Enemies.Count; i++)
-        {
-            if (simulation.EnemyTeam.Enemies[i].IsAlive)
-                livingEnemies.Add(new CombatTargetRef(ECombatSide.Enemy, i));
-        }
-
-        var teamMembers = new List<CombatTargetRef>(simulation.PlayerTeam.Characters.Count);
-        for (var i = 0; i < simulation.PlayerTeam.Characters.Count; i++)
-            teamMembers.Add(new CombatTargetRef(ECombatSide.Player, i));
+        // 与玩家选目标 / 敌方 AI 共用同一合法池与嘲讽口径（单点/随机受最高嘲讽限制）。
+        var legal = CombatTargeting.CollectLegalTargetsForScope(
+            simulation, card.TargetSide, card.TargetScope, characterIndex);
 
         if (card.TargetSide == ETargetSide.Enemy)
         {
             if (card.TargetScope == ETargetScope.All)
-                return livingEnemies;
-            if (livingEnemies.Count == 0)
+                return legal;
+            if (legal.Count == 0)
                 return [];
             if (card.TargetScope == ETargetScope.RandomN)
             {
-                var count = Math.Clamp(card.TargetCount, 1, livingEnemies.Count);
-                return CombatTargetResolver.PickRandomTargets(livingEnemies, count, simulation.RetargetRng);
+                var count = Math.Clamp(card.TargetCount, 1, legal.Count);
+                return CombatTargetResolver.PickRandomTargets(legal, count, simulation.RetargetRng);
             }
 
-            return [livingEnemies[0]];
+            return [legal[0]];
         }
 
         if (card.TargetSide == ETargetSide.Ally)
         {
             if (card.TargetScope == ETargetScope.All)
-                return teamMembers;
+                return legal.Count > 0 ? legal : [source];
+            if (legal.Count == 0)
+                return [source];
             if (card.TargetScope == ETargetScope.RandomN)
             {
-                var count = Math.Clamp(card.TargetCount, 1, teamMembers.Count);
-                return CombatTargetResolver.PickRandomTargets(teamMembers, count, simulation.RetargetRng);
+                var count = Math.Clamp(card.TargetCount, 1, legal.Count);
+                return CombatTargetResolver.PickRandomTargets(legal, count, simulation.RetargetRng);
             }
 
-            return [source];
+            return [legal[0]];
         }
 
         if (card.TargetScope == ETargetScope.All)
-            return [.. teamMembers, .. livingEnemies];
+            return legal;
         if (card.TargetScope == ETargetScope.RandomN)
         {
-            var all = new List<CombatTargetRef>(teamMembers);
-            all.AddRange(livingEnemies);
-            var count = Math.Clamp(card.TargetCount, 1, all.Count);
-            return CombatTargetResolver.PickRandomTargets(all, count, simulation.RetargetRng);
+            if (legal.Count == 0)
+                return [source];
+            var count = Math.Clamp(card.TargetCount, 1, legal.Count);
+            return CombatTargetResolver.PickRandomTargets(legal, count, simulation.RetargetRng);
         }
 
-        return livingEnemies.Count > 0 ? [livingEnemies[0]] : [source];
+        // Any 单体沿用「优先敌方」旧口径。
+        var enemyLegal = CombatTargeting.CollectLegalTargetsForScope(
+            simulation, ETargetSide.Enemy, ETargetScope.Single, characterIndex);
+        return enemyLegal.Count > 0 ? [enemyLegal[0]] : [source];
     }
 
     #region 主动技蓄力链（规格 §5）
@@ -573,6 +590,12 @@ public sealed class CombatStateMachine
             simulation.CheckEndConditions();
             return;
         }
+
+        // 循环内的反击 / 受击钩子可能已在最终波击杀全部敌人或触发规则终局：
+        // 必须先在回合末管线（含 DOT / 产球）之前结算终局，避免本应 Victory 被回合末伤害改判 Defeat。
+        simulation.CheckEndConditions();
+        if (simulation.Phase is ECombatPhase.Victory or ECombatPhase.Defeat or ECombatPhase.Player)
+            return;
 
         // 回合结束管线（规则 / 领域 / buff 时长 / 充能球产出）与玩家阶段清波共用 ResolveTurnEnd，
         // 每回合只结算一次（幂等）。

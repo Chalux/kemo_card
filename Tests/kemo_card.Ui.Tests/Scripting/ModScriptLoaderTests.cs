@@ -71,6 +71,24 @@ public sealed class ModScriptLoaderTests
         Assert.That(loader.FileExists("base.game/effects/demo.js"), Is.True);
     }
 
+    [Test]
+    public void FileExists_and_ReadFile_restrict_fallback_to_puerts_runtime_paths()
+    {
+        using var root = new TempTestDirectory("kemo_script_tests");
+        var modDir = ContentModTestHelper.CreateModFolder(root, "base-game", "base.game");
+        var secretPath = Path.Combine(root, "secret.txt");
+        File.WriteAllText(secretPath, "secret");
+        var catalog = new ModScriptCatalog();
+        catalog.Rebuild([new DiscoveredModEntry(modDir,
+            new ContentModManifestDto { ModId = "base.game", ContentRoot = "content" })]);
+        var loader = new ModScriptLoader(catalog);
+
+        Assert.That(loader.FileExists(secretPath), Is.False, "绝对路径不得回退到 DefaultLoader");
+        Assert.That(loader.FileExists("puerts/../secret.txt"), Is.False, "puerts 前缀内不得越出目录");
+        Assert.That(loader.FileExists("puerts/init.mjs"), Is.True, "内置运行时脚本仍可解析");
+        Assert.That(() => loader.ReadFile(secretPath, out _), Throws.TypeOf<FileNotFoundException>());
+    }
+
     /// <summary>
     /// 导出产物里没有 <c>OutDir/puerts</c> 的 JS 拷贝（<c>Puerts.Core.targets</c> 只在 Build 之后拷 OutDir，
     /// 导出的 data 目录拿不到），所以内置脚本必须嵌在程序集里；清单少一个都会在导出后启动时抛

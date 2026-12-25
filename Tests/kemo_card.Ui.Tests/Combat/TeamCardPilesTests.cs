@@ -89,7 +89,7 @@ public sealed class TeamCardPilesTests
     }
 
     [Test]
-    public void Targeted_draw_cannot_force_a_reshuffle_while_a_teammate_can_draw_the_remaining_cards()
+    public void Targeted_draw_reshuffles_owner_grave_while_teammate_cards_remain_in_draw_pile()
     {
         using var sim = CombatSimulationTestBuilder.PlayerPhaseWithHand(handSize: 0);
         var team = sim.PlayerTeam;
@@ -98,9 +98,13 @@ public sealed class TeamCardPilesTests
         var id = owner.HandSlots[0].RuntimeInstanceId!;
         Assert.That(owner.MoveHandCardToGraveyard(id), Is.True);
         var order = team.CardPiles.DrawPile.ToArray();
-        Assert.That(PresentationEmitter.DrawAndEmit(sim, 0, 1), Is.Zero);
-        Assert.That(team.CardPiles.DrawPile, Is.EqualTo(order));
-        Assert.That(team.CardPiles.Graveyard.Single().RuntimeInstanceId, Is.EqualTo(id));
+        Assert.That(order, Is.Not.Empty, "牌堆仍有队友归属的牌");
+
+        Assert.That(PresentationEmitter.DrawAndEmit(sim, 0, 1), Is.EqualTo(1),
+            "指定归属的牌全在墓地时，即使牌堆仍有队友牌也应洗回墓地后定向抽取");
+        Assert.That(owner.HandSlots[0].RuntimeInstanceId, Is.EqualTo(id));
+        Assert.That(team.CardPiles.Graveyard, Is.Empty);
+        Assert.That(team.CardPiles.DrawPile, Is.EqualTo(order), "队友牌保留在牌堆且顺序不变");
         Assert.That(PresentationEmitter.DrawTeamAndEmit(sim, 1), Is.EqualTo(1));
         Assert.That(team.Characters[order[^1].CharacterIndex].HandSlots[0].RuntimeInstanceId, Is.EqualTo(order[^1].RuntimeInstanceId));
     }

@@ -1,5 +1,6 @@
-using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
+using KemoCard.Frame.Logging;
 
 namespace KemoCard.Mod.Global.Save;
 
@@ -19,7 +20,7 @@ public sealed class GlobalSaveService
     private readonly string _tempPath;
     private readonly string _directoryPath;
     private readonly object _ioGate = new();
-    private readonly Action<string>? _logWarning;
+    private readonly Action<string> _logWarning;
 
     public GlobalSaveService(string directoryPath, Action<string>? logWarning = null)
     {
@@ -29,7 +30,7 @@ public sealed class GlobalSaveService
         _filePath = Path.Combine(directoryPath, "global_save.json");
         _backupPath = Path.Combine(directoryPath, "global_save.bak.json");
         _tempPath = Path.Combine(directoryPath, "global_save.tmp.json");
-        _logWarning = logWarning;
+        _logWarning = logWarning ?? (message => AppLog.Warning(message, "GlobalSave"));
     }
 
     public bool Exists
@@ -95,7 +96,7 @@ public sealed class GlobalSaveService
                 return false;
             }
 
-            dto = loaded;
+            dto = loaded.Normalize();
             return true;
         }
         catch (JsonException ex)
@@ -113,14 +114,25 @@ public sealed class GlobalSaveService
             LogWarning($"Global save IO error at '{path}': {ex.Message}");
             return false;
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            LogWarning($"Global save access error at '{path}': {ex.Message}");
+            return false;
+        }
     }
 
     private void ArchiveCorruptFile(string path)
     {
         try
         {
-            var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
-            var archivePath = Path.Combine(_directoryPath, $"global_save.corrupt.{stamp}.json");
+            var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+            var baseName = $"global_save.corrupt.{stamp}";
+            var archivePath = Path.Combine(_directoryPath, $"{baseName}.json");
+            for (var suffix = 1; File.Exists(archivePath); suffix++)
+            {
+                archivePath = Path.Combine(_directoryPath, $"{baseName}.{suffix}.json");
+            }
+
             File.Copy(path, archivePath, overwrite: false);
         }
         catch (Exception ex)
@@ -131,6 +143,7 @@ public sealed class GlobalSaveService
 
     private void WriteAtomic(string json)
     {
+        Directory.CreateDirectory(_directoryPath);
         File.WriteAllText(_tempPath, json);
         if (File.Exists(_filePath))
         {
@@ -141,14 +154,5 @@ public sealed class GlobalSaveService
         File.Move(_tempPath, _filePath);
     }
 
-    private void LogWarning(string message)
-    {
-        if (_logWarning is not null)
-        {
-            _logWarning(message);
-            return;
-        }
-
-        Trace.TraceWarning(message);
-    }
+    private void LogWarning(string message) => _logWarning(message);
 }

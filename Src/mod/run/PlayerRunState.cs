@@ -1,3 +1,4 @@
+using System.Text.Json;
 using KemoCard.Mod.Combat;
 
 namespace KemoCard.Mod.Run;
@@ -26,8 +27,28 @@ public sealed class PlayerRunState
 
     public T? GetEventFlag<T>(string key)
     {
-        if (EventFlags.TryGetValue(key, out var value) && value is T typed)
+        if (!EventFlags.TryGetValue(key, out var value))
+            return default;
+
+        if (value is T typed)
             return typed;
+
+        // 存档反序列化后的 object 值统一为 JsonElement（bool / 数字 / 字符串 / 数组）。
+        if (value is JsonElement element)
+        {
+            if (element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+                return default;
+
+            try
+            {
+                return JsonSerializer.Deserialize<T>(element.GetRawText());
+            }
+            catch (Exception ex) when (ex is JsonException or NotSupportedException)
+            {
+                return default;
+            }
+        }
+
         return default;
     }
 

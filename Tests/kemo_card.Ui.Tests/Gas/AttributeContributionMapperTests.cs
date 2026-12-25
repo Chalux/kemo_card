@@ -85,4 +85,24 @@ public sealed class AttributeContributionMapperTests
 
         Assert.That(mapped[AttributeIds.MaxHealth], Is.EqualTo(30f));
     }
+
+    [Test]
+    public void MapCardStats_ignores_non_finite_contributions()
+    {
+        var stats = new CardStatBlockDto
+        {
+            Attributes = new Dictionary<string, float>(StringComparer.Ordinal)
+            {
+                [AttributeIds.Attack] = float.NaN,
+                [AttributeIds.Defense] = float.PositiveInfinity,
+                [AttributeIds.HealPower] = 5f,
+            },
+        };
+
+        var mapped = AttributeContributionMapper.MapCardStats(stats);
+
+        Assert.That(mapped.ContainsKey(AttributeIds.Attack), Is.False);
+        Assert.That(mapped.ContainsKey(AttributeIds.Defense), Is.False);
+        Assert.That(mapped[AttributeIds.HealPower], Is.EqualTo(5f));
+    }
 }

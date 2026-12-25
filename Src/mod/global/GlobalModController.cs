@@ -3,7 +3,6 @@ using KemoCard.Frame.Content;
 using KemoCard.Frame.Mvc;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Def;
-using KemoCard.Mod.Global.Events;
 using KemoCard.Mod.Global.Save;
 using KemoCard.Mod.Global.Ui;
 
@@ -20,6 +19,9 @@ public sealed class GlobalModController(GlobalMod model, GlobalSaveService saveS
     /// （UI 与运行时规格：界面只取自家门面）。
     /// </summary>
     public GameDefinitionStore Store => AppRoot.Services.ContentModPipeline.Registry.Store;
+
+    /// <summary>内容 Mod 管线门面入口：界面读取脚本/内容元数据统一经此获取，不直接访问 AppRoot.Services。</summary>
+    public ContentModPipeline ContentPipeline => AppRoot.Services.ContentModPipeline;
 
     public void LoadFromDisk()
     {

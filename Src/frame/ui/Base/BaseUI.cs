@@ -56,7 +56,8 @@ public abstract partial class BaseUI : Control, IUIMeta
             finally
             {
                 Binder.UnbindAll();        // hook 抛异常也必须解绑
-                GlobalEvents.Bus.OffCaller(this);
+                if (GlobalEvents.Bus.HasCaller(this))
+                    GlobalEvents.Bus.OffCaller(this);
                 base._ExitTree();
             }
         }

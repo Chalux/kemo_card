@@ -97,4 +97,22 @@ public sealed class AscSetBaseValueTests
         set.SetBaseValue(AttributeIds.MaxHealth, 15f);
         Assert.That(changed, Is.EqualTo(AttributeIds.MaxHealth));
     }
+
+    [Test]
+    public void InitAttribute_recalculates_existing_modifiers_and_raises_changed()
+    {
+        var set = GasTestHelper.CreateAttributeSet((AttributeIds.Attack, 10f));
+        var agg = new AttributeAggregator(set);
+        agg.SetModifiers(AttributeIds.Attack, [new AttributeModifier(EAttributeModifierOp.Multiply, 2f)]);
+        Assert.That(set.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f));
+
+        var changedCount = 0;
+        set.AttributeChanged += (_, _) => changedCount++;
+
+        set.InitAttribute(AttributeIds.Attack, 15f);
+
+        Assert.That(changedCount, Is.EqualTo(1));
+        Assert.That(set.GetBaseValue(AttributeIds.Attack), Is.EqualTo(15f));
+        Assert.That(set.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(30f), "重新初始化后必须按已有修饰符重算");
+    }
 }

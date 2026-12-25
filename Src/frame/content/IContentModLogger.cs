@@ -9,4 +9,6 @@ public interface IContentModLogger
     void LogValidationError(ContentDefinitionValidationError entry);
 
     void LogScriptLoadError(ScriptLoadError entry);
+
+    void LogWarning(string message);
 }

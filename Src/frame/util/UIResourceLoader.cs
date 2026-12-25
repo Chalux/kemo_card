@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Godot;
 using KemoCard.Frame.Logging;
 
@@ -17,36 +21,105 @@ public static class UIResourceLoader
 	/// </remarks>
 	public static Task<PackedScene?> LoadSceneAsync(string path, CancellationToken cancellationToken = default)
 	{
+		if (cancellationToken.IsCancellationRequested)
+		{
+			return Task.FromCanceled<PackedScene?>(cancellationToken);
+		}
+
+		return Task.FromResult(LoadSceneCore(path));
+	}
+
+	/// <summary>批量同步加载场景；取消时返回已取消任务而不是同步抛异常。</summary>
+	public static Task<PackedScene?[]> LoadScenesAsync(
+		IEnumerable<string> paths,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(paths);
+		if (cancellationToken.IsCancellationRequested)
+		{
+			return Task.FromCanceled<PackedScene?[]>(cancellationToken);
+		}
+
+		List<PackedScene?> scenes = [];
+		foreach (string path in paths)
+		{
+			if (cancellationToken.IsCancellationRequested)
+			{
+				return Task.FromCanceled<PackedScene?[]>(cancellationToken);
+			}
+			scenes.Add(LoadSceneCore(path));
+		}
+
+		return Task.FromResult(scenes.ToArray());
+	}
+
+	/// <summary>批量同步加载任意资源（供 PreLoadResList 持有引用，避免加载结果立即被丢弃）。</summary>
+	public static Task<Resource?[]> LoadResourcesAsync(
+		IEnumerable<string> paths,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(paths);
+		if (cancellationToken.IsCancellationRequested)
+		{
+			return Task.FromCanceled<Resource?[]>(cancellationToken);
+		}
+
+		List<Resource?> resources = [];
+		foreach (string path in paths)
+		{
+			if (cancellationToken.IsCancellationRequested)
+			{
+				return Task.FromCanceled<Resource?[]>(cancellationToken);
+			}
+			resources.Add(LoadResourceCore(path));
+		}
+
+		return Task.FromResult(resources.ToArray());
+	}
+
+	private static PackedScene? LoadSceneCore(string path)
+	{
 		if (string.IsNullOrEmpty(path))
 		{
 			AppLog.Error("资源路径不能为空.", "UIResourceLoader");
-			return Task.FromResult<PackedScene?>(null);
+			return null;
 		}
-
-		cancellationToken.ThrowIfCancellationRequested();
 
 		if (!ResourceLoader.Exists(path))
 		{
 			AppLog.Error($"资源不存在 '{path}'.", "UIResourceLoader");
-			return Task.FromResult<PackedScene?>(null);
+			return null;
 		}
 
 		var scene = ResourceLoader.Load<PackedScene>(path);
 		if (scene == null)
 		{
 			AppLog.Error($"加载资源失败 '{path}'.", "UIResourceLoader");
-			return Task.FromResult<PackedScene?>(null);
 		}
 
-		return Task.FromResult<PackedScene?>(scene);
+		return scene;
 	}
 
-	public static async Task<PackedScene?[]> LoadScenesAsync(
-		IEnumerable<string> paths,
-		CancellationToken cancellationToken = default)
+	private static Resource? LoadResourceCore(string path)
 	{
-		string[] pathsArray = [.. paths];
-		Task<PackedScene?>[] tasks = [.. pathsArray.Select(path => LoadSceneAsync(path, cancellationToken))];
-		return await Task.WhenAll(tasks);
+		if (string.IsNullOrEmpty(path))
+		{
+			AppLog.Error("资源路径不能为空.", "UIResourceLoader");
+			return null;
+		}
+
+		if (!ResourceLoader.Exists(path))
+		{
+			AppLog.Error($"资源不存在 '{path}'.", "UIResourceLoader");
+			return null;
+		}
+
+		var resource = ResourceLoader.Load<Resource>(path);
+		if (resource == null)
+		{
+			AppLog.Error($"加载资源失败 '{path}'.", "UIResourceLoader");
+		}
+
+		return resource;
 	}
 }

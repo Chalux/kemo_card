@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxPreview.cs" id="1"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/battle-ruins.png" id="2"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxControls.tscn" id="3_controls"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxFrameInfo.tscn" id="4_frame_info"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxPickOverlay.tscn" id="5_pick_overlay"]
 
 [node name="AttackVfxLab" type="Control"]
 anchors_preset = 15
@@ -42,3 +45,6 @@ layout_mode = 2
 alignment = 1
 script = ExtResource("1")
 _panel = NodePath("../..")
+_controlsScene = ExtResource("3_controls")
+_frameInfoScene = ExtResource("4_frame_info")
+_pickOverlayScene = ExtResource("5_pick_overlay")

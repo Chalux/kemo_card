@@ -13,12 +13,15 @@ namespace KemoCard.Frame.UI;
 /// <para>用法：把界面的根容器作为唯一子节点挂进来，安全留白设在 FitScaleBox 自身的锚点偏移上；
 /// 子节点锚点由本组件在运行时接管。空间富余时行为与全屏锚定一致，不影响既有铺满布局。</para>
 /// <para>重排时机：自身 <c>Resized</c>、子节点 <c>MinimumSizeChanged</c>（如战斗中动态增删敌人改变了
-/// 需求尺寸）。计算在帧末延迟执行，等容器排序完成后再取值。</para>
+/// 需求尺寸）、子节点顺序变化。计算在帧末延迟执行，等容器排序完成后再取值。</para>
 /// </remarks>
 public partial class FitScaleBox : Control
 {
     /// <summary>订阅登记簿：任何订阅都必须经此登记，离场统一解绑（见 ui-mod-binding 规格 §4.3）。</summary>
     private readonly BindingScope _binder = new();
+
+    /// <summary>子节点专属订阅账本：子节点顺序变化时只重绑这一条，不影响自身 Resized。</summary>
+    private readonly BindingScope _contentBinder = new();
 
     private Control? _content;
     private bool _relayoutQueued;
@@ -38,18 +41,33 @@ public partial class FitScaleBox : Control
         try { OnExitTree(); }
         finally
         {
-            _binder.UnbindAll();
-            base._ExitTree();
+            try { _contentBinder.UnbindAll(); }
+            finally
+            {
+                _binder.UnbindAll();
+                base._ExitTree();
+            }
         }
     }
 
     /// <summary>框架级离场生命周期：只做非订阅类清理（子节点引用下次入树会重建）。</summary>
     protected virtual void OnExitTree() => _content = null;
 
+    public override void _Notification(int what)
+    {
+        base._Notification(what);
+        if (what == NotificationChildOrderChanged)
+        {
+            BindContent();
+        }
+    }
+
     #region 内部
 
     private void BindContent()
     {
+        _contentBinder.UnbindAll();
+
         _content = GetChildCount() > 0 ? GetChild(0) as Control : null;
         if (_content is null)
         {
@@ -57,12 +75,15 @@ public partial class FitScaleBox : Control
         }
 
         // 锚点由本组件接管：直接写 Size/Position，锚点必须全部归零，否则锚定布局会回写尺寸与缩放打架。
+        // PivotOffset / PivotOffsetRatio 清零：否则子节点自带的居中轴心会让缩放后 Position 偏移。
         _content.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
+        _content.PivotOffset = Vector2.Zero;
+        _content.PivotOffsetRatio = Vector2.Zero;
 
         // 闭包捕获局部引用而不是字段：OnExitTree 会把 _content 置空，而解绑动作在它之后执行——
         // 读字段会拿到 null，导致旧的订阅漏解绑（缓存重开时重复订阅）。
         var content = _content;
-        _binder.Bind(
+        _contentBinder.Bind(
             () => content.MinimumSizeChanged += QueueRelayout,
             () =>
             {

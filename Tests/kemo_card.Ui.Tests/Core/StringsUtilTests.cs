@@ -37,4 +37,15 @@ public sealed class StringsUtilTests
         Assert.Throws<ArgumentOutOfRangeException>(() => StringsUtil.FormatNumber(10, "en", 3));
         Assert.Throws<ArgumentOutOfRangeException>(() => StringsUtil.FormatNumber(10, "en", -1));
     }
+
+    [Test]
+    public void Truncates_toward_zero_in_below_step_branch()
+    {
+        Assert.That(StringsUtil.FormatNumber(999.999, "en", 2), Is.EqualTo("999.99"));
+        Assert.That(StringsUtil.FormatNumber(999.999, "en", 0), Is.EqualTo("999"));
+        Assert.That(StringsUtil.FormatNumber(-999.999, "en", 2), Is.EqualTo("-999.99"));
+        Assert.That(StringsUtil.FormatNumber(0.009, "en", 2), Is.EqualTo("0"));
+        Assert.That(StringsUtil.FormatNumber(0.29, "en", 2), Is.EqualTo("0.29"));
+        Assert.That(StringsUtil.FormatNumber(9999.999, "en", 2), Is.EqualTo("9.99k"));
+    }
 }

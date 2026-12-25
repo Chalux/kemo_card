@@ -92,7 +92,13 @@ public sealed record RunDto
 
     internal bool HasRestorableStructure()
     {
-        if (CharacterPool is null || PlayerStates is null || PlayerStates.Count < RunConstants.SlotCount)
+        if (CharacterPool is null || PlayerStates is null || PlayerStates.Count != RunConstants.SlotCount)
+            return false;
+
+        // 战斗/结算/已结束阶段不在存档模型内：中途落盘会得到无法恢复的半场状态，直接拒绝。
+        if (!Enum.IsDefined(Phase) || Phase is ERunPhase.Battle or ERunPhase.BattleEnd or ERunPhase.Finished)
+            return false;
+        if (CurrentRing < 1 || MaxRing < 1 || CurrentRing > MaxRing || SharedGold < 0)
             return false;
 
         // 新 Run 在选完故事、完成队伍编辑前角色池本来就是空的（初始自动存档即此状态），
@@ -106,18 +112,25 @@ public sealed record RunDto
         if (CharacterPool.Any(character =>
             character is null || string.IsNullOrWhiteSpace(character.InstanceId) ||
             string.IsNullOrWhiteSpace(character.DefinitionId) || character.DefinitionCardIds is null ||
-            character.Stars is < Combat.CharacterInstance.MinStars or > Combat.CharacterInstance.MaxStars))
+            character.Stars is < Combat.CharacterInstance.MinStars or > Combat.CharacterInstance.MaxStars) ||
+            CharacterPool.Select(character => character.InstanceId).Distinct(StringComparer.Ordinal).Count() != CharacterPool.Count)
             return false;
 
         if (CardPools is null || CardPools.Any(pool =>
             pool is null || pool.CardIds is null || pool.CardIds.Any(string.IsNullOrWhiteSpace)))
             return false;
 
+        var assignedCharacterIndices = new HashSet<int>();
         if (PlayerStates.Any(state => state is null || state.Modifiers is null || state.EventFlags is null ||
-            state.Modifiers.Any(modifier => modifier is null)) ||
-            BattleHistory.Any(record => record is null) ||
-            (SharedModifiers is not null && SharedModifiers.Any(modifier => modifier is null || string.IsNullOrWhiteSpace(modifier.SkillId))) ||
-            (ExperiencedBattles is not null && ExperiencedBattles.Any(string.IsNullOrWhiteSpace)))
+            state.Modifiers.Any(modifier => modifier is null) ||
+            state.ActiveCharacterIndex is { } index &&
+            (index < 0 || index >= CharacterPool.Count || !assignedCharacterIndices.Add(index))) ||
+            BattleHistory is null || BattleHistory.Any(record => record is null) ||
+            SharedModifiers is not null && SharedModifiers.Any(modifier => modifier is null || string.IsNullOrWhiteSpace(modifier.SkillId)) ||
+            ExperiencedBattles is not null && ExperiencedBattles.Any(string.IsNullOrWhiteSpace) ||
+            ReservedEventIds is not null && ReservedEventIds.Any(string.IsNullOrWhiteSpace) ||
+            Consumables is not null && Consumables.Any(id => id is not null && string.IsNullOrWhiteSpace(id)) ||
+            Relics is not null && Relics.Any(string.IsNullOrWhiteSpace))
             return false;
 
         return Map is null || IsRestorableMap(Map);
@@ -181,6 +194,7 @@ public sealed record RunDto
     public RunDto Normalize()
     {
         var playerStates = (PlayerStates ?? [])
+            .Take(RunConstants.SlotCount)
             .Select(state => state ?? new PlayerRunStateDto())
             .ToList();
         while (playerStates.Count < RunConstants.SlotCount)

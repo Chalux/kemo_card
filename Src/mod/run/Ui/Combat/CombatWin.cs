@@ -59,6 +59,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private PackedScene? _damageNumberScene;
     [Export] private PackedScene? _waterBubbleScene;
     [Export] private PackedScene? _marbleSettlementFxScene;
+    [Export] private PackedScene? _orbFlightFxScene;
     [Export] private Label? _phaseBanner;
     [Export] private CombatAnimator? _animator;
     [Export] private MarblePanelCmp? _marble;
@@ -80,6 +81,24 @@ public partial class CombatWin : BaseWin, ICombatStageView
     private CombatTutorialGuide? _tutorialGuide;
     private bool _endHandled;
     private int _simulationGeneration;
+    private int _lastCrescendoLevel = -1;
+
+    private readonly Dictionary<int, float> _marbleForecastByEnemy = new();
+    private readonly List<int> _benchSlots = [];
+    private readonly List<HandRenderEntry> _handEntries = [];
+    private readonly List<MarbleCCountEntry> _ccountEntries = [];
+    private Vector2[] _formationOldPositions = [];
+    private bool _formationShiftPending;
+
+    private readonly record struct HandRenderEntry(
+        int OwnerIndex,
+        int SlotIndex,
+        string? RuntimeId,
+        CardDto? Card,
+        bool Pending,
+        bool Interactable,
+        string OwnerName,
+        int? EffectiveCost);
 
     public override string UIId => RunUiIds.Combat;
     public override string UIDir => "Src/mod/run/Ui/Combat";
@@ -221,7 +240,13 @@ public partial class CombatWin : BaseWin, ICombatStageView
         {
             surface.SetDragForwarding(default, Callable.From<Vector2, Variant, bool>(PreviewDrop),
                 Callable.From<Vector2, Variant>(DropCard));
-            Bind(() => surface.Draw += DrawCardAim, () => surface.Draw -= DrawCardAim);
+            Bind(
+                () => surface.Draw += DrawCardAim,
+                () =>
+                {
+                    if (GodotObject.IsInstanceValid(surface))
+                        surface.Draw -= DrawCardAim;
+                });
         }
 
         var run = RunRuntime.Current;
@@ -279,8 +304,10 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _tutorialOverlay.ExitRequested = null;
         }
         KillMarbleUiTweens();
-        _director.Clear();
+        _director.Cancel();
         _lastFormationFrontSlot = -1;
+        _formationShiftPending = false;
+        _lastCrescendoLevel = -1;
     }
 
     protected override void OnOpen()
@@ -295,6 +322,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         _endHandled = false;
         _lastFormationFrontSlot = -1;
+        _formationShiftPending = false;
+        _lastCrescendoLevel = -1;
         ScreenTransitionService.PlayReveal(KemoCard.Mod.Global.Ui.Comp.EScreenTransitionStyle.CombatSlash, 0.34f);
         _tutorialGuide = CombatTutorialGuide.CreateForStory(run.State.StoryId);
         if (_stageBackground is not null)
@@ -339,7 +368,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _marblePreviewPanel?.SetToggleVisible(true);
         _marbleExitPending = false;
         ApplyMarbleLayout(false);
-        _director.Clear();
+        _director.Cancel();
         KillMarbleUiTweens();
     }
 
@@ -700,16 +729,16 @@ public partial class CombatWin : BaseWin, ICombatStageView
         // 只对本次没有分到 Count 的敌人清除预计伤害：先 Clear 再 Set 会把同一预测值的弹跳动画
         // 反复打断（每帧刷新时血条数字抖动），因此按目标差值更新。
         var forecast = simulation.NormalAttacks.PreviewMarbles(simulation, simulation.Marble.Count, simulation.MarbleFocusedEnemyIndex);
-        var forecastByEnemy = new Dictionary<int, float>(forecast.Allocations.Count);
+        _marbleForecastByEnemy.Clear();
         foreach (var allocation in forecast.Allocations)
-            forecastByEnemy[allocation.EnemyIndex] = allocation.RemainingHealth;
+            _marbleForecastByEnemy[allocation.EnemyIndex] = allocation.RemainingHealth;
         for (var i = 0; i < _enemyPool.ActiveCount; i++)
         {
             var hpBar = _enemyPool.Items[i].HpBar;
             if (hpBar is null)
                 continue;
 
-            if (forecastByEnemy.TryGetValue(i, out var remainingHealth))
+            if (_marbleForecastByEnemy.TryGetValue(i, out var remainingHealth))
                 hpBar.SetMarbleForecast(remainingHealth);
             else
                 hpBar.ClearMarbleForecast();
@@ -795,7 +824,10 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return false;
 
         if (command is EndTurnCommand && _tutorialGuide is { IsActive: true } guide &&
-            !guide.CanEndTurn(CanAnyOtherSlotPlay(simulation, guide.Step1SlotIndex), out var blockKey))
+            !guide.CanEndTurn(
+                CanAnyOtherSlotPlay(simulation, guide.Step1SlotIndex),
+                out var blockKey,
+                hasSwitchableSlot: simulation.PlayerTeam.Characters.Count > 1))
         {
             if (!string.IsNullOrWhiteSpace(blockKey))
                 ToastService.Show(blockKey);
@@ -847,12 +879,16 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         // 只锁交互、不对账：血条 / 手牌等要等动画逐条推进到终值，提前对账会让动画没有落差可播。
         var generation = _simulationGeneration;
+        var playbackGeneration = _director.Generation;
         SetInputLocked(true);
         RefreshInteractivity();
         await _director.PlayAsync(_animator);
         // 播放期间界面可能已被关闭销毁或被重置替换：对已释放节点或旧世代对账会抛异常 / 错乱状态。
-        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree() || _simulationGeneration != generation)
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree() ||
+            _simulationGeneration != generation || _director.Generation != playbackGeneration)
+        {
             return;
+        }
 
         // 兜底：结算揭示事件缺失（异常 / 被丢弃）时不能让主盘面永远留在屏幕上。
         if (_marbleExitPending)
@@ -1332,6 +1368,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     public void OnSimulationReplaced(bool isBattleRestart)
     {
         _simulationGeneration++;
+        _director.Cancel();
         var run = RunRuntime.Current;
         var simulation = run?.Simulation;
         if (run is null || simulation is null)
@@ -1348,7 +1385,6 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _marbleLayoutActive = false;
         _marbleExitPending = false;
         _marbleRevealPreDelayPlayed = false;
-        _director.Clear();
         KillMarbleUiTweens();
         ApplyMarbleLayout(false);
         if (_phaseBanner != null)
@@ -1356,6 +1392,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         _endHandled = false;
         _lastFormationFrontSlot = -1;
+        _formationShiftPending = false;
+        _lastCrescendoLevel = -1;
         // 回合回滚（包括第 2 回合后战败重试）同样会替换模拟器：每次都按回合数重绑引导，
         // 避免状态机停在 Failed 而覆盖层继续盖在已恢复的战斗上。
         _tutorialGuide ??= CombatTutorialGuide.CreateForStory(run.State.StoryId);
@@ -1437,19 +1475,19 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         var store = simulation.Definitions.Store;
         var characters = simulation.PlayerTeam.Characters;
-        var entries = new List<MarbleCCountEntry>(characters.Count);
+        _ccountEntries.Clear();
         for (var i = 0; i < characters.Count; i++)
         {
             var cCount = simulation.Marble.GetCCount(i);
             var character = characters[i];
-            entries.Add(new MarbleCCountEntry(
+            _ccountEntries.Add(new MarbleCCountEntry(
                 ResolveCharacter(store, character.DefinitionId),
                 character.DefinitionId,
                 character.Element,
                 cCount));
         }
 
-        _marbleMain.SetCCountEntries(entries);
+        _marbleMain.SetCCountEntries(_ccountEntries);
     }
 
     private bool HasPendingCSkill(int slotIndex)
@@ -1476,13 +1514,16 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (frontSlot < 0 || frontSlot >= count)
             return;
 
-        var shouldAnimate = animate && _lastFormationFrontSlot >= 0 && _lastFormationFrontSlot != frontSlot;
-        Vector2[]? oldPositions = null;
+        var generation = _simulationGeneration;
+        var shouldAnimate = animate && !_formationShiftPending &&
+            _lastFormationFrontSlot >= 0 && _lastFormationFrontSlot != frontSlot;
         if (shouldAnimate)
         {
-            oldPositions = new Vector2[count];
+            _formationShiftPending = true;
+            if (_formationOldPositions.Length < count)
+                _formationOldPositions = new Vector2[count];
             for (var i = 0; i < count; i++)
-                oldPositions[i] = _allyPool.Items[i].GlobalPosition;
+                _formationOldPositions[i] = _allyPool.Items[i].GlobalPosition;
         }
 
         var order = CombatStageFormation.BuildVisualOrder(count, frontSlot);
@@ -1495,18 +1536,20 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
 
         _lastFormationFrontSlot = frontSlot;
-
-        if (shouldAnimate && oldPositions is not null)
+        if (shouldAnimate)
         {
             _allyStage.QueueSort();
-            Callable.From(() => AnimateFormationShift(oldPositions)).CallDeferred();
+            Callable.From(() => AnimateFormationShift(_formationOldPositions, count, generation)).CallDeferred();
         }
     }
 
-    private void AnimateFormationShift(Vector2[] oldPositions)
+    private void AnimateFormationShift(Vector2[] oldPositions, int count, int generation)
     {
-        var count = Math.Min(oldPositions.Length, _allyPool.ActiveCount);
-        for (var i = 0; i < count; i++)
+        if (generation != _simulationGeneration)
+            return;
+        _formationShiftPending = false;
+        var total = Math.Min(Math.Min(count, oldPositions.Length), _allyPool.ActiveCount);
+        for (var i = 0; i < total; i++)
         {
             var ally = _allyPool.Items[i];
             if (!GodotObject.IsInstanceValid(ally) || !UiJuice.CanAnimate(ally))
@@ -1564,14 +1607,14 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var tauntMarks = CombatTauntMarks.Resolve(simulation);
 
         // 左栏：非当前操控的角色（按实际队伍规模动态池化，不写死 2 个替补位）。
-        var benchSlots = new List<int>(Math.Max(0, characters.Count - 1));
+        _benchSlots.Clear();
         for (var i = 0; i < characters.Count; i++)
         {
             if (i != controlled)
-                benchSlots.Add(i);
+                _benchSlots.Add(i);
         }
 
-        _memberPool.Sync(benchSlots, (member, slotIndex, _) =>
+        _memberPool.Sync(_benchSlots, (member, slotIndex, _) =>
         {
             var character = characters[slotIndex];
             // 释放按钮常驻：出牌 / 弹珠阶段、未锁输入、有权控制、未封印且有可释放档才可用。
@@ -1656,7 +1699,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         SyncMarbleCCountList(simulation);
 
         // 队伍手牌：按实际非空手牌总数动态池化，兼容任意手牌上限扩展。
-        var handEntries = new List<(int OwnerIndex, int SlotIndex, string? RuntimeId, CardDto? Card, bool Pending, bool Interactable, string OwnerName, int? EffectiveCost)>();
+        _handEntries.Clear();
         var discarding = _ui.PendingMode == ECombatPendingMode.PickDiscard;
         for (var i = 0; i < characters.Count; i++)
         {
@@ -1673,11 +1716,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
                 var choice = new HandCardChoice(i, slot.RuntimeInstanceId ?? "");
                 var pending = discarding ? _ui.DiscardCards.Contains(choice) : _ui.PendingCard == choice;
                 var effectiveCost = card is not null ? CardCostCalculator.Compute(simulation, i, slot, card) : (int?)null;
-                handEntries.Add((i, j, slot.RuntimeInstanceId, card, pending, interactable, ownerName, effectiveCost));
+                _handEntries.Add(new HandRenderEntry(i, j, slot.RuntimeInstanceId, card, pending, interactable, ownerName, effectiveCost));
             }
         }
 
-        _handPool.Sync(handEntries, (hand, entry, _) =>
+        _handPool.Sync(_handEntries, (hand, entry, _) =>
             hand.Bind(entry.OwnerIndex, entry.SlotIndex, entry.RuntimeId, entry.Card, entry.Pending, entry.Interactable, entry.OwnerName, entry.EffectiveCost, simulation));
         UpdateAllyEnergyPreviews(simulation);
 
@@ -1825,10 +1868,31 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var store = simulation.Definitions.Store;
         foreach (var handSlot in character.HandSlots)
         {
-            if (handSlot.IsEmpty || handSlot.CardId is null || !store.TryGetCard(handSlot.CardId, out var card))
+            if (handSlot.IsEmpty || handSlot.CardId is null || handSlot.RuntimeInstanceId is null ||
+                !store.TryGetCard(handSlot.CardId, out var card))
                 continue;
 
-            if (CardCostCalculator.Compute(simulation, slotIndex, handSlot, card) <= character.AvailableEnergy)
+            // 与出牌状态机同一校验口径；随机目标会消耗战斗随机流，UI 只读检查时按费用判定处理。
+            if (card.TargetScope == ETargetScope.RandomN)
+            {
+                if (card.CostType is (ECostType.None or ECostType.Energy) &&
+                    CardCostCalculator.Compute(simulation, slotIndex, handSlot, card) <= character.AvailableEnergy)
+                    return true;
+                continue;
+            }
+
+            IReadOnlyList<CombatTargetRef> targets = [];
+            if (CombatTargeting.RequiresExplicitTarget(card))
+            {
+                var legal = CombatTargeting.CollectLegalTargetsForScope(simulation, card.TargetSide, card.TargetScope, slotIndex);
+                if (legal.Count > 0)
+                    targets = [legal[0]];
+            }
+
+            var command = new PlayCardCommand(slotIndex, handSlot.SlotIndex, targets, handSlot.RuntimeInstanceId);
+            var validation = CombatCommandValidator.ValidateCardPlay(
+                simulation, command, out _, out _, out _, out _, out _);
+            if (validation.Success)
                 return true;
         }
 

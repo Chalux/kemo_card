@@ -62,7 +62,7 @@
 
 ```
 Src/frame/content/
-  ContentCategory.cs / ContentCategoryPaths.cs
+  ContentCategory.cs
   ContentModManifestDto.cs
   ContentModDiscovery.cs
   ContentModActivationPlanner.cs

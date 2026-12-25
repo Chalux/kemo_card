@@ -30,7 +30,7 @@ internal static class GasTestHelper
         {
             SourceAsc = sourceAsc,
             TargetAsc = targetAsc,
-            SetByCaller = setByCaller ?? [],
+            SetByCaller = setByCaller ?? new Dictionary<string, float>(StringComparer.Ordinal),
         };
 
     public static GameplayEffectDefDto InstantAddModifier(string attributeId, float magnitude)

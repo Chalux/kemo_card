@@ -241,6 +241,49 @@ public sealed class BuffEffectHooksDto
     /// <summary>治疗毁灭（<c>Destruction</c> 且 <c>heal: true</c>）触发后触发（全队监听）。</summary>
     [JsonPropertyName("onHealDestructionTriggered")]
     public List<EffectRefDto> OnHealDestructionTriggered { get; init; } = [];
+
+    /// <summary>
+    /// 枚举全部钩子列表（新增钩子字段时只在此处接线，校验 / 循环图 / 调试面板不必重复列举）。
+    /// </summary>
+    public IEnumerable<(string Name, List<EffectRefDto> Refs)> EnumerateAll()
+    {
+        yield return ("onApply", OnApply);
+        yield return ("onTurnStart", OnTurnStart);
+        yield return ("onTurnEnd", OnTurnEnd);
+        yield return ("onStackChanged", OnStackChanged);
+        yield return ("onRemove", OnRemove);
+        yield return ("onWaveStart", OnWaveStart);
+        yield return ("onActiveSkillCast", OnActiveSkillCast);
+        yield return ("onSlotCardPlayed", OnSlotCardPlayed);
+        yield return ("onSlotChargeTriggered", OnSlotChargeTriggered);
+        yield return ("onEnemyEntered", OnEnemyEntered);
+        yield return ("onCardSettled", OnCardSettled);
+        yield return ("onOrbAutoTriggered", OnOrbAutoTriggered);
+        yield return ("onStarburst", OnStarburst);
+        yield return ("onShieldDepleted", OnShieldDepleted);
+        yield return ("onOrbTriggered", OnOrbTriggered);
+        yield return ("onOrbGranted", OnOrbGranted);
+        yield return ("onDamaged", OnDamaged);
+        yield return ("onBeforeFatalDamage", OnBeforeFatalDamage);
+        yield return ("onAnyAllyActiveSkillCast", OnAnyAllyActiveSkillCast);
+        yield return ("onAnyAllyCardSettled", OnAnyAllyCardSettled);
+        yield return ("onAnyAllyCounterattack", OnAnyAllyCounterattack);
+        yield return ("onAnyAllyShieldGained", OnAnyAllyShieldGained);
+        yield return ("onDebuffAppliedToEnemy", OnDebuffAppliedToEnemy);
+        yield return ("onEnemyKilled", OnEnemyKilled);
+        yield return ("onBeforeMarbleAttackSettle", OnBeforeMarbleAttackSettle);
+        yield return ("onMarbleSettled", OnMarbleSettled);
+        yield return ("onMarbleBallSettled", OnMarbleBallSettled);
+        yield return ("onMarbleLaunched", OnMarbleLaunched);
+        yield return ("onCSkillSettled", OnCSkillSettled);
+        yield return ("onCardDiscarded", OnCardDiscarded);
+        yield return ("onMarbleCountMilestone", OnMarbleCountMilestone);
+        yield return ("onMarblePhaseStart", OnMarblePhaseStart);
+        yield return ("onMarbleChainTriggered", OnMarbleChainTriggered);
+        yield return ("onChargePegTriggered", OnChargePegTriggered);
+        yield return ("onDestructionTriggered", OnDestructionTriggered);
+        yield return ("onHealDestructionTriggered", OnHealDestructionTriggered);
+    }
 }
 
 public sealed class BuffDto

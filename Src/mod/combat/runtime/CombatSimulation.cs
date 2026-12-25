@@ -82,8 +82,11 @@ public sealed partial class CombatSimulation : IDisposable
     internal void EnqueueDeferredFireLaser(CombatTargetRef source, IReadOnlyDictionary<string, object> parameters) =>
         _deferredFireLasers.Add(new DeferredFireLaser(source, new Dictionary<string, object>(parameters, StringComparer.Ordinal)));
 
+    /// <summary>丢弃尚未发射的延迟镭射（跨波 / 跨回合 / 终局时不泄漏到后续弹珠阶段）。</summary>
+    internal void ClearDeferredFireLasers() => _deferredFireLasers.Clear();
+
     /// <summary>发射全部已登记的延迟镭射；命中记分直接写入当前弹珠轮，随后的结算会使用更新后的 Count / HealCount。</summary>
-    internal void FlushDeferredFireLasers()
+    internal void FlushDeferredFireLasers(bool allowSpawn = true)
     {
         // 镭射命中可能触发钩子再次登记延迟镭射（如充能钉 / 连锁钩子），循环消费直到清空。
         const int maxPasses = 64;
@@ -92,7 +95,8 @@ public sealed partial class CombatSimulation : IDisposable
             var pending = _deferredFireLasers.ToArray();
             _deferredFireLasers.Clear();
             foreach (var laser in pending)
-                SkillActionExecutor.ExecuteFireLaser(this, laser.Source, laser.Parameters, ignoreDeferral: true);
+                SkillActionExecutor.ExecuteFireLaser(
+                    this, laser.Source, laser.Parameters, ignoreDeferral: true, allowSpawn: allowSpawn);
         }
 
         // 防御：钩子链异常持续登记时丢弃剩余项，避免跨回合残留。
@@ -370,7 +374,11 @@ public sealed partial class CombatSimulation : IDisposable
     {
         var previous = _stateMachine.Phase;
         if (previous == ECombatPhase.Marble && phase != previous)
+        {
             Marble.RecallBalls();
+            // 正常离场（FinishIfMarblesEmpty / EndMarblesEarly）已先发射延迟镭射；此处兜底清掉被清波/终局跳过的残留。
+            ClearDeferredFireLasers();
+        }
         if (phase == ECombatPhase.Enemy && previous != phase)
             EnemyActionIndex = -1;
         _stateMachine.TransitionTo(phase);
@@ -866,7 +874,7 @@ public sealed partial class CombatSimulation : IDisposable
             return 0;
 
         var best = 0;
-        foreach (var element in Enum.GetValues<EElement>())
+        foreach (var element in AllElements)
         {
             if (element == EElement.None || (flags & (int)element) == 0)
                 continue;
@@ -878,10 +886,13 @@ public sealed partial class CombatSimulation : IDisposable
         return best;
     }
 
+    private static readonly EElement[] AllElements = Enum.GetValues<EElement>();
+
     internal void CountBlockedMidDraw() => BlockedMidDrawCount++;
 
     /// <summary>当前批次内每个角色被敌方攻击命中的次数（一次敌方技能 = 一个批次）。</summary>
     private readonly Dictionary<int, List<CombatTargetRef?>> _pendingDamagedHits = [];
+    private bool _flushingDamagedHits;
 
     /// <summary>
     /// 记一次玩家角色的受击。调用点是伤害统一落点 <c>DamagePipeline.NotifyAfter</c>，
@@ -899,18 +910,37 @@ public sealed partial class CombatSimulation : IDisposable
         hits.Add(attacker);
     }
 
-    /// <summary>批次结束：逐角色按其受击次数触发 onDamaged 钩子并清账（无待处理时零操作）。</summary>
+    /// <summary>
+    /// 批次结束：逐角色按其受击次数触发 onDamaged 钩子并清账（无待处理时零操作）。
+    /// 钩子自身可能造成新的受击（如反击/反伤），因此按带轮次上限的循环持续冲刷到稳定；
+    /// 重入调用只由最外层循环统一消费。
+    /// </summary>
     internal void FlushOnDamagedHits()
     {
-        if (_pendingDamagedHits.Count == 0)
+        if (_flushingDamagedHits || _pendingDamagedHits.Count == 0)
             return;
 
-        // 快照后清账：钩子（回血等）自身不会再产生受击，但保持防御性。
-        var pending = _pendingDamagedHits.ToArray();
-        _pendingDamagedHits.Clear();
-        foreach (var (characterIndex, hits) in pending)
-            foreach (var attacker in hits)
-                Buffs.FireOnDamagedHits(this, characterIndex, 1, attacker);
+        _flushingDamagedHits = true;
+        try
+        {
+            const int maxPasses = 64;
+            for (var pass = 0; pass < maxPasses && _pendingDamagedHits.Count > 0; pass++)
+            {
+                // 快照后清账：钩子（回血等）自身不会再产生受击，但保持防御性。
+                var pending = _pendingDamagedHits.ToArray();
+                _pendingDamagedHits.Clear();
+                foreach (var (characterIndex, hits) in pending)
+                    foreach (var attacker in hits)
+                        Buffs.FireOnDamagedHits(this, characterIndex, 1, attacker);
+            }
+        }
+        finally
+        {
+            _flushingDamagedHits = false;
+            // 防御：极端钩子链在轮次上限后仍持续制造受击时丢弃残留，避免跨回合泄漏。
+            if (_pendingDamagedHits.Count > 0)
+                _pendingDamagedHits.Clear();
+        }
     }
 
     #region 充能球触发批次（OrbTriggered 条件）
@@ -1136,6 +1166,7 @@ public sealed partial class CombatSimulation : IDisposable
             ResolveTurnEnd();
             if (PlayerTeam.IsDefeated)
             {
+                ClearDeferredFireLasers();
                 TransitionTo(ECombatPhase.Defeat);
                 return;
             }
@@ -1172,6 +1203,7 @@ public sealed partial class CombatSimulation : IDisposable
 
         if (decision.Kind == EEndDecisionKind.Defeat || PlayerTeam.IsDefeated)
         {
+            ClearDeferredFireLasers();
             TransitionTo(ECombatPhase.Defeat);
             return true;
         }
@@ -1180,6 +1212,7 @@ public sealed partial class CombatSimulation : IDisposable
         {
             if (Phase == ECombatPhase.Marble && Marble.SettledHealCount > 0)
                 NormalAttacks.SettleMarbleHeal(this, Marble.SettledHealCount, emitReveal: false);
+            ClearDeferredFireLasers();
             TransitionTo(ECombatPhase.Victory);
             return true;
         }
@@ -1190,6 +1223,8 @@ public sealed partial class CombatSimulation : IDisposable
     private void EnterNextWave(int? enteredTurnOverride = null)
     {
         TransitionTo(ECombatPhase.WaveTransition);
+        // 上一波残留的延迟镭射不得带入新波；新波弹珠阶段只发射本波登记的镭射。
+        ClearDeferredFireLasers();
         // 上一波的 Wave 期限 Buff 在生成新波敌人与入场 Buff 之前到期，避免把新波刚挂上的 Wave Buff 清掉。
         Buffs.ExpireWaveBuffs(this);
         CurrentWaveIndex++;

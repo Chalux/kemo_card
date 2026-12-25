@@ -53,8 +53,6 @@ public sealed class MarbleAttackSettlementTests
         Assert.That(result.AllocatedCount, Is.EqualTo(6));
         Assert.That(result.RemainingCount, Is.Zero);
         Assert.That(result.RemainingReason, Is.EqualTo(MarbleRemainderReason.None));
-        Assert.That(sim.NormalAttacks.ExecutionCount, Is.Zero, "弹珠结算不得调用旧的自动全体普攻");
-        Assert.That(sim.NormalAttacks.LastResult, Is.Null);
     }
 
     [Test]

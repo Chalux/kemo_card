@@ -1,3 +1,5 @@
+using System;
+using System.Threading.Tasks;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Audio;
@@ -27,6 +29,8 @@ public partial class MainRoot : Control
     {
         var appLog = new GodotAppLog();
         AppLog.Configure(appLog);
+        // 必须在启动装配之前配置，否则 Bootstrap / 显隐层 / 条件注册期间产生的事件错误日志会丢失。
+        EventDispatcher.Configure(new GodotEventDispatcherLogger(appLog));
 
         BootstrapServices();
         InitSoundManager();
@@ -34,9 +38,19 @@ public partial class MainRoot : Control
         RedDotService.Configure();
         RedDotService.SetupUpdateNode(GetTree());
         EnsureKeywordTipLayer();
-        _ = GlobalModController.OpenMenuAsync();
+        _ = OpenMenuObservedAsync();
+    }
 
-        EventDispatcher.Configure(new GodotEventDispatcherLogger(appLog));
+    private static async Task OpenMenuObservedAsync()
+    {
+        try
+        {
+            await GlobalModController.OpenMenuAsync();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"MainRoot: 打开主菜单失败: {ex}", "MainRoot");
+        }
     }
 
     private void InitSoundManager()
@@ -113,6 +127,11 @@ public partial class MainRoot : Control
 
         ToastService.Configure(UIManager.Instance?.GetLayer(EUILayer.Notice), _toastLayerScene);
         ScreenTransitionService.Configure(UIManager.Instance?.GetLayer(EUILayer.Notice), _transitionLayerScene);
+
+        if (registry.HasErrors)
+        {
+            AppLog.Error("MainRoot: UI 路由/归属校验发现致命错误，详见上方 UI 日志。", "MainRoot");
+        }
     }
 
     private void EnsureKeywordTipLayer()
@@ -129,7 +148,12 @@ public partial class MainRoot : Control
 
     public override void _ExitTree()
     {
+        Sound.ClearCache();
         Sound.Configure(NullSoundService.Instance);
+        CharacterArtLoader.ClearCache();
+        CardArtLoader.ClearCache();
+        RedDotService.Configure();
+        RedDotService.Events.OffAll();
         GlobalEvents.Bus.OffAll();
         AppRoot.Shutdown();
         base._ExitTree();

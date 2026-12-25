@@ -37,7 +37,13 @@ public sealed class GameplayTagContainer
         if (string.IsNullOrWhiteSpace(queryTag))
             return false;
 
-        foreach (var ownedTag in EnumerateAllTags())
+        foreach (var ownedTag in _inherentTags)
+        {
+            if (GameplayTag.Matches(ownedTag, queryTag))
+                return true;
+        }
+
+        foreach (var ownedTag in _grantedTags)
         {
             if (GameplayTag.Matches(ownedTag, queryTag))
                 return true;
@@ -68,23 +74,35 @@ public sealed class GameplayTagContainer
         return true;
     }
 
+    /// <summary>
+    /// 目标是否对 <paramref name="categoryTag"/> 免疫。
+    /// </summary>
+    /// <remarks>
+    /// 规范化查询为 <c>immunity.&lt;category&gt;</c>，并反向匹配「已持有标签是查询本身或其祖先」：
+    /// 持有 <c>immunity.debuff</c> 可拦 <c>immunity.debuff.poison</c>，但持有窄标签不会误拦广义分类；
+    /// 目标自身获得的 <c>debuff.*</c> 标签不构成免疫。
+    /// </remarks>
     internal bool HasImmunityTo(string categoryTag)
     {
         if (string.IsNullOrWhiteSpace(categoryTag))
             return false;
 
-        if (HasTag(categoryTag))
-            return true;
+        var immunityTag = categoryTag.StartsWith("immunity.", StringComparison.Ordinal)
+            ? categoryTag
+            : $"immunity.{categoryTag}";
 
-        return HasTag($"immunity.{categoryTag}");
-    }
+        foreach (var ownedTag in _inherentTags)
+        {
+            if (GameplayTag.Matches(immunityTag, ownedTag))
+                return true;
+        }
 
-    private IEnumerable<string> EnumerateAllTags()
-    {
-        foreach (var tag in _inherentTags)
-            yield return tag;
+        foreach (var ownedTag in _grantedTags)
+        {
+            if (GameplayTag.Matches(immunityTag, ownedTag))
+                return true;
+        }
 
-        foreach (var tag in _grantedTags)
-            yield return tag;
+        return false;
     }
 }

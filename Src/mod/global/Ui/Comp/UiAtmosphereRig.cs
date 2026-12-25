@@ -33,16 +33,15 @@ public partial class UiAtmosphereRig : Control
     private Vector2 _keyBasePos;
     private Vector2 _rimBasePos;
     private Tween? _moodTween;
-    private bool _fxSubscribed;
+    private readonly BindingScope _binder = new();
+    private float _lightFactor = 1f;
 
     public override void _EnterTree()
     {
         base._EnterTree();
-        if (!_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged;
-            _fxSubscribed = true;
-        }
+        _binder.Bind(
+            () => PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged,
+            () => PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged);
         ApplyAppearance();
     }
 
@@ -58,11 +57,7 @@ public partial class UiAtmosphereRig : Control
 
     public override void _ExitTree()
     {
-        if (_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged;
-            _fxSubscribed = false;
-        }
+        _binder.UnbindAll();
         _moodTween?.Kill();
         _moodTween = null;
         base._ExitTree();
@@ -132,7 +127,7 @@ public partial class UiAtmosphereRig : Control
         if (_keyLight is not null)
         {
             var breath = 1.0f + 0.08f * (float)Math.Sin(_elapsed * 0.9);
-            _keyLight.Energy = KeyLightEnergy * breath;
+            _keyLight.Energy = KeyLightEnergy * _lightFactor * breath;
             _keyLight.Position = _keyBasePos + new Vector2(
                 8.0f * (float)Math.Cos(_elapsed * 0.45),
                 6.0f * (float)Math.Sin(_elapsed * 0.6));
@@ -141,7 +136,7 @@ public partial class UiAtmosphereRig : Control
         if (_rimLight is not null)
         {
             var breath = 1.0f + 0.08f * (float)Math.Sin(_elapsed * 1.15 + 1.8);
-            _rimLight.Energy = RimLightEnergy * breath;
+            _rimLight.Energy = RimLightEnergy * _lightFactor * breath;
             _rimLight.Position = _rimBasePos + new Vector2(
                 7.0f * (float)Math.Sin(_elapsed * 0.5 + 1.1),
                 6.0f * (float)Math.Cos(_elapsed * 0.4));
@@ -151,19 +146,19 @@ public partial class UiAtmosphereRig : Control
     private void ApplyAppearance()
     {
         var highFx = PresentationSettings.HighVisualEffectsEnabled;
-        var lightFactor = highFx ? 1f : 0.45f;
+        _lightFactor = highFx ? 1f : 0.45f;
 
         if (_keyLight is not null)
         {
             _keyLight.Color = KeyLightColor;
-            _keyLight.Energy = KeyLightEnergy * lightFactor;
+            _keyLight.Energy = KeyLightEnergy * _lightFactor;
             _keyLight.TextureScale = LightScale;
         }
 
         if (_rimLight is not null)
         {
             _rimLight.Color = RimLightColor;
-            _rimLight.Energy = RimLightEnergy * lightFactor;
+            _rimLight.Energy = RimLightEnergy * _lightFactor;
             _rimLight.TextureScale = LightScale;
         }
 

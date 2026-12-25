@@ -9,6 +9,10 @@ public sealed class StateMachine<TState, TContext> : IStateMachine<TState, TCont
     where TContext : notnull
 {
     private TState _currentState = default!;
+    private TState _lastEnteredState = default!;
+    private bool _hasState;
+    private bool _entered;
+    private int _version;
     private readonly Dictionary<TState, StateConfig> _configs = [];
 
     public TState CurrentState => _currentState;
@@ -17,8 +21,8 @@ public sealed class StateMachine<TState, TContext> : IStateMachine<TState, TCont
     /// 配置指定状态的进入和退出回调
     /// </summary>
     /// <param name="state">目标状态</param>
-    /// <param name="onEnter">进入该状态时触发，参数：(上下文, 来源状态, 附加数据)</param>
-    /// <param name="onExit">离开该状态时触发，参数：(上下文, 目标状态)</param>
+    /// <param name="onEnter">进入该状态时触发，参数：(来源状态, 上下文, 附加数据)</param>
+    /// <param name="onExit">离开该状态时触发，参数：(目标状态, 上下文)</param>
     public void Configure(TState state, Action<TState, TContext?, object?>? onEnter, Action<TState, TContext?>? onExit = null)
     {
         _configs[state] = new StateConfig(state, onEnter, onExit);
@@ -30,6 +34,9 @@ public sealed class StateMachine<TState, TContext> : IStateMachine<TState, TCont
     public void SetInitialState(TState state)
     {
         _currentState = state;
+        _lastEnteredState = state;
+        _hasState = true;
+        _entered = true;
     }
 
     /// <summary>
@@ -38,24 +45,41 @@ public sealed class StateMachine<TState, TContext> : IStateMachine<TState, TCont
     /// <remarks>
     /// <para>状态在 OnExit <b>之前</b>写入：OnExit 里读 <see cref="CurrentState"/> 才是「正在切往哪」，
     /// 也避免 OnExit 抛异常时状态机停在旧状态、与新状态回调已执行的事实矛盾。</para>
+    /// <para><b>重入保护：</b>若 OnExit 内部再次调用 <see cref="TransitionTo"/>，内层切换会接管本次流转
+    /// （跳过从未进入的目标状态退出/进入），外层检测到版本变化后直接返回，避免出现
+    /// 「对未进入过的状态调用 OnExit，再在其后补调 OnEnter」的错序回调。</para>
     /// <para><b>无迁移表</b>：任意状态可跳到任意状态，调用方负责保证路径合法。</para>
     /// </remarks>
-    /// <param name="context">状态上下文</param>
     /// <param name="targetState">目标状态</param>
+    /// <param name="context">状态上下文</param>
     /// <param name="data">传递给目标状态进入回调的附加数据</param>
     public void TransitionTo(TState targetState, TContext? context = default, object? data = null)
     {
-        var prevState = _currentState;
-        _currentState = targetState;
+        int version = ++_version;
+        bool mayExit = _hasState && _entered;
+        TState prevState = _currentState;
+        TState fromState = _lastEnteredState;
 
-        if (_configs.TryGetValue(prevState, out var prevConfig) && prevConfig.OnExit is not null)
+        _currentState = targetState;
+        _hasState = true;
+        _entered = false;
+
+        if (mayExit && _configs.TryGetValue(prevState, out var prevConfig) && prevConfig.OnExit is not null)
         {
             prevConfig.OnExit(targetState, context);
         }
 
+        // OnExit 内重入切换已接管：新状态由内层完成 Enter，不得再对旧目标补调 OnEnter。
+        if (version != _version)
+        {
+            return;
+        }
+
+        _lastEnteredState = targetState;
+        _entered = true;
         if (_configs.TryGetValue(targetState, out var targetConfig) && targetConfig.OnEnter is not null)
         {
-            targetConfig.OnEnter(prevState, context, data);
+            targetConfig.OnEnter(fromState, context, data);
         }
     }
 
@@ -64,6 +88,9 @@ public sealed class StateMachine<TState, TContext> : IStateMachine<TState, TCont
     /// </summary>
     public void Enter(TState from, TContext? context = default, object? data = null)
     {
+        _lastEnteredState = _currentState;
+        _hasState = true;
+        _entered = true;
         if (_configs.TryGetValue(_currentState, out var config) && config.OnEnter is not null)
         {
             config.OnEnter(from, context, data);
@@ -77,9 +104,21 @@ public sealed class StateMachine<TState, TContext> : IStateMachine<TState, TCont
         public Action<TState, TContext?>? OnExit => onExit;
     }
 
+    /// <summary>清理全部配置与当前状态；已进入状态会先收到一次 OnExit 回调。</summary>
     public void ClearState()
     {
+        if (_hasState && _entered
+            && _configs.TryGetValue(_currentState, out var config)
+            && config.OnExit is not null)
+        {
+            config.OnExit(default!, default);
+        }
+
+        _version++;
         _currentState = default!;
+        _lastEnteredState = default!;
+        _hasState = false;
+        _entered = false;
         _configs.Clear();
     }
 

@@ -159,6 +159,137 @@ public sealed class ContentChainCycleTests
 
     #endregion
 
+    #region 参数覆写与同步钩子边
+
+    [Test]
+    public void Validator_does_not_bleed_override_edges_onto_shared_effect_node()
+    {
+        var store = StoreWith(
+            effects: new Dictionary<string, EffectDto>
+            {
+                ["effect.shared"] = new()
+                {
+                    Id = "effect.shared",
+                    Kind = EEffectKind.ApplyBuff,
+                    Params = new Dictionary<string, object> { ["buffId"] = "buff.e" },
+                },
+                ["effect.a"] = new()
+                {
+                    Id = "effect.a",
+                    Kind = EEffectKind.ChainEffects,
+                    EffectRefs =
+                    [
+                        new EffectRefDto
+                        {
+                            EffectId = "effect.shared",
+                            Params = new Dictionary<string, object> { ["buffId"] = "buff.b" },
+                        },
+                    ],
+                },
+                ["effect.c"] = new()
+                {
+                    Id = "effect.c",
+                    Kind = EEffectKind.ChainEffects,
+                    EffectRefs =
+                    [
+                        new EffectRefDto
+                        {
+                            EffectId = "effect.shared",
+                            Params = new Dictionary<string, object> { ["buffId"] = "buff.d" },
+                        },
+                    ],
+                },
+            });
+        store.BuffsMutable["buff.b"] = new BuffDto
+        {
+            Id = "buff.b",
+            DurationType = EBuffDurationType.Permanent,
+            StackRule = EBuffStackRule.Add,
+            Hooks = new BuffEffectHooksDto { OnApply = [new EffectRefDto { EffectId = "effect.c" }] },
+        };
+        store.BuffsMutable["buff.d"] = new BuffDto { Id = "buff.d", DurationType = EBuffDurationType.Permanent };
+        store.BuffsMutable["buff.e"] = new BuffDto { Id = "buff.e", DurationType = EBuffDurationType.Permanent };
+
+        var errors = new ContentDefinitionValidator().Validate(store);
+
+        Assert.That(errors, Is.Empty, string.Join("; ", errors.Select(error => $"{error.Category}/{error.DefinitionId}: {error.Message}")));
+    }
+
+    [Test]
+    public void Validator_detects_remove_buff_with_tags_feedback_cycle()
+    {
+        var store = StoreWith(
+            effects: new Dictionary<string, EffectDto>
+            {
+                ["effect.rm"] = new()
+                {
+                    Id = "effect.rm",
+                    Kind = EEffectKind.RemoveBuff,
+                    Params = new Dictionary<string, object> { ["withTags"] = new[] { "debuff.x" } },
+                },
+                ["effect.reapply"] = new()
+                {
+                    Id = "effect.reapply",
+                    Kind = EEffectKind.ApplyBuff,
+                    Params = new Dictionary<string, object> { ["buffId"] = "buff.tag" },
+                },
+            });
+        store.BuffsMutable["buff.tag"] = new BuffDto
+        {
+            Id = "buff.tag",
+            DurationType = EBuffDurationType.Permanent,
+            StackRule = EBuffStackRule.Refresh,
+            Tags = ["debuff.x"],
+            Hooks = new BuffEffectHooksDto
+            {
+                OnApply = [new EffectRefDto { EffectId = "effect.rm" }],
+                OnRemove = [new EffectRefDto { EffectId = "effect.reapply" }],
+            },
+        };
+
+        var errors = new ContentDefinitionValidator().Validate(store);
+
+        Assert.That(errors.Any(e => e.Message.Contains("cycle", StringComparison.Ordinal)), Is.True);
+    }
+
+    [Test]
+    public void Validator_detects_gain_shield_aligned_hook_cycle()
+    {
+        var store = StoreWith(
+            effects: new Dictionary<string, EffectDto>
+            {
+                ["effect.shield"] = new()
+                {
+                    Id = "effect.shield",
+                    Kind = EEffectKind.GainShield,
+                    Params = new Dictionary<string, object> { ["amount"] = 1 },
+                },
+                ["effect.apply_buff"] = new()
+                {
+                    Id = "effect.apply_buff",
+                    Kind = EEffectKind.ApplyBuff,
+                    Params = new Dictionary<string, object> { ["buffId"] = "buff.shield" },
+                },
+            });
+        store.BuffsMutable["buff.shield"] = new BuffDto
+        {
+            Id = "buff.shield",
+            DurationType = EBuffDurationType.Permanent,
+            StackRule = EBuffStackRule.Replace,
+            Hooks = new BuffEffectHooksDto
+            {
+                OnApply = [new EffectRefDto { EffectId = "effect.shield" }],
+                OnAnyAllyShieldGained = [new EffectRefDto { EffectId = "effect.apply_buff" }],
+            },
+        };
+
+        var errors = new ContentDefinitionValidator().Validate(store);
+
+        Assert.That(errors.Any(e => e.Message.Contains("cycle", StringComparison.Ordinal)), Is.True);
+    }
+
+    #endregion
+
     #region Rebuild 剔除环上的定义
 
     [Test]

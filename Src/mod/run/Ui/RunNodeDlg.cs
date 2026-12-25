@@ -159,17 +159,8 @@ public partial class RunNodeDlg : BaseDlg
         _kindIcon.SelfModulate = tint;
     }
 
-    private string NodeName(RunMapNode node) => node.Kind == ERunNodeKind.Shop ? Localization.Tr("UI_MAP_SHOP") :
-        node.VisibleReward is { } reward ? reward.Kind switch
-        {
-            EVisibleEventKind.Gold => Localization.Tr("UI_VISIBLE_GOLD"),
-            EVisibleEventKind.RolePack => string.Format(Localization.Tr("UI_VISIBLE_ROLE_PACK"),
-                CharacterIdentityLabels.Role(reward.Role, Localization.Tr),
-                reward.Prepared ? reward.CardIds.Count : _service?.RolePackSize ?? 0),
-            EVisibleEventKind.AllRolesPack => string.Format(Localization.Tr("UI_VISIBLE_ALL_PACK"),
-                reward.Prepared ? reward.CardIds.Count : _service?.AllRolesPackSize ?? 0),
-            _ => Localization.Tr("UI_MAP_VISIBLE_EVENT"),
-        } : Localization.Tr("UI_MAP_EVENT");
+    private string NodeName(RunMapNode node) =>
+        RunMapNodeText.Name(node, _service?.RolePackSize ?? 0, _service?.AllRolesPackSize ?? 0);
 
     private void PaintVisibleReward()
     {
@@ -230,44 +221,85 @@ public partial class RunNodeDlg : BaseDlg
     {
         if (_service is null)
             return;
-        if (!_service.NeedsConsumableReplacement(option) && _service.ChooseOption(option.OptionId))
-            return;
-        var consumableId = option.ItemRewards.FirstOrDefault(id =>
-            _service.Store.TryGetItem(id, out var item) && item.Kind == EItemKind.Consumable);
-        if (consumableId is null)
+        if (!_service.NeedsConsumableReplacement(option))
         {
-            if (_text is not null)
-                _text.Text = Localization.Tr("UI_ACTION_BLOCKED");
+            if (!_service.ChooseOption(option.OptionId))
+                ShowBlocked();
             return;
         }
 
-        OpenConsumableReplacement(option, consumableId, []);
+        var consumables = ConsumableRewardIds(_service, option);
+        if (consumables.Count == 0)
+        {
+            ShowBlocked();
+            return;
+        }
+
+        OpenConsumableReplacement(option, consumables, []);
     }
 
-    private void OpenConsumableReplacement(EventOptionDto option, string consumableId, List<int> chosenSlots)
+    private static List<string> ConsumableRewardIds(RunAdventureService service, EventOptionDto option)
     {
-        var service = _service;
-        if (service is null)
+        var consumables = new List<string>();
+        foreach (var id in option.ItemRewards)
+        {
+            if (service.Store.TryGetItem(id, out var item) && item.Kind == EItemKind.Consumable)
+                consumables.Add(id);
+        }
+
+        return consumables;
+    }
+
+    private void OpenConsumableReplacement(EventOptionDto option, IReadOnlyList<string> consumables, List<int> chosenSlots)
+    {
+        if (_service is null || !GodotObject.IsInstanceValid(this))
             return;
+        if (chosenSlots.Count >= consumables.Count)
+        {
+            ShowBlocked();
+            return;
+        }
+
+        // 第 N 次选择对应第 N 件消耗品奖励：多件奖励按顺序占位，预览必须跟着下一件切换。
+        var itemId = consumables[chosenSlots.Count];
         _ = RunUiController.OpenConsumableAsync(new RunConsumableDlgPayload
         {
-            ReplacementItemId = consumableId,
-            ExcludedSlots = chosenSlots,
-            ReplacementChosen = slot =>
-            {
-                if (slot is null)
-                {
-                    if (!service.ChooseOption(option.OptionId, chosenSlots, declineConsumables: true) && _text is not null)
-                        _text.Text = Localization.Tr("UI_ACTION_BLOCKED");
-                    return;
-                }
-
-                chosenSlots.Add(slot.Value);
-                if (service.ChooseOption(option.OptionId, chosenSlots))
-                    return;
-                OpenConsumableReplacement(option, consumableId, chosenSlots);
-            },
+            ReplacementItemId = itemId,
+            ExcludedSlots = chosenSlots.ToArray(),
+            ReplacementChosen = slot => OnReplacementChosen(option, consumables, chosenSlots, slot),
         });
+    }
+
+    private void OnReplacementChosen(
+        EventOptionDto option,
+        IReadOnlyList<string> consumables,
+        List<int> chosenSlots,
+        int? slot)
+    {
+        if (_service is null || !GodotObject.IsInstanceValid(this))
+            return;
+
+        if (slot is null)
+        {
+            if (!_service.ChooseOption(option.OptionId, chosenSlots, declineConsumables: true))
+                ShowBlocked();
+            return;
+        }
+
+        chosenSlots.Add(slot.Value);
+        if (_service.ChooseOption(option.OptionId, chosenSlots))
+            return;
+
+        if (chosenSlots.Count < consumables.Count)
+            OpenConsumableReplacement(option, consumables, chosenSlots);
+        else
+            ShowBlocked();
+    }
+
+    private void ShowBlocked()
+    {
+        if (_text is not null && GodotObject.IsInstanceValid(_text))
+            _text.Text = Localization.Tr("UI_ACTION_BLOCKED");
     }
 
     private void PaintShop()
@@ -295,18 +327,21 @@ public partial class RunNodeDlg : BaseDlg
 
     private void Buy(int index)
     {
-        if (_service?.State.Map?.CurrentNode is not { } currentNode || _service.Buy(index))
+        var service = _service;
+        if (service is null || service.State.Map?.CurrentNode is not { } currentNode || service.Buy(index))
             return;
         var offer = currentNode.Offers[index];
-        if (_service.Store.TryGetItem(offer.ItemId, out var item) && item.Kind == EItemKind.Consumable &&
-            _service.State.Items.Consumables.All(id => id is not null))
+        if (service.Store.TryGetItem(offer.ItemId, out var item) && item.Kind == EItemKind.Consumable &&
+            service.State.Items.Consumables.All(id => id is not null))
         {
             _ = RunUiController.OpenConsumableAsync(new RunConsumableDlgPayload
             {
                 ReplacementItemId = offer.ItemId,
                 ReplacementChosen = slot =>
                 {
-                    if (slot.HasValue && !_service.Buy(index, slot) && _text is not null)
+                    if (!slot.HasValue)
+                        return;
+                    if (!service.Buy(index, slot) && _text is not null && GodotObject.IsInstanceValid(_text))
                         _text.Text = Localization.Tr("UI_ACTION_BLOCKED");
                 },
             });

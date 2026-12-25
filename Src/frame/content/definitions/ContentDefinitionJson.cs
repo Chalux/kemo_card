@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -19,8 +20,43 @@ public static class ContentDefinitionJson
         options.Converters.Add(new FlagsEnumJsonConverter<EElement>());
         options.Converters.Add(new RoleJsonConverter());
         options.Converters.Add(new ItemKindJsonConverter());
-        options.Converters.Add(new JsonStringEnumConverter());
+        options.Converters.Add(new StrictEnumJsonConverterFactory());
         return options;
+    }
+
+    private sealed class StrictEnumJsonConverterFactory : JsonConverterFactory
+    {
+        public override bool CanConvert(Type typeToConvert) => typeToConvert.IsEnum;
+
+        public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
+            (JsonConverter)Activator.CreateInstance(
+                typeof(StrictEnumJsonConverter<>).MakeGenericType(typeToConvert))!;
+    }
+
+    private sealed class StrictEnumJsonConverter<TEnum> : JsonConverter<TEnum>
+        where TEnum : struct, Enum
+    {
+        private static readonly bool AllowCombinedFlags =
+            typeof(TEnum).IsDefined(typeof(FlagsAttribute), false);
+
+        public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.String)
+            {
+                throw new JsonException($"{typeof(TEnum).Name} must be a string.");
+            }
+
+            var text = reader.GetString();
+            if (!StrictEnumNames.TryParse(text, out TEnum value, AllowCombinedFlags))
+            {
+                throw new JsonException($"Unknown {typeof(TEnum).Name} value '{text}'.");
+            }
+
+            return value;
+        }
+
+        public override void Write(Utf8JsonWriter writer, TEnum value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.ToString());
     }
 
     private sealed class ItemKindJsonConverter : JsonConverter<EItemKind>

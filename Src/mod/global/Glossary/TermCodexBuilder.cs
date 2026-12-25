@@ -105,7 +105,10 @@ public static class TermCodexBuilder
     };
 
     /// <summary>收集全部专有名词条目（关键词词典 + 充能球）。</summary>
-    public static IReadOnlyList<TermCodexEntry> Build(GameDefinitionStore store, KeywordCatalog? catalog = null)
+    public static IReadOnlyList<TermCodexEntry> Build(
+        GameDefinitionStore store,
+        KeywordCatalog? catalog = null,
+        Func<string, string>? translate = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         var keywords = catalog ?? KeywordCatalog.Shared;
@@ -118,7 +121,9 @@ public static class TermCodexBuilder
             var (category, mappedRelated) = KeywordCategoryMap.TryGetValue(kw.Id, out var meta)
                 ? meta
                 : (ETermCategory.CombatBasics, []);
-            var related = MergeRelated(kw.Id, mappedRelated, ExtractKeywordRefs(kw.DescKey));
+            // 词条正文里的 [url=kw:...] 只存在于翻译后的文本，翻译键本身不含引用。
+            var descText = translate is null ? kw.DescKey : translate(kw.DescKey);
+            var related = MergeRelated(kw.Id, mappedRelated, ExtractKeywordRefs(descText));
             entries.Add(new TermCodexEntry(
                 kw.Id,
                 category,
@@ -283,12 +288,17 @@ public static class TermCodexBuilder
         ArgumentNullException.ThrowIfNull(translate);
 
         var raw = translate(entry.DescKey);
-        if (entry.DescArgs is { Count: > 0 } args)
+        if (entry.DescArgs is not { Count: > 0 } args)
+            return raw;
+
+        try
         {
             return string.Format(CultureInfo.InvariantCulture, raw, args.ToArray());
         }
-
-        return raw;
+        catch (FormatException)
+        {
+            return raw;
+        }
     }
 
     private static string FormatSource(TermCodexEntry entry, Func<string, string> translate)

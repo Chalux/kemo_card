@@ -57,7 +57,6 @@ public sealed class MarblePhaseTests
         Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Marble));
         Assert.That(sim.Marble.Queue.Count, Is.EqualTo(2));
         Assert.That(sim.Marble.Pegs, Has.Count.EqualTo(MarbleBoardLayout.DefaultPegCount));
-        Assert.That(sim.NormalAttacks.ExecutionCount, Is.Zero);
         Assert.That(sim.TryApply(new EndTurnCommand()).Success, Is.False);
         Assert.That(sim.TryApply(new LaunchMarbleCommand(float.NaN)).Success, Is.False);
         Assert.That(sim.TryApply(new PlayCardCommand(0, 0, [])).Success, Is.False);

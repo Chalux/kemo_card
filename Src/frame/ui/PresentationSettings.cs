@@ -1,4 +1,5 @@
 using System;
+using KemoCard.Frame.Logging;
 
 namespace KemoCard.Frame.UI;
 
@@ -33,7 +34,7 @@ public static class PresentationSettings
                 return;
 
             _highVisualEffectsEnabled = value;
-            HighVisualEffectsChanged?.Invoke();
+            NotifyHighVisualEffectsChanged();
         }
     }
 
@@ -45,5 +46,27 @@ public static class PresentationSettings
         _combatSpeedScale = DefaultCombatSpeed;
         ScreenShakeEnabled = true;
         HighVisualEffectsEnabled = true;
+    }
+
+    /// <summary>
+    /// 逐个通知订阅者并隔离异常：单个界面/组件回调失败不应阻断其余订阅者同步视觉状态。
+    /// </summary>
+    private static void NotifyHighVisualEffectsChanged()
+    {
+        var handlers = HighVisualEffectsChanged;
+        if (handlers is null)
+            return;
+
+        foreach (var handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                ((Action)handler)();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error($"高画质效果变更回调失败（已继续通知其余订阅者）：{ex.Message}", "UI");
+            }
+        }
     }
 }

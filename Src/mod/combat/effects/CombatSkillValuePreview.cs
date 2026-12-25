@@ -83,7 +83,7 @@ public static class CombatSkillValuePreview
             ? card.TargetSide is ETargetSide.Self or ETargetSide.Ally
             : skill.TargetOverride?.Side is ETargetSide.Self or ETargetSide.Ally;
         var (selfDeltas, targetDeltas) = CollectPrecedingBuffDeltas(
-            simulation, casterIndex, source, enemyTarget, entry.PrecedingBuffs, defaultSelfSide);
+            simulation, casterIndex, source, enemyTarget, entry.PrecedingBuffs, defaultSelfSide, effectiveCost);
 
         if (entry.IsDetonate)
         {
@@ -207,6 +207,7 @@ public static class CombatSkillValuePreview
 
         var baseDamage = MathF.Max(0f, amount + flatBonus + sourceAttack + sourceDamageBonus - targetDefense);
         var rawDamage = MathF.Max(0f, baseDamage * DamageScaling.Combine(sourceDealtScale, takenScale, 0f));
+        rawDamage = ApplyPreviewCSkillScale(simulation, rawDamage);
 
         var finalDamage = enemyTarget is { } finalTarget
             ? DamagePipeline.PreviewPacketAmount(simulation, source, finalTarget, rawDamage, damageType.Kind, damageType.Element)
@@ -232,7 +233,7 @@ public static class CombatSkillValuePreview
         var caster = simulation.PlayerTeam.Characters[casterIndex];
         var source = new CombatTargetRef(ECombatSide.Player, casterIndex);
         var (selfDeltas, _) = CollectPrecedingBuffDeltas(
-            simulation, casterIndex, source, targetEnemy: null, entry.PrecedingBuffs, defaultSelfSide: true);
+            simulation, casterIndex, source, targetEnemy: null, entry.PrecedingBuffs, defaultSelfSide: true, effectiveCost);
 
         var amount = ReadFloatAny(entry.Params, 0f, "amount", "Amount");
         amount += simulation.CurrentCCount * ContentParameters.ReadFloat(entry.Params, "perCCount", 0f);
@@ -251,6 +252,7 @@ public static class CombatSkillValuePreview
         var healingDealtScale = caster.Asc.GetCurrentValue(AttributeIds.HealingDealtScale) +
             selfDeltas.Get(AttributeIds.HealingDealtScale);
         amount *= MathF.Max(0f, 1f + healingDealtScale + simulation.CurrentOrbHealingBonus);
+        amount = ApplyPreviewCSkillScale(simulation, amount);
         var crescendoPerLevel = ContentParameters.ReadFloat(entry.Params, "crescendoMultiplierPerLevel", 0f);
         if (crescendoPerLevel > 0f && simulation.CrescendoLevel > 0)
             amount *= 1f + (simulation.CrescendoLevel * crescendoPerLevel);
@@ -294,7 +296,8 @@ public static class CombatSkillValuePreview
         CombatTargetRef source,
         CombatTargetRef? targetEnemy,
         IReadOnlyList<SkillPrecedingBuff> precedingBuffs,
-        bool defaultSelfSide)
+        bool defaultSelfSide,
+        int? effectiveCost = null)
     {
         var selfAttrs = new Dictionary<string, float>(StringComparer.Ordinal);
         var targetAttrs = new Dictionary<string, float>(StringComparer.Ordinal);
@@ -325,19 +328,25 @@ public static class CombatSkillValuePreview
             {
                 if (!ConditionsPassFor(simulation, source, buffDef))
                     continue;
-                var delta = ResolvePrecedingBuffDelta(caster.Buffs, buffDef);
-                if (delta <= 0f)
+                var selfCount = ResolvePrecedingBuffApplyCount(simulation, buffDef, pre.Params, caster.Buffs, effectiveCost);
+                if (selfCount <= 0)
                     continue;
-                AccumulateScalarAddModifiers(buffDef, selfAttrs, delta);
+                var layers = ResolvePrecedingBuffLayers(caster.Buffs, buffDef, selfCount);
+                if (layers <= 0f)
+                    continue;
+                AccumulateScalarAddModifiers(simulation, source, buffDef, pre.Params, selfAttrs, layers);
             }
             else if (enemy is not null && targetEnemy is { } enemyRef)
             {
                 if (!ConditionsPassFor(simulation, enemyRef, buffDef))
                     continue;
-                var delta = ResolvePrecedingBuffDelta(enemy.Buffs, buffDef);
-                if (delta <= 0f)
+                var enemyCount = ResolvePrecedingBuffApplyCount(simulation, buffDef, pre.Params, enemy.Buffs, effectiveCost);
+                if (enemyCount <= 0)
                     continue;
-                AccumulateScalarAddModifiers(buffDef, targetAttrs, delta);
+                var layers = ResolvePrecedingBuffLayers(enemy.Buffs, buffDef, enemyCount);
+                if (layers <= 0f)
+                    continue;
+                AccumulateScalarAddModifiers(simulation, source, buffDef, pre.Params, targetAttrs, layers);
                 if (PrecedingBuffCreatesNewInstance(enemy.Buffs, buffDef) &&
                     buffDef.EffectiveTags.Any(BuiltinBuffTags.IsDebuffTag))
                 {
@@ -351,14 +360,63 @@ public static class CombatSkillValuePreview
         return (new BuffDeltas(selfAttrs, 0, false), new BuffDeltas(targetAttrs, targetDebuffCount, targetAppliedMarked));
     }
 
-    /// <summary>
-    /// 本次前置投放会给聚合属性带来多少"一份修正"的增量（0 = 不改变已有修正）。
-    /// 与 <see cref="BuffRuntime"/> 的 <c>StackOrAdd</c> 叠层规则对齐：
-    /// Replace 替换同名实例（旧实例仍生效时修正不变）、Refresh 只刷新时长、
-    /// Add/AddAndRefresh 满层或休眠时不重注册、Independent 达实例上限时不再新建。
-    /// </summary>
-    private static float ResolvePrecedingBuffDelta(BuffContainer container, BuffDto buffDef)
+    /// <summary>与 <see cref="SkillActionExecutor.ApplyBuffAction"/> 同口径估算本次前置投放实际施加层数。</summary>
+    private static int ResolvePrecedingBuffApplyCount(
+        CombatSimulation simulation,
+        BuffDto buffDef,
+        IReadOnlyDictionary<string, object> parameters,
+        BuffContainer targetContainer,
+        int? effectiveCost = null)
     {
+        var count = Math.Clamp(ContentParameters.ReadInt(parameters, "stacks", 1), 1, 100);
+        var divisor = ContentParameters.ReadInt(parameters, "perCCountDivisor", 0);
+        var marbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
+        var minStacks = ContentParameters.ReadInt(parameters, "minStacks", 1);
+        var maxStacks = ContentParameters.ReadInt(parameters, "maxStacks", 100);
+        if (divisor > 0)
+        {
+            count = Math.Clamp(simulation.CurrentCCount / divisor, Math.Max(0, minStacks), Math.Min(100, maxStacks));
+            if (count <= 0)
+                return 0;
+        }
+        else if (marbleStep > 0)
+        {
+            count = Math.Clamp((int)simulation.Marble.Count / marbleStep, Math.Max(0, minStacks), Math.Min(100, maxStacks));
+            if (count <= 0)
+                return 0;
+        }
+
+        var perExcess = ContentParameters.ReadInt(parameters, "perExcessCostStacks", 0);
+        if (perExcess > 0)
+        {
+            var threshold = ContentParameters.ReadInt(parameters, "costThreshold", 0);
+            var paidCost = effectiveCost ?? simulation.CurrentCardPaidCost;
+            if (paidCost >= threshold)
+            {
+                var excess = Math.Max(0, paidCost - threshold);
+                count = Math.Clamp(count + (excess * perExcess), 1, 100);
+            }
+        }
+
+        if (parameters.ContainsKey("stackMultiplier"))
+        {
+            var current = targetContainer.Find(buffDef.Id)?.Stacks ?? 0;
+            var multiplier = Math.Clamp(ContentParameters.ReadInt(parameters, "stackMultiplier", 1), 1, 100);
+            count = (int)Math.Min(100, (long)current * (multiplier - 1));
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// 本次前置投放相对当前容器会新增多少"生效层"（0 = 不改变已有修正；与 <see cref="BuffRuntime"/> 叠层规则对齐）。
+    /// 计入 <c>stacks</c> 批量层数、<c>EffectiveMaxStacks</c> 上限（含覆盖参数）与休眠实例不注册修正。
+    /// </summary>
+    private static float ResolvePrecedingBuffLayers(BuffContainer container, BuffDto buffDef, int count)
+    {
+        if (count <= 0)
+            return 0f;
+        var effectiveMax = container.ResolveEffectiveMaxStacks(buffDef);
         var existing = container.All.FirstOrDefault(instance =>
             !instance.IsDomainOwned && string.Equals(instance.Def.Id, buffDef.Id, StringComparison.Ordinal));
         switch (buffDef.StackRule)
@@ -370,14 +428,16 @@ public static class CombatSkillValuePreview
             case EBuffStackRule.Add:
             case EBuffStackRule.AddAndRefresh:
                 if (existing is null)
-                    return 1f;
-                return !existing.IsDormant && existing.Stacks < Math.Max(1, buffDef.MaxStacks) ? 1f : 0f;
+                    return Math.Min(count, effectiveMax);
+                if (existing.IsDormant)
+                    return 0f;
+                return Math.Min(count, Math.Max(0, effectiveMax - existing.Stacks));
             case EBuffStackRule.Independent:
-                var count = container.All.Count(instance =>
+                var instanceCount = container.All.Count(instance =>
                     !instance.IsDomainOwned && string.Equals(instance.Def.Id, buffDef.Id, StringComparison.Ordinal));
-                return count < Math.Max(1, buffDef.MaxStacks) ? 1f : 0f;
+                return Math.Min(count, Math.Max(0, effectiveMax - instanceCount));
             default:
-                return 1f;
+                return Math.Min(count, effectiveMax);
         }
     }
 
@@ -388,9 +448,10 @@ public static class CombatSkillValuePreview
     {
         if (buffDef.StackRule == EBuffStackRule.Independent)
         {
+            var effectiveMax = container.ResolveEffectiveMaxStacks(buffDef);
             var count = container.All.Count(instance =>
                 !instance.IsDomainOwned && string.Equals(instance.Def.Id, buffDef.Id, StringComparison.Ordinal));
-            return count < Math.Max(1, buffDef.MaxStacks);
+            return count < Math.Max(1, effectiveMax);
         }
 
         return !container.All.Any(instance =>
@@ -413,19 +474,81 @@ public static class CombatSkillValuePreview
         return true;
     }
 
-    private static void AccumulateScalarAddModifiers(BuffDto buffDef, Dictionary<string, float> target, float delta)
+    private static void AccumulateScalarAddModifiers(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        BuffDto buffDef,
+        IReadOnlyDictionary<string, object> applicationParams,
+        Dictionary<string, float> target,
+        float layers)
     {
+        var evalParams = BuildPreviewBuffParams(simulation, source, buffDef, applicationParams);
         foreach (var mod in buffDef.Modifiers)
         {
             if (string.IsNullOrWhiteSpace(mod.AttributeId) ||
-                mod.Operation != EAttributeModifierOp.Add ||
-                mod.Magnitude.Kind != EMagnitudeKind.Scalar)
+                mod.Operation != EAttributeModifierOp.Add)
             {
                 continue;
             }
 
-            target[mod.AttributeId] = target.GetValueOrDefault(mod.AttributeId) + mod.Magnitude.Scalar * delta;
+            var magnitude = EvaluatePreviewMagnitude(mod.Magnitude, evalParams);
+            if (!float.IsFinite(magnitude))
+                continue;
+
+            target[mod.AttributeId] = target.GetValueOrDefault(mod.AttributeId) + (magnitude * layers);
         }
+    }
+
+    /// <summary>构造预览用的 Buff 实例参数（定义默认 + 过滤后的投放参数 + setByCallerPerCCount 派生 Amount）。</summary>
+    private static IReadOnlyDictionary<string, object>? BuildPreviewBuffParams(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        BuffDto buffDef,
+        IReadOnlyDictionary<string, object> applicationParams)
+    {
+        var instanceParams = BuffActionParams.BuildScaledInstanceParams(
+            simulation,
+            source,
+            applicationParams,
+            "buffId", "stacks", "stackMultiplier", "requiredEnemyTag", "perCCountDivisor", "perMarbleCountStep",
+            "minStacks", "maxStacks", "setByCallerPerCCount", "costThreshold", "perExcessCostStacks");
+        if (applicationParams.ContainsKey("setByCallerPerCCount"))
+        {
+            var dict = instanceParams is not null
+                ? new Dictionary<string, object>(instanceParams, StringComparer.Ordinal)
+                : new Dictionary<string, object>(StringComparer.Ordinal);
+            var perC = ContentParameters.ReadFloat(applicationParams, "setByCallerPerCCount", 0f);
+            var rawVal = ContentParameters.ReadFloat(applicationParams, "Amount", 0f) + simulation.CurrentCCount * perC;
+            if (applicationParams.TryGetValue("setByCallerFloor", out var flObj) &&
+                bool.TryParse(flObj?.ToString(), out var fl) && fl)
+            {
+                rawVal = MathF.Floor(rawVal);
+            }
+
+            dict["Amount"] = rawVal;
+            instanceParams = dict;
+        }
+
+        var merged = ContentParameters.Merge(buffDef.Params, instanceParams);
+        return merged.Count > 0 ? merged : null;
+    }
+
+    private static float EvaluatePreviewMagnitude(
+        MagnitudeDefDto magnitude,
+        IReadOnlyDictionary<string, object>? evalParams)
+    {
+        if (magnitude.Kind == EMagnitudeKind.Scalar)
+            return magnitude.Scalar;
+
+        if (magnitude.Kind == EMagnitudeKind.SetByCaller &&
+            evalParams is not null &&
+            !string.IsNullOrWhiteSpace(magnitude.CallerName) &&
+            evalParams.TryGetValue(magnitude.CallerName, out var value))
+        {
+            return ContentParameters.TryFloat(value, out var parsed) ? parsed : 0f;
+        }
+
+        return float.NaN;
     }
 
     private static EDamageCategory ResolvePreviewPrimaryCategory(
@@ -561,7 +684,7 @@ public static class CombatSkillValuePreview
             var baseDamage = flatDamage + attack * baseAttackScale;
             if (baseDamage <= 0f)
                 return 0;
-            var raw = baseDamage * DamageScaling.CombineBonuses(dealtScale, takenScale);
+            var raw = ApplyPreviewCSkillScale(simulation, baseDamage * DamageScaling.CombineBonuses(dealtScale, takenScale));
             return (int)MathF.Round(MathF.Max(0f, raw));
         }
 
@@ -582,13 +705,16 @@ public static class CombatSkillValuePreview
             if (baseDamage <= 0f)
                 continue;
 
-            var raw = baseDamage * DamageScaling.CombineBonuses(dealtScale, takenScale);
+            var raw = ApplyPreviewCSkillScale(simulation, baseDamage * DamageScaling.CombineBonuses(dealtScale, takenScale));
             total += DamagePipeline.PreviewPacketAmount(
                 simulation, source, targetRef, raw, damageType.Kind, damageType.Element);
         }
 
         return matched ? (int)MathF.Round(MathF.Max(0f, total)) : 0;
     }
+
+    private static float ApplyPreviewCSkillScale(CombatSimulation simulation, float amount) =>
+        simulation.IsInCSkillContext ? amount * MathF.Max(0f, simulation.CurrentCSkillPowerScale) : amount;
 
     private static bool TryReadNonEmptyString(IReadOnlyDictionary<string, object> parameters, string key, out string value)
     {

@@ -43,6 +43,8 @@ public sealed class RunSaveService
         {
             var primaryFiles = Directory.GetFiles(_directoryPath, "*.json")
                 .Where(IsPrimarySaveFile)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .ThenByDescending(static path => Path.GetFileName(path), StringComparer.Ordinal)
                 .ToList();
 
             foreach (var file in primaryFiles)
@@ -52,7 +54,9 @@ public sealed class RunSaveService
             }
 
             var backupFiles = Directory.GetFiles(_directoryPath, "*.bak.json")
-                .Where(IsBackupSaveFile);
+                .Where(IsBackupSaveFile)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .ThenByDescending(static path => Path.GetFileName(path), StringComparer.Ordinal);
             foreach (var file in backupFiles)
             {
                 if (TryRead(file, out var dto, isPrimary: false))
@@ -94,6 +98,9 @@ public sealed class RunSaveService
                 {
                     File.Move(tempPath, filePath);
                 }
+
+                // 单槽存档：新档落盘成功后清理旧 RunId 的主档与备份，避免旧档按 mtime 抢先被读到。
+                DeleteOtherRunFiles(dto.RunId);
             }
 
             return true;
@@ -155,7 +162,7 @@ public sealed class RunSaveService
 
         if (loaded is null)
         {
-            LogWarning($"Run save at '{path}' deserialized to null.");
+            HandleUnreadablePrimary(path, isPrimary, "deserialized to null");
             return false;
         }
 
@@ -211,6 +218,35 @@ public sealed class RunSaveService
         {
             // 归档失败就保留原文件，宁可下次再报一次，也不要静默丢数据。
             LogWarning($"Failed to archive unusable run save '{path}': {ex.Message}");
+        }
+    }
+
+    private void DeleteOtherRunFiles(string keepRunId)
+    {
+        var keepPrimary = $"{keepRunId}.json";
+        var keepBackup = $"{keepRunId}.bak.json";
+        foreach (var file in Directory.GetFiles(_directoryPath, "*.json"))
+        {
+            var fileName = Path.GetFileName(file);
+            var isStaleTemp = fileName.EndsWith(".tmp.json", StringComparison.OrdinalIgnoreCase);
+            if (!isStaleTemp && !IsPrimarySaveFile(file) && !IsBackupSaveFile(file))
+                continue;
+
+            if (!isStaleTemp &&
+                (string.Equals(fileName, keepPrimary, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(fileName, keepBackup, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            try
+            {
+                File.Delete(file);
+            }
+            catch (Exception ex)
+            {
+                LogWarning($"Failed to delete stale run save '{file}': {ex.Message}");
+            }
         }
     }
 

@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://Src/mod/run/Ui/RunDebugDlg.cs" id="1_rundebug"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxPreview.cs" id="3_attack"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxControls.tscn" id="3_attack_controls"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxFrameInfo.tscn" id="3_attack_frame_info"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxPickOverlay.tscn" id="3_attack_pick_overlay"]
 
 [node name="RunDebugDlg" type="Control" node_paths=PackedStringArray("_tabs", "_btnClose", "_slotOption", "_panel", "_dragHandle", "_resizeGrip", "_cardFilter", "_cardList", "_btnGrantCard", "_btnRevokeCard", "_charFilter", "_charList", "_btnGrantCharacter", "_btnDeployCharacter", "_btnFillParty", "_battleList", "_battleSeedInput", "_battleRandomSeedCheck", "_btnStartBattle", "_btnEndWin", "_btnEndLose", "_eventList", "_btnTriggerEvent", "_goldInput", "_btnAddGold", "_ringInput", "_btnSetRing", "_phaseOption", "_btnSetPhase", "_statusLabel", "_log", "_btnInspectBattle", "_orbOption", "_orbCountInput", "_btnGrantOrb", "_btnTriggerOrbs", "_bombSizeOption", "_btnTriggerBomb", "_laserDirectionOption", "_laserWidthOption", "_laserColorOption", "_btnTriggerLaser", "_btnTriggerChain", "_btnSpawnChargePeg", "_btnTriggerChargePeg", "_ccountSlotOption", "_ccountAmountInput", "_btnAddCCount", "_btnSettleCSkills", "_skillSlotOption", "_skillAmountInput", "_btnAddSkillProgress", "_crescendoInput", "_btnSetCrescendo", "_cornCountInput", "_btnAddCornNextBall")]
 texture_filter = 1
@@ -404,6 +407,9 @@ layout_mode = 2
 script = ExtResource("3_attack")
 _panel = NodePath("../../../../../..")
 _scrim = NodePath("../../../../../../../Scrim")
+_controlsScene = ExtResource("3_attack_controls")
+_frameInfoScene = ExtResource("3_attack_frame_info")
+_pickOverlayScene = ExtResource("3_attack_pick_overlay")
 
 [node name="AttackSeparator" type="HSeparator" parent="Panel/Margin/VBox/Tabs/BattleFx/BattleFxContent"]
 layout_mode = 2

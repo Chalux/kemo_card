@@ -64,6 +64,9 @@ public sealed class TeamDomainManager : IDisposable
         IReadOnlyDictionary<string, object>? parameters,
         int? turns)
     {
+        // turns 非正数是非法/无效时长，不能静默退化成永久领域。
+        if (turns is <= 0)
+            return false;
         var success = TrySetDomain(_sim.PlayerTeam, gameplayEffectId, parameters, turns);
         RefreshDomainBuffs();
         return success;
@@ -74,6 +77,8 @@ public sealed class TeamDomainManager : IDisposable
         IReadOnlyDictionary<string, object>? parameters = null,
         int? turns = null)
     {
+        if (turns is <= 0)
+            return false;
         var success = TrySetDomain(_sim.EnemyTeam, gameplayEffectId, parameters, turns);
         RefreshDomainBuffs();
         return success;

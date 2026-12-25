@@ -33,6 +33,10 @@ public sealed record GlobalSaveDto(
         return this with
         {
             SchemaVersion = CurrentSchemaVersion,
+            Achievements = Achievements ?? new Dictionary<string, bool>(StringComparer.Ordinal),
+            Unlocks = Unlocks ?? new Dictionary<string, bool>(StringComparer.Ordinal),
+            CodexEntries = CodexEntries ?? new Dictionary<string, bool>(StringComparer.Ordinal),
+            Settings = Settings ?? new Dictionary<string, string>(StringComparer.Ordinal),
             EnabledModIds = enabled.ToList(),
         };
     }

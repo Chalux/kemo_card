@@ -301,7 +301,7 @@ public partial class VirtualList : Control
     {
         foreach (var item in _activeItems)
         {
-            if (item.GetMeta("ItemIndex", -1).AsInt32() == index)
+            if (GodotObject.IsInstanceValid(item) && item.GetMeta("ItemIndex", -1).AsInt32() == index)
             {
                 return item;
             }
@@ -384,49 +384,45 @@ public partial class VirtualList : Control
 
     private void ReconcileItems(int firstIndex, int lastIndex)
     {
-        if (_itemContainer == null) return;
+        if (_itemContainer == null || !GodotObject.IsInstanceValid(_itemContainer)) return;
+
+        // 先回收移出可视区的旧项到池（仍在屏的复用，避免整页滚动时二次实例化），再按需取池/新建。
+        var reusable = new Dictionary<int, Control>(_activeItems.Count);
+        foreach (var item in _activeItems)
+        {
+            if (!GodotObject.IsInstanceValid(item))
+                continue;
+
+            var index = item.GetMeta("ItemIndex", -1).AsInt32();
+            if (index < firstIndex || index > lastIndex || !reusable.TryAdd(index, item))
+                ReturnItemToPool(item);
+        }
 
         var newActiveItems = new List<Control>(lastIndex - firstIndex + 1);
-
         float cellStep = ItemSize + Spacing;
         for (int i = firstIndex; i <= lastIndex; i++)
         {
-            Control? item = DetachActiveItem(i) ?? GetItemFromPool();
+            Control? item = reusable.Remove(i, out var existing) ? existing : null;
+            if (item == null)
+                item = GetItemFromPool() ?? CreateNewItem();
 
             if (item.GetParent() != _itemContainer)
-            {
                 _itemContainer.AddChild(item);
-            }
 
             item.SetMeta("ItemIndex", i);
             PositionItem(item, i, cellStep);
+            // 复用项也必须重新渲染：PositionItem 会重置位置，调用方（如卡组总览的偏移/缩放）在回调里重新应用。
             RenderItem(i, item);
 
             item.Visible = true;
             newActiveItems.Add(item);
         }
 
-        foreach (var item in _activeItems)
-        {
-            ReturnItemToPool(item);
-        }
+        foreach (var leftover in reusable.Values)
+            ReturnItemToPool(leftover);
 
         _activeItems.Clear();
         _activeItems.AddRange(newActiveItems);
-    }
-
-    private Control? DetachActiveItem(int index)
-    {
-        for (int i = 0; i < _activeItems.Count; i++)
-        {
-            if (_activeItems[i].GetMeta("ItemIndex", -1).AsInt32() == index)
-            {
-                var item = _activeItems[i];
-                _activeItems.RemoveAt(i);
-                return item;
-            }
-        }
-        return null;
     }
 
     private void RenderItem(int index, Control item)
@@ -438,16 +434,19 @@ public partial class VirtualList : Control
 
     #region 对象池
 
-    private Control GetItemFromPool()
+    private Control? GetItemFromPool()
     {
-        if (_itemPool.Count > 0)
+        while (_itemPool.Count > 0)
         {
             var item = _itemPool.Pop();
+            if (!GodotObject.IsInstanceValid(item))
+                continue;
+
             item.Visible = true;
             return item;
         }
 
-        return CreateNewItem();
+        return null;
     }
 
     private Control CreateNewItem()
@@ -465,12 +464,16 @@ public partial class VirtualList : Control
         }
 
         AppLog.Error("VirtualList: ItemTemplate 的根节点必须是 Control 类型", "VirtualList");
-        instance?.QueueFree();
+        // 尚未入树的实例用 Free 立即释放；QueueFree 仅安排到帧末，离树孤儿可能残留。
+        instance?.Free();
         return new Control();
     }
 
     private void ReturnItemToPool(Control item)
     {
+        if (!GodotObject.IsInstanceValid(item))
+            return;
+
         item.Visible = false;
         item.RemoveMeta("ItemIndex");
 
@@ -668,6 +671,10 @@ public partial class VirtualList : Control
         _flowCellMeasured = true;
 
         var probe = GetItemFromPool() ?? CreateNewItem();
+        // 池中新实例可能尚未挂树：先挂进容器，既避免脱树测量吃不到主题字体，也避免列表销毁时泄漏孤儿节点。
+        if (_itemContainer != null && GodotObject.IsInstanceValid(_itemContainer) && probe.GetParent() == null)
+            _itemContainer.AddChild(probe);
+
         var combined = probe.GetCombinedMinimumSize();
         var size = probe.Size;
         _flowCellSize = new Vector2(

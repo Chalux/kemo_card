@@ -10,6 +10,11 @@ namespace KemoCard.Frame.UI;
 /// </summary>
 public static class UiJuice
 {
+    private static readonly string OffsetPositionProperty = Control.PropertyName.OffsetTransformPosition.ToString();
+    private static readonly string OffsetScaleProperty = Control.PropertyName.OffsetTransformScale.ToString();
+    private static readonly string ScaleProperty = Control.PropertyName.Scale.ToString();
+    private static readonly string ModulateProperty = CanvasItem.PropertyName.Modulate.ToString();
+
     public static bool CanAnimate(Node? node) =>
         node is not null && GodotObject.IsInstanceValid(node) && node.IsInsideTree();
 
@@ -61,12 +66,12 @@ public static class UiJuice
         panel.Scale = new Vector2(startScale, startScale);
         panel.Modulate = new Color(1f, 1f, 1f, 0f);
 
-        var tween = panel.CreateTween().SetParallel(true);
-        tween.TweenProperty(panel, Control.PropertyName.OffsetTransformPosition.ToString(), Vector2.Zero, duration)
+        var tween = panel.CreateTween().SetParallel(true).SetPauseMode(Tween.TweenPauseMode.Process);
+        tween.TweenProperty(panel, OffsetPositionProperty, Vector2.Zero, duration)
             .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(panel, Control.PropertyName.Scale.ToString(), Vector2.One, duration)
+        tween.TweenProperty(panel, ScaleProperty, Vector2.One, duration)
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(panel, CanvasItem.PropertyName.Modulate.ToString(), Colors.White, duration * 0.65f)
+        tween.TweenProperty(panel, ModulateProperty, Colors.White, duration * 0.65f)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
 
         if (onFinished is not null)
@@ -86,8 +91,8 @@ public static class UiJuice
 
         var finalColor = target.Modulate with { A = 1f };
         target.Modulate = finalColor with { A = 0f };
-        var tween = target.CreateTween();
-        tween.TweenProperty(target, CanvasItem.PropertyName.Modulate.ToString(), finalColor, duration)
+        var tween = target.CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+        tween.TweenProperty(target, ModulateProperty, finalColor, duration)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
         if (onFinished is not null)
             tween.TweenCallback(Callable.From(onFinished));
@@ -106,17 +111,17 @@ public static class UiJuice
 
         CenterPivot(target);
         var tween = target.CreateTween().SetParallel(true);
-        tween.TweenProperty(target, Control.PropertyName.Scale.ToString(), new Vector2(peakScale, peakScale), duration * 0.36f)
+        tween.TweenProperty(target, ScaleProperty, new Vector2(peakScale, peakScale), duration * 0.36f)
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(target, Control.PropertyName.Scale.ToString(), Vector2.One, duration * 0.64f)
+        tween.TweenProperty(target, ScaleProperty, Vector2.One, duration * 0.64f)
             .SetDelay(duration * 0.36f)
             .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
 
         if (flashColor is { } flash)
         {
-            tween.TweenProperty(target, CanvasItem.PropertyName.Modulate.ToString(), flash, duration * 0.28f)
+            tween.TweenProperty(target, ModulateProperty, flash, duration * 0.28f)
                 .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-            tween.TweenProperty(target, CanvasItem.PropertyName.Modulate.ToString(), Colors.White, duration * 0.72f)
+            tween.TweenProperty(target, ModulateProperty, Colors.White, duration * 0.72f)
                 .SetDelay(duration * 0.28f)
                 .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
         }
@@ -177,14 +182,14 @@ public static class UiJuice
         }
 
         var tween = target.CreateTween().SetParallel(true);
-        tween.TweenProperty(target, Control.PropertyName.OffsetTransformPosition.ToString(), destOffset, duration)
+        tween.TweenProperty(target, OffsetPositionProperty, destOffset, duration)
             .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(target, Control.PropertyName.OffsetTransformScale.ToString(), destScale, duration)
+        tween.TweenProperty(target, OffsetScaleProperty, destScale, duration)
             .SetTrans(scaleTrans).SetEase(scaleEase);
         // 宿主另有 Modulate 动画（如充能球触发闪光）时关闭提亮，避免两条 tween 抢同一通道。
         if (animateModulate)
         {
-            tween.TweenProperty(target, CanvasItem.PropertyName.Modulate.ToString(), destModulate, duration)
+            tween.TweenProperty(target, ModulateProperty, destModulate, duration)
                 .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
         }
 

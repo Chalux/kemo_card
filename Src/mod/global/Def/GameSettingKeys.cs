@@ -64,26 +64,28 @@ public static class GameSettingsApplier
         return GameSettingKeys.DefaultCombatSpeed;
     }
 
-    public static bool ParseScreenShake(IReadOnlyDictionary<string, string> settings)
+    public static bool ParseScreenShake(IReadOnlyDictionary<string, string> settings) =>
+        ParseBoolSetting(settings, GameSettingKeys.ScreenShake, GameSettingKeys.DefaultScreenShake);
+
+    public static bool ParseHighVisualEffects(IReadOnlyDictionary<string, string> settings) =>
+        ParseBoolSetting(settings, GameSettingKeys.HighVisualEffects, GameSettingKeys.DefaultHighVisualEffects);
+
+    private static bool ParseBoolSetting(
+        IReadOnlyDictionary<string, string> settings,
+        string key,
+        bool defaultValue)
     {
-        if (settings.TryGetValue(GameSettingKeys.ScreenShake, out var raw)
-            && !string.IsNullOrWhiteSpace(raw))
-        {
-            return !string.Equals(raw.Trim(), "0", StringComparison.Ordinal);
-        }
+        if (!settings.TryGetValue(key, out var raw) || string.IsNullOrWhiteSpace(raw))
+            return defaultValue;
 
-        return GameSettingKeys.DefaultScreenShake;
-    }
+        var trimmed = raw.Trim();
+        if (bool.TryParse(trimmed, out var parsedBool))
+            return parsedBool;
 
-    public static bool ParseHighVisualEffects(IReadOnlyDictionary<string, string> settings)
-    {
-        if (settings.TryGetValue(GameSettingKeys.HighVisualEffects, out var raw)
-            && !string.IsNullOrWhiteSpace(raw))
-        {
-            return !string.Equals(raw.Trim(), "0", StringComparison.Ordinal);
-        }
+        if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedInt))
+            return parsedInt != 0;
 
-        return GameSettingKeys.DefaultHighVisualEffects;
+        return defaultValue;
     }
 
     public static void Apply(IReadOnlyDictionary<string, string> settings)

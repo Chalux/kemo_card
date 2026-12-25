@@ -1,4 +1,4 @@
-using KemoCard.Frame.UI.Def;
+namespace KemoCard.Frame.UI.Def;
 
 public interface IUIMeta
 {

@@ -86,6 +86,7 @@ public partial class BaseCharacterItem : Control
         CancelHoverTipDelay();
         ResetHoverJuice();
         _pressed = false;
+        _hoverTipActive = false;
         KeywordTipService.Current?.HideTips(this);
     }
 
@@ -129,6 +130,12 @@ public partial class BaseCharacterItem : Control
             {
                 _pressed = false;
                 RefreshHoverJuice();
+                if (!new Rect2(Vector2.Zero, Size).HasPoint(mb.Position))
+                {
+                    // 按下后拖出条目再松手：视为取消本次点击。
+                    return;
+                }
+
                 switch (ClickAction)
                 {
                     case ECharacterClickAction.OpenDetails:
@@ -258,6 +265,7 @@ public partial class BaseCharacterItem : Control
     private void OnHoverTipExited()
     {
         _hoveredVisual = false;
+        _pressed = false;
         RefreshHoverJuice();
         ResetPointerTilt(animate: true);
         Hovered?.Invoke(this, null);

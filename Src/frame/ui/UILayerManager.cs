@@ -27,6 +27,8 @@ public sealed class UILayerManager
     public void Init(Control uiRoot, Control uiTopRoot, EUILayer[] layers, EUILayer[] topLayers,
         Dictionary<EUILayer, UIOpenOpt>? layerOpenOpts)
     {
+        Clear();
+
         _layers = layers;
         _topLayers = topLayers;
         _allLayers = [.. _layers, .. _topLayers];
@@ -39,6 +41,28 @@ public sealed class UILayerManager
             if (_layerMap.TryGetValue(_allLayers[i], out var layer))
                 layer.ZIndex = i * LayerZStep;
         }
+    }
+
+    /// <summary>销毁并移除本管理器创建的层级节点，供管理器重建或退出清理。</summary>
+    public void Clear()
+    {
+        foreach (var layer in _layerMap.Values)
+        {
+            if (!GodotObject.IsInstanceValid(layer))
+            {
+                continue;
+            }
+            layer.GetParent()?.RemoveChild(layer);
+            if (!layer.IsQueuedForDeletion())
+            {
+                layer.QueueFree();
+            }
+        }
+        _layerMap.Clear();
+        _layers = [];
+        _topLayers = [];
+        _allLayers = [];
+        _visibilityVersion++;
     }
 
     public UILayer? GetLayer(EUILayer id)
@@ -58,7 +82,7 @@ public sealed class UILayerManager
         for (int i = _allLayers.Length - 1; i >= 0; i--)
         {
             UILayer? layer = GetLayer(_allLayers[i]);
-            if (layer == null) continue;
+            if (layer == null || !GodotObject.IsInstanceValid(layer)) continue;
 
             layer.HideBool.Set(hideKey, hide);
             if (version != _visibilityVersion) return;
@@ -67,7 +91,9 @@ public sealed class UILayerManager
             IReadOnlyList<BaseWin> uis = [.. layer.UISort];
             for (int j = uis.Count - 1; j >= 0; j--)
             {
-                UIVo? vo = uis[j].UIVo;
+                BaseWin? ui = uis[j];
+                if (ui == null || !GodotObject.IsInstanceValid(ui)) continue;
+                UIVo? vo = ui.UIVo;
                 if (vo == null || vo.Runtime.Layer != layer) continue;
 
                 vo.Runtime.HideBool.Set(hideKey, hide);

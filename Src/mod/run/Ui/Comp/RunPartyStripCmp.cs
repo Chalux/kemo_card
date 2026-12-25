@@ -18,18 +18,15 @@ public partial class RunPartyStripCmp : BaseCmp
 
     private readonly UiNodePool<RunPartySlotCmp> _pool = new();
     private ShaderMaterial? _surfaceMat;
-    private bool _fxSubscribed;
 
     public Action? EditRequested { get; set; }
 
     protected override void InitEvent()
     {
         _surfaceMat = _bar?.Material as ShaderMaterial;
-        if (!_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged;
-            _fxSubscribed = true;
-        }
+        Bind(
+            () => PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged,
+            () => PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged);
         ApplyHighVisualEffects();
         _pool.Configure(_slots, _slotScene, onCreated: WireSlot, onReset: slot => slot.Clicked = null);
         _pool.ForEach(WireSlot);
@@ -37,13 +34,9 @@ public partial class RunPartyStripCmp : BaseCmp
 
     protected override void OnExitTree()
     {
-        if (_fxSubscribed)
-        {
-            PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged;
-            _fxSubscribed = false;
-        }
         _pool.ForEach(slot => slot.Clicked = null);
         EditRequested = null;
+        base.OnExitTree();
     }
 
     private void OnHighVisualEffectsChanged() => ApplyHighVisualEffects();

@@ -29,8 +29,13 @@ public static class StringsUtil
         };
         if (Math.Abs(value) < step)
         {
-            var text = value.ToString(format, CultureInfo.InvariantCulture);
-            return text == "-0" ? "0" : text;
+            // 与缩写分支同口径：按 decimals 向零截断后再格式化，避免 999.999 被四舍五入成 1000。
+            // 该分支内 |value| < 10000，转 decimal 可规避二进制浮点乘法误差（如 0.29 * 100）。
+            var smallPrecision = decimals switch { 0 => 1m, 1 => 10m, _ => 100m };
+            var truncated = Math.Truncate((decimal)value * smallPrecision) / smallPrecision;
+            if (truncated == 0m)
+                truncated = 0m;
+            return truncated.ToString(format, CultureInfo.InvariantCulture);
         }
 
         var units = English;

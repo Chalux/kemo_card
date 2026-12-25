@@ -29,4 +29,13 @@ public sealed class ResolutionRegistryTests
         Assert.That(ResolutionRegistry.TryGet("1600x900", out var e), Is.True);
         Assert.That(e.Height, Is.EqualTo(900));
     }
+
+    [Test]
+    public void Register_rejects_invalid_entries_and_TryGet_guards_blank_id()
+    {
+        Assert.Throws<System.ArgumentException>(() => ResolutionRegistry.Register(new ResolutionEntry(" ", 800, 600)));
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => ResolutionRegistry.Register(new ResolutionEntry("0x600", 0, 600)));
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => ResolutionRegistry.Register(new ResolutionEntry("800x0", 800, 0)));
+        Assert.That(ResolutionRegistry.TryGet(" ", out _), Is.False);
+    }
 }

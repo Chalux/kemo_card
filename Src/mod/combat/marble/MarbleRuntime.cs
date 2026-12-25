@@ -199,6 +199,9 @@ public sealed class MarbleRuntime
             Config.LaunchOrigin,
             MarbleVec.FromAngle(angleRadians) * (Config.LaunchSpeed * Math.Clamp(LaunchSpeedMultiplier, 0.25f, 3f)),
             Config);
+        // 与实弹 AddLaunchedBall → ApplyVoidLifetime 保持一致：虚无/虚无绑定球没有显式寿命时套用默认寿命。
+        if (effectiveEnv.HasVoidFloor)
+            probe.ApplyVoidLifetime(_board.DefaultVoidBallLifetimeSeconds);
         var stepPoints = new List<MarbleVec> { probe.Position };
         var pathPoints = new List<MarbleVec> { probe.Position };
         var pathLength = 0d;
@@ -419,8 +422,9 @@ public sealed class MarbleRuntime
         EMarbleLaserWidth width,
         MarbleColor color = MarbleColor.None,
         int multiplierPoints = 1,
-        List<MarbleEvent>? events = null) =>
-        _board.FireLaser(direction, width, color, multiplierPoints, events);
+        List<MarbleEvent>? events = null,
+        bool allowSpawn = true) =>
+        _board.FireLaser(direction, width, color, multiplierPoints, events, allowSpawn);
 
     internal bool TryTriggerChain(
         MarbleChainSpec chain,

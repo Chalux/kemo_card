@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
@@ -23,7 +24,28 @@ public static partial class CardSummaryBuilder
         Func<string, string> translate,
         Func<string, string?> resolveExclusiveCharacterName,
         GameDefinitionStore? store = null,
-        Func<SkillDto, string, string, string?>? valueResolver = null)
+        Func<SkillDto, string, string, string?>? valueResolver = null) =>
+        BuildInternal(card, resolveSkill, translate, resolveExclusiveCharacterName, store, valueResolver, out _);
+
+    /// <summary>与 <see cref="Build"/> 相同，同时返回未经 BBCode 剥离的原始描述，供悬停词条解析复用。</summary>
+    public static CardSummaryTip BuildWithRaw(
+        CardDto card,
+        Func<string, SkillDto?> resolveSkill,
+        Func<string, string> translate,
+        Func<string, string?> resolveExclusiveCharacterName,
+        out string rawDesc,
+        GameDefinitionStore? store = null,
+        Func<SkillDto, string, string, string?>? valueResolver = null) =>
+        BuildInternal(card, resolveSkill, translate, resolveExclusiveCharacterName, store, valueResolver, out rawDesc);
+
+    private static CardSummaryTip BuildInternal(
+        CardDto card,
+        Func<string, SkillDto?> resolveSkill,
+        Func<string, string> translate,
+        Func<string, string?> resolveExclusiveCharacterName,
+        GameDefinitionStore? store,
+        Func<SkillDto, string, string, string?>? valueResolver,
+        out string rawDesc)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(resolveSkill);
@@ -42,7 +64,8 @@ public static partial class CardSummaryBuilder
             lines.Add(meta);
         }
 
-        var effect = StripRichText(CardDescBuilder.Build(card, resolveSkill, translate, store, valueResolver));
+        rawDesc = CardDescBuilder.Build(card, resolveSkill, translate, store, valueResolver);
+        var effect = StripRichText(rawDesc);
         if (!string.IsNullOrWhiteSpace(effect))
         {
             lines.Add(effect.Trim());
@@ -93,19 +116,69 @@ public static partial class CardSummaryBuilder
         ArgumentException.ThrowIfNullOrWhiteSpace(cardId);
         ArgumentNullException.ThrowIfNull(translate);
 
-        foreach (var character in store.Characters.Values)
+        CharacterDto? owner = null;
+        var version = ResolveDefinitionVersion();
+        if (version >= 0)
         {
-            if (character.Cards is not { Count: > 0 } || !character.Cards.Contains(cardId))
+            var index = ExclusiveIndexCache.GetOrCreateValue(store);
+            lock (index)
             {
-                continue;
-            }
+                if (index.Version != version)
+                {
+                    index.Owners.Clear();
+                    foreach (var character in store.Characters.Values)
+                    {
+                        if (character.Cards is not { Count: > 0 })
+                            continue;
 
-            return string.IsNullOrWhiteSpace(character.DisplayNameId)
-                ? null
-                : translate(character.DisplayNameId);
+                        foreach (var id in character.Cards)
+                            index.Owners.TryAdd(id, character);
+                    }
+
+                    index.Version = version;
+                }
+
+                index.Owners.TryGetValue(cardId, out owner);
+            }
+        }
+        else
+        {
+            foreach (var character in store.Characters.Values)
+            {
+                if (character.Cards is not { Count: > 0 } || !character.Cards.Contains(cardId))
+                    continue;
+
+                owner = character;
+                break;
+            }
         }
 
-        return null;
+        return owner is null || string.IsNullOrWhiteSpace(owner.DisplayNameId)
+            ? null
+            : translate(owner.DisplayNameId);
+    }
+
+    private sealed class ExclusiveOwnerIndex
+    {
+        public int Version = int.MinValue;
+        public readonly Dictionary<string, CharacterDto> Owners = new(StringComparer.Ordinal);
+    }
+
+    private static readonly ConditionalWeakTable<GameDefinitionStore, ExclusiveOwnerIndex> ExclusiveIndexCache = new();
+
+    private static int ResolveDefinitionVersion()
+    {
+        if (!AppRoot.IsInitialized)
+            return -1;
+
+        try
+        {
+            return AppRoot.Services.ContentModPipeline.Registry.DefinitionVersion;
+        }
+        catch (InvalidOperationException)
+        {
+            return -1;
+        }
     }
 
     private static string BuildMetaLine(CardDto card, Func<string, string> translate)

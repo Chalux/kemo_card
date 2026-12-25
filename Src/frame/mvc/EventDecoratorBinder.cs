@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace KemoCard.Frame.Mvc;
 
@@ -11,22 +12,45 @@ namespace KemoCard.Frame.Mvc;
 /// <see cref="EventSubscribeAttribute"/> 的扫描、校验与注册实现。
 /// </summary>
 /// <remarks>
-/// <para>方法发现结果按目标类型缓存；注册时只对每个载荷类型做一次泛型方法闭合反射，
+/// <para>方法发现结果按目标类型缓存；注册时按载荷类型缓存已闭合的强类型绑定工厂，
 /// 派发阶段走普通强类型委托，不再经过 <see cref="MethodInfo.Invoke"/>。</para>
 /// <para>契约来源与源生成器一致：事件 id = 枚举整型值，载荷类型 = 成员上的
 /// <see cref="EventPayloadAttribute"/>。</para>
 /// </remarks>
 internal static class EventDecoratorBinder
 {
+    private enum HandlerShape
+    {
+        Parameterless,
+        Payload,
+        Listener,
+        PayloadAndListener,
+    }
+
     private sealed record DecoratedMethod(
         MethodInfo Method,
         int EventId,
         Type PayloadType,
         bool Once,
-        EventBusScope BusScope);
+        EventBusScope BusScope,
+        HandlerShape Shape);
+
+    private delegate IEventListener BindInvoker(
+        EventDispatcher dispatcher,
+        int eventId,
+        object target,
+        DecoratedMethod entry,
+        object caller);
 
     private static readonly ConcurrentDictionary<Type, DecoratedMethod[]> MethodCache = new();
-    private static readonly ConcurrentDictionary<Type, MethodInfo> ClosedBindMethodCache = new();
+    private static readonly ConcurrentDictionary<Type, BindInvoker> BindInvokerCache = new();
+
+    /// <summary>
+    /// 按 (target, method, payload) 缓存适配后的委托：同一 target 在两个 BindingScope 中注册时
+    /// 必须拿到引用相同的 handler（或 Equals 相等），分发器才能按 handler 去重而不是双重触发。
+    /// 键用弱引用表，target 释放后缓存自动回收。
+    /// </summary>
+    private static readonly ConditionalWeakTable<object, ConcurrentDictionary<(MethodInfo Method, Type PayloadType), Delegate>> HandlerCache = new();
 
     public static EventBinding Bind(
         EventDispatcher dispatcher,
@@ -55,20 +79,9 @@ internal static class EventDecoratorBinder
 
             try
             {
-                var bindMethod = ClosedBindMethodCache.GetOrAdd(
-                    entry.PayloadType,
-                    static payloadType => typeof(EventDecoratorBinder)
-                        .GetMethod(nameof(BindTyped), BindingFlags.Static | BindingFlags.NonPublic)!
-                        .MakeGenericMethod(payloadType));
-
-                var listener = bindMethod.Invoke(
-                    null,
-                    [dispatcher, entry.EventId, target, entry.Method, caller, entry.Once]);
-
-                if (listener is IEventListener untyped)
-                {
-                    binding.Add(untyped);
-                }
+                var invoker = BindInvokerCache.GetOrAdd(entry.PayloadType, CreateBindInvoker);
+                var listener = invoker(dispatcher, entry.EventId, target, entry, caller);
+                binding.Add(listener);
             }
             catch (Exception ex)
             {
@@ -81,45 +94,70 @@ internal static class EventDecoratorBinder
         return binding;
     }
 
-    private static IEventListener<TPayload> BindTyped<TPayload>(
+    private static BindInvoker CreateBindInvoker(Type payloadType)
+    {
+        var method = typeof(EventDecoratorBinder)
+            .GetMethod(nameof(BindTyped), BindingFlags.Static | BindingFlags.NonPublic)!
+            .MakeGenericMethod(payloadType);
+        return (BindInvoker)method.CreateDelegate(typeof(BindInvoker));
+    }
+
+    private static IEventListener BindTyped<TPayload>(
         EventDispatcher dispatcher,
         int eventId,
         object target,
-        MethodInfo method,
-        object caller,
-        bool once)
+        DecoratedMethod entry,
+        object caller)
     {
-        var handler = CreateHandler<TPayload>(target, method);
-        return dispatcher.On(new EventKey<TPayload>(eventId), handler, caller, once);
+        var handler = CreateHandler<TPayload>(target, entry);
+        return (IEventListener)dispatcher.On(new EventKey<TPayload>(eventId), handler, caller, entry.Once);
     }
 
     private static Action<TPayload, IEventListener<TPayload>> CreateHandler<TPayload>(
         object target,
-        MethodInfo method)
+        DecoratedMethod entry)
     {
-        var parameters = method.GetParameters();
-
-        if (parameters.Length == 0)
+        var cache = HandlerCache.GetValue(
+            target,
+            static _ => new ConcurrentDictionary<(MethodInfo Method, Type PayloadType), Delegate>());
+        var key = (entry.Method, typeof(TPayload));
+        if (cache.TryGetValue(key, out var cached))
         {
-            var action = (Action)Delegate.CreateDelegate(typeof(Action), target, method);
-            return (_, _) => action();
+            return (Action<TPayload, IEventListener<TPayload>>)cached;
         }
 
-        if (parameters.Length == 1)
+        var created = CreateHandlerCore<TPayload>(target, entry);
+        var stored = cache.GetOrAdd(key, created);
+        return (Action<TPayload, IEventListener<TPayload>>)stored;
+    }
+
+    private static Action<TPayload, IEventListener<TPayload>> CreateHandlerCore<TPayload>(
+        object target,
+        DecoratedMethod entry)
+    {
+        var method = entry.Method;
+        switch (entry.Shape)
         {
-            if (parameters[0].ParameterType == typeof(TPayload))
-            {
-                var action = (Action<TPayload>)Delegate.CreateDelegate(typeof(Action<TPayload>), target, method);
-                return (payload, _) => action(payload);
-            }
-
-            var listenerAction = (Action<IEventListener<TPayload>>)Delegate.CreateDelegate(
-                typeof(Action<IEventListener<TPayload>>), target, method);
-            return (_, listener) => listenerAction(listener);
+            case HandlerShape.Parameterless:
+                {
+                    var action = (Action)Delegate.CreateDelegate(typeof(Action), target, method);
+                    return (_, _) => action();
+                }
+            case HandlerShape.Payload:
+                {
+                    var action = (Action<TPayload>)Delegate.CreateDelegate(typeof(Action<TPayload>), target, method);
+                    return (payload, _) => action(payload);
+                }
+            case HandlerShape.Listener:
+                {
+                    var action = (Action<IEventListener<TPayload>>)Delegate.CreateDelegate(
+                        typeof(Action<IEventListener<TPayload>>), target, method);
+                    return (_, listener) => action(listener);
+                }
+            default:
+                return (Action<TPayload, IEventListener<TPayload>>)Delegate.CreateDelegate(
+                    typeof(Action<TPayload, IEventListener<TPayload>>), target, method);
         }
-
-        return (Action<TPayload, IEventListener<TPayload>>)Delegate.CreateDelegate(
-            typeof(Action<TPayload, IEventListener<TPayload>>), target, method);
     }
 
     private static DecoratedMethod[] Discover(Type type)
@@ -163,12 +201,16 @@ internal static class EventDecoratorBinder
                 try
                 {
                     // 先放本类标注，再补基类标注：同一事件契约以最派生/首个标注为准。
-                    var own = method.GetCustomAttributes<EventSubscribeAttribute>(inherit: false).ToArray();
-                    var inherited = method.GetCustomAttributes<EventSubscribeAttribute>(inherit: true);
-                    var ordered = new List<EventSubscribeAttribute>(own);
-                    foreach (var attribute in inherited)
+                    var own = new List<EventSubscribeAttribute>();
+                    foreach (var attribute in method.GetCustomAttributes<EventSubscribeAttribute>(inherit: false))
                     {
-                        if (!own.Any(existing => Equals(existing.EventValue, attribute.EventValue)))
+                        own.Add(attribute);
+                    }
+
+                    var ordered = new List<EventSubscribeAttribute>(own);
+                    foreach (var attribute in method.GetCustomAttributes<EventSubscribeAttribute>(inherit: true))
+                    {
+                        if (!ContainsOwnContract(own, attribute))
                         {
                             ordered.Add(attribute);
                         }
@@ -203,6 +245,19 @@ internal static class EventDecoratorBinder
         }
 
         return [.. entries];
+    }
+
+    private static bool ContainsOwnContract(List<EventSubscribeAttribute> own, EventSubscribeAttribute candidate)
+    {
+        for (int i = 0; i < own.Count; i++)
+        {
+            // 同一事件值但不同总线作用域不是重复：Global 与 Owner 必须都能绑定。
+            if (Equals(own[i].EventValue, candidate.EventValue) && own[i].Bus == candidate.Bus)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static string BuildSignature(MethodInfo method)
@@ -276,7 +331,7 @@ internal static class EventDecoratorBinder
     internal static void ClearCache()
     {
         MethodCache.Clear();
-        ClosedBindMethodCache.Clear();
+        BindInvokerCache.Clear();
     }
 
     private static bool TryCreateEntry(
@@ -333,8 +388,7 @@ internal static class EventDecoratorBinder
         }
 
         var payloadType = payloadAttribute.PayloadType;
-        var signatureError = ValidateSignature(method, payloadType);
-        if (signatureError is not null)
+        if (!TryGetHandlerShape(method, payloadType, out var shape, out var signatureError))
         {
             error = $"事件装饰器 {Describe(method.DeclaringType, method)} 签名不匹配：{signatureError}";
             return false;
@@ -345,12 +399,13 @@ internal static class EventDecoratorBinder
             ToEventId(eventValue, enumType),
             payloadType,
             attribute.Once,
-            attribute.Bus);
+            attribute.Bus,
+            shape);
         return true;
     }
 
     /// <summary>
-    /// 与生成器的 <c>(int)枚举成员</c> 保持一致：高位 uint/ulong 按 unchecked 截断为 int。
+    /// 与生成器的 <c>unchecked((int)枚举成员)</c> 保持一致：高位 uint/ulong 按 unchecked 截断为 int。
     /// </summary>
     private static int ToEventId(object eventValue, Type enumType)
     {
@@ -379,37 +434,52 @@ internal static class EventDecoratorBinder
         return Convert.ToInt32(eventValue, CultureInfo.InvariantCulture);
     }
 
-    private static string? ValidateSignature(MethodInfo method, Type payloadType)
+    private static bool TryGetHandlerShape(
+        MethodInfo method,
+        Type payloadType,
+        out HandlerShape shape,
+        out string? error)
     {
+        shape = HandlerShape.Parameterless;
+        error = null;
+
         if (method.ReturnType != typeof(void))
         {
-            return "返回值必须为 void";
+            error = "返回值必须为 void";
+            return false;
         }
 
         var parameters = method.GetParameters();
         switch (parameters.Length)
         {
             case 0:
-                return null;
+                shape = HandlerShape.Parameterless;
+                return true;
             case 1:
                 if (parameters[0].ParameterType == payloadType)
                 {
-                    return null;
+                    shape = HandlerShape.Payload;
+                    return true;
                 }
                 if (parameters[0].ParameterType == typeof(IEventListener<>).MakeGenericType(payloadType))
                 {
-                    return null;
+                    shape = HandlerShape.Listener;
+                    return true;
                 }
-                return $"单个参数必须是 {payloadType.Name} 或 IEventListener<{payloadType.Name}>";
+                error = $"单个参数必须是 {payloadType.Name} 或 IEventListener<{payloadType.Name}>";
+                return false;
             case 2:
                 if (parameters[0].ParameterType == payloadType
                     && parameters[1].ParameterType == typeof(IEventListener<>).MakeGenericType(payloadType))
                 {
-                    return null;
+                    shape = HandlerShape.PayloadAndListener;
+                    return true;
                 }
-                return $"两个参数必须是 ({payloadType.Name}, IEventListener<{payloadType.Name}>)";
+                error = $"两个参数必须是 ({payloadType.Name}, IEventListener<{payloadType.Name}>)";
+                return false;
             default:
-                return "参数个数必须为 0、1 或 2";
+                error = "参数个数必须为 0、1 或 2";
+                return false;
         }
     }
 

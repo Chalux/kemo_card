@@ -41,7 +41,6 @@ public partial class RunAdventureCmp : BaseCmp
 	private double _lanternClock;
 	private int _lastSelectedBranch = -1;
 	private bool _bossHovered;
-	private bool _fxSubscribed;
 
 	/// <summary>打开节点成功后的外部通知（未指定且存在 UIManager 时自动打开 <see cref="RunNodeDlg"/>）。</summary>
 	public Action? NodeOpened { get; set; }
@@ -50,11 +49,9 @@ public partial class RunAdventureCmp : BaseCmp
 	{
 		_atmosMat = _atmosphereOverlay?.Material as ShaderMaterial;
 		_bossAuraMat = _boss?.Material as ShaderMaterial;
-		if (!_fxSubscribed)
-		{
-			PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged;
-			_fxSubscribed = true;
-		}
+		Bind(
+			() => PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged,
+			() => PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged);
 		SetProcess(true);
 
 		_branchPool.Configure(_lanes, _branchScene, onCreated: WireBranchCallbacks, onReset: branch => branch.ClearCallbacks());
@@ -101,13 +98,9 @@ public partial class RunAdventureCmp : BaseCmp
 
 	protected override void OnExitTree()
 	{
-		if (_fxSubscribed)
-		{
-			PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged;
-			_fxSubscribed = false;
-		}
 		SetProcess(false);
 		_branchPool.ForEach(branch => branch.ClearCallbacks());
+		base.OnExitTree();
 	}
 
 	public override void _Process(double delta)
@@ -402,15 +395,6 @@ public partial class RunAdventureCmp : BaseCmp
 		return texture;
 	}
 
-	private string NodeName(RunMapNode node) => node.Kind == ERunNodeKind.Shop ? Localization.Tr("UI_MAP_SHOP") :
-		node.VisibleReward is { } reward ? reward.Kind switch
-		{
-			EVisibleEventKind.Gold => Localization.Tr("UI_VISIBLE_GOLD"),
-			EVisibleEventKind.RolePack => string.Format(Localization.Tr("UI_VISIBLE_ROLE_PACK"),
-				CharacterIdentityLabels.Role(reward.Role, Localization.Tr),
-				reward.Prepared ? reward.CardIds.Count : _service?.RolePackSize ?? 0),
-			EVisibleEventKind.AllRolesPack => string.Format(Localization.Tr("UI_VISIBLE_ALL_PACK"),
-				reward.Prepared ? reward.CardIds.Count : _service?.AllRolesPackSize ?? 0),
-			_ => Localization.Tr("UI_MAP_VISIBLE_EVENT"),
-		} : Localization.Tr("UI_MAP_EVENT");
+	private string NodeName(RunMapNode node) =>
+		RunMapNodeText.Name(node, _service?.RolePackSize ?? 0, _service?.AllRolesPackSize ?? 0);
 }

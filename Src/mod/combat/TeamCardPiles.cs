@@ -66,30 +66,53 @@ public sealed class TeamCardPiles
 
     internal int Draw(int count, HostRng? rng, Action<int, HandSlot>? onDrawn = null, int? requiredOwner = null)
     {
-        var limit = Math.Min(count, RemainingHandSpace);
         var drawn = 0;
-        while (drawn < limit)
+        // 手牌上限与回调副作用都可能在循环中改变，因此每轮重新检查空位与合法牌。
+        while (drawn < count)
         {
-            if (_draw.Count == 0)
-            {
-                if (rng is null || _grave.Count == 0 ||
-                    (requiredOwner.HasValue && !_grave.Exists(card => card.CharacterIndex == requiredOwner)))
-                    break;
-                Shuffle(_grave, rng);
-                _draw.AddRange(_grave);
-                _grave.Clear();
-            }
-            var index = requiredOwner.HasValue ? _draw.FindLastIndex(card => card.CharacterIndex == requiredOwner) : _draw.Count - 1;
-            if (index < 0)
+            if (RemainingHandSpace <= 0)
                 break;
+
+            var index = requiredOwner.HasValue
+                ? _draw.FindLastIndex(card => card.CharacterIndex == requiredOwner)
+                : (_draw.Count > 0 ? _draw.Count - 1 : -1);
+            if (index < 0)
+            {
+                // 共享牌堆仍残留队友的牌、但指定归属的牌全在墓地时，也允许洗回墓地后继续定向抽取。
+                if (!TryShuffleGraveyard(rng, requiredOwner))
+                    break;
+                index = requiredOwner.HasValue
+                    ? _draw.FindLastIndex(card => card.CharacterIndex == requiredOwner)
+                    : _draw.Count - 1;
+                if (index < 0)
+                    break;
+            }
+
             var entry = _draw[index];
-            var slot = _owners[entry.CharacterIndex].HandSlots.First(s => s.IsEmpty);
+            HandSlot? slot = entry.CharacterIndex >= 0 && entry.CharacterIndex < _owners.Count
+                ? _owners[entry.CharacterIndex].HandSlots.FirstOrDefault(s => s.IsEmpty)
+                : null;
+            if (slot is null)
+                break;
             _draw.RemoveAt(index);
             slot.PlaceCard(entry.CardId, entry.RuntimeInstanceId);
             onDrawn?.Invoke(entry.CharacterIndex, slot);
             drawn++;
         }
         return drawn;
+    }
+
+    private bool TryShuffleGraveyard(HostRng? rng, int? requiredOwner)
+    {
+        if (rng is null || _grave.Count == 0)
+            return false;
+        if (requiredOwner.HasValue && !_grave.Exists(card => card.CharacterIndex == requiredOwner))
+            return false;
+
+        Shuffle(_grave, rng);
+        _draw.AddRange(_grave);
+        _grave.Clear();
+        return true;
     }
 
     private static void Shuffle(List<CardRuntimeEntry> cards, HostRng rng)

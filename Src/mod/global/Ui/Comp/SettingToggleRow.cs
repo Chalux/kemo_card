@@ -108,7 +108,7 @@ public partial class SettingToggleRow : BaseCmp
         _tween?.Kill();
         _tween = null;
 
-        if (!animate || AnimDuration <= 0f)
+        if (!animate || AnimDuration <= 0f || !IsInsideTree())
         {
             Knob.Position = targetPos;
             if (trackRect != null)

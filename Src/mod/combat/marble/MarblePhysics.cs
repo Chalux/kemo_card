@@ -5,7 +5,8 @@ internal readonly record struct MarblePegContact(
     MarblePeg Peg,
     MarbleVec Position,
     MarblePegHitSourceKind SourceKind = MarblePegHitSourceKind.Ball,
-    MarbleVec PreImpactVelocity = default);
+    MarbleVec PreImpactVelocity = default,
+    bool ExtraExpand = false);
 
 /// <summary>物理步内一次墙壁碰撞（供表现层绘制撞墙光波与粒子，不计分）。</summary>
 internal readonly record struct MarbleWallContact(MarbleVec Position, MarbleVec Normal, float ImpactSpeed);
@@ -178,8 +179,12 @@ internal static class MarblePhysics
                 if (collectWallHits && contact.Wall && -velocityAlongNormal > 25f)
                     result.WallContacts.Add(new MarbleWallContact(body.Position, contact.Normal, -velocityAlongNormal));
 
-                // 重力每步都会把停在钉顶的球压回接触面。低于接触容差的微跳视为支撑，保留切向速度。
-                var normalGravity = MathF.Max(0f, -contact.Normal.Y * config.Gravity);
+                // 重力每步都会把停在钉顶的球压回接触面。低于接触容差的微跳视为支撑，保留切向速度；
+                // IgnoreGravity 球没有朝接触面的重力压入，不应套用这份静止阻尼。
+                var gravity = MarbleBallTraitsRules.Has(body.Traits, MarbleBallTraits.IgnoreGravity)
+                    ? 0f
+                    : config.Gravity;
+                var normalGravity = MathF.Max(0f, -contact.Normal.Y * gravity);
                 var restingSpeed = MathF.Sqrt(2f * normalGravity * (config.ContactEpsilon + config.ContactSkin)) + normalGravity * dt;
                 if (contact.Peg && -velocityAlongNormal <= restingSpeed)
                     restitution = 0f;
@@ -189,7 +194,7 @@ internal static class MarblePhysics
             }
 
             body.Position += contact.Normal * config.ContactSkin;
-            ClampInsideWalls(config, body);
+            ClampInsideWalls(config, body, effectiveEnvironment);
             iterations++;
 
             if (body.Velocity.LengthSquared < NormalEpsilonSquared)
@@ -235,12 +240,21 @@ internal static class MarblePhysics
             body.Velocity *= MathF.Sqrt(maxSquared / speedSquared);
     }
 
-    private static void ClampInsideWalls(MarblePhysicsConfig config, MarblePhysicsBody body)
+    private static void ClampInsideWalls(
+        MarblePhysicsConfig config,
+        MarblePhysicsBody body,
+        MarblePhysicsEnvironment environment)
     {
         var minX = body.Radius;
         var maxX = MathF.Max(minX, config.Width - body.Radius);
         var x = Math.Clamp(body.Position.X, minX, maxX);
-        var y = MathF.Max(body.Radius, body.Position.Y);
+        var minY = body.Radius;
+        var y = MathF.Max(minY, body.Position.Y);
+        if (environment.HasVoidFloor)
+        {
+            var maxY = MathF.Max(minY, environment.VoidFloorY!.Value - body.Radius);
+            y = MathF.Min(y, maxY);
+        }
         body.Position = new MarbleVec(x, y);
     }
 
@@ -456,7 +470,8 @@ internal static class MarblePhysics
         foreach (var peg in pegs)
         {
             var limit = body.Radius + peg.Radius + config.ContactEpsilon;
-            if (MarbleVec.Distance(body.Position, peg.Position) > limit)
+            var delta = body.Position - peg.Position;
+            if (delta.LengthSquared > limit * limit)
                 continue;
             if (body.TryRegisterContact(peg.Id))
                 into.Add(new MarblePegContact(peg, body.Position, PreImpactVelocity: body.Velocity));
@@ -487,7 +502,8 @@ internal static class MarblePhysics
             var t = Math.Clamp(MarbleVec.Dot(peg.Position - start, segment) / segmentLengthSquared, 0f, 1f);
             var closest = start + segment * t;
             var limit = body.Radius + peg.Radius + config.ContactEpsilon;
-            if (MarbleVec.Distance(closest, peg.Position) <= limit && body.TryRegisterContact(peg.Id))
+            var delta = closest - peg.Position;
+            if (delta.LengthSquared <= limit * limit && body.TryRegisterContact(peg.Id))
                 into.Add(new MarblePegContact(peg, closest, PreImpactVelocity: body.Velocity));
         }
     }
@@ -515,11 +531,16 @@ internal static class MarblePhysics
                 }
             }
 
-            if (peg is null ||
-                MarbleVec.Distance(body.Position, peg.Position) > body.Radius + peg.Radius + config.DetachMargin)
+            if (peg is null)
             {
                 body.RemoveContact(pegId);
+                continue;
             }
+
+            var detachLimit = body.Radius + peg.Radius + config.DetachMargin;
+            var delta = body.Position - peg.Position;
+            if (delta.LengthSquared > detachLimit * detachLimit)
+                body.RemoveContact(pegId);
         }
     }
 

@@ -16,22 +16,42 @@ internal sealed class EnemyLifeBarRuntime(CombatSimulation simulation)
         Tags = [BuiltinBuffTags.TraitImmuneDamage, BuiltinBuffTags.Undispellable],
     };
 
-    public bool OnDepleted(int enemyIndex)
+    /// <summary>
+    /// 破条前置写入：仅标记等待换条并返回「是否应立即换条」（相位 / 行动顺序不允许立即换条时，
+    /// 由 <see cref="CompleteDepletion"/> 稍后补挂换条免疫）。不含任何表现事件或意图刷新，
+    /// 这些副作用由伤害落盘后的 <see cref="CompleteDepletion"/> 完成，保证事件顺序。
+    /// </summary>
+    public bool BeginDepletion(int enemyIndex, out bool addTransitionImmunity)
     {
+        addTransitionImmunity = false;
         var enemy = simulation.EnemyTeam.Enemies[enemyIndex];
         if (!enemy.HasNextLifeBar || enemy.IsAwaitingLifeBar || enemy.CurrentHpExact > 0f)
             return false;
+
         enemy.IsAwaitingLifeBar = true;
-        if (simulation.CurrentCardType is not null ||
+        addTransitionImmunity = simulation.CurrentCardType is not null ||
             simulation.Phase is ECombatPhase.CardExecution or ECombatPhase.Marble ||
-            (simulation.Phase == ECombatPhase.Enemy && simulation.EnemyActionIndex < enemyIndex))
+            (simulation.Phase == ECombatPhase.Enemy && simulation.EnemyActionIndex < enemyIndex);
+        return !addTransitionImmunity;
+    }
+
+    /// <summary>破条后置副作用：需要等待时挂换条免疫 Buff 并刷新意图（幂等）。</summary>
+    public void CompleteDepletion(int enemyIndex, bool addTransitionImmunity)
+    {
+        if (!addTransitionImmunity ||
+            enemyIndex < 0 ||
+            enemyIndex >= simulation.EnemyTeam.Enemies.Count)
         {
-            enemy.Buffs.Add(TransitionImmunity, null);
-            simulation.Presentation.Emit(new BuffAppliedEvent(new(new(ECombatSide.Enemy, enemyIndex)), TransitionImmunity.Id, 1));
-            simulation.EnemyIntents.Refresh(enemyIndex);
-            return false;
+            return;
         }
-        return true;
+
+        var enemy = simulation.EnemyTeam.Enemies[enemyIndex];
+        if (!enemy.IsAwaitingLifeBar)
+            return;
+
+        enemy.Buffs.Add(TransitionImmunity, null);
+        simulation.Presentation.Emit(new BuffAppliedEvent(new(new(ECombatSide.Enemy, enemyIndex)), TransitionImmunity.Id, 1));
+        simulation.EnemyIntents.Refresh(enemyIndex);
     }
 
     public void PrepareAction(int enemyIndex)

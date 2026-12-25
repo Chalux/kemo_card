@@ -1,4 +1,5 @@
 using KemoCard.Frame.Content;
+using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Scripting;
 using NUnit.Framework;
 
@@ -61,5 +62,35 @@ public sealed class ModScriptCatalogTests
     {
         var catalog = new ModScriptCatalog();
         Assert.That(catalog.TryGetDisplayNameKey("missing", out _), Is.False);
+    }
+
+    [Test]
+    public void Null_mod_id_queries_return_false()
+    {
+        var catalog = new ModScriptCatalog();
+
+        Assert.That(catalog.TryGetFolderPath(null, out _), Is.False);
+        Assert.That(catalog.TryGetContentRootPath(null, out _), Is.False);
+        Assert.That(catalog.TryGetDisplayNameKey(null, out _), Is.False);
+    }
+
+    [Test]
+    public void Collect_includes_story_scripts()
+    {
+        var registry = new GameDefinitionRegistry();
+        registry.Rebuild(
+        [
+            new ModContentBundle("base.game", ModDefinitionsBundle.Empty with
+            {
+                Stories = new Dictionary<string, StoryDto>(StringComparer.Ordinal)
+                {
+                    ["story_x"] = new StoryDto { Id = "story_x", ScriptPath = "stories/x.js" },
+                },
+            }),
+        ], out _);
+
+        var paths = ModScriptPathCollector.Collect(registry);
+
+        Assert.That(paths, Does.Contain(("base.game", "stories/x.js")));
     }
 }

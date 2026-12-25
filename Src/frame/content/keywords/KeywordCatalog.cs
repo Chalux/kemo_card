@@ -7,10 +7,12 @@ public sealed class KeywordCatalog
 {
     private static readonly KeywordCatalog SharedInstance = new();
 
+    private readonly object _gate = new();
     private readonly Dictionary<string, KeywordEntry> _entries = new(StringComparer.Ordinal);
 
     /// <summary>注册顺序（词典按机制引入的先后展示，比字典序可读）。</summary>
     private readonly List<string> _order = [];
+    private IReadOnlyList<KeywordEntry>? _entriesSnapshot;
 
     public static KeywordCatalog Shared => SharedInstance;
 
@@ -21,16 +23,10 @@ public sealed class KeywordCatalog
     {
         get
         {
-            var entries = new List<KeywordEntry>(_order.Count);
-            foreach (var id in _order)
+            lock (_gate)
             {
-                if (_entries.TryGetValue(id, out var entry))
-                {
-                    entries.Add(entry);
-                }
+                return _entriesSnapshot ??= BuildSnapshot();
             }
-
-            return entries;
         }
     }
 
@@ -40,22 +36,33 @@ public sealed class KeywordCatalog
     public void Register(KeywordEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        string? warning = null;
         if (string.IsNullOrWhiteSpace(entry.Id))
         {
-            WarningHandler?.Invoke("KeywordCatalog: 拒绝注册空 id 的词条。");
-            return;
-        }
-
-        if (!_entries.ContainsKey(entry.Id))
-        {
-            _order.Add(entry.Id);
+            warning = "KeywordCatalog: 拒绝注册空 id 的词条。";
         }
         else
         {
-            WarningHandler?.Invoke($"KeywordCatalog: 词条 id '{entry.Id}' 已存在，将被覆盖。");
+            lock (_gate)
+            {
+                if (!_entries.ContainsKey(entry.Id))
+                {
+                    _order.Add(entry.Id);
+                }
+                else
+                {
+                    warning = $"KeywordCatalog: 词条 id '{entry.Id}' 已存在，将被覆盖。";
+                }
+
+                _entries[entry.Id] = entry;
+                _entriesSnapshot = null;
+            }
         }
 
-        _entries[entry.Id] = entry;
+        if (warning is not null)
+        {
+            WarningHandler?.Invoke(warning);
+        }
     }
 
     public bool TryRegister(KeywordEntry entry)
@@ -66,9 +73,18 @@ public sealed class KeywordCatalog
             return false;
         }
 
-        var existed = _entries.ContainsKey(entry.Id);
-        Register(entry);
-        return !existed;
+        lock (_gate)
+        {
+            if (_entries.ContainsKey(entry.Id))
+            {
+                return false;
+            }
+
+            _order.Add(entry.Id);
+            _entries[entry.Id] = entry;
+            _entriesSnapshot = null;
+            return true;
+        }
     }
 
     public void Unregister(string id)
@@ -78,8 +94,14 @@ public sealed class KeywordCatalog
             return;
         }
 
-        _entries.Remove(id);
-        _order.Remove(id);
+        lock (_gate)
+        {
+            if (_entries.Remove(id))
+            {
+                _order.Remove(id);
+                _entriesSnapshot = null;
+            }
+        }
     }
 
     public bool TryGet(string id, out KeywordEntry? entry)
@@ -90,10 +112,13 @@ public sealed class KeywordCatalog
             return false;
         }
 
-        if (_entries.TryGetValue(id, out var found))
+        lock (_gate)
         {
-            entry = found;
-            return true;
+            if (_entries.TryGetValue(id, out var found))
+            {
+                entry = found;
+                return true;
+            }
         }
 
         entry = null;
@@ -102,7 +127,33 @@ public sealed class KeywordCatalog
 
     public void Clear()
     {
-        _entries.Clear();
-        _order.Clear();
+        lock (_gate)
+        {
+            _entries.Clear();
+            _order.Clear();
+            _entriesSnapshot = null;
+        }
+    }
+
+    private IReadOnlyList<KeywordEntry> BuildSnapshot()
+    {
+        var entries = new KeywordEntry[_order.Count];
+        var count = 0;
+        foreach (var id in _order)
+        {
+            if (_entries.TryGetValue(id, out var entry))
+            {
+                entries[count++] = entry;
+            }
+        }
+
+        if (count == entries.Length)
+        {
+            return entries;
+        }
+
+        var trimmed = new KeywordEntry[count];
+        Array.Copy(entries, trimmed, count);
+        return trimmed;
     }
 }
