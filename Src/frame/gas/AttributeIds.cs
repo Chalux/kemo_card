@@ -157,6 +157,18 @@ public static class AttributeIds
     /// <summary>本回合额外发射的红元素弹珠数（轮值角色作用域，在弹珠阶段开始时入队）。</summary>
     public const string ExtraRedBalls = "ExtraRedBalls";
 
+    /// <summary>本回合额外发射的无元素弹珠数（轮值角色作用域，在弹珠阶段开始时入队）。</summary>
+    public const string ExtraColorlessBalls = "ExtraColorlessBalls";
+
+    /// <summary>弹珠发射力度加成倍率偏移（轮值角色作用域；+0.25 = 发射速度 ×1.25）。</summary>
+    public const string MarbleLaunchSpeedScale = "MarbleLaunchSpeedScale";
+
+    /// <summary>弹珠大小加成倍率偏移（轮值角色作用域；+0.25 = 弹珠半径 ×1.25，受上限约束）。</summary>
+    public const string MarbleBallSizeScale = "MarbleBallSizeScale";
+
+    /// <summary>浪潮档位加成（按全队累加；+1 = 浪潮尺寸提升 1 级）。</summary>
+    public const string MarbleWaveTierBonus = "MarbleWaveTierBonus";
+
     /// <summary>连锁获得 Count 的额外倍率（按全队累加；+1 表示增加 1 倍，即 2 倍）。</summary>
     public const string ChainCountScale = "ChainCountScale";
 

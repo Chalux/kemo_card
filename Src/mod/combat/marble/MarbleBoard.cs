@@ -11,6 +11,7 @@ public sealed partial class MarbleBoard
 
     private readonly List<MarbleBall> _balls = [];
     private readonly List<MarbleSpecialObject> _specialObjects = [];
+    private readonly List<MarbleActiveWave> _waves = [];
     private readonly List<MarblePeg> _pegs = [];
     private readonly List<IMarblePegHook> _pegHooks = [];
     private readonly MarbleAdvanceResult _stepResult = new();
@@ -21,6 +22,7 @@ public sealed partial class MarbleBoard
     private int _nextBallId;
     // 特殊碰撞物使用独立正数 ID 序列，与 MarbleBall 列表与类型彻底分离。
     private int _nextSpecialObjectId = 1;
+    private int _nextWaveId = 1;
     private int _nextPegSpawnOrder;
     private int _nextMergedPegId;
     private bool _healSettledThisRound;
@@ -51,6 +53,12 @@ public sealed partial class MarbleBoard
 
     /// <summary>场上活跃的特殊碰撞物（植物族播种等生成；与 <see cref="ActiveBalls"/> 分开计）。</summary>
     public IReadOnlyList<MarbleSpecialObject> SpecialObjects => _specialObjects;
+
+    /// <summary>场上活跃的扇形浪潮（水族机制）。</summary>
+    public IReadOnlyList<MarbleActiveWave> ActiveWaves => _waves;
+
+    /// <summary>全队浪潮档位加成（由 <see cref="KemoCard.Frame.Gas.AttributeIds.MarbleWaveTierBonus"/> 同步）。</summary>
+    public int WaveTierBonus { get; set; }
 
     /// <summary>本轮累计普攻点数（保留小数，每轮从 0 开始，不跨波继承；达到 <see cref="int.MaxValue"/> 后饱和）。</summary>
     public double Count { get; private set; }
@@ -212,6 +220,7 @@ public sealed partial class MarbleBoard
     {
         _balls.Clear();
         _specialObjects.Clear();
+        _waves.Clear();
     }
 
     /// <summary>
@@ -336,7 +345,7 @@ public sealed partial class MarbleBoard
     /// </summary>
     private void ApplyVoidLifetime(MarblePhysicsBody body)
     {
-        if (!VoidActive)
+        if (!VoidActive && !MarbleBallTraitsRules.Has(body.Traits, MarbleBallTraits.VoidBound))
             return;
         body.ApplyVoidLifetime(DefaultVoidBallLifetimeSeconds);
     }
@@ -1003,6 +1012,10 @@ public sealed partial class MarbleBoard
             }
         }
 
+        // 1.75 扇形浪潮（水族机制）：推进、镜面反射并触发沿途撞钉被命中/记分。
+        if (_waves.Count > 0)
+            AdvanceWaves(events);
+
         // 2. 同一步全部命中计分结清后，统一处理撞钉附加效果（膨胀/加点）与连锁合并（规格 §12.4/§12.5）。
         if (stepContacts.Count > 0)
             ApplyStepPegEffectsAndMerge(stepContacts, events);
@@ -1046,7 +1059,8 @@ public sealed partial class MarbleBoard
 
         foreach (var contact in advance.PegContacts)
         {
-            stepContacts.Add(new MarblePegContact(contact.Peg, contact.Position, MarblePegHitSourceKind.Ball));
+            var enriched = new MarblePegContact(contact.Peg, contact.Position, MarblePegHitSourceKind.Ball, contact.PreImpactVelocity);
+            stepContacts.Add(enriched);
             // 钩子 1：撞钉被球撞击；随后触发钩子 2（被命中）与钩子 3（触发一次记分），以及弹珠 CP/SCP/充能/效果。
             DispatchPegBallStrike(ball, contact.Peg, contact.Position, events);
             ScoreAndDispatchPegHit(
@@ -1058,7 +1072,7 @@ public sealed partial class MarbleBoard
                 sourceId: null,
                 sourceColor: ball.Color,
                 events: events);
-            HandleBallPhysicalStrike(ball, contact, events);
+            HandleBallPhysicalStrike(ball, enriched, events);
         }
 
         if (events is not null)
@@ -1178,7 +1192,8 @@ public sealed partial class MarbleBoard
         int? ballId,
         string? sourceId,
         MarbleColor sourceColor,
-        List<MarbleEvent>? events)
+        List<MarbleEvent>? events,
+        float? countScaleOverride = null)
     {
         var pegPoints = peg.Points;
         var pegColor = peg.Color;
@@ -1186,6 +1201,18 @@ public sealed partial class MarbleBoard
         var gained = ComputeGained(multiplierPoints, pegPoints, sourceColor, pegColor);
         if (sourceKind == MarblePegHitSourceKind.Chain && ChainCountMultiplier != 1d)
             gained = SaturateToCount(gained * Math.Max(0d, ChainCountMultiplier));
+        if (!isHeal)
+        {
+            var ballCountScale = countScaleOverride ?? 1f;
+            if (countScaleOverride is null && ballId is { } id)
+            {
+                var sourceBall = _balls.FirstOrDefault(candidate => candidate.Id == id);
+                if (sourceBall is not null)
+                    ballCountScale = sourceBall.CountMultiplier;
+            }
+            if (MathF.Abs(ballCountScale - 1f) > 1e-4f)
+                gained = SaturateToCount(gained * Math.Max(0d, ballCountScale));
+        }
         if (isHeal)
             HealCount = SaturateToCount(HealCount + gained);
         else

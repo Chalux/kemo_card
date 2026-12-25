@@ -1,25 +1,80 @@
 using Godot;
+using KemoCard.Frame.UI;
 using KemoCard.Mod.Global.Ui.Comp;
 
 namespace KemoCard.Mod.Run.Ui;
 
+public enum EMapNodeVisualState
+{
+    Locked = 0,
+    Available = 1,
+    Active = 2,
+    Completed = 3,
+}
+
 /// <summary>
 /// 地图站点徽章：上方像素图标、下方类型名。文字由内部 Label 承担，
-/// 因此按钮自身不显示 Text，禁用态由标签与图标一起降亮。
+/// 并通过 <c>MapNodePlate.gdshader</c> 呈现战争迷雾 / 流动 HDR 符文边 / 高亮 / 古铜封印状态。
 /// </summary>
 public partial class RunMapNodeBtn : BaseKemoButton
 {
     private static readonly Color DimmedTint = new(0.74f, 0.70f, 0.84f, 0.92f);
-    private static readonly Color PulseColor = new(0.949f, 0.639f, 0.227f);
+    private static readonly Color DefaultPulseColor = new(0.949f, 0.639f, 0.227f);
 
     [Export] private TextureRect? _icon;
     [Export] private Label? _caption;
 
     private bool _pulsing;
     private float _pulsePhase;
+    private float _hoverAmount;
+    private bool _hovered;
+    private Color _accentColor = DefaultPulseColor;
+    private EMapNodeVisualState _visualState = EMapNodeVisualState.Locked;
+    private ShaderMaterial? _plateMat;
+    private Tween? _hoverTween;
+    private bool _fxSubscribed;
 
-    public void BindVisual(Texture2D? icon, string caption, bool dimmed)
+    public Color AccentColor => _accentColor;
+    public Action<bool>? HoverChanged { get; set; }
+
+    public override void _EnterTree()
     {
+        base._EnterTree();
+        _plateMat = Material as ShaderMaterial;
+        if (!_fxSubscribed)
+        {
+            PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged;
+            _fxSubscribed = true;
+        }
+        Binder.OnMouseEnterExit(this, () => OnNodeHover(true), () => OnNodeHover(false));
+        ApplyShaderState();
+    }
+
+    protected override void OnExitTree()
+    {
+        if (_fxSubscribed)
+        {
+            PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged;
+            _fxSubscribed = false;
+        }
+        _hoverTween?.Kill();
+        _hoverTween = null;
+        _hovered = false;
+        _hoverAmount = 0f;
+        HoverChanged = null;
+        base.OnExitTree();
+    }
+
+    public void BindVisual(
+        Texture2D? icon,
+        string caption,
+        bool dimmed,
+        EMapNodeVisualState? state = null,
+        Color? accentColor = null)
+    {
+        _visualState = state ?? (dimmed ? EMapNodeVisualState.Locked : EMapNodeVisualState.Available);
+        _accentColor = accentColor ?? DefaultPulseColor;
+
         if (_icon is not null)
         {
             _icon.Texture = icon;
@@ -33,10 +88,56 @@ public partial class RunMapNodeBtn : BaseKemoButton
             _caption.Modulate = dimmed ? DimmedTint : Colors.White;
         }
 
-        SetPulsing(!dimmed);
+        _plateMat ??= Material as ShaderMaterial;
+        ApplyShaderState();
+        SetPulsing(_visualState is EMapNodeVisualState.Available or EMapNodeVisualState.Active);
     }
 
-    /// <summary>只有当前可选站点才呼吸，避免已完成或不可达节点抢注意力。</summary>
+    private void OnHighVisualEffectsChanged() => ApplyShaderState();
+
+    private void ApplyShaderState()
+    {
+        if (_plateMat is null || !GodotObject.IsInstanceValid(_plateMat))
+            return;
+
+        _plateMat.SetShaderParameter("node_state", (int)_visualState);
+        _plateMat.SetShaderParameter("accent_color", _accentColor);
+        _plateMat.SetShaderParameter("hover_amount", _hoverAmount);
+        _plateMat.SetShaderParameter("enable_fx", PresentationSettings.HighVisualEffectsEnabled ? 1f : 0f);
+    }
+
+    private void OnNodeHover(bool hovered)
+    {
+        if (_hovered == hovered)
+            return;
+
+        _hovered = hovered;
+        HoverChanged?.Invoke(hovered);
+
+        _hoverTween?.Kill();
+        if (!UiJuice.CanAnimate(this))
+        {
+            _hoverAmount = hovered ? 1f : 0f;
+            _plateMat?.SetShaderParameter("hover_amount", _hoverAmount);
+            return;
+        }
+
+        _hoverTween = CreateTween();
+        _hoverTween.TweenMethod(
+                Callable.From<float>(v =>
+                {
+                    _hoverAmount = v;
+                    if (_plateMat is not null && GodotObject.IsInstanceValid(_plateMat))
+                        _plateMat.SetShaderParameter("hover_amount", v);
+                }),
+                _hoverAmount,
+                hovered ? 1f : 0f,
+                hovered ? 0.16f : 0.2f)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+    }
+
+    /// <summary>只有当前可选或激活站点才呼吸，避免已完成或不可达节点抢注意力。</summary>
     private void SetPulsing(bool on)
     {
         if (_pulsing == on)
@@ -60,14 +161,16 @@ public partial class RunMapNodeBtn : BaseKemoButton
             return;
 
         var wave = 0.5f + 0.5f * Mathf.Sin(_pulsePhase);
+        var hdr = PresentationSettings.HighVisualEffectsEnabled ? 1.25f : 1.0f;
+        var glowColor = new Color(_accentColor.R * hdr, _accentColor.G * hdr, _accentColor.B * hdr, 1f);
         DrawRect(
             new Rect2(-5f, -5f, Size.X + 10f, Size.Y + 10f),
-            new Color(PulseColor, 0.05f + 0.09f * wave),
+            new Color(glowColor, (0.06f + 0.11f * wave) * (_hovered ? 1.5f : 1f)),
             false,
             3f);
         DrawRect(
             new Rect2(-2f, -2f, Size.X + 4f, Size.Y + 4f),
-            new Color(PulseColor, 0.22f + 0.32f * wave),
+            new Color(glowColor, (0.24f + 0.34f * wave) * (_hovered ? 1.3f : 1f)),
             false,
             2f);
     }

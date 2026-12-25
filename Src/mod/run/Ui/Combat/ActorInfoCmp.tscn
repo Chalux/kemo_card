@@ -4,8 +4,9 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/BuffListCmp.tscn" id="2_buffs"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/ActiveSkillReleaseCmp.tscn" id="3_release"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/CombatStatGridCmp.tscn" id="4_stats"]
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/SkillChargeBarCmp.cs" id="5_skillbar"]
 
-[node name="ActorInfoCmp" type="PanelContainer" node_paths=PackedStringArray("_lblName", "_lblMeta", "_lblEnergy", "_lblSkill", "_lblSkillHint", "_release", "_statGrid", "_lblState", "_lblMark", "_buffs")]
+[node name="ActorInfoCmp" type="PanelContainer" node_paths=PackedStringArray("_elementBar", "_lblName", "_lblMeta", "_lblEnergy", "_lblSkill", "_skillBar", "_lblSkillHint", "_release", "_statGrid", "_lblState", "_lblMark", "_buffs")]
 texture_filter = 1
 custom_minimum_size = Vector2(172, 0)
 layout_mode = 3
@@ -15,10 +16,12 @@ offset_bottom = 210.0
 mouse_filter = 0
 theme_type_variation = &"ActorHud"
 script = ExtResource("1_script")
+_elementBar = NodePath("Margin/VBox/ElementBar")
 _lblName = NodePath("Margin/VBox/Header/Name")
 _lblMeta = NodePath("Margin/VBox/Meta")
 _lblEnergy = NodePath("Margin/VBox/Resources/Energy")
 _lblSkill = NodePath("Margin/VBox/Resources/Skill")
+_skillBar = NodePath("Margin/VBox/Resources/SkillBar")
 _lblSkillHint = NodePath("Margin/VBox/Resources/SkillRow/SkillHint")
 _release = NodePath("Margin/VBox/Resources/SkillRow/Release")
 _statGrid = NodePath("Margin/VBox/Grid")
@@ -39,6 +42,12 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 3
 
+[node name="ElementBar" type="ColorRect" parent="Margin/VBox"]
+custom_minimum_size = Vector2(0, 3)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.51, 0.412, 0.686, 1)
+
 [node name="Header" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
 mouse_filter = 2
@@ -48,7 +57,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 clip_text = true
 
 [node name="Mark" type="Label" parent="Margin/VBox/Header"]
@@ -71,7 +80,7 @@ horizontal_alignment = 2
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 clip_text = true
 
 [node name="Resources" type="VBoxContainer" parent="Margin/VBox"]
@@ -82,17 +91,23 @@ theme_override_constants/separation = 2
 [node name="Energy" type="Label" parent="Margin/VBox/Resources"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
 clip_text = true
 
 [node name="Skill" type="Label" parent="Margin/VBox/Resources"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
 clip_text = true
 
+[node name="SkillBar" type="Control" parent="Margin/VBox/Resources"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("5_skillbar")
+
 [node name="SkillRow" type="HBoxContainer" parent="Margin/VBox/Resources"]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
@@ -104,7 +119,7 @@ size_flags_horizontal = 3
 size_flags_vertical = 8
 mouse_filter = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 vertical_alignment = 2
 clip_text = true
 

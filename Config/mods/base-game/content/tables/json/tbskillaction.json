@@ -2428,5 +2428,83 @@
     "kind": "ApplyBuff",
     "paramsJson": "{\"buffId\":\"enigma_red_peg_boost_50\",\"hookTargets\":\"allies\"}",
     "actionRefs": []
+  },
+  {
+    "id": "xuanming_active_devour",
+    "kind": "DevourLife",
+    "paramsJson": "{\"percent\":50}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_active_void_field",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanming_void_field\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_active_void_balls",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanming_void_tide\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_active_refund",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_c_atk_stacks",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanming_c_attack_stacks\",\"hookTargets\":\"allies\",\"perCCountDivisor\":2,\"minStacks\":0,\"maxStacks\":10}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_c_atk_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanming_c_attack\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_c_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_rapids_apply",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanming_rapids_buff\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_abyssal_rite_devour",
+    "kind": "DevourLife",
+    "paramsJson": "{\"percent\":25}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_abyssal_rite_vuln",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanming_abyssal_vuln\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_backwash_apply",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanming_backwash_buff\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_abyss_walk_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":12,\"attackScale\":1.5}",
+    "actionRefs": []
+  },
+  {
+    "id": "xuanming_abyss_walk_ghost",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"applyballtraits\",\"traits\":\"GhostThroughPegs\",\"scope\":\"queued\",\"count\":2}",
+    "actionRefs": []
   }
 ]

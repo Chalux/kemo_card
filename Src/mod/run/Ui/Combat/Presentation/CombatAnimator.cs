@@ -1,10 +1,15 @@
 using Godot;
 using KemoCard.Fixed.Godot;
+using KemoCard.Frame.Audio;
+using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.UI;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Global.Def;
+using KemoCard.Mod.Global.Ui;
 using KemoCard.Mod.Global.Ui.Themes;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
@@ -12,11 +17,13 @@ namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 /// <summary>
 /// 表现事件 → 动画（Run 规格 §14.4）。按事件类型分派到各个小动作；未处理的类型零时长完成。
 /// 只依赖 <see cref="ICombatStageView"/>，不读模拟器——数值全部来自事件载荷。
-/// 时长常量见 <see cref="CombatAnimationTiming"/>。
+/// 时长常量见 <see cref="CombatAnimationTiming"/>，并统一经 <see cref="PresentationSettings.ScaleDuration"/> 缩放。
 /// </summary>
 public partial class CombatAnimator : Node, ICombatEventPlayer
 {
     private ICombatStageView? _view;
+
+    private static float T(float baseSeconds) => PresentationSettings.ScaleDuration(baseSeconds);
 
     public void Bind(ICombatStageView view)
     {
@@ -67,6 +74,19 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
 
     private Task PlayPhaseChangedAsync(PhaseChangedEvent evt)
     {
+        _view!.SetAtmosphereMood(evt.To);
+
+        var cue = evt.To switch
+        {
+            ECombatPhase.Player => SoundCues.TurnPlayer,
+            ECombatPhase.Enemy => SoundCues.TurnEnemy,
+            ECombatPhase.Victory => SoundCues.Victory,
+            ECombatPhase.Defeat => SoundCues.Defeat,
+            _ => null,
+        };
+        if (cue is not null)
+            Sound.PlayCue(cue);
+
         // 只对玩家可感知的相位切换打横幅；执行 / 敌方相位切换由后续动作本身表达。
         var key = evt.To switch
         {
@@ -82,7 +102,7 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         var text = evt.To == ECombatPhase.Player
             ? string.Format(Localization.Tr(key), evt.TurnNumber)
             : Localization.Tr(key);
-        var banner = _view!.ShowPhaseBannerAsync(text, CombatAnimationTiming.PhaseBanner);
+        var banner = _view.ShowPhaseBannerAsync(text, T(CombatAnimationTiming.PhaseBanner), evt.To);
         return evt.To == ECombatPhase.Defeat
             ? Task.WhenAll(banner, PlayAllyActionAsync(new CombatTargetRef(ECombatSide.Player, -1), "defeat", false))
             : banner;
@@ -91,14 +111,18 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
     private async Task PlayWaveStartedAsync()
     {
         _view!.RebuildEnemies();
-        await UnitTweens.WaitAsync(this, CombatAnimationTiming.EnemyBeat);
+        await UnitTweens.WaitAsync(this, T(CombatAnimationTiming.EnemyBeat));
     }
 
     private Task PlayEnemyLifeBarChangedAsync(EnemyLifeBarChangedEvent evt)
     {
-        var enemy = _view!.GetEnemyUnit(evt.EnemyIndex);
+        Sound.PlayCue(SoundCues.LifeBarBreak);
+        _view!.ShakeStage(7f, T(0.22f));
+        var enemy = _view.GetEnemyUnit(evt.EnemyIndex);
         enemy?.SetLifeBarColor(evt.LifeBarIndex, evt.LifeBarCount);
-        return enemy?.HpBar?.AnimateToAsync(evt.Hp, evt.MaxHp, CombatAnimationTiming.HpBar) ?? Task.CompletedTask;
+        var flash = enemy?.HpBar?.PlayLifeBarBreakFlashAsync() ?? Task.CompletedTask;
+        var bar = enemy?.HpBar?.AnimateToAsync(evt.Hp, evt.MaxHp, CombatAnimationTiming.HpBar) ?? Task.CompletedTask;
+        return Task.WhenAll(flash, bar);
     }
 
     private Task PlayEnemyIntentChangedAsync(EnemyIntentChangedEvent evt)
@@ -117,14 +141,16 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             unit.Modulate = unit.Modulate with { A = 1f };
             unit.HpBar?.SetValue(evt.Hp, evt.MaxHp);
         }
-        await UnitTweens.WaitAsync(this, CombatAnimationTiming.EnemyBeat);
+        await UnitTweens.WaitAsync(this, T(CombatAnimationTiming.EnemyBeat));
     }
 
     private Task PlayMechanismDamageAsync(BattleMechanismDamageEvent evt)
     {
-        var shared = _view!.SharedHpBar;
+        Sound.PlayCue(SoundCues.HitAlly);
+        _view!.ShakeStage(4.5f, T(0.16f));
+        var shared = _view.SharedHpBar;
         if (shared is not null)
-            SpawnNumber(CenterOf(shared), $"-{Mathf.RoundToInt(evt.Amount)}", KemoPalette.Danger);
+            SpawnNumber(CenterOf(shared), $"-{Mathf.RoundToInt(evt.Amount)}", KemoPalette.Danger, DamageNumberStyle.Normal);
         return shared?.AnimateToAsync(evt.HpAfter, evt.MaxHp, CombatAnimationTiming.HpBar) ?? Task.CompletedTask;
     }
 
@@ -134,14 +160,16 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
 
     private async Task PlayCardsDrawnAsync(CardsDrawnEvent evt)
     {
+        var deckCenter = _view!.DeckGlobalCenter;
         foreach (var drawn in evt.Cards)
         {
-            _view!.ShowDrawnCard(evt.CharacterIndex, drawn);
+            _view.ShowDrawnCard(evt.CharacterIndex, drawn);
             var slot = _view.GetHandSlot(evt.CharacterIndex, drawn.SlotIndex);
             if (slot is null)
                 continue;
 
-            await slot.PopInAsync(CombatAnimationTiming.CardDraw);
+            Sound.PlayCue(SoundCues.CardDraw, pitchScale: 0.95f + Math.Clamp(drawn.SlotIndex, 0, 8) * 0.03f);
+            await slot.PopInFromAsync(deckCenter, T(CombatAnimationTiming.CardDraw));
         }
     }
 
@@ -151,7 +179,8 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (slot is null || slot.RuntimeInstanceId != evt.RuntimeInstanceId)
             return;
 
-        await slot.FlyOutAsync(_view.GraveyardGlobalCenter, CombatAnimationTiming.CardDiscard);
+        Sound.PlayCue(SoundCues.CardDiscard);
+        await slot.FlyOutAsync(_view.GraveyardGlobalCenter, T(CombatAnimationTiming.CardDiscard));
         slot.Clear();
     }
 
@@ -161,16 +190,17 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (caster is null)
             return;
 
+        Sound.PlayCue(SoundCues.CardPlay);
         _view.GetHandSlot(evt.CharacterIndex, evt.SlotIndex)?.SetPending(true);
 
         // Sprite characters stay at their root anchor even while only idle is
         // available. Portrait-only units retain the approach tween.
         var approach = caster.HasSpritePresentation ? null : ResolveApproachPosition(caster, evt.Targets);
         if (approach.HasValue)
-            await caster.MoveToAsync(approach.Value, CombatAnimationTiming.UnitMove);
+            await caster.MoveToAsync(approach.Value, T(CombatAnimationTiming.UnitMove));
 
-        await caster.AttackPulseAsync(CombatAnimationTiming.UnitAttack);
-        await UnitTweens.WaitAsync(this, CombatAnimationTiming.StrikeHold);
+        await caster.AttackPulseAsync(T(CombatAnimationTiming.UnitAttack));
+        await UnitTweens.WaitAsync(this, T(CombatAnimationTiming.StrikeHold));
     }
 
     private async Task PlayCardSettleEndedAsync(CardSettleEndedEvent evt)
@@ -181,7 +211,7 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             return;
 
         caster.Play("idle");
-        await caster.ReturnHomeAsync(CombatAnimationTiming.UnitMove);
+        await caster.ReturnHomeAsync(T(CombatAnimationTiming.UnitMove));
     }
 
     /// <summary>目标面前的落点：首个敌方目标左侧一个间距；无敌方目标（自身 / 队伍）则原地不动。</summary>
@@ -217,20 +247,37 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
     private async Task PlayDamageDealtAsync(DamageDealtEvent evt)
     {
         var amount = Localization.FormatNumber(MathF.Round(evt.Amount));
+        var heavy = evt.Amount >= MathF.Max(15f, evt.TargetMaxHp * 0.25f) || !evt.TargetAlive;
+        var style = heavy ? DamageNumberStyle.Heavy : DamageNumberStyle.Normal;
+
         if (evt.Target.Side == ECombatSide.Enemy)
         {
             var enemy = _view!.GetEnemyUnit(evt.Target.Index);
             if (enemy is null)
                 return;
 
-            SpawnNumber(CenterOf(enemy), $"-{amount}", KemoPalette.Danger);
-            var shake = enemy.ShakeAsync(CombatAnimationTiming.UnitShake);
+            var numColor = evt.Element != EElement.None && CardUiDefinitions.TryGetElementColor(evt.Element, out var elemColor)
+                ? elemColor
+                : KemoPalette.Danger;
+            var sfx = heavy
+                ? SoundCues.HitHeavy
+                : evt.Kind == EDamageKind.Elemental || evt.Element != EElement.None
+                    ? SoundCues.HitMagic
+                    : SoundCues.HitLight;
+            Sound.PlayCue(sfx, pitchScale: heavy ? 0.94f : 1.0f);
+
+            SpawnNumber(CenterOf(enemy), $"-{amount}", numColor, style);
+            _view.ShakeStage(heavy ? 7.5f : 3.2f, T(heavy ? 0.22f : 0.14f));
+            var impact = enemy.PlayHitImpactAsync(T(CombatAnimationTiming.UnitShake));
             var hp = enemy.HpBar?.AnimateToAsync(evt.TargetHpAfter, evt.TargetMaxHp, CombatAnimationTiming.HpBar)
                 ?? Task.CompletedTask;
-            await Task.WhenAll(shake, hp);
+            if (heavy)
+                await UnitTweens.HitStopAsync(this, 0.045f);
+            await Task.WhenAll(impact, hp);
             if (!evt.TargetAlive)
             {
-                await enemy.FadeOutAsync(CombatAnimationTiming.UnitFadeOut);
+                Sound.PlayCue(SoundCues.EnemyDefeat);
+                await enemy.FadeOutAsync(T(CombatAnimationTiming.UnitFadeOut));
                 _view.RefreshEnemy(evt.Target.Index);
             }
 
@@ -241,13 +288,15 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         var ally = evt.Target.Index >= 0 ? _view!.GetAllyUnit(evt.Target.Index) : null;
         var shared = _view!.SharedHpBar;
         var anchor = ally is not null ? CenterOf(ally) : shared is not null ? CenterOf(shared) : (Vector2?)null;
+        Sound.PlayCue(SoundCues.HitAlly, pitchScale: heavy ? 0.9f : 1.0f);
         if (anchor.HasValue)
-            SpawnNumber(anchor.Value, $"-{amount}", KemoPalette.Danger);
+            SpawnNumber(anchor.Value, $"-{amount}", KemoPalette.Danger, style);
 
-        var allyShake = ally?.ShakeAsync(CombatAnimationTiming.UnitShake) ?? Task.CompletedTask;
+        _view.ShakeStage(heavy ? 6.5f : 3.5f, T(0.18f));
+        var allyImpact = ally?.PlayHitImpactAsync(T(CombatAnimationTiming.UnitShake)) ?? Task.CompletedTask;
         var sharedHp = shared?.AnimateToAsync(evt.TargetHpAfter, evt.TargetMaxHp, CombatAnimationTiming.HpBar)
             ?? Task.CompletedTask;
-        await Task.WhenAll(allyShake, sharedHp);
+        await Task.WhenAll(allyImpact, sharedHp);
     }
 
     private async Task PlayHealedAsync(HealedEvent evt)
@@ -256,6 +305,7 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (rounded <= 0)
             return;
         var amount = Localization.FormatNumber(rounded);
+        Sound.PlayCue(SoundCues.Heal);
 
         if (evt.Target.Side == ECombatSide.Enemy)
         {
@@ -263,26 +313,26 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             if (enemy is null)
                 return;
 
-            SpawnNumber(CenterOf(enemy), $"+{amount}", KemoPalette.Heal);
+            SpawnNumber(CenterOf(enemy), $"+{amount}", KemoPalette.Heal, DamageNumberStyle.Heal);
             await (enemy.HpBar?.AnimateToAsync(evt.HpAfter, evt.MaxHp, CombatAnimationTiming.HpBar) ?? Task.CompletedTask);
             return;
         }
 
         var shared = _view!.SharedHpBar;
         if (shared is not null)
-            SpawnNumber(CenterOf(shared), $"+{amount}", KemoPalette.Heal);
+            SpawnNumber(CenterOf(shared), $"+{amount}", KemoPalette.Heal, DamageNumberStyle.Heal);
         await Task.WhenAll(
             shared?.AnimateToAsync(evt.HpAfter, evt.MaxHp, CombatAnimationTiming.HpBar) ?? Task.CompletedTask,
             PlayAllyActionAsync(evt.Target, "buff"));
     }
 
-    private void SpawnNumber(Vector2 globalCenter, string text, Color color)
+    private void SpawnNumber(Vector2 globalCenter, string text, Color color, DamageNumberStyle style)
     {
         var number = _view!.SpawnDamageNumber();
         if (number is null)
             return;
 
-        _ = number.PlayAsync(globalCenter, text, color, CombatAnimationTiming.DamageNumber);
+        _ = number.PlayAsync(globalCenter, text, color, CombatAnimationTiming.DamageNumber, style);
     }
 
     private static Vector2 CenterOf(Control control) => control.GetGlobalTransform() * (control.Size / 2f);
@@ -293,10 +343,11 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
 
     private async Task PlayBuffAppliedAsync(BuffHolderRef holder, string buffId)
     {
+        Sound.PlayCue(SoundCues.BuffGain);
         _view!.RefreshBuffs(holder);
         var icon = _view.GetBuffList(holder)?.FindIcon(buffId);
         await Task.WhenAll(
-            icon is not null ? UnitTweens.PulseAsync(icon, 1.3f, CombatAnimationTiming.BuffPop) : Task.CompletedTask,
+            icon is not null ? UnitTweens.PulseAsync(icon, 1.3f, T(CombatAnimationTiming.BuffPop)) : Task.CompletedTask,
             PlayAllyActionAsync(holder.Target, "buff"));
     }
 
@@ -320,10 +371,11 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
 
     private async Task PlayBuffRemovedAsync(BuffRemovedEvent evt)
     {
+        Sound.PlayCue(SoundCues.BuffLose);
         var icon = _view!.GetBuffList(evt.Holder)?.FindIcon(evt.BuffId);
         if (icon is not null)
         {
-            await UnitTweens.FadeAsync(icon, 0f, CombatAnimationTiming.BuffPop);
+            await UnitTweens.FadeAsync(icon, 0f, T(CombatAnimationTiming.BuffPop));
             icon.Modulate = icon.Modulate with { A = 1f };
         }
 
@@ -340,7 +392,7 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (attacker is null || evt.Targets.Count == 0)
             return;
 
-        await attacker.AttackPulseAsync(CombatAnimationTiming.UnitAttack);
+        await attacker.AttackPulseAsync(T(CombatAnimationTiming.UnitAttack));
         attacker.Play("idle");
     }
 
@@ -350,8 +402,9 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (enemy is null)
             return;
 
-        await UnitTweens.WaitAsync(this, CombatAnimationTiming.EnemyBeat);
-        await enemy.LungeAsync(CombatAnimationTiming.UnitAttack);
+        await enemy.PlayTelegraphAsync(T(0.14f));
+        await UnitTweens.WaitAsync(this, T(CombatAnimationTiming.EnemyBeat));
+        await enemy.LungeAsync(T(CombatAnimationTiming.UnitAttack));
     }
 
     private Task PlayEnemyAttackHitAsync(EnemyAttackHitEvent evt)
@@ -369,18 +422,30 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
     }
 
     private Task PlayEnemyActionEndedAsync(EnemyActionEndedEvent evt) =>
-        UnitTweens.WaitAsync(this, CombatAnimationTiming.EnemyBeat);
+        UnitTweens.WaitAsync(this, T(CombatAnimationTiming.EnemyBeat));
 
-    private Task PlayOrbGainedAsync(OrbGainedEvent evt)
+    private async Task PlayOrbGainedAsync(OrbGainedEvent evt)
     {
         var orbs = _view!.OrbQueue;
         if (orbs is null)
-            return Task.CompletedTask;
+            return;
+
+        Sound.PlayCue(SoundCues.OrbGain);
+        var slotIndex = evt.QueueCount - 1;
+        var producer = evt.ProducerIndex >= 0 ? _view.GetAllyUnit(evt.ProducerIndex) : null;
+        if (producer is not null && producer.IsInsideTree() && orbs.IsInsideTree())
+        {
+            await _view.PlayOrbFlightAsync(
+                CenterOf(producer.VisualAnchor),
+                orbs.GetSlotGlobalCenter(slotIndex),
+                KemoPalette.Accent,
+                T(0.22f));
+        }
 
         // 按载荷先画这一格再闪：满员自动触发的球在事件到达界面时队列已经清空，
         // 读状态重绘会让刚入队的球不可见（整排闪光的 OrbsTriggeredEvent 随后才清空）。
-        _view.PaintOrb(evt.QueueCount - 1, evt.OrbTypeId, evt.QueueCount, evt.ProducerIndex, evt.IsEternal);
-        return orbs.FlashSlotAsync(evt.QueueCount - 1, CombatAnimationTiming.OrbFlash);
+        _view.PaintOrb(slotIndex, evt.OrbTypeId, evt.QueueCount, evt.ProducerIndex, evt.IsEternal);
+        await orbs.FlashSlotAsync(slotIndex, T(CombatAnimationTiming.OrbFlash));
     }
 
     private async Task PlayOrbsTriggeredAsync(OrbsTriggeredEvent evt)
@@ -389,8 +454,10 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (orbs is null)
             return;
 
+        Sound.PlayCue(SoundCues.OrbTrigger);
+        _view.ShakeStage(4.5f, T(0.18f));
         // 触发事件在结算前记录：先整排闪光，再按触发事件语义清空并重绘保留的永恒球，避免读终态提前露出同批后续产球。
-        await orbs.FlashAllAsync(CombatAnimationTiming.OrbFlash);
+        await orbs.FlashAllAsync(T(CombatAnimationTiming.OrbFlash));
         _view.ClearOrbs();
         if (evt.RetainedOrbs is { Count: > 0 } retained)
         {
@@ -404,13 +471,16 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
 
     private Task PlayEnergyChanged(EnergyChangedEvent evt)
     {
-        if (evt.CharacterIndex == _view!.ControlledSlot)
+        _view!.GetAllyUnit(evt.CharacterIndex)?.SetEnergy(evt.Available, evt.Max);
+        if (evt.CharacterIndex == _view.ControlledSlot)
             _view.ActorInfo?.SetEnergy(evt.Current, evt.Available, evt.Max);
         return Task.CompletedTask;
     }
 
     private Task PlayCrescendoChanged(CrescendoChangedEvent evt)
     {
+        if (evt.Level > 0)
+            Sound.PlayCue(SoundCues.Crescendo, pitchScale: 0.92f + Math.Min(evt.Level, 10) * 0.06f);
         _view?.SetCrescendo(evt.Level, evt.LastPlayedCost);
         return Task.CompletedTask;
     }
@@ -435,10 +505,12 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (caster is null)
             return;
 
+        Sound.PlayCue(SoundCues.CSkill);
+        _view.ShakeStage(6.5f, T(0.22f));
         // C-Count 已在逻辑层结算后清空：用事件载荷把本次消耗量飘出来，避免脚下数值直接归零。
-        SpawnNumber(CenterOf(caster), string.Format(Localization.Tr("UI_COMBAT_C_COUNT_FORMAT"), evt.CCount), KemoPalette.Accent);
+        SpawnNumber(CenterOf(caster), string.Format(Localization.Tr("UI_COMBAT_C_COUNT_FORMAT"), evt.CCount), KemoPalette.Accent, DamageNumberStyle.Accent);
         var highlight = caster.PlayCSkillHighlightAsync(evt.CCount);
-        await Task.WhenAll(caster.AttackPulseAsync(CombatAnimationTiming.UnitAttack), highlight);
+        await Task.WhenAll(caster.AttackPulseAsync(T(CombatAnimationTiming.UnitAttack)), highlight);
         caster.Play("idle");
     }
 

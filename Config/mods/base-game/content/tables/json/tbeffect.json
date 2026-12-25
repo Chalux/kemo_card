@@ -3144,5 +3144,61 @@
     ],
     "tags": [],
     "effectRefs": []
+  },
+  {
+    "id": "xuanming_devour_50",
+    "kind": "DevourLife",
+    "paramsJson": "{\"percent\":50}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanming_devour_25",
+    "kind": "DevourLife",
+    "paramsJson": "{\"percent\":25}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanming_void_on",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"setvoidfield\",\"enabled\":true,\"floorRatio\":0.92,\"lifetimeSeconds\":6}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanming_void_off",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"setvoidfield\",\"enabled\":false}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanming_backwash_apply_waves",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"addwavetoballs\",\"charges\":3,\"size\":\"Small\",\"all\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanming_p1_apply_atk",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanming_p1_atk\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "xuanming_p4_apply_low_hp",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"xuanming_p4_low_hp\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
   }
 ]

@@ -11,6 +11,7 @@ using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Def;
 using KemoCard.Mod;
 using KemoCard.Mod.Global;
+using KemoCard.Mod.Global.Ui;
 using KemoCard.Mod.Global.Ui.Toast;
 using KemoCard.Mod.Run;
 
@@ -20,6 +21,7 @@ public partial class MainRoot : Control
 {
     [Export] private PackedScene? _keywordTipLayerScene;
     [Export] private PackedScene? _toastLayerScene;
+    [Export] private PackedScene? _transitionLayerScene;
 
     public override void _Ready()
     {
@@ -48,6 +50,7 @@ public partial class MainRoot : Control
         var displayState = DisplaySettingsParser.Parse(settings);
         DisplaySettingsApplier.Apply(GetWindow(), displayState);
         LocaleSettingsApplier.Apply(displayState.LanguageCode);
+        KemoCard.Mod.Global.Def.GameSettingsApplier.Apply(settings);
     }
 
     private static void BootstrapServices()
@@ -109,6 +112,7 @@ public partial class MainRoot : Control
         });
 
         ToastService.Configure(UIManager.Instance?.GetLayer(EUILayer.Notice), _toastLayerScene);
+        ScreenTransitionService.Configure(UIManager.Instance?.GetLayer(EUILayer.Notice), _transitionLayerScene);
     }
 
     private void EnsureKeywordTipLayer()

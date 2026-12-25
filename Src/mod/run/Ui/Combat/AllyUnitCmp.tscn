@@ -4,15 +4,18 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/CharacterPresenter.tscn" id="2_presenter"]
 [ext_resource type="Texture2D" uid="uid://cj3lseqeqbcvx" path="res://Resource/Asset/Icon/crosshair.svg" id="3_crosshair"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/ally-token.png" id="4_fallback"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Theme/light_radial_soft.tres" id="5_shadow"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/EnergyBarCmp.tscn" id="6_energy"]
 
-[node name="AllyUnitCmp" type="Control" node_paths=PackedStringArray("_presenter", "_lblName", "_lblState", "_lblShield", "_lblCCount", "_cSkillGlow", "_highlight", "_crosshair")]
+[node name="AllyUnitCmp" type="Control" node_paths=PackedStringArray("_energyBar", "_presenter", "_lblName", "_lblState", "_lblShield", "_lblCCount", "_cSkillGlow", "_highlight", "_crosshair")]
 texture_filter = 1
-custom_minimum_size = Vector2(112, 160)
+custom_minimum_size = Vector2(112, 182)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 112.0
-offset_bottom = 160.0
+offset_bottom = 182.0
 script = ExtResource("1_script")
+_energyBar = NodePath("EnergyBar")
 _presenter = NodePath("Presenter")
 _lblName = NodePath("Name")
 _lblState = NodePath("State")
@@ -22,6 +25,16 @@ _cSkillGlow = NodePath("CSkillGlow")
 _highlight = NodePath("Highlight")
 _crosshair = NodePath("Crosshair")
 
+[node name="EnergyBar" parent="." instance=ExtResource("6_energy")]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 2.0
+offset_right = -2.0
+offset_bottom = 20.0
+grow_horizontal = 2
+mouse_filter = 2
+
 [node name="Highlight" type="Panel" parent="."]
 visible = false
 self_modulate = Color(1.3, 1.15, 0.85, 1)
@@ -30,7 +43,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -4.0
-offset_top = -4.0
+offset_top = 20.0
 offset_right = 4.0
 offset_bottom = 4.0
 grow_horizontal = 2
@@ -43,11 +56,29 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 22.0
 offset_bottom = -26.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"ActorSlot"
+
+[node name="Shadow" type="TextureRect" parent="."]
+self_modulate = Color(0.03, 0.01, 0.09, 0.62)
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = -42.0
+offset_right = -14.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("5_shadow")
+expand_mode = 1
 
 [node name="Presenter" parent="." instance=ExtResource("2_presenter")]
 layout_mode = 1
@@ -55,12 +86,13 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 4.0
-offset_top = 4.0
+offset_top = 26.0
 offset_right = -4.0
 offset_bottom = -30.0
 grow_horizontal = 2
 grow_vertical = 2
 FallbackPortrait = ExtResource("4_fallback")
+EnableIdleBreath = true
 mouse_filter = 2
 
 [node name="Nameplate" type="Panel" parent="."]
@@ -89,7 +121,7 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"StageCaption"
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
@@ -101,9 +133,9 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -70.0
-offset_top = 4.0
+offset_top = 26.0
 offset_right = -4.0
-offset_bottom = 22.0
+offset_bottom = 44.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_type_variation = &"Caption"
@@ -115,9 +147,9 @@ visible = false
 layout_mode = 1
 anchors_preset = 0
 offset_left = 4.0
-offset_top = 4.0
+offset_top = 26.0
 offset_right = 28.0
-offset_bottom = 28.0
+offset_bottom = 50.0
 mouse_filter = 2
 self_modulate = Color(1.4, 0.45, 0.55, 1)
 texture = ExtResource("3_crosshair")
@@ -139,7 +171,7 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -159,7 +191,7 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -170,7 +202,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -6.0
-offset_top = -6.0
+offset_top = 16.0
 offset_right = 6.0
 offset_bottom = 6.0
 grow_horizontal = 2

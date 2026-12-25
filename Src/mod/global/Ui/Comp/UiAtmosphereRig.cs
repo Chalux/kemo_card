@@ -32,6 +32,19 @@ public partial class UiAtmosphereRig : Control
     private double _elapsed;
     private Vector2 _keyBasePos;
     private Vector2 _rimBasePos;
+    private Tween? _moodTween;
+    private bool _fxSubscribed;
+
+    public override void _EnterTree()
+    {
+        base._EnterTree();
+        if (!_fxSubscribed)
+        {
+            PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged;
+            _fxSubscribed = true;
+        }
+        ApplyAppearance();
+    }
 
     public override void _Ready()
     {
@@ -41,6 +54,66 @@ public partial class UiAtmosphereRig : Control
 
         ApplyAppearance();
         UpdateRigLayout();
+    }
+
+    public override void _ExitTree()
+    {
+        if (_fxSubscribed)
+        {
+            PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged;
+            _fxSubscribed = false;
+        }
+        _moodTween?.Kill();
+        _moodTween = null;
+        base._ExitTree();
+    }
+
+    public void SetMoteColor(Color color)
+    {
+        MoteColor = color;
+        if (_motes is not null && GodotObject.IsInstanceValid(_motes))
+            _motes.Color = color;
+    }
+
+    private void OnHighVisualEffectsChanged() => ApplyAppearance();
+
+    /// <summary>平滑切换氛围主光、轮廓光与暗角强度（例如随玩家/敌方/弹珠/胜负回合过渡）。</summary>
+    public void TransitionMood(
+        Color keyColor,
+        float keyEnergy,
+        Color rimColor,
+        float rimEnergy,
+        float vignetteStrength,
+        float duration = 0.45f)
+    {
+        _moodTween?.Kill();
+        if (!UiJuice.CanAnimate(this) || duration <= 0f)
+        {
+            KeyLightColor = keyColor;
+            KeyLightEnergy = keyEnergy;
+            RimLightColor = rimColor;
+            RimLightEnergy = rimEnergy;
+            VignetteStrength = vignetteStrength;
+            ApplyAppearance();
+            return;
+        }
+
+        var startKeyColor = KeyLightColor;
+        var startKeyEnergy = KeyLightEnergy;
+        var startRimColor = RimLightColor;
+        var startRimEnergy = RimLightEnergy;
+        var startVignette = VignetteStrength;
+
+        _moodTween = CreateTween();
+        _moodTween.TweenMethod(Callable.From<float>(t =>
+        {
+            KeyLightColor = startKeyColor.Lerp(keyColor, t);
+            KeyLightEnergy = Mathf.Lerp(startKeyEnergy, keyEnergy, t);
+            RimLightColor = startRimColor.Lerp(rimColor, t);
+            RimLightEnergy = Mathf.Lerp(startRimEnergy, rimEnergy, t);
+            VignetteStrength = Mathf.Lerp(startVignette, vignetteStrength, t);
+            ApplyAppearance();
+        }), 0f, 1f, duration).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
     }
 
     public override void _Notification(int what)
@@ -77,29 +150,33 @@ public partial class UiAtmosphereRig : Control
 
     private void ApplyAppearance()
     {
+        var highFx = PresentationSettings.HighVisualEffectsEnabled;
+        var lightFactor = highFx ? 1f : 0.45f;
+
         if (_keyLight is not null)
         {
             _keyLight.Color = KeyLightColor;
-            _keyLight.Energy = KeyLightEnergy;
+            _keyLight.Energy = KeyLightEnergy * lightFactor;
             _keyLight.TextureScale = LightScale;
         }
 
         if (_rimLight is not null)
         {
             _rimLight.Color = RimLightColor;
-            _rimLight.Energy = RimLightEnergy;
+            _rimLight.Energy = RimLightEnergy * lightFactor;
             _rimLight.TextureScale = LightScale;
         }
 
         if (_vignette?.Material is ShaderMaterial shaderMaterial)
         {
-            shaderMaterial.SetShaderParameter("strength", VignetteStrength);
+            shaderMaterial.SetShaderParameter("strength", highFx ? VignetteStrength : VignetteStrength * 0.55f);
         }
 
         if (_motes is not null)
         {
-            _motes.Visible = EnableMotes;
-            _motes.Emitting = EnableMotes;
+            var motesOn = EnableMotes && highFx;
+            _motes.Visible = motesOn;
+            _motes.Emitting = motesOn;
             _motes.Color = MoteColor;
         }
     }

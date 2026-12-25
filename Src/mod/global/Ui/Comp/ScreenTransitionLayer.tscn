@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/ScreenTransitionLayer.cs" id="1_script"]
+[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/ScreenTransition.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_curtain"]
+resource_local_to_scene = true
+shader = ExtResource("2_shader")
+shader_parameter/progress = 0.0
+shader_parameter/style = 0
+shader_parameter/fill_color = Color(0.04, 0.03, 0.08, 1)
+shader_parameter/edge_color = Color(1.35, 0.92, 0.44, 1)
+shader_parameter/enable_fx = 1.0
+
+[node name="ScreenTransitionLayer" type="Control" node_paths=PackedStringArray("_curtain")]
+z_index = 100
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+_curtain = NodePath("Curtain")
+
+[node name="Curtain" type="ColorRect" parent="."]
+visible = false
+material = SubResource("ShaderMaterial_curtain")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

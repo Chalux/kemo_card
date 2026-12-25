@@ -80,6 +80,8 @@ public static class BuiltinCombatConditions
     public const string PlayedCardCostAtMost = "PlayedCardCostAtMost";
     /// <summary>「本轮弹珠累计 Count（向下取整）≥ count」：参数 <c>{ count: int ≥ 0 }</c>。</summary>
     public const string MarbleCountAtLeast = "MarbleCountAtLeast";
+    /// <summary>「队伍当前生命 / 最大生命 ≤ ratio」：参数 <c>{ ratio: (0, 1] }</c>。</summary>
+    public const string TeamHpRatioAtMost = "TeamHpRatioAtMost";
     public const string OrbQueueCount = "OrbQueueCount";
     public const string ChargePegPresent = "ChargePegPresent";
     public const string ChargePegTriggeredLastTurn = "ChargePegTriggeredLastTurn";
@@ -222,6 +224,20 @@ public static class BuiltinCombatConditions
                     Passed = count >= args.Min,
                     Fill = [count, args.Min],
                     Progress = new ConditionProgress(Math.Min(count, args.Min), args.Min),
+                };
+            }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, FloatMaxArgs>(
+            TeamHpRatioAtMost, "COND_TEAM_HP_RATIO_AT_MOST_SHORT", "COND_TEAM_HP_RATIO_AT_MOST_LONG",
+            (JsonElement args, string path, out FloatMaxArgs? parsed, out string? error) =>
+                TryParseFloatRange(args, path, "ratio", 0f, 1f, out parsed, out error),
+            (args, ctx) =>
+            {
+                var ratio = ctx.TeamHpRatio;
+                return new LeafEvalData
+                {
+                    Passed = ratio <= args.Max + 1e-5f,
+                    Fill = [MathF.Round(ratio * 100f), MathF.Round(args.Max * 100f)],
                 };
             }));
 
@@ -841,6 +857,35 @@ public static class BuiltinCombatConditions
     private sealed record IntMinArgs(int Min);
 
     private sealed record IntExactArgs(int Value);
+
+    private sealed record FloatMaxArgs(float Max);
+
+    private static bool TryParseFloatRange(
+        JsonElement args,
+        string sourcePath,
+        string key,
+        float exclusiveMin,
+        float inclusiveMax,
+        out FloatMaxArgs? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (args.ValueKind != JsonValueKind.Object ||
+            !args.TryGetProperty(key, out var prop) ||
+            prop.ValueKind != JsonValueKind.Number ||
+            !prop.TryGetDouble(out var raw) ||
+            !double.IsFinite(raw) ||
+            raw <= exclusiveMin ||
+            raw > inclusiveMax)
+        {
+            error = $"{sourcePath}.{key}: 须为 ({exclusiveMin}, {inclusiveMax}] 内的有限数值";
+            return false;
+        }
+
+        parsed = new FloatMaxArgs((float)raw);
+        return true;
+    }
 
     private static bool TryParseIntExact(
         JsonElement args,

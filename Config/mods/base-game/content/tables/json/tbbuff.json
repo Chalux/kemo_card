@@ -619,11 +619,7 @@
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
-      "onWaveStart": [
-        {
-          "effectId": "anubis_p4_wave_cannon"
-        }
-      ],
+      "onWaveStart": [],
       "onActiveSkillCast": [],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
@@ -15652,5 +15648,544 @@
     "conditions": [],
     "chainElementInject": [],
     "tags": []
+  },
+  {
+    "id": "xuanming_void_field",
+    "maxStacks": 1,
+    "stackRule": "Refresh",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [
+        {
+          "effectId": "xuanming_void_on"
+        }
+      ],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [
+        {
+          "effectId": "xuanming_void_off"
+        }
+      ],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
+    },
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "xuanming_void_tide",
+    "displayNameId": "buff.xuanming_void_tide.name",
+    "descId": "buff.xuanming_void_tide.desc",
+    "maxStacks": 20,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [
+      {
+        "attributeId": "ExtraColorlessBalls",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "xuanming_rapids_buff",
+    "displayNameId": "buff.xuanming_rapids_buff.name",
+    "descId": "buff.xuanming_rapids_buff.desc",
+    "maxStacks": 10,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [
+      {
+        "attributeId": "MarbleLaunchSpeedScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "MarbleBallSizeScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "xuanming_abyssal_vuln",
+    "displayNameId": "buff.xuanming_abyssal_vuln.name",
+    "descId": "buff.xuanming_abyssal_vuln.desc",
+    "stackRule": "Refresh",
+    "durationType": "Turns",
+    "duration": 2,
+    "dispellable": true,
+    "modifiers": [
+      {
+        "attributeId": "NormalAttackDamageTakenScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "debuff.vulnerable"
+    ]
+  },
+  {
+    "id": "xuanming_backwash_buff",
+    "displayNameId": "buff.xuanming_backwash_buff.name",
+    "descId": "buff.xuanming_backwash_buff.desc",
+    "maxStacks": 20,
+    "stackRule": "Independent",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [
+        {
+          "effectId": "xuanming_backwash_apply_waves"
+        }
+      ],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
+    },
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "xuanming_c_attack_stacks",
+    "maxStacks": 10,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "duration": 1,
+    "hidden": true,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "xuanming_c_attack",
+    "displayNameId": "buff.xuanming_c_attack.name",
+    "descId": "buff.xuanming_c_attack.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "duration": 1,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "BuffStacksScaled",
+          "countElementAny": [],
+          "countRaceAny": [],
+          "buffId": "xuanming_c_attack_stacks",
+          "valuePerStack": 1
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "IdentityMatch",
+        "paramsJson": "{\"elementAny\":[\"Blue\"],\"raceAny\":[\"Undead\",\"Fish\"]}"
+      }
+    ],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "xuanming_p1_atk",
+    "displayNameId": "buff.xuanming_p1_atk.name",
+    "descId": "buff.xuanming_p1_atk.desc",
+    "maxStacks": 3,
+    "stackRule": "AddAndRefresh",
+    "durationType": "Turns",
+    "duration": 2,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.active"
+    ]
+  },
+  {
+    "id": "xuanming_passive_p1",
+    "displayNameId": "buff.xuanming_passive_p1.name",
+    "descId": "buff.xuanming_passive_p1.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [
+        {
+          "effectId": "xuanming_p1_apply_atk"
+        }
+      ],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
+    },
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "xuanming_passive_p3",
+    "displayNameId": "buff.xuanming_passive_p3.name",
+    "descId": "buff.xuanming_passive_p3.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true},\"turnInterval\":8}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}},\"turnInterval\":8}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Undead\"]}}},\"turnInterval\":8}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Fish\"]}}},\"turnInterval\":8}"
+        }
+      ],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Undead\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Fish\"]}}}}"
+        }
+      ],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
+    },
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "xuanming_passive_p2",
+    "displayNameId": "buff.xuanming_passive_p2.name",
+    "descId": "buff.xuanming_passive_p2.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "modifiers": [
+      {
+        "attributeId": "MarbleWaveTierBonus",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 1,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "xuanming_p4_low_hp",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "hidden": true,
+    "modifiers": [
+      {
+        "attributeId": "NormalAttackDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "TeamHpRatioAtMost",
+        "paramsJson": "{\"ratio\":0.5}"
+      }
+    ],
+    "chainElementInject": [],
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "xuanming_passive_p4",
+    "displayNameId": "buff.xuanming_passive_p4.name",
+    "descId": "buff.xuanming_passive_p4.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "modifiers": [
+      {
+        "attributeId": "NormalAttackDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [
+        {
+          "effectId": "xuanming_p4_apply_low_hp"
+        }
+      ],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": []
+    },
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
   }
 ]

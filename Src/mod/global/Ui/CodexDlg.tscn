@@ -8,7 +8,7 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="6_kbtn"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/BaseTermItem.tscn" id="7_termitem"]
 
-[node name="CodexDlg" type="Control" node_paths=PackedStringArray("_tabContainer", "_tabCard", "_obField", "_obOp", "_obVal", "_itemListConditions", "_btnAdd", "_btnSearch", "_iptTxtFilter", "_gridCardList", "_pager", "_tabCharacter", "_obCharField", "_obCharOp", "_obCharVal", "_itemListCharConditions", "_btnCharAdd", "_btnCharSearch", "_iptCharTxtFilter", "_gridCharList", "_charPager", "_tabTerm", "_obTermCategory", "_iptTermTxtFilter", "_btnTermSearch", "_lblTermHint", "_gridTermList", "_termPager", "_tabBattle", "_iptBattleTxtFilter", "_listBattles", "_rtBattleDetail")]
+[node name="CodexDlg" type="Control" node_paths=PackedStringArray("_tabContainer", "_tabCard", "_btnQuickAll", "_btnQuickRed", "_btnQuickBlue", "_btnQuickGreen", "_btnQuickYellow", "_obField", "_obOp", "_obVal", "_itemListConditions", "_btnAdd", "_btnSearch", "_iptTxtFilter", "_gridCardList", "_pager", "_tabCharacter", "_btnCharQuickAll", "_btnCharQuickRed", "_btnCharQuickBlue", "_btnCharQuickGreen", "_btnCharQuickYellow", "_obCharField", "_obCharOp", "_obCharVal", "_itemListCharConditions", "_btnCharAdd", "_btnCharSearch", "_iptCharTxtFilter", "_gridCharList", "_charPager", "_tabTerm", "_obTermCategory", "_iptTermTxtFilter", "_btnTermSearch", "_lblTermHint", "_gridTermList", "_termPager", "_tabBattle", "_iptBattleTxtFilter", "_listBattles", "_rtBattleDetail")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -19,6 +19,11 @@ grow_vertical = 2
 script = ExtResource("1_x5fxm")
 _tabContainer = NodePath("Window/Margin/VBox/TabContainer")
 _tabCard = NodePath("Window/Margin/VBox/TabContainer/UI_CARD")
+_btnQuickAll = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar/BtnQuickAll")
+_btnQuickRed = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar/BtnQuickRed")
+_btnQuickBlue = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar/BtnQuickBlue")
+_btnQuickGreen = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar/BtnQuickGreen")
+_btnQuickYellow = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar/BtnQuickYellow")
 _obField = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors/OBCardTypeSelector")
 _obOp = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors/OBCardOperateSelector")
 _obVal = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/Selectors/OBCardValSelector")
@@ -30,6 +35,11 @@ _gridCardList = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Results/Scroll
 _cardItemScene = ExtResource("3_tnh6y")
 _pager = NodePath("Window/Margin/VBox/TabContainer/UI_CARD/Results/BasePager")
 _tabCharacter = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER")
+_btnCharQuickAll = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar/BtnCharQuickAll")
+_btnCharQuickRed = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar/BtnCharQuickRed")
+_btnCharQuickBlue = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar/BtnCharQuickBlue")
+_btnCharQuickGreen = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar/BtnCharQuickGreen")
+_btnCharQuickYellow = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar/BtnCharQuickYellow")
 _obCharField = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors/OBCharFieldSelector")
 _obCharOp = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors/OBCharOpSelector")
 _obCharVal = NodePath("Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/Selectors/OBCharValSelector")
@@ -113,7 +123,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 28
 text = "UI_CODEX_TITLE"
 
 [node name="CloseBtn" parent="Window/Margin/VBox/TopBar" instance=ExtResource("2_close")]
@@ -122,7 +132,7 @@ layout_mode = 2
 [node name="TabContainer" type="TabContainer" parent="Window/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 current_tab = 0
 
 [node name="UI_CARD" type="HBoxContainer" parent="Window/Margin/VBox/TabContainer"]
@@ -138,6 +148,52 @@ theme_type_variation = &"SunkenContainer"
 [node name="VBox" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter"]
 layout_mode = 2
 theme_override_constants/separation = 8
+
+[node name="QuickBar" type="HFlowContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="BtnQuickAll" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_type_variation = &"Primary"
+theme_override_font_sizes/font_size = 12
+text = "UI_CODEX_QUICK_ALL"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
+
+[node name="BtnQuickRed" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "UI_ELEMENT_RED"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
+
+[node name="BtnQuickBlue" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "UI_ELEMENT_BLUE"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
+
+[node name="BtnQuickGreen" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "UI_ELEMENT_GREEN"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
+
+[node name="BtnQuickYellow" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "UI_ELEMENT_YELLOW"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
 
 [node name="Selectors" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CARD/Filter/VBox"]
 layout_mode = 2
@@ -215,6 +271,52 @@ theme_type_variation = &"SunkenContainer"
 [node name="VBox" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter"]
 layout_mode = 2
 theme_override_constants/separation = 8
+
+[node name="QuickBar" type="HFlowContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="BtnCharQuickAll" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_type_variation = &"Primary"
+theme_override_font_sizes/font_size = 12
+text = "UI_CODEX_QUICK_ALL"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
+
+[node name="BtnCharQuickRed" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "UI_ELEMENT_RED"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
+
+[node name="BtnCharQuickBlue" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "UI_ELEMENT_BLUE"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
+
+[node name="BtnCharQuickGreen" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "UI_ELEMENT_GREEN"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
+
+[node name="BtnCharQuickYellow" type="Button" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox/QuickBar"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "UI_ELEMENT_YELLOW"
+script = ExtResource("6_kbtn")
+EnableHoverScale = false
 
 [node name="Selectors" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_CHARACTER/Filter/VBox"]
 layout_mode = 2
@@ -375,7 +477,7 @@ theme_type_variation = &"SunkenContainer"
 
 [node name="RTDetail" type="RichTextLabel" parent="Window/Margin/VBox/TabContainer/UI_BATTLE/Detail"]
 layout_mode = 2
-theme_override_font_sizes/normal_font_size = 18
-theme_override_font_sizes/bold_font_size = 20
+theme_override_font_sizes/normal_font_size = 16
+theme_override_font_sizes/bold_font_size = 16
 bbcode_enabled = true
 scroll_active = true

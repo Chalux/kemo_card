@@ -129,6 +129,67 @@ public sealed class MarbleQueue
         return _items.Count;
     }
 
+    /// <summary>仅给队首（下一颗待发）弹珠追加特殊改造与可选生命周期。</summary>
+    internal bool ApplyTraitsToFirst(MarbleBallTraits traits, float? lifetimeSeconds = null, bool replace = false)
+    {
+        if (_items.Count == 0)
+            return false;
+        if (!MarbleBallTraitsRules.IsValid(traits))
+            throw new ArgumentOutOfRangeException(nameof(traits), "弹珠特殊改造包含未定义标志。");
+        if (lifetimeSeconds is { } lifetime && (!float.IsFinite(lifetime) || lifetime <= 0f))
+            throw new ArgumentOutOfRangeException(nameof(lifetimeSeconds), "弹珠生命周期必须为正有限值。");
+
+        _items[0] = _items[0].WithTraits(traits, lifetimeSeconds, replace);
+        return true;
+    }
+
+    /// <summary>给队列前 <paramref name="maxCount"/> 颗待发弹珠追加 / 覆盖特殊改造与可选生命周期。</summary>
+    internal int ApplyTraitsToNext(int maxCount, MarbleBallTraits traits, float? lifetimeSeconds = null, bool replace = false)
+    {
+        if (maxCount <= 0 || _items.Count == 0)
+            return 0;
+        if (!MarbleBallTraitsRules.IsValid(traits))
+            throw new ArgumentOutOfRangeException(nameof(traits), "弹珠特殊改造包含未定义标志。");
+        if (lifetimeSeconds is { } lifetime && (!float.IsFinite(lifetime) || lifetime <= 0f))
+            throw new ArgumentOutOfRangeException(nameof(lifetimeSeconds), "弹珠生命周期必须为正有限值。");
+
+        var limit = Math.Min(maxCount, _items.Count);
+        for (var i = 0; i < limit; i++)
+            _items[i] = _items[i].WithTraits(traits, lifetimeSeconds, replace);
+        return limit;
+    }
+
+    /// <summary>乘算队首（下一颗待发）弹珠的 Count 计数倍率。</summary>
+    internal bool MultiplyFirstBallCountScale(float factor)
+    {
+        if (_items.Count == 0 || !float.IsFinite(factor) || factor <= 0f)
+            return false;
+        var first = _items[0];
+        _items[0] = first.WithCountMultiplier(first.CountMultiplier * factor);
+        return true;
+    }
+
+    /// <summary>按比例缩放全部待发弹珠半径（夹紧在 [minRadius, maxRadius]）。</summary>
+    internal void ScaleAllRadius(float multiplier, float minRadius, float maxRadius)
+    {
+        if (!float.IsFinite(multiplier) || multiplier <= 0f)
+            return;
+        var upper = MathF.Min(_maxBallRadius, maxRadius);
+        for (var i = 0; i < _items.Count; i++)
+        {
+            var current = _items[i];
+            var nextRadius = Math.Clamp(current.Radius * multiplier, minRadius, upper);
+            _items[i] = current.WithRadius(nextRadius);
+        }
+    }
+
+    /// <summary>为队首或全部待发弹珠附加浪潮规格（水族机制）。</summary>
+    internal bool AddWaveToQueued(MarbleWaveSpec wave, bool all = false)
+    {
+        ArgumentNullException.ThrowIfNull(wave);
+        return AddEffectToQueued(new MarbleBallWaveEffect(wave), all);
+    }
+
     /// <summary>为队首弹珠设置 / 清除「首次物理撞钉时生成特殊碰撞物」的一次性附魔。</summary>
     internal bool SetFirstBallFirstHitSpawn(MarblePegSpawnSpec? spec)
     {

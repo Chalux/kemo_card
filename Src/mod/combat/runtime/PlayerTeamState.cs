@@ -167,11 +167,15 @@ public sealed class PlayerTeamState
     public void FreezeAndFillSharedHp() =>
         WriteSharedHp(Asc.GetCurrentValue(AttributeIds.MaxHealth));
 
+    /// <summary>共享生命变化后通知（供战斗模拟器刷新生命比例休眠条件）。</summary>
+    internal Action? OnSharedHpChanged { get; set; }
+
     /// <summary>账本是资源余量：同步基础值与当前值，防止回合重算恢复旧生命值。</summary>
     internal void WriteSharedHp(float value)
     {
         var delta = value - SharedHpExact;
         Asc.SetBaseValue(AttributeIds.Health, Asc.GetBaseValue(AttributeIds.Health) + delta);
         Asc.Attributes.SetCurrentValue(AttributeIds.Health, value);
+        OnSharedHpChanged?.Invoke();
     }
 }

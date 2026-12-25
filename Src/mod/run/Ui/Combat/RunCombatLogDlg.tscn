@@ -1,0 +1,122 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/RunCombatLogDlg.cs" id="1_dlg"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_btn"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/VirtualList.cs" id="3_list"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/CombatLogLineCmp.tscn" id="4_line"]
+
+[node name="RunCombatLogDlg" type="Control" node_paths=PackedStringArray("_lblTitle", "_lblStatsSummary", "_btnClose", "_statsRows", "_logList", "_lblEmpty")]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_dlg")
+_lblTitle = NodePath("Layout/VBox/Header/Title")
+_lblStatsSummary = NodePath("Layout/VBox/Stats/Summary")
+_btnClose = NodePath("Layout/VBox/Header/Close")
+_statsRows = NodePath("Layout/VBox/Stats/Rows")
+_lineScene = ExtResource("4_line")
+_logList = NodePath("Layout/VBox/LogArea")
+_lblEmpty = NodePath("Layout/VBox/LogArea/Empty")
+
+[node name="Scrim" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ModalScrim"
+
+[node name="Layout" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 64
+theme_override_constants/margin_bottom = 36
+
+[node name="VBox" type="VBoxContainer" parent="Layout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Layout/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Layout/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+theme_override_font_sizes/font_size = 28
+text = "UI_COMBAT_LOG_TITLE"
+vertical_alignment = 1
+
+[node name="Close" type="Button" parent="Layout/VBox/Header"]
+custom_minimum_size = Vector2(104, 40)
+layout_mode = 2
+theme_type_variation = &"Ghost"
+text = "UI_COMBAT_LOG_CLOSE"
+script = ExtResource("2_btn")
+EnableHoverScale = false
+
+[node name="Rule" type="HSeparator" parent="Layout/VBox"]
+layout_mode = 2
+
+[node name="Stats" type="VBoxContainer" parent="Layout/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Summary" type="Label" parent="Layout/VBox/Stats"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Rows" type="VBoxContainer" parent="Layout/VBox/Stats"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Rule2" type="HSeparator" parent="Layout/VBox"]
+layout_mode = 2
+
+[node name="LogArea" type="Control" parent="Layout/VBox" node_paths=PackedStringArray("ScrollArea")]
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_list")
+ScrollArea = NodePath("Scroll")
+ItemTemplate = ExtResource("4_line")
+ItemSize = 30.0
+Spacing = 2.0
+StretchItemAcrossAxis = true
+
+[node name="Scroll" type="ScrollContainer" parent="Layout/VBox/LogArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Empty" type="Label" parent="Layout/VBox/LogArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 16
+text = "UI_COMBAT_LOG_EMPTY"
+horizontal_alignment = 1
+vertical_alignment = 1

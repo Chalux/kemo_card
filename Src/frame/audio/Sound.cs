@@ -17,6 +17,8 @@ public static class Sound
     public static void PlayAmbient(string resourcePath) => _implementation.PlayAmbient(resourcePath);
     public static void StopAmbient() => _implementation.StopAmbient();
     public static void PlaySfx(string resourcePath) => _implementation.PlaySfx(resourcePath);
+    public static void PlayCue(string cueId, float pitchScale = 1f, float volumeDb = 0f) =>
+        _implementation.PlayCue(cueId, pitchScale, volumeDb);
 
     public static void SetBusVolumePercent(int busIndex, int volumePercent) =>
         _implementation.SetBusVolumePercent(busIndex, volumePercent);

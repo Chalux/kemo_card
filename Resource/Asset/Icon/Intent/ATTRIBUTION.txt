@@ -1,0 +1,6 @@
+Enemy intent badge icons downloaded from https://game-icons.net/
+License: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+Authors:
+- Lorc (https://lorcblog.blogspot.com/): broadsword, crossed-swords, aura, skull-crossed-bones, portal, shattered-glass, spark-spirit
+- Sbed (https://opengameart.org/content/95-game-icons): shield, health-normal

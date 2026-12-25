@@ -26,8 +26,28 @@ public sealed record EnemySummonedEvent(int EnemyIndex, string DefinitionId, int
 
 public sealed record BattleMechanismDamageEvent(string MechanismId, float Amount, int HpAfter, int MaxHp) : CombatPresentationEvent;
 
-public sealed record EnemyIntentChangedEvent(int EnemyIndex, string SkillNameId, string SkillDescriptionId,
-    int ActionCount, bool AwaitingLifeBar) : CombatPresentationEvent;
+/// <summary>敌方意图徽章分类：仅由技能定义推导，不携带任何友方目标信息。</summary>
+public enum EEnemyIntentKind
+{
+    None,
+    Attack,
+    MultiAttack,
+    Defend,
+    Heal,
+    Buff,
+    Debuff,
+    Summon,
+    LifeBar,
+    Special,
+}
+
+public sealed record EnemyIntentChangedEvent(
+    int EnemyIndex,
+    string SkillNameId,
+    string SkillDescriptionId,
+    int ActionCount,
+    bool AwaitingLifeBar,
+    EEnemyIntentKind IntentKind = EEnemyIntentKind.None) : CombatPresentationEvent;
 
 public sealed record EnemyLifeBarChangedEvent(int EnemyIndex, int LifeBarIndex, int LifeBarCount, int Hp, int MaxHp)
     : CombatPresentationEvent;

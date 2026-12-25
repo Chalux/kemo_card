@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://r7p4ubexmiw1"]
+[gd_scene load_steps=12 format=3 uid="uid://r7p4ubexmiw1"]
 
 [ext_resource type="Script" path="res://Src/mod/run/Ui/RunMainWin.cs" id="1_runmain"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
@@ -6,8 +6,19 @@
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/RunAdventureCmp.tscn" id="4_adventure"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/map-ruins.png" id="5_bg"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="6_atmo"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Icon/Hud/hud_ring.svg" id="7_ring"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Icon/Hud/hud_gold.svg" id="8_gold"]
+[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/UiPanelSurface.gdshader" id="9_surface"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Comp/RunPartyStripCmp.tscn" id="10_party"]
 
-[node name="RunMainWin" type="Control" node_paths=PackedStringArray("_items", "_adventure", "_lblStory", "_lblPhase", "_lblRing", "_lblSeed", "_lblGold", "_btnSave", "_btnSaveExit", "_btnQuickLoad", "_btnAbandon", "_btnDebug", "_btnTeam", "_btnDeckOverview")]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_header_surface"]
+resource_local_to_scene = true
+shader = ExtResource("9_surface")
+shader_parameter/bevel_strength = 0.72
+shader_parameter/lattice_strength = 0.035
+shader_parameter/border_sheen = 0.5
+
+[node name="RunMainWin" type="Control" node_paths=PackedStringArray("_items", "_adventure", "_partyStrip", "_atmosphere", "_lblStory", "_lblPhase", "_lblRing", "_lblSeed", "_lblGold", "_btnSave", "_btnSaveExit", "_btnQuickLoad", "_btnAbandon", "_btnDebug", "_btnTeam", "_btnDeckOverview")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -18,10 +29,12 @@ grow_vertical = 2
 script = ExtResource("1_runmain")
 _items = NodePath("Margin/Body/Header/Bar/Items")
 _adventure = NodePath("Margin/Body/Adventure")
+_partyStrip = NodePath("Margin/Body/PartyStrip")
+_atmosphere = NodePath("Atmosphere")
 _lblStory = NodePath("Margin/Body/Header/Bar/Story")
-_lblPhase = NodePath("Margin/Body/Header/Bar/Phase/Value")
+_lblPhase = NodePath("Margin/Body/Footer/Meta/PhaseValue")
 _lblRing = NodePath("Margin/Body/Header/Bar/Ring/Value")
-_lblSeed = NodePath("Margin/Body/Header/Bar/Seed/Value")
+_lblSeed = NodePath("Margin/Body/Footer/Meta/SeedValue")
 _lblGold = NodePath("Margin/Body/Header/Bar/Gold/Value")
 _btnSave = NodePath("Margin/Body/Header/Bar/BtnSave")
 _btnSaveExit = NodePath("Margin/Body/Footer/BtnSaveExit")
@@ -74,72 +87,63 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Header" type="PanelContainer" parent="Margin/Body"]
+light_mask = 2
+material = SubResource("ShaderMaterial_header_surface")
 layout_mode = 2
 theme_type_variation = &"HudBar"
 
-[node name="Bar" type="HFlowContainer" parent="Margin/Body/Header"]
+[node name="Bar" type="HBoxContainer" parent="Margin/Body/Header"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 6
+theme_override_constants/separation = 16
 
 [node name="Story" type="Label" parent="Margin/Body/Header/Bar"]
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(140, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"Title"
+size_flags_vertical = 4
+theme_type_variation = &"SectionTitle"
+theme_override_font_sizes/font_size = 22
 text_overrun_behavior = 3
 
-[node name="Ring" type="VBoxContainer" parent="Margin/Body/Header/Bar"]
-custom_minimum_size = Vector2(56, 0)
+[node name="Ring" type="HBoxContainer" parent="Margin/Body/Header/Bar"]
 layout_mode = 2
-theme_override_constants/separation = 1
+size_flags_vertical = 4
+theme_override_constants/separation = 6
 
-[node name="Caption" type="Label" parent="Margin/Body/Header/Bar/Ring"]
+[node name="Icon" type="TextureRect" parent="Margin/Body/Header/Bar/Ring"]
+self_modulate = Color(0.76, 0.698, 0.878, 1)
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
-theme_type_variation = &"Caption"
-text = "UI_RUN_RING_LABEL"
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("7_ring")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Value" type="Label" parent="Margin/Body/Header/Bar/Ring"]
 layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 16
 
-[node name="Phase" type="VBoxContainer" parent="Margin/Body/Header/Bar"]
-custom_minimum_size = Vector2(56, 0)
+[node name="Gold" type="HBoxContainer" parent="Margin/Body/Header/Bar"]
 layout_mode = 2
-theme_override_constants/separation = 1
+size_flags_vertical = 4
+theme_override_constants/separation = 6
 
-[node name="Caption" type="Label" parent="Margin/Body/Header/Bar/Phase"]
+[node name="Icon" type="TextureRect" parent="Margin/Body/Header/Bar/Gold"]
+self_modulate = Color(0.949, 0.639, 0.227, 1)
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
-theme_type_variation = &"Caption"
-text = "UI_RUN_PHASE_LABEL"
-
-[node name="Value" type="Label" parent="Margin/Body/Header/Bar/Phase"]
-layout_mode = 2
-
-[node name="Gold" type="VBoxContainer" parent="Margin/Body/Header/Bar"]
-custom_minimum_size = Vector2(56, 0)
-layout_mode = 2
-theme_override_constants/separation = 1
-
-[node name="Caption" type="Label" parent="Margin/Body/Header/Bar/Gold"]
-layout_mode = 2
-theme_type_variation = &"Caption"
-text = "UI_RUN_GOLD_LABEL"
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("8_gold")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Value" type="Label" parent="Margin/Body/Header/Bar/Gold"]
 layout_mode = 2
-
-[node name="Seed" type="VBoxContainer" parent="Margin/Body/Header/Bar"]
-custom_minimum_size = Vector2(96, 0)
-layout_mode = 2
-theme_override_constants/separation = 1
-
-[node name="Caption" type="Label" parent="Margin/Body/Header/Bar/Seed"]
-layout_mode = 2
-theme_type_variation = &"Caption"
-text = "UI_RUN_SEED_VALUE"
-
-[node name="Value" type="Label" parent="Margin/Body/Header/Bar/Seed"]
-layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 16
 
 [node name="Items" parent="Margin/Body/Header/Bar" instance=ExtResource("3_items")]
 layout_mode = 2
@@ -150,6 +154,7 @@ custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"Primary"
+theme_override_font_sizes/font_size = 16
 text = "UI_RUN_TEAM_EDIT"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
@@ -158,6 +163,7 @@ EnableHoverScale = false
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_vertical = 4
+theme_override_font_sizes/font_size = 16
 text = "UI_RUN_DECK_OVERVIEW"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
@@ -166,6 +172,7 @@ EnableHoverScale = false
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_vertical = 4
+theme_override_font_sizes/font_size = 16
 text = "UI_RUN_SAVE"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
@@ -174,41 +181,75 @@ EnableHoverScale = false
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Footer" type="HFlowContainer" parent="Margin/Body"]
+[node name="PartyStrip" parent="Margin/Body" instance=ExtResource("10_party")]
 layout_mode = 2
-alignment = 2
-theme_override_constants/h_separation = 10
+
+[node name="Footer" type="HBoxContainer" parent="Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Meta" type="HBoxContainer" parent="Margin/Body/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 14
+
+[node name="PhaseCaption" type="Label" parent="Margin/Body/Footer/Meta"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 12
+text = "UI_RUN_PHASE_LABEL"
+
+[node name="PhaseValue" type="Label" parent="Margin/Body/Footer/Meta"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 12
+
+[node name="SeedCaption" type="Label" parent="Margin/Body/Footer/Meta"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 12
+text = "UI_RUN_SEED_VALUE"
+
+[node name="SeedValue" type="Label" parent="Margin/Body/Footer/Meta"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 12
 
 [node name="BtnQuickLoad" type="Button" parent="Margin/Body/Footer"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_type_variation = &"Ghost"
+theme_override_font_sizes/font_size = 12
 text = "UI_RUN_QUICK_LOAD"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
 
 [node name="BtnSaveExit" type="Button" parent="Margin/Body/Footer"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_type_variation = &"Ghost"
+theme_override_font_sizes/font_size = 12
 text = "UI_RUN_SAVE_AND_EXIT"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
 
 [node name="BtnDebug" type="Button" parent="Margin/Body/Footer"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_type_variation = &"Ghost"
+theme_override_font_sizes/font_size = 12
 text = "UI_DEBUG_OPEN"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
 
 [node name="BtnAbandon" type="Button" parent="Margin/Body/Footer"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_type_variation = &"Ghost"
 theme_override_colors/font_color = Color(1, 0.549, 0.6275, 1)
 theme_override_colors/font_hover_color = Color(1, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 12
 text = "UI_RUN_ABANDON"
 script = ExtResource("2_kbtn")
 EnableHoverScale = false

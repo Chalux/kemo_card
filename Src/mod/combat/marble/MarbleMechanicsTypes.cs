@@ -72,6 +72,34 @@ public enum MarbleBallTraits
 
     /// <summary>幽体穿钉：不与撞钉发生物理反弹 / 推出，但仍会触发撞钉的三段式命中与附加效果。</summary>
     GhostThroughPegs = 1 << 1,
+
+    /// <summary>单球虚无：仅该颗弹珠受盘底上方虚无底墙反弹并拥有默认生命周期，不影响盘面全局虚无状态。</summary>
+    VoidBound = 1 << 2,
+}
+
+/// <summary>浪潮 4 档尺寸（水族机制）：小 → 普通 → 大 → 特大。</summary>
+public enum EMarbleWaveSize
+{
+    Small = 0,
+    Normal = 1,
+    Large = 2,
+    XLarge = 3,
+}
+
+/// <summary>弹珠持有的浪潮规格（水族机制）：剩余次数 + 初始档位。</summary>
+public sealed class MarbleWaveSpec
+{
+    public MarbleWaveSpec(int remainingCharges, EMarbleWaveSize size = EMarbleWaveSize.Small)
+    {
+        RemainingCharges = Math.Max(0, remainingCharges);
+        Size = size;
+    }
+
+    public int RemainingCharges { get; set; }
+
+    public EMarbleWaveSize Size { get; }
+
+    public MarbleWaveSpec Clone() => new(RemainingCharges, Size);
 }
 
 /// <summary>

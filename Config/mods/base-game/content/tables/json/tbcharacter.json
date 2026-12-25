@@ -1419,5 +1419,46 @@
     "maxEnergy": 8,
     "initialEnergy": 3,
     "disabled": true
+  },
+  {
+    "id": "xuanming",
+    "displayNameId": "char.xuanming.name",
+    "element": "Blue",
+    "role": "Attack",
+    "skillRefs": [],
+    "activeSkillChain": [
+      {
+        "skillId": "xuanming_devour_tide",
+        "cooldown": 1
+      }
+    ],
+    "cSkillId": "xuanming_c_skill",
+    "passives": [
+      {
+        "buffId": "xuanming_passive_p1",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "xuanming_passive_p3",
+        "requiredStars": 1
+      },
+      {
+        "buffId": "xuanming_passive_p2",
+        "requiredStars": 2
+      },
+      {
+        "buffId": "xuanming_passive_p4",
+        "requiredStars": 2
+      }
+    ],
+    "cards": [
+      "xuanming_rapids",
+      "xuanming_abyssal_rite",
+      "xuanming_backwash",
+      "xuanming_abyss_walk"
+    ],
+    "race": "Undead, Fish",
+    "maxEnergy": 8,
+    "initialEnergy": 3
   }
 ]

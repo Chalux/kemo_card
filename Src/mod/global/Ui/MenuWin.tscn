@@ -1,12 +1,27 @@
-[gd_scene format=3 uid="uid://d14v6lq503siq"]
+[gd_scene load_steps=10 format=3 uid="uid://d14v6lq503siq"]
 
 [ext_resource type="Script" path="res://Src/mod/global/Ui/MenuWin.cs" id="1_menu"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/menu-ruins.png" id="3_background"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/MenuCardDisplay.tscn" id="4_cards"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="5_atmo"]
+[ext_resource type="Shader" path="res://Src/mod/global/Ui/Shaders/GodRays.gdshader" id="6_godrays"]
+[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/UiPanelSurface.gdshader" id="7_surface"]
 
-[node name="MenuDlg" type="Control" node_paths=PackedStringArray("StartBtn", "LoadBtn", "SettingsBtn", "CodexBtn", "QuitBtn")]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_godrays"]
+resource_local_to_scene = true
+shader = ExtResource("6_godrays")
+shader_parameter/ray_color = Color(1.22, 0.94, 0.56, 0.22)
+shader_parameter/enable_fx = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rail_surface"]
+resource_local_to_scene = true
+shader = ExtResource("7_surface")
+shader_parameter/bevel_strength = 0.7
+shader_parameter/lattice_strength = 0.035
+shader_parameter/border_sheen = 0.5
+
+[node name="MenuDlg" type="Control" node_paths=PackedStringArray("StartBtn", "LoadBtn", "LoadSummaryLabel", "SettingsBtn", "CodexBtn", "QuitBtn", "_backdrop", "_godRays", "_cards")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -17,9 +32,13 @@ grow_vertical = 2
 script = ExtResource("1_menu")
 StartBtn = NodePath("Layout/Rail/Margin/Nav/StartBtn")
 LoadBtn = NodePath("Layout/Rail/Margin/Nav/LoadBtn")
+LoadSummaryLabel = NodePath("Layout/Rail/Margin/Nav/LoadSummary")
 SettingsBtn = NodePath("Layout/Rail/Margin/Nav/SettingsBtn")
 CodexBtn = NodePath("Layout/Rail/Margin/Nav/CodexBtn")
 QuitBtn = NodePath("Layout/Rail/Margin/Nav/QuitBtn")
+_backdrop = NodePath("Backdrop")
+_godRays = NodePath("GodRays")
+_cards = NodePath("Layout/Artwork/Cards")
 
 [node name="Backdrop" type="TextureRect" parent="."]
 light_mask = 2
@@ -35,6 +54,16 @@ mouse_filter = 2
 texture = ExtResource("3_background")
 expand_mode = 1
 stretch_mode = 6
+
+[node name="GodRays" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_godrays")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="Atmosphere" parent="." instance=ExtResource("5_atmo")]
 layout_mode = 1
@@ -55,6 +84,7 @@ grow_vertical = 2
 theme_override_constants/separation = 0
 
 [node name="Rail" type="PanelContainer" parent="Layout"]
+material = SubResource("ShaderMaterial_rail_surface")
 custom_minimum_size = Vector2(348, 0)
 layout_mode = 2
 theme_type_variation = &"MenuVeil"
@@ -95,18 +125,26 @@ texture_filter = 1
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_type_variation = &"RailNav"
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 16
 text = "UI_MENU_CONTINUE"
 alignment = 0
 script = ExtResource("2_kbtn")
 EnableHoverScale = false
+
+[node name="LoadSummary" type="Label" parent="Layout/Rail/Margin/Nav"]
+visible = false
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
 
 [node name="SettingsBtn" type="Button" parent="Layout/Rail/Margin/Nav"]
 texture_filter = 1
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_type_variation = &"RailNav"
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 16
 text = "UI_MENU_SETTINGS"
 alignment = 0
 script = ExtResource("2_kbtn")
@@ -117,7 +155,7 @@ texture_filter = 1
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_type_variation = &"RailNav"
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 16
 text = "UI_CODEX_TITLE"
 alignment = 0
 script = ExtResource("2_kbtn")
@@ -128,7 +166,7 @@ texture_filter = 1
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_type_variation = &"RailNav"
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 16
 text = "UI_MENU_QUIT"
 alignment = 0
 script = ExtResource("2_kbtn")

@@ -30,6 +30,11 @@ public partial class CodexDlg : BaseDlg
 
     [Export] private TabContainer? _tabContainer;
     [Export] private Control? _tabCard;
+    [Export] private Button? _btnQuickAll;
+    [Export] private Button? _btnQuickRed;
+    [Export] private Button? _btnQuickBlue;
+    [Export] private Button? _btnQuickGreen;
+    [Export] private Button? _btnQuickYellow;
     [Export] private OptionButton? _obField;
     [Export] private OptionButton? _obOp;
     [Export] private OptionButton? _obVal;
@@ -42,6 +47,11 @@ public partial class CodexDlg : BaseDlg
     [Export] private BasePager? _pager;
 
     [Export] private Control? _tabCharacter;
+    [Export] private Button? _btnCharQuickAll;
+    [Export] private Button? _btnCharQuickRed;
+    [Export] private Button? _btnCharQuickBlue;
+    [Export] private Button? _btnCharQuickGreen;
+    [Export] private Button? _btnCharQuickYellow;
     [Export] private OptionButton? _obCharField;
     [Export] private OptionButton? _obCharOp;
     [Export] private OptionButton? _obCharVal;
@@ -69,6 +79,8 @@ public partial class CodexDlg : BaseDlg
     [Export] private int _pageSize = CardCodexQuery.PageSize;
 
     private CodexTab _tab;
+    private EElement _quickCardElement = EElement.None;
+    private EElement _quickCharElement = EElement.None;
     private readonly List<CardFilterCondition> _conditions = [];
     private readonly List<CharFilterCondition> _charConditions = [];
     private IReadOnlyList<CardDto> _filteredCards = [];
@@ -139,13 +151,27 @@ public partial class CodexDlg : BaseDlg
 
         if (_iptTxtFilter != null)
         {
+            Binder.OnTextChanged(_iptTxtFilter, _ => RefreshCardFilteredList(resetPage: true));
             Binder.OnTextSubmitted(_iptTxtFilter, OnTextSubmitted);
         }
 
         if (_iptCharTxtFilter != null)
         {
+            Binder.OnTextChanged(_iptCharTxtFilter, _ => RefreshCharacterFilteredList(resetPage: true));
             Binder.OnTextSubmitted(_iptCharTxtFilter, OnCharTextSubmitted);
         }
+
+        WireQuickElementButton(_btnQuickAll, EElement.None, isCard: true);
+        WireQuickElementButton(_btnQuickRed, EElement.Red, isCard: true);
+        WireQuickElementButton(_btnQuickBlue, EElement.Blue, isCard: true);
+        WireQuickElementButton(_btnQuickGreen, EElement.Green, isCard: true);
+        WireQuickElementButton(_btnQuickYellow, EElement.Yellow, isCard: true);
+
+        WireQuickElementButton(_btnCharQuickAll, EElement.None, isCard: false);
+        WireQuickElementButton(_btnCharQuickRed, EElement.Red, isCard: false);
+        WireQuickElementButton(_btnCharQuickBlue, EElement.Blue, isCard: false);
+        WireQuickElementButton(_btnCharQuickGreen, EElement.Green, isCard: false);
+        WireQuickElementButton(_btnCharQuickYellow, EElement.Yellow, isCard: false);
 
         if (_pager != null)
         {
@@ -193,6 +219,10 @@ public partial class CodexDlg : BaseDlg
     {
         _conditions.Clear();
         _charConditions.Clear();
+        _quickCardElement = EElement.None;
+        _quickCharElement = EElement.None;
+        RefreshQuickButtonStyles(isCard: true);
+        RefreshQuickButtonStyles(isCard: false);
         _itemListConditions?.Clear();
         _itemListCharConditions?.Clear();
 
@@ -523,13 +553,52 @@ public partial class CodexDlg : BaseDlg
 
     private void OnPagerPageChanged(int _) => FillCardCurrentPage();
 
+    private void WireQuickElementButton(Button? button, EElement element, bool isCard)
+    {
+        if (button is null)
+            return;
+
+        OnClicks(button, () =>
+        {
+            if (isCard)
+            {
+                _quickCardElement = element;
+                RefreshQuickButtonStyles(isCard: true);
+                RefreshCardFilteredList(resetPage: true);
+            }
+            else
+            {
+                _quickCharElement = element;
+                RefreshQuickButtonStyles(isCard: false);
+                RefreshCharacterFilteredList(resetPage: true);
+            }
+        });
+    }
+
+    private void RefreshQuickButtonStyles(bool isCard)
+    {
+        var active = isCard ? _quickCardElement : _quickCharElement;
+        (Button? Button, EElement Element)[] items = isCard
+            ? [(_btnQuickAll, EElement.None), (_btnQuickRed, EElement.Red), (_btnQuickBlue, EElement.Blue), (_btnQuickGreen, EElement.Green), (_btnQuickYellow, EElement.Yellow)]
+            : [(_btnCharQuickAll, EElement.None), (_btnCharQuickRed, EElement.Red), (_btnCharQuickBlue, EElement.Blue), (_btnCharQuickGreen, EElement.Green), (_btnCharQuickYellow, EElement.Yellow)];
+
+        foreach (var (button, element) in items)
+        {
+            if (button is not null)
+                button.ThemeTypeVariation = element == active ? Themes.KemoTheme.PrimaryVariation : "";
+        }
+    }
+
     private void RefreshCardFilteredList(bool resetPage)
     {
         var store = ContentStore;
         var text = _iptTxtFilter?.Text ?? "";
+        var effectiveConditions = _quickCardElement == EElement.None
+            ? _conditions
+            : [.. _conditions, new CardFilterCondition(ECardFilterField.Element, ECardFilterOp.Equal, _quickCardElement.ToString(), _quickCardElement.ToString())];
         _filteredCards = CardCodexQuery.Filter(
             store.Cards.Values,
-            _conditions,
+            effectiveConditions,
             text,
             Localization.Tr,
             id => store.TryGetSkill(id, out var skill) ? skill : null,
@@ -723,9 +792,12 @@ public partial class CodexDlg : BaseDlg
     {
         var store = ContentStore;
         var text = _iptCharTxtFilter?.Text ?? "";
+        var effectiveConditions = _quickCharElement == EElement.None
+            ? _charConditions
+            : [.. _charConditions, new CharFilterCondition(ECharFilterField.Element, ECardFilterOp.Equal, _quickCharElement.ToString(), _quickCharElement.ToString())];
         _filteredCharacters = CharacterCodexQuery.Filter(
             store.Characters.Values,
-            _charConditions,
+            effectiveConditions,
             text,
             Localization.Tr,
             id => store.TryGetSkill(id, out var skill) ? skill : null,

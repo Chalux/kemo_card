@@ -22,7 +22,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="20_atmo"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/CombatTutorialOverlayCmp.tscn" id="21_tutorial"]
 
-[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_orbs", "_lblCrescendo", "_actor", "_deck", "_hand", "_handSpacer", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground", "_btnCombatDebug", "_tutorialOverlay")]
+[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_btnLog", "_orbs", "_lblCrescendo", "_actor", "_deck", "_hand", "_handSpacer", "_arena", "_atmosphere", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground", "_btnCombatDebug", "_tutorialOverlay")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -40,6 +40,7 @@ _allyScene = ExtResource("6_ally")
 _enemyStage = NodePath("FitScale/Root/Middle/Arena/Stage/EnemyStage")
 _enemyScene = ExtResource("7_enemy")
 _btnPause = NodePath("FitScale/Root/Header/Row/BtnPause")
+_btnLog = NodePath("FitScale/Root/Header/Row/BtnLog")
 _btnCombatDebug = NodePath("FitScale/Root/Header/Row/BtnCombatDebug")
 _orbs = NodePath("FitScale/Root/Middle/RightRail/Orbs")
 _lblCrescendo = NodePath("FitScale/Root/Middle/RightRail/Crescendo")
@@ -48,6 +49,8 @@ _deck = NodePath("FitScale/Root/BottomBar/Piles/Deck")
 _hand = NodePath("FitScale/Root/BottomBar/Hand")
 _handSpacer = NodePath("FitScale/Root/BottomBar/HandSpacer")
 _handSlotScene = ExtResource("11_hand")
+_arena = NodePath("FitScale/Root/Middle/Arena")
+_atmosphere = NodePath("FitScale/Root/Middle/Arena/ArenaAtmosphere")
 _battlefield = NodePath("FitScale/Root/Middle/Arena/Stage")
 _dropSurface = NodePath("DropSurface")
 _grave = NodePath("FitScale/Root/BottomBar/Piles/Grave")
@@ -119,7 +122,7 @@ theme_override_constants/separation = 2
 [node name="SharedHpLabel" type="Label" parent="FitScale/Root/Header/Row/Health"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "UI_COMBAT_SHARED_HP"
 
 [node name="SharedHp" parent="FitScale/Root/Header/Row/Health" instance=ExtResource("4_hp")]
@@ -139,6 +142,15 @@ size_flags_vertical = 4
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+
+[node name="BtnLog" type="Button" parent="FitScale/Root/Header/Row"]
+custom_minimum_size = Vector2(72, 36)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Ghost"
+text = "UI_COMBAT_LOG"
+script = ExtResource("2_kbtn")
+EnableHoverScale = false
 
 [node name="BtnCombatDebug" type="Button" parent="FitScale/Root/Header/Row"]
 visible = false
@@ -165,7 +177,7 @@ size_flags_vertical = 3
 theme_override_constants/separation = 10
 
 [node name="PartyRail" type="VBoxContainer" parent="FitScale/Root/Middle"]
-custom_minimum_size = Vector2(204, 0)
+custom_minimum_size = Vector2(192, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 
@@ -228,7 +240,7 @@ theme_override_constants/separation = 16
 alignment = 2
 
 [node name="RightRail" type="VBoxContainer" parent="FitScale/Root/Middle"]
-custom_minimum_size = Vector2(212, 0)
+custom_minimum_size = Vector2(198, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -237,7 +249,7 @@ visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 
 [node name="Orbs" parent="FitScale/Root/Middle/RightRail" instance=ExtResource("8_orbs")]
@@ -293,7 +305,7 @@ alignment = 2
 custom_minimum_size = Vector2(168, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -308,7 +320,7 @@ script = ExtResource("2_kbtn")
 texture_filter = 1
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 theme_type_variation = &"Action"
 text = "UI_COMBAT_END_TURN"
 script = ExtResource("2_kbtn")

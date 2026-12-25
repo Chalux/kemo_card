@@ -17,6 +17,7 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 /// </summary>
 public partial class AllyUnitCmp : BaseCmp
 {
+    [Export] private EnergyBarCmp? _energyBar;
     [Export] private CharacterPresenter? _presenter;
     [Export] private Label? _lblName;
     [Export] private Label? _lblState;
@@ -63,6 +64,7 @@ public partial class AllyUnitCmp : BaseCmp
             _lblShield.Visible = character.Asc.GetCurrentValue(AttributeIds.Shield) > 0f;
         }
         SetCCount(cCount, character.Element);
+        _energyBar?.SetEnergy(character.AvailableEnergy, character.MaxEnergy);
         SlotIndex = slotIndex;
         if (_lblName != null)
             _lblName.Text = CombatUnitFormat.DisplayName(definition?.DisplayNameId, character.DefinitionId);
@@ -90,7 +92,13 @@ public partial class AllyUnitCmp : BaseCmp
             _lblState.Visible = key.Length > 0;
             _lblState.Text = key.Length > 0 ? Localization.Tr(key) : "";
         }
+
+        _presenter?.SetSealedVisual(character.IsSealed);
     }
+
+    public void SetEnergy(int available, int max) => _energyBar?.SetEnergy(available, max);
+
+    public void SetEnergyPreview(int previewCost) => _energyBar?.SetPreviewCost(previewCost);
 
     /// <summary>脚下 C-Count：按角色独立累计，颜色取角色元素色。</summary>
     public void SetCCount(int cCount, EElement element)
@@ -217,4 +225,14 @@ public partial class AllyUnitCmp : BaseCmp
     }
 
     public Task ShakeAsync(float duration) => UnitTweens.ShakeAsync(this, 8f, duration);
+
+    public Task PlayHitImpactAsync(float duration)
+    {
+        var shake = UnitTweens.HitSquashAndShakeAsync(this, 8f, duration);
+        var flash = _presenter?.PlayHitFlashAsync(duration) ?? Task.CompletedTask;
+        return Task.WhenAll(shake, flash);
+    }
+
+    public Task PlayTelegraphAsync(Color tint, float duration) =>
+        _presenter?.PlayTelegraphAsync(tint, duration) ?? Task.CompletedTask;
 }

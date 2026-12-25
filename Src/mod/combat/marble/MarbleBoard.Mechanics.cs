@@ -25,8 +25,8 @@ public sealed partial class MarbleBoard
             TriggerBomb(contact.Position, size, radiusScale, ball.Points, ball.Color, contact.Peg.Id, ball.Id, events);
         }
 
-        // 3. 弹珠自身挂载的可扩展撞钉效果（爆弹 / 连锁 / 自定义附魔）。
-        ball.DispatchPegStrikeEffects(this, contact.Peg, contact.Position, radiusScale, events);
+        // 3. 弹珠自身挂载的可扩展撞钉效果（爆弹 / 连锁 / 浪潮 / 自定义附魔）。
+        ball.DispatchPegStrikeEffects(this, contact.Peg, contact.Position, radiusScale, events, contact.PreImpactVelocity);
 
         // 4. 充能撞钉（§3.7）：单颗弹珠在场期间每枚充能撞钉最多触发 1 次
         if (contact.Peg.AttachedEffect is { Kind: EMarblePegEffectKind.Charge } chargeEffect)

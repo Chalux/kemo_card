@@ -32,6 +32,7 @@ public static class BuiltinKeywords
         catalog.Register(new KeywordEntry("charge_peg", "KW_CHARGE_PEG_TITLE", "KW_CHARGE_PEG_DESC"));
         catalog.Register(new KeywordEntry("non_special", "KW_NON_SPECIAL_TITLE", "KW_NON_SPECIAL_DESC"));
         catalog.Register(new KeywordEntry("void", "KW_VOID_TITLE", "KW_VOID_DESC"));
+        catalog.Register(new KeywordEntry("ghost", "KW_GHOST_TITLE", "KW_GHOST_DESC"));
         catalog.Register(new KeywordEntry("peg_spawn", "KW_PEG_SPAWN_TITLE", "KW_PEG_SPAWN_DESC"));
         catalog.Register(new KeywordEntry("peg_growth", "KW_PEG_GROWTH_TITLE", "KW_PEG_GROWTH_DESC"));
         catalog.Register(new KeywordEntry("orb", "KW_ORB_TITLE", "KW_ORB_DESC"));
@@ -50,6 +51,8 @@ public static class BuiltinKeywords
         catalog.Register(new KeywordEntry("elation", "KW_ELATION_TITLE", "KW_ELATION_DESC"));
         catalog.Register(new KeywordEntry("mirror", "KW_MIRROR_TITLE", "KW_MIRROR_DESC"));
         catalog.Register(new KeywordEntry("sacrifice", "KW_SACRIFICE_TITLE", "KW_SACRIFICE_DESC"));
+        catalog.Register(new KeywordEntry("devour_life", "KW_DEVOUR_LIFE_TITLE", "KW_DEVOUR_LIFE_DESC"));
+        catalog.Register(new KeywordEntry("tide", "KW_TIDE_TITLE", "KW_TIDE_DESC"));
         catalog.Register(new KeywordEntry("leap", "KW_LEAP_TITLE", "KW_LEAP_DESC"));
         catalog.Register(new KeywordEntry("calamity_erosion", "KW_CALAMITY_EROSION_TITLE", "KW_CALAMITY_EROSION_DESC"));
         catalog.Register(new KeywordEntry("primordial_dragon_blood", "KW_PRIMORDIAL_DRAGON_BLOOD_TITLE", "KW_PRIMORDIAL_DRAGON_BLOOD_DESC"));

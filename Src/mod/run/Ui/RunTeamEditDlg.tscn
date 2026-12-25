@@ -29,10 +29,10 @@ _currentCharacter = NodePath("Window/Layout/Rail/Margin/VBox/CurrentHolder/Curre
 _btnUnassign = NodePath("Window/Layout/Rail/Margin/VBox/BtnUnassign")
 _lblPoolCaption = NodePath("Window/Layout/Content/VBox/Body/Center/LblPoolCaption")
 _poolList = NodePath("Window/Layout/Content/VBox/Body/Center/PoolList")
-_presenter = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/Presenter")
-_lblName = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/NameRow/LblName")
-_starBar = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/NameRow/StarBar")
-_lblInfo = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/LblInfo")
+_presenter = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow/Presenter")
+_lblName = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow/MetaCol/NameRow/LblName")
+_starBar = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow/MetaCol/NameRow/StarBar")
+_lblInfo = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow/MetaCol/LblInfo")
 _lblAttrs = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox/LblAttrs")
 _activeSkillBox = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox")
 _rtActiveSkill = NodePath("Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox/RtActiveSkill")
@@ -105,7 +105,7 @@ theme_override_constants/separation = 10
 [node name="LblTitle" type="Label" parent="Window/Layout/Rail/Margin/VBox" unique_id=827995003]
 layout_mode = 2
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 
 [node name="Rule" type="HSeparator" parent="Window/Layout/Rail/Margin/VBox" unique_id=140064538]
 layout_mode = 2
@@ -143,7 +143,7 @@ size_flags_vertical = 3
 custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
 
 [node name="BtnClose" type="Button" parent="Window/Layout/Rail/Margin/VBox" unique_id=1676939387]
@@ -181,7 +181,7 @@ theme_override_constants/separation = 8
 
 [node name="LblPoolCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Center" unique_id=2036215025]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 
 [node name="PoolList" type="Control" parent="Window/Layout/Content/VBox/Body/Center" unique_id=1217157172 node_paths=PackedStringArray("ScrollArea")]
 layout_mode = 2
@@ -215,22 +215,33 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 6
 
-[node name="Presenter" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=162115224 instance=ExtResource("4_presenter")]
-custom_minimum_size = Vector2(0, 112)
+[node name="HeaderRow" type="HBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview"]
 layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Presenter" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow" unique_id=162115224 instance=ExtResource("4_presenter")]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_vertical = 4
 FallbackPortrait = ExtResource("8_fallback")
 
-[node name="NameRow" type="HBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview"]
+[node name="MetaCol" type="VBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="NameRow" type="HBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow/MetaCol"]
 layout_mode = 2
 theme_override_constants/separation = 8
-alignment = 1
+alignment = 0
 
-[node name="LblName" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/NameRow" unique_id=566190417]
+[node name="LblName" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow/MetaCol/NameRow" unique_id=566190417]
 layout_mode = 2
-theme_override_font_sizes/font_size = 21
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 0
 
-[node name="StarBar" type="HBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/NameRow"]
+[node name="StarBar" type="HBoxContainer" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow/MetaCol/NameRow"]
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
@@ -240,12 +251,12 @@ FilledStarTexture = ExtResource("10_star_filled")
 EmptyStarTexture = ExtResource("11_star_empty")
 IconSize = Vector2(20, 20)
 
-[node name="LblInfo" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=1205366773]
-custom_minimum_size = Vector2(280, 0)
+[node name="LblInfo" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/HeaderRow/MetaCol" unique_id=1205366773]
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 0
 autowrap_mode = 3
 
 [node name="Rule" type="HSeparator" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview" unique_id=788363965]
@@ -276,14 +287,14 @@ theme_override_constants/separation = 4
 [node name="LblAttrsCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "UI_CHARACTER_ATTRS_TITLE"
 
 [node name="LblAttrs" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/AttrPanel/AttrScroll/AttrBox" unique_id=1663793200]
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
 
 [node name="VSep" type="VSeparator" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow"]
@@ -313,16 +324,16 @@ theme_override_constants/separation = 4
 [node name="LblActiveSkillCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "UI_CHARACTER_ACTIVE_SKILL_TITLE"
 
 [node name="RtActiveSkill" type="RichTextLabel" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/ActiveSkillBox"]
 layout_mode = 2
-theme_override_font_sizes/normal_font_size = 13
-theme_override_font_sizes/bold_font_size = 13
-theme_override_font_sizes/bold_italics_font_size = 13
-theme_override_font_sizes/italics_font_size = 13
-theme_override_font_sizes/mono_font_size = 13
+theme_override_font_sizes/normal_font_size = 12
+theme_override_font_sizes/bold_font_size = 12
+theme_override_font_sizes/bold_italics_font_size = 12
+theme_override_font_sizes/italics_font_size = 12
+theme_override_font_sizes/mono_font_size = 12
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
@@ -334,16 +345,16 @@ theme_override_constants/separation = 4
 [node name="LblPassivesCaption" type="Label" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "UI_CHARACTER_PASSIVES_TITLE"
 
 [node name="RtPassives" type="RichTextLabel" parent="Window/Layout/Content/VBox/Body/Right/VBox/Preview/SplitRow/SkillPanel/SkillScroll/SkillBox/PassiveBox"]
 layout_mode = 2
-theme_override_font_sizes/normal_font_size = 13
-theme_override_font_sizes/bold_font_size = 13
-theme_override_font_sizes/bold_italics_font_size = 13
-theme_override_font_sizes/italics_font_size = 13
-theme_override_font_sizes/mono_font_size = 13
+theme_override_font_sizes/normal_font_size = 12
+theme_override_font_sizes/bold_font_size = 12
+theme_override_font_sizes/bold_italics_font_size = 12
+theme_override_font_sizes/italics_font_size = 12
+theme_override_font_sizes/mono_font_size = 12
 bbcode_enabled = true
 fit_content = true
 scroll_active = false

@@ -96,6 +96,9 @@ public interface ICombatCondContext
     /// <summary>本轮弹珠累计 Count（向下取整）；无模拟上下文时为 0。</summary>
     int MarbleCount => 0;
 
+    /// <summary>队伍当前生命占最大生命上限的比例（[0, 1]）；无模拟上下文时为 1。</summary>
+    float TeamHpRatio => 1f;
+
     int OrbQueueCount => 0;
 
     bool HasChargePeg => false;

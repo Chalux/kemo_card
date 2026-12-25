@@ -1,6 +1,16 @@
-[gd_scene format=3]
+[gd_scene load_steps=5 format=3]
+
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Items/RunOptionCmp.cs" id="1"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2"]
+[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/UiPanelSurface.gdshader" id="3_surface"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_btn_surface"]
+resource_local_to_scene = true
+shader = ExtResource("3_surface")
+shader_parameter/bevel_strength = 0.65
+shader_parameter/lattice_strength = 0.03
+shader_parameter/border_sheen = 0.45
+
 [node name="RunOptionCmp" type="VBoxContainer" node_paths=PackedStringArray("_button", "_details")]
 texture_filter = 1
 layout_mode = 2
@@ -8,15 +18,18 @@ size_flags_horizontal = 3
 script = ExtResource("1")
 _button = NodePath("Button")
 _details = NodePath("Details")
+
 [node name="Button" type="Button" parent="."]
+material = SubResource("ShaderMaterial_btn_surface")
 custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
 script = ExtResource("2")
 EnableHoverScale = false
+
 [node name="Details" type="Label" parent="."]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"Caption"
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12

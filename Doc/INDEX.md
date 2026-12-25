@@ -2,7 +2,7 @@
 
 > Agent 请先读 [AGENT.md](AGENT.md)。本文列出活规格、进行中计划、导读与归档入口。
 
-**最后修订**：2026-12-23（完成第二批解除屏蔽，补充剩余 20 名屏蔽角色重做设计稿）
+**最后修订**：2026-12-24（新增框架代码全面审查记录）
 
 ---
 
@@ -57,7 +57,7 @@
 
 ## 审查记录（`Doc/reviews/`）
 
-[战斗审查](reviews/2026-10-06-combat-audit.md)、[Git 差异复查](reviews/2026-10-06-git-diff-review.md)、[UI 框架审查](reviews/2026-10-06-ui-framework-audit.md)、[UI 框架复查](reviews/2026-10-18-ui-framework-review.md)、[文档与代码一致性审查](reviews/2026-12-11-doc-code-consistency-audit.md)、[弹珠种族机制改动审查](reviews/2026-12-11-marble-race-change-review.md)；真实 Godot 节点检查入口见 [headless 回归说明](../Tests/kemo_card.Ui.Headless/README.md)。
+[战斗审查](reviews/2026-10-06-combat-audit.md)、[Git 差异复查](reviews/2026-10-06-git-diff-review.md)、[UI 框架审查](reviews/2026-10-06-ui-framework-audit.md)、[UI 框架复查](reviews/2026-10-18-ui-framework-review.md)、[文档与代码一致性审查](reviews/2026-12-11-doc-code-consistency-audit.md)、[弹珠种族机制改动审查](reviews/2026-12-11-marble-race-change-review.md)、[框架代码审查](reviews/2026-12-24-frame-code-audit.md)、[全模块代码审查](reviews/2026-12-24-full-module-code-review.md)；真实 Godot 节点检查入口见 [headless 回归说明](../Tests/kemo_card.Ui.Headless/README.md)。
 
 ## 维护
 

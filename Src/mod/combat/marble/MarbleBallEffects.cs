@@ -17,7 +17,8 @@ public readonly record struct MarbleBallPegStrikeEffectContext(
     MarblePeg Peg,
     MarbleVec Position,
     float RadiusScale,
-    List<MarbleEvent>? Events);
+    List<MarbleEvent>? Events,
+    MarbleVec PreImpactVelocity = default);
 
 /// <summary>
 /// 弹珠侧可扩展效果接口：把爆弹、连锁、首次碰撞生成及未来新机制统一到可组合管线中。
@@ -102,6 +103,44 @@ public sealed class MarbleBallChainEffect : IMarbleBallEffect
             context.Ball.Points,
             context.Ball.Color,
             context.Ball.Id,
+            context.Events);
+    }
+}
+
+/// <summary>弹珠自带浪潮效果（水族机制，带剩余次数，逐球独立克隆）。</summary>
+public sealed class MarbleBallWaveEffect : IMarbleBallEffect
+{
+    public MarbleBallWaveEffect(MarbleWaveSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        Spec = spec.Clone();
+    }
+
+    public MarbleWaveSpec Spec { get; }
+
+    public bool IsExhausted => Spec.RemainingCharges <= 0;
+
+    public IMarbleBallEffect Clone() => new MarbleBallWaveEffect(Spec);
+
+    public void OnPegStrike(in MarbleBallPegStrikeEffectContext context)
+    {
+        if (Spec.RemainingCharges <= 0)
+            return;
+
+        Spec.RemainingCharges--;
+        var velocity = context.PreImpactVelocity.LengthSquared > 1e-8f
+            ? context.PreImpactVelocity
+            : context.Ball.Velocity;
+        var direction = velocity.LengthSquared > 1e-8f ? -velocity.Normalized : new MarbleVec(0f, -1f);
+        context.Board.SpawnWave(
+            context.Peg.Position,
+            direction,
+            Spec.Size,
+            context.Ball.Points,
+            context.Ball.Color,
+            context.Ball.Id,
+            context.Peg.Id,
+            context.Ball.CountMultiplier,
             context.Events);
     }
 }

@@ -23,11 +23,15 @@ public partial class EnemyUnitCmp : BaseCmp
     [Export] private CharacterPresenter? _presenter;
     [Export] private Label? _lblName;
     [Export] private Label? _lblIntent;
+    [Export] private Control? _intentBadge;
+    [Export] private TextureRect? _intentIcon;
     [Export] private HpBarCmp? _hp;
     [Export] private BuffListCmp? _buffs;
     [Export] private Panel? _highlight;
     [Export] private Label? _focusMark;
     [Export] private TextureRect? _crosshair;
+
+    private static readonly Dictionary<EEnemyIntentKind, Texture2D?> IntentIconCache = [];
 
     /// <summary>点击回调（选目标态），参数为敌人索引。</summary>
     public Action<int>? Clicked { get; set; }
@@ -50,7 +54,11 @@ public partial class EnemyUnitCmp : BaseCmp
     private EnemyDto? _definition;
     private bool _targetable;
     private bool _marbleFocused;
+    private bool _dissolved;
+    private EEnemyIntentKind _lastIntentKind = EEnemyIntentKind.None;
+    private int _lastActionCount = -1;
     private Tween? _marbleFocusTween;
+    private Tween? _intentPulseTween;
 
     protected override void OnReady()
     {
@@ -77,6 +85,8 @@ public partial class EnemyUnitCmp : BaseCmp
     {
         _marbleFocusTween?.Kill();
         _marbleFocusTween = null;
+        _intentPulseTween?.Kill();
+        _intentPulseTween = null;
         KeywordTipService.Current?.HideTips(this);
     }
 
@@ -85,6 +95,9 @@ public partial class EnemyUnitCmp : BaseCmp
         EnemyIndex = enemyIndex;
         _unit = unit;
         _definition = definition;
+        _dissolved = false;
+        _lastIntentKind = EEnemyIntentKind.None;
+        _lastActionCount = -1;
         if (_lblName != null)
             _lblName.Text = CombatUnitFormat.DisplayName(definition?.DisplayNameId, unit.DefinitionId);
 
@@ -108,7 +121,14 @@ public partial class EnemyUnitCmp : BaseCmp
         _buffs?.Bind(_unit.Buffs.Visible);
         Visible = _unit.IsAlive;
         if (_unit.IsAlive)
+        {
             Modulate = Modulate with { A = 1f };
+            if (_dissolved)
+            {
+                _dissolved = false;
+                _presenter?.ResetVisualEffects();
+            }
+        }
     }
 
     /// <summary>
@@ -182,6 +202,16 @@ public partial class EnemyUnitCmp : BaseCmp
 
     public Task ShakeAsync(float duration) => UnitTweens.ShakeAsync(this, 8f, duration);
 
+    public Task PlayHitImpactAsync(float duration)
+    {
+        var shake = UnitTweens.HitSquashAndShakeAsync(this, 9f, duration);
+        var flash = _presenter?.PlayHitFlashAsync(duration) ?? Task.CompletedTask;
+        return Task.WhenAll(shake, flash);
+    }
+
+    public Task PlayTelegraphAsync(float duration) =>
+        _presenter?.PlayTelegraphAsync(KemoPalette.Danger, duration) ?? Task.CompletedTask;
+
     public void SetLifeBarColor(int index, int count)
     {
         _hp?.SetLifeBarColors(index, count);
@@ -189,21 +219,132 @@ public partial class EnemyUnitCmp : BaseCmp
 
     public void SetIntent(EnemyIntentChangedEvent? intent)
     {
-        if (_lblIntent is null)
+        if (_lblIntent is not null)
+        {
+            _lblIntent.Text = intent is { AwaitingLifeBar: true }
+                ? Localization.Tr("UI_COMBAT_INTENT_LIFE_BAR")
+                : intent is null || string.IsNullOrWhiteSpace(intent.SkillNameId)
+                    ? Localization.Tr("UI_COMBAT_INTENT_NONE")
+                    : string.Format(Localization.Tr("UI_COMBAT_INTENT_SKILL"), Localization.Tr(intent.SkillNameId), intent.ActionCount);
+            _lblIntent.TooltipText = intent is not null && !string.IsNullOrWhiteSpace(intent.SkillDescriptionId)
+                ? Localization.Tr(intent.SkillDescriptionId) : _lblIntent.Text;
+        }
+
+        UpdateIntentBadge(intent);
+    }
+
+    private void UpdateIntentBadge(EnemyIntentChangedEvent? intent)
+    {
+        if (_intentBadge is null)
             return;
-        _lblIntent.Text = intent is { AwaitingLifeBar: true }
-            ? Localization.Tr("UI_COMBAT_INTENT_LIFE_BAR")
-            : intent is null || string.IsNullOrWhiteSpace(intent.SkillNameId)
-                ? Localization.Tr("UI_COMBAT_INTENT_NONE")
-                : string.Format(Localization.Tr("UI_COMBAT_INTENT_SKILL"), Localization.Tr(intent.SkillNameId), intent.ActionCount);
-        _lblIntent.TooltipText = intent is not null && !string.IsNullOrWhiteSpace(intent.SkillDescriptionId)
-            ? Localization.Tr(intent.SkillDescriptionId) : _lblIntent.Text;
+
+        var kind = ResolveIntentKind(intent);
+        var actionCount = intent?.ActionCount ?? -1;
+        var changed = kind != _lastIntentKind || actionCount != _lastActionCount;
+        _lastIntentKind = kind;
+        _lastActionCount = actionCount;
+
+        if (kind == EEnemyIntentKind.None)
+        {
+            _intentPulseTween?.Kill();
+            _intentPulseTween = null;
+            _intentBadge.Visible = false;
+            return;
+        }
+
+        _intentBadge.Visible = true;
+        var tint = ResolveIntentColor(kind);
+        _intentBadge.SelfModulate = tint;
+        if (_intentIcon is not null)
+        {
+            _intentIcon.Texture = LoadIntentIcon(kind);
+            _intentIcon.SelfModulate = tint;
+        }
+
+        if (changed && IsInsideTree())
+            UiJuice.PlayPop(_intentBadge, peakScale: 1.22f, duration: 0.22f);
+
+        _intentPulseTween?.Kill();
+        _intentPulseTween = null;
+        if (intent is { ActionCount: 1, AwaitingLifeBar: false } && IsInsideTree())
+        {
+            UiJuice.CenterPivot(_intentBadge);
+            _intentPulseTween = _intentBadge.CreateTween().SetLoops();
+            _intentPulseTween.TweenProperty(_intentBadge, Control.PropertyName.Scale.ToString(), new Vector2(1.08f, 1.08f), 0.55f)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            _intentPulseTween.TweenProperty(_intentBadge, Control.PropertyName.Scale.ToString(), Vector2.One, 0.55f)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        }
+        else
+        {
+            _intentBadge.Scale = Vector2.One;
+        }
+    }
+
+    private static EEnemyIntentKind ResolveIntentKind(EnemyIntentChangedEvent? intent)
+    {
+        if (intent is null)
+            return EEnemyIntentKind.None;
+        if (intent.IntentKind != EEnemyIntentKind.None)
+            return intent.IntentKind;
+        if (intent.AwaitingLifeBar)
+            return EEnemyIntentKind.LifeBar;
+        return string.IsNullOrWhiteSpace(intent.SkillNameId) ? EEnemyIntentKind.None : EEnemyIntentKind.Special;
+    }
+
+    private static Color ResolveIntentColor(EEnemyIntentKind kind) => kind switch
+    {
+        EEnemyIntentKind.Attack or EEnemyIntentKind.MultiAttack => KemoPalette.Danger,
+        EEnemyIntentKind.Defend => new Color("6ec6ff"),
+        EEnemyIntentKind.Heal => KemoPalette.Heal,
+        EEnemyIntentKind.Buff => KemoPalette.Accent,
+        EEnemyIntentKind.Debuff => new Color("c57bff"),
+        EEnemyIntentKind.Summon or EEnemyIntentKind.Special => new Color("5ce1e6"),
+        EEnemyIntentKind.LifeBar => new Color("ffd166"),
+        _ => Colors.White,
+    };
+
+    private static Texture2D? LoadIntentIcon(EEnemyIntentKind kind)
+    {
+        if (IntentIconCache.TryGetValue(kind, out var cached))
+            return cached;
+
+        var file = kind switch
+        {
+            EEnemyIntentKind.Attack => "intent_attack.svg",
+            EEnemyIntentKind.MultiAttack => "intent_multi_attack.svg",
+            EEnemyIntentKind.Defend => "intent_defend.svg",
+            EEnemyIntentKind.Heal => "intent_heal.svg",
+            EEnemyIntentKind.Buff => "intent_buff.svg",
+            EEnemyIntentKind.Debuff => "intent_debuff.svg",
+            EEnemyIntentKind.Summon => "intent_summon.svg",
+            EEnemyIntentKind.LifeBar => "intent_lifebar.svg",
+            EEnemyIntentKind.Special => "intent_special.svg",
+            _ => null,
+        };
+
+        Texture2D? texture = null;
+        if (file is not null)
+        {
+            var path = $"res://Resource/Asset/Icon/Intent/{file}";
+            if (ResourceLoader.Exists(path))
+                texture = ResourceLoader.Load<Texture2D>(path);
+        }
+
+        IntentIconCache[kind] = texture;
+        return texture;
     }
 
     public Task LungeAsync(float duration) => UnitTweens.PulseAsync(this, 1.08f, duration);
 
-    /// <summary>阵亡退场：淡出到完全透明（随后的 <see cref="Refresh"/> 隐藏并释放占位）。</summary>
-    public Task FadeOutAsync(float duration) => UnitTweens.FadeAsync(this, 0f, duration);
+    /// <summary>阵亡退场：播放像素溶解 + 淡出（随后的 <see cref="Refresh"/> 隐藏并释放占位）。</summary>
+    public Task FadeOutAsync(float duration)
+    {
+        _dissolved = true;
+        var dissolve = _presenter?.PlayDissolveOutAsync(duration) ?? Task.CompletedTask;
+        var fade = UnitTweens.FadeAsync(this, 0f, duration);
+        return Task.WhenAll(dissolve, fade);
+    }
 
     #region 悬停属性摘要
 

@@ -131,6 +131,15 @@ internal sealed class CombatCondContext : ICombatCondContext
 
     public int MarbleCount => MarbleBoard.FloorCount(_simulation.Marble.Count);
 
+    public float TeamHpRatio
+    {
+        get
+        {
+            var maxHp = _simulation.PlayerTeam.Asc.GetCurrentValue(KemoCard.Frame.Gas.AttributeIds.MaxHealth);
+            return maxHp > 0f ? _simulation.PlayerTeam.SharedHpExact / maxHp : 0f;
+        }
+    }
+
     public int OrbQueueCount => _simulation.Orbs.Queue.Count;
 
     public bool HasChargePeg => _simulation.Marble.HasChargePeg();

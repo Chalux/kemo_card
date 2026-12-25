@@ -11,7 +11,10 @@ public readonly record struct RunMapNodeView(
     string Tooltip,
     bool Disabled,
     string ThemeVariation,
-    Texture2D? Icon = null);
+    Texture2D? Icon = null,
+    bool Completed = false,
+    bool IsActive = false,
+    Color? AccentColor = null);
 
 /// <summary>
 /// 冒险地图单条分支预制体：左侧路线选择按钮 + 右侧由 <see cref="UiNodePool{T}"/> 驱动的步骤节点列表，
@@ -39,6 +42,9 @@ public partial class RunMapBranchCmp : VBoxContainer
 
     /// <summary>路线按钮被悬停或获得焦点时上报，用于在地图底层叠加该路线的光幕。</summary>
     public Action<int, bool>? HoverChanged { get; set; }
+
+    /// <summary>悬停某节点时上报其主题强调色，供地图提灯联动变色。</summary>
+    public Action<Color?>? NodeHoverTintChanged { get; set; }
 
     public override void _EnterTree()
     {
@@ -98,9 +104,19 @@ public partial class RunMapBranchCmp : VBoxContainer
             button.Disabled = view.Disabled;
             button.ThemeTypeVariation = view.ThemeVariation;
             if (button is RunMapNodeBtn badge)
-                badge.BindVisual(view.Icon, view.Text, view.Disabled);
+            {
+                var visualState = view.IsActive ? EMapNodeVisualState.Active
+                    : view.Completed ? EMapNodeVisualState.Completed
+                    : !view.Disabled ? EMapNodeVisualState.Available
+                    : EMapNodeVisualState.Locked;
+                badge.BindVisual(view.Icon, view.Text, view.Disabled, visualState, view.AccentColor);
+                var tint = view.AccentColor;
+                badge.HoverChanged = hovered => NodeHoverTintChanged?.Invoke(hovered ? tint : null);
+            }
             else
+            {
                 button.Text = view.Text;
+            }
         });
     }
 
@@ -123,6 +139,7 @@ public partial class RunMapBranchCmp : VBoxContainer
         BranchSelected = null;
         NodeOpened = null;
         HoverChanged = null;
+        NodeHoverTintChanged = null;
         _hovered = false;
         _focused = false;
     }

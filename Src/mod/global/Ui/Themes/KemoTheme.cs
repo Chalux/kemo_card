@@ -35,6 +35,7 @@ public static class KemoTheme
     public const string MapNodeVariation = "MapNode";
     public const string SelectedVariation = "Selected";
     public const string CaptionVariation = "Caption";
+    public const string SectionTitleVariation = "SectionTitle";
     public const string DangerTextVariation = "DangerText";
     public const string QuietTextVariation = "QuietText";
 }

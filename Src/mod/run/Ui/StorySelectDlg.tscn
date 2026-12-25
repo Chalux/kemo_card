@@ -137,7 +137,7 @@ text = "UI_STORY_DETAILS"
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 28
 autowrap_mode = 3
 
 [node name="Rule" type="HSeparator" parent="Window/Layout/Content/VBox/StoryCard/VBox"]
@@ -152,7 +152,7 @@ columns = 2
 [node name="AuthorLabel" type="Label" parent="Window/Layout/Content/VBox/StoryCard/VBox/Form"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "UI_STORY_AUTHOR"
 
 [node name="AuthorValue" type="Label" parent="Window/Layout/Content/VBox/StoryCard/VBox/Form"]
@@ -162,7 +162,7 @@ size_flags_horizontal = 3
 [node name="ModLabel" type="Label" parent="Window/Layout/Content/VBox/StoryCard/VBox/Form"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "UI_STORY_MOD"
 
 [node name="ModValue" type="Label" parent="Window/Layout/Content/VBox/StoryCard/VBox/Form"]
@@ -172,7 +172,7 @@ size_flags_horizontal = 3
 [node name="ModeLabel" type="Label" parent="Window/Layout/Content/VBox/StoryCard/VBox/Form"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "UI_STORY_MODE"
 
 [node name="ModeValue" type="Label" parent="Window/Layout/Content/VBox/StoryCard/VBox/Form"]
@@ -186,7 +186,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="UnlockHint" type="Label" parent="Window/Layout/Content/VBox/StoryCard/VBox"]
@@ -217,7 +217,7 @@ size_flags_horizontal = 3
 [node name="BtnConfirm" type="Button" parent="Window/Layout/Content/VBox/Footer"]
 custom_minimum_size = Vector2(180, 46)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "UI_RUN_START"
 disabled = true
 script = ExtResource("2_kbtn")

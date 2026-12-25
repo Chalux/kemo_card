@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/HpBarCmp.cs" id="1_script"]
 
-[node name="HpBarCmp" type="Control" node_paths=PackedStringArray("_bar", "_lblValue")]
+[node name="HpBarCmp" type="Control" node_paths=PackedStringArray("_bar", "_trailOverlay", "_lblValue")]
 custom_minimum_size = Vector2(120, 22)
 layout_mode = 3
 anchors_preset = 0
@@ -11,9 +11,29 @@ offset_bottom = 22.0
 mouse_filter = 2
 script = ExtResource("1_script")
 _bar = NodePath("Bar")
+_trailOverlay = NodePath("TrailOverlay")
 _lblValue = NodePath("Value")
 
 [node name="Bar" type="ProgressBar" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+max_value = 1.0
+value = 1.0
+show_percentage = false
+
+[node name="TrailOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.94, 0.78, 0.9)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,6 +56,6 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1

@@ -14,6 +14,8 @@ public partial class SoundManager : Node, ISoundService
 
     private readonly AudioStreamPlayer _bgm;
     private readonly AudioStreamPlayer _ambient;
+    private readonly AudioStreamPlayer _cuePlayer;
+    private readonly UiCombatAudioSynth _cueSynth = new();
     private readonly List<AudioStreamPlayer> _sfxPool = new();
     private readonly Dictionary<string, AudioStream> _cache = new();
     private readonly LinkedList<string> _cacheOrder = new();
@@ -26,6 +28,7 @@ public partial class SoundManager : Node, ISoundService
         // 在进树前创建子播放器，避免 AddChild 后立刻 Apply Settings 时 _Ready 尚未执行
         _bgm = CreatePlayer("BgmPlayer", "Sound");
         _ambient = CreatePlayer("AmbientPlayer", "Sound");
+        _cuePlayer = CreatePlayer("CuePlayer", "SFX");
         for (var i = 0; i < SfxPoolSize; i++)
         {
             _sfxPool.Add(CreatePlayer($"SfxPlayer_{i}", "SFX"));
@@ -60,6 +63,9 @@ public partial class SoundManager : Node, ISoundService
         player.Stream = stream;
         player.Play();
     }
+
+    public void PlayCue(string cueId, float pitchScale = 1f, float volumeDb = 0f) =>
+        _cueSynth.Play(_cuePlayer, cueId, pitchScale, volumeDb);
 
     private void PlayOn(AudioStreamPlayer player, string resourcePath)
     {

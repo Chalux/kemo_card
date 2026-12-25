@@ -1,4 +1,5 @@
 using Godot;
+using KemoCard.Frame.Audio;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
@@ -14,6 +15,8 @@ public partial class CombatWin
     private CardDrag? _drag;
     private Vector2 _aimPoint;
     private bool _dropValid;
+    private float _aimFlowTime;
+    private CombatTargetRef? _aimTarget;
 
     #region 手牌拖放
 
@@ -35,6 +38,7 @@ public partial class CombatWin
         SyncFromState();
         _drag = new CardDrag(hand, hand.SlotIndex, choice, card, aimed);
         hand.BeginDrag();
+        UpdateAllyEnergyPreviews(simulation);
         _aimPoint = _dropSurface.GetLocalMousePosition();
         _dropValid = false;
         _dropSurface.Show();
@@ -49,8 +53,12 @@ public partial class CombatWin
         if (!drag.Aimed)
             drag.Hand.FollowPointer(canvasPoint);
         _aimPoint = point;
+        var wasValid = _dropValid;
         _dropValid = TryResolveDrop(canvasPoint, data, out var target);
-        drag.Hand.SetPreviewTarget(_dropValid ? target : null);
+        _aimTarget = _dropValid ? target : null;
+        if (!wasValid && _dropValid)
+            Sound.PlayCue(SoundCues.AimLock);
+        drag.Hand.SetPreviewTarget(_aimTarget);
         _dropSurface.QueueRedraw();
         return _dropValid;
     }
@@ -114,12 +122,58 @@ public partial class CombatWin
         if (returnToHand)
             drag.Hand.EndDrag();
         ClearPendingState();
+        UpdateAllyEnergyPreviews(Simulation);
+    }
+
+    private static int ComputeCardEnergyPreviewCost(CombatSimulation simulation, int owner, int handSlotIndex, CardDto card)
+    {
+        if (owner < 0 || owner >= simulation.PlayerTeam.Characters.Count)
+            return 0;
+
+        var character = simulation.PlayerTeam.Characters[owner];
+        if (card.CostType == ECostType.X)
+            return Math.Max(0, character.AvailableEnergy);
+
+        if (card.CostType != ECostType.Energy)
+            return 0;
+
+        if (handSlotIndex >= 0 && handSlotIndex < character.HandSlots.Count)
+            return CardCostCalculator.Compute(simulation, owner, character.HandSlots[handSlotIndex], card);
+
+        return CardCostCalculator.Compute(card);
+    }
+
+    /// <summary>根据当前拖拽或待选目标卡牌，刷新对应友方角色头顶能量条的预计扣除高亮。</summary>
+    private void UpdateAllyEnergyPreviews(CombatSimulation? simulation)
+    {
+        var previewOwner = -1;
+        var previewCost = 0;
+
+        if (simulation is not null && _drag is { } drag)
+        {
+            previewOwner = drag.Choice.CharacterIndex;
+            previewCost = ComputeCardEnergyPreviewCost(simulation, previewOwner, drag.SlotIndex, drag.Card);
+        }
+        else if (simulation is not null && _ui?.PendingMode == ECombatPendingMode.PickTarget
+            && _ui.PendingCard is { } pending
+            && TryGetPendingCard(simulation, out var pendingCard, out var pendingSlot))
+        {
+            previewOwner = pending.CharacterIndex;
+            previewCost = ComputeCardEnergyPreviewCost(simulation, previewOwner, pendingSlot, pendingCard);
+        }
+
+        for (var i = 0; i < _allyPool.ActiveCount; i++)
+        {
+            var ally = _allyPool.Items[i];
+            ally.SetEnergyPreview(ally.SlotIndex == previewOwner ? previewCost : 0);
+        }
     }
 
     private void CancelCardDrag()
     {
         if (_drag is null)
             return;
+        Sound.PlayCue(SoundCues.UiCancel);
         GetViewport().GuiCancelDrag();
         // 引擎通常同步发 DragEnd；窗口失焦时也可能已先清掉原生拖放。
         if (_drag is not null)
@@ -167,11 +221,13 @@ public partial class CombatWin
         if (_drag is not { } drag || _dropSurface is not { } surface || _battlefield is null)
             return;
         var toLocal = surface.GetGlobalTransformWithCanvas().AffineInverse();
-        var color = _dropValid ? KemoPalette.Accent : KemoPalette.TextSecondary;
+        var color = _dropValid
+            ? _aimTarget is { Side: ECombatSide.Enemy } ? KemoPalette.Danger : KemoPalette.Accent
+            : KemoPalette.TextSecondary;
         if (!drag.Aimed)
         {
             var rect = (toLocal * _battlefield.GetGlobalTransformWithCanvas()) * new Rect2(Vector2.Zero, _battlefield.Size);
-            surface.DrawRect(rect, color with { A = _dropValid ? 0.8f : 0.35f }, false, 2f);
+            surface.DrawRect(rect, color with { A = _dropValid ? 0.85f : 0.35f }, false, _dropValid ? 3f : 2f);
             return;
         }
 
@@ -182,15 +238,34 @@ public partial class CombatWin
         if (direction.IsZeroApprox())
             direction = Vector2.Up;
         var basePoint = _aimPoint - direction * 13f;
-        var dots = Mathf.Clamp((int)(start.DistanceTo(basePoint) / 13f), 3, 60);
-        for (var i = 0; i < dots; i++)
+        var dotCount = Mathf.Clamp((int)(start.DistanceTo(basePoint) / 18f), 4, 36);
+        var phase = (_aimFlowTime * 2.2f) % 1f;
+        for (var i = 0; i < dotCount; i++)
         {
-            var t = (float)i / dots;
+            var t = (i + phase) / dotCount;
+            if (t >= 0.99f)
+                continue;
             var center = start.Lerp(control, t).Lerp(control.Lerp(basePoint, t), t);
-            surface.DrawCircle(center, Mathf.Lerp(2f, 4f, t), color, antialiased: true);
+            var radius = Mathf.Lerp(2.4f, 4.4f, t);
+            surface.DrawCircle(center, radius * 1.75f, color with { A = 0.24f }, antialiased: true);
+            surface.DrawCircle(center, radius, color, antialiased: true);
         }
-        var wing = direction.Orthogonal() * 7f;
+
+        var wing = direction.Orthogonal() * 7.5f;
         surface.DrawColoredPolygon([_aimPoint, basePoint + wing, basePoint - wing], color);
+
+        if (_dropValid)
+        {
+            var ringRadius = 15f + 2f * MathF.Sin(_aimFlowTime * 8f);
+            surface.DrawArc(_aimPoint, ringRadius, 0f, MathF.Tau, 24, color with { A = 0.72f }, 2f, antialiased: true);
+            var spin = _aimFlowTime * 2.8f;
+            for (var k = 0; k < 4; k++)
+            {
+                var ang = spin + k * (MathF.PI * 0.5f);
+                var dir = new Vector2(MathF.Cos(ang), MathF.Sin(ang));
+                surface.DrawLine(_aimPoint + dir * (ringRadius - 4f), _aimPoint + dir * (ringRadius + 5f), color, 2f, antialiased: true);
+            }
+        }
     }
 
     #endregion

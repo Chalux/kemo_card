@@ -216,6 +216,9 @@ public sealed partial class RunMod : BaseMod
         yield return UIRegistration.Dialog(FeatureId, RunUiIds.Consumable, "Src/mod/run/Ui/Items")
             with
         { OpenOpt = new UIOpenOpt { CacheTime = 0 } };
+        yield return UIRegistration.Dialog(FeatureId, RunUiIds.NodeDialog, "Src/mod/run/Ui")
+            with
+        { OpenOpt = new UIOpenOpt { CacheTime = 0 } };
         yield return UIRegistration.Window(FeatureId, RunUiIds.RunMain, "Src/mod/run/Ui")
             with
         { OpenOpt = new UIOpenOpt { CacheTime = 0 } };
@@ -241,6 +244,11 @@ public sealed partial class RunMod : BaseMod
 
         // 战斗界面：随一场战斗存亡（敌人节点按当场战斗动态生成），关闭即销毁。
         yield return UIRegistration.Window(FeatureId, RunUiIds.Combat, "Src/mod/run/Ui/Combat")
+            with
+        { OpenOpt = new UIOpenOpt { CacheTime = 0 } };
+
+        // 战斗日志浮层：每次打开都重新读取当前模拟器的日志与统计。
+        yield return UIRegistration.Dialog(FeatureId, RunUiIds.CombatLog, "Src/mod/run/Ui/Combat")
             with
         { OpenOpt = new UIOpenOpt { CacheTime = 0 } };
     }

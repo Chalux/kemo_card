@@ -23,6 +23,7 @@ public sealed class BuffRuntime
     private readonly GameDefinitionRegistry _registry;
     private readonly CombatEffectExecutor _executor;
     private bool _refreshingEnemyPresence;
+    private bool _refreshingTeamHp;
 
     public BuffRuntime(GameDefinitionRegistry registry, CombatEffectExecutor executor)
     {
@@ -365,6 +366,23 @@ public sealed class BuffRuntime
         RefreshTeamStackScaledModifiers(simulation);
         if (simulation.Phase == KemoCard.Mod.Combat.StateMachine.ECombatPhase.Player)
             simulation.EnemyIntents.RefreshAll();
+    }
+
+    /// <summary>队伍共享生命变化后立即同步生命比例条件（如 TeamHpRatioAtMost）。</summary>
+    internal void RefreshTeamHpDormancy(CombatSimulation simulation)
+    {
+        if (_refreshingTeamHp)
+            return;
+        _refreshingTeamHp = true;
+        try
+        {
+            foreach (var (holder, container, _) in SnapshotContainers(simulation))
+            {
+                if (holder.Side == ECombatSide.Player)
+                    container.EvaluateDormancy(BuildConditionContext(simulation, holder), BuiltinCombatConditions.TeamHpRatioAtMost);
+            }
+        }
+        finally { _refreshingTeamHp = false; }
     }
 
     /// <summary>回合开始：重估休眠 + 触发 onTurnStart（支持 per-effect <c>turnInterval</c> 按波内回合计数分档触发）。</summary>

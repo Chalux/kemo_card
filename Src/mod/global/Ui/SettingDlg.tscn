@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/SettingToggleRow.tscn" id="4_toggle"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/SettingSliderRow.tscn" id="5_slider"]
 
-[node name="SettingDlg" type="Control" node_paths=PackedStringArray("_tabs", "_rowContainer")]
+[node name="SettingDlg" type="Control" node_paths=PackedStringArray("_tabs", "_rowContainer", "_audioRowContainer", "_gameRowContainer")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -17,6 +17,8 @@ grow_vertical = 2
 script = ExtResource("1_olhfn")
 _tabs = NodePath("Window/Margin/VBox/TabContainer")
 _rowContainer = NodePath("Window/Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Sheet/SettingVBoxContainer")
+_audioRowContainer = NodePath("Window/Margin/VBox/TabContainer/UI_SETTING_TAB_AUDIO/ScrollContainer/Sheet/SettingVBoxContainer")
+_gameRowContainer = NodePath("Window/Margin/VBox/TabContainer/UI_SETTING_TAB_GAME/ScrollContainer/Sheet/SettingVBoxContainer")
 _dropdownRowScene = ExtResource("3_dropdown")
 _toggleRowScene = ExtResource("4_toggle")
 _sliderRowScene = ExtResource("5_slider")
@@ -112,5 +114,55 @@ size_flags_vertical = 0
 theme_type_variation = &"SunkenContainer"
 
 [node name="SettingVBoxContainer" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_MENU_MAIN_SETTING/ScrollContainer/Sheet"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="UI_SETTING_TAB_AUDIO" type="MarginContainer" parent="Window/Margin/VBox/TabContainer"]
+visible = false
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+metadata/_tab_index = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Window/Margin/VBox/TabContainer/UI_SETTING_TAB_AUDIO"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Sheet" type="PanelContainer" parent="Window/Margin/VBox/TabContainer/UI_SETTING_TAB_AUDIO/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+theme_type_variation = &"SunkenContainer"
+
+[node name="SettingVBoxContainer" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_SETTING_TAB_AUDIO/ScrollContainer/Sheet"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="UI_SETTING_TAB_GAME" type="MarginContainer" parent="Window/Margin/VBox/TabContainer"]
+visible = false
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+metadata/_tab_index = 2
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Window/Margin/VBox/TabContainer/UI_SETTING_TAB_GAME"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Sheet" type="PanelContainer" parent="Window/Margin/VBox/TabContainer/UI_SETTING_TAB_GAME/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+theme_type_variation = &"SunkenContainer"
+
+[node name="SettingVBoxContainer" type="VBoxContainer" parent="Window/Margin/VBox/TabContainer/UI_SETTING_TAB_GAME/ScrollContainer/Sheet"]
 layout_mode = 2
 theme_override_constants/separation = 0

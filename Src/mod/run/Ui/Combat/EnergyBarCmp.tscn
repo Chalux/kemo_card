@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/EnergyBarCmp.cs" id="1_script"]
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/EnergyBarFillCmp.cs" id="2_fill"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Icon/Hud/hud_energy.svg" id="3_icon"]
+
+[node name="EnergyBarCmp" type="Control" node_paths=PackedStringArray("_bar", "_lblValue", "_icon")]
+texture_filter = 1
+custom_minimum_size = Vector2(104, 20)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 104.0
+offset_bottom = 20.0
+mouse_filter = 2
+script = ExtResource("1_script")
+_bar = NodePath("Row/Bar")
+_lblValue = NodePath("Row/Value")
+_icon = NodePath("Row/Icon")
+
+[node name="Bg" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"Nameplate"
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 2.0
+offset_right = -4.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="Row"]
+self_modulate = Color(1, 0.85, 0.35, 1)
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bar" type="Control" parent="Row"]
+custom_minimum_size = Vector2(40, 10)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("2_fill")
+
+[node name="Value" type="Label" parent="Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.12, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "0/0"
+horizontal_alignment = 2
+vertical_alignment = 1

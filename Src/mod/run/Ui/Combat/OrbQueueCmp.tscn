@@ -71,6 +71,7 @@ theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 
 [node name="Hint" type="Label" parent="Margin/VBox"]
+visible = false
 custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 mouse_filter = 2

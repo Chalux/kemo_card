@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Tip/KeywordTipLayer.tscn" id="2_tip"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Toast/ToastLayer.tscn" id="3_toast"]
 [ext_resource type="Environment" path="res://Resource/Asset/Theme/kemo_environment.tres" id="4_env"]
+[ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/ScreenTransitionLayer.tscn" id="5_transition"]
 
 [node name="MainRoot" type="Control" unique_id=1651992361]
 layout_mode = 3
@@ -15,6 +16,7 @@ grow_vertical = 2
 script = ExtResource("1_55wfv")
 _keywordTipLayerScene = ExtResource("2_tip")
 _toastLayerScene = ExtResource("3_toast")
+_transitionLayerScene = ExtResource("5_transition")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1600074408]
 environment = ExtResource("4_env")

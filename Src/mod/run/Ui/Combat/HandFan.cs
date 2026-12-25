@@ -11,6 +11,8 @@ public partial class HandFan : Container
     [Export] private float _arcDropFactor = 1.1f;
 
     private readonly List<HandSlotCmp> _visibleCards = [];
+    private int _lastVisibleCount;
+    private Vector2 _lastSize;
 
     public override void _Notification(int what)
     {
@@ -26,9 +28,18 @@ public partial class HandFan : Container
         }
 
         if (_visibleCards.Count == 0)
+        {
+            _lastVisibleCount = 0;
+            _lastSize = Size;
             return;
+        }
 
         var count = _visibleCards.Count;
+        // 仅在手牌数量增减（抽牌/出牌/弃牌）且容器尺寸未突变时平滑补位；窗口缩放立即贴合，避免拖拽失准。
+        var animate = _lastVisibleCount > 0 && count != _lastVisibleCount && Size.IsEqualApprox(_lastSize);
+        _lastVisibleCount = count;
+        _lastSize = Size;
+
         var size = _visibleCards[0].GetCombinedMinimumSize();
         var half = (count - 1) * 0.5f;
         var angle = Mathf.Min(_maxFanAngleDeg, half * _angleStepDeg);
@@ -40,7 +51,7 @@ public partial class HandFan : Container
             var x = (Size.X - size.X) * 0.5f + (i - half) * step;
             var y = Size.Y - size.Y + side * side * angle * _arcDropFactor;
             _visibleCards[i].Size = size;
-            _visibleCards[i].SetFanPose(new Vector2(x, y), Mathf.DegToRad(side * angle));
+            _visibleCards[i].SetFanPose(new Vector2(x, y), Mathf.DegToRad(side * angle), animate);
         }
     }
 }

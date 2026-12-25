@@ -21,4 +21,10 @@ public static class RunUiIds
 
     /// <summary>战斗界面（Run 规格 §14）：阶段进入 Battle 时打开，随一场战斗存亡。场景在 <c>Src/mod/run/Ui/Combat</c>。</summary>
     public const string Combat = "CombatWin";
+
+    /// <summary>战斗日志与统计浮层：半透明底 + 统计摘要 + 日志列表。</summary>
+    public const string CombatLog = "RunCombatLogDlg";
+
+    /// <summary>独立的事件 / 商店 / 明牌奖励弹窗，避免与地图抢占同一容器。</summary>
+    public const string NodeDialog = "RunNodeDlg";
 }

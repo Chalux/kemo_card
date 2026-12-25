@@ -1256,10 +1256,10 @@ mod 侧统一入口是 `Src\mod\combat\effects\DamageScaling.cs`（直伤 / 普�
   - `movevoidfloor`：仅调整底墙高度，不改变已赋予的生命周期；未开启虚无时该操作空过。
 - **弹珠特殊改造（`MarbleBallTraits`）**：按位标志，可同时携带：
   - `IgnoreGravity`（移除重力）：球按当前速度直线飞行，不再受盘面重力影响；撞墙 / 撞钉反弹仍按普通规则。
-  - `GhostThroughPegs`（幽体穿钉）：球不与撞钉发生物理碰撞、不被撞钉推出，也不参与合并后的球位推出；但**仍会触发撞钉三段式钩子与全部计分 / 附加效果**（`OnPegStruckByBall` → `OnPegHit` → `OnPegScored`、CP / SCP、爆弹 / 连锁 / 充能 / 播种），按正常接触去重。
+  - `GhostThroughPegs`（幽体）：球不与撞钉发生物理碰撞、不被撞钉推出，也不参与合并后的球位推出；但**仍会触发撞钉三段式钩子与全部计分 / 附加效果**（`OnPegStruckByBall` → `OnPegHit` → `OnPegScored`、CP / SCP、爆弹 / 连锁 / 充能 / 播种），按正常接触去重。
   - 特殊改造随弹珠属性携带，可由 `EnqueueMarbleBall` 的 `traits` 参数在入队时指定，或由 `ModifyMarbleBoard` 的 `applyballtraits` 对 `queued` / `active` / `all` 弹珠追加 / 覆盖；`replace` 为 `true` 时覆盖既有标志，否则按位或。场上分裂 / 衍生球默认继承母球的特殊改造与生命周期。
   - `traits` 支持枚举名、逗号分隔名与 JSON 数组；`IgnoreGravity` / `GhostThroughPegs` 同时接受 `NoGravity` / `Ghost` 等别名。
-- **与虚无的联动**：虚无负责「不落盘 + 生命周期」，特殊改造负责「怎么飞 / 怎么穿钉」；两者可独立开启。幽体穿钉的球在虚无底墙上仍会正常反弹。
+- **与虚无的联动**：虚无负责「不落盘 + 生命周期」，特殊改造负责「怎么飞 / 怎么穿钉」；两者可独立开启。幽体的球在虚无底墙上仍会正常反弹，且与墙壁（含虚无底墙）碰撞时会按 `GhostWallMomentumRetention`（默认 `0.92`）产生轻微的额外动量损耗。
 
 #### 植物族：特殊碰撞物生成 · 撞钉数值成长
 

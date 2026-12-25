@@ -62,6 +62,25 @@ public static class RunRuntime
     /// </summary>
     public static bool HasSave => SaveService.Exists;
 
+    /// <summary>轻量读取存档摘要（不创建会话），供主菜单「继续游戏」按钮下方展示。</summary>
+    public static bool TryPeekSaveSummary(out string storyId, out int currentRing, out int maxRing)
+    {
+        storyId = string.Empty;
+        currentRing = 0;
+        maxRing = 0;
+        if (!HasSave)
+            return false;
+
+        var dto = SaveService.LoadOrDefault();
+        if (string.IsNullOrEmpty(dto.RunId))
+            return false;
+
+        storyId = dto.StoryId;
+        currentRing = dto.CurrentRing;
+        maxRing = dto.MaxRing;
+        return true;
+    }
+
     public static RunController CreateNew(string storyId, int seed, IReadOnlyList<CharacterDto> candidates)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(storyId);

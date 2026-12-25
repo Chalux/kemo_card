@@ -46,8 +46,25 @@ public sealed class MarbleRuntime
     /// <summary>场上活跃的特殊碰撞物（植物族播种 / 玉米粒 / 石榴籽）。</summary>
     public IReadOnlyList<MarbleSpecialObject> SpecialObjects => _board.SpecialObjects;
 
-    /// <summary>场上是否还有需要继续推进的弹珠或特殊碰撞物。</summary>
-    public bool HasActiveSimulationBodies => _board.ActiveBalls.Count > 0 || _board.SpecialObjects.Count > 0;
+    /// <summary>场上活跃的扇形浪潮（水族机制）。</summary>
+    public IReadOnlyList<MarbleActiveWave> ActiveWaves => _board.ActiveWaves;
+
+    /// <summary>全队浪潮档位加成（+1 = 浪潮尺寸提升 1 级）。</summary>
+    public int WaveTierBonus
+    {
+        get => _board.WaveTierBonus;
+        set => _board.WaveTierBonus = value;
+    }
+
+    /// <summary>本轮弹珠发射力度倍率（默认 1.0）。</summary>
+    public float LaunchSpeedMultiplier { get; set; } = 1f;
+
+    /// <summary>本轮弹珠大小倍率（默认 1.0）。</summary>
+    public float BallSizeMultiplier { get; set; } = 1f;
+
+    /// <summary>场上是否还有需要继续推进的弹珠、特殊碰撞物或浪潮。</summary>
+    public bool HasActiveSimulationBodies =>
+        _board.ActiveBalls.Count > 0 || _board.SpecialObjects.Count > 0 || _board.ActiveWaves.Count > 0;
 
     /// <summary>本轮累计普攻点数（保留小数，每轮从 0 开始，不跨波继承；饱和到 <see cref="int.MaxValue"/>）。</summary>
     public double Count => _board.Count;
@@ -94,6 +111,8 @@ public sealed class MarbleRuntime
         OwnerSlotIndex = NormalAttackRuntime.ResolveSlotIndex(turnNumber, characterCount);
         _board.CCountOwnerSlot = OwnerSlotIndex;
         HasLaunched = false;
+        LaunchSpeedMultiplier = 1f;
+        BallSizeMultiplier = 1f;
         _board.ResetRound();
         _queue.Clear();
         for (var i = 0; i < Config.BaseBallsPerTurn; i++)
@@ -109,6 +128,10 @@ public sealed class MarbleRuntime
     /// </summary>
     public bool SetNextBallFirstHitSpawn(MarblePegSpawnSpec? spec) => _queue.SetFirstBallFirstHitSpawn(spec);
 
+    /// <summary>为待发队列中的弹珠附加浪潮效果（水族机制）。</summary>
+    public bool AddWaveToQueuedBalls(MarbleWaveSpec wave, bool all = false) =>
+        _queue.AddWaveToQueued(wave, all);
+
     /// <summary>
     /// 以任意有限角度发射队首弹珠并消耗 1 颗；场上已有活跃球或队列为空时返回 false。
     /// 角度 0 为 +X（右），<c>π/2</c> 为 +Y（下），不设象限限制。
@@ -121,7 +144,7 @@ public sealed class MarbleRuntime
         if (!_queue.TryDequeue(out var spec))
             return false;
 
-        var velocity = MarbleVec.FromAngle(angleRadians) * Config.LaunchSpeed;
+        var velocity = MarbleVec.FromAngle(angleRadians) * (Config.LaunchSpeed * Math.Clamp(LaunchSpeedMultiplier, 0.25f, 3f));
         _board.AddLaunchedBall(spec, velocity);
         HasLaunched = true;
         return true;
@@ -166,10 +189,15 @@ public sealed class MarbleRuntime
         }
 
         var spec = _queue[0];
+        var effectiveEnv = _board.Environment.HasVoidFloor
+            ? _board.Environment
+            : MarbleBallTraitsRules.Has(spec.Traits, MarbleBallTraits.VoidBound)
+                ? new MarblePhysicsEnvironment(Config.Height * 0.92f)
+                : _board.Environment;
         var probe = MarblePhysicsBody.CreateForTrajectoryPrediction(
             spec,
             Config.LaunchOrigin,
-            MarbleVec.FromAngle(angleRadians) * Config.LaunchSpeed,
+            MarbleVec.FromAngle(angleRadians) * (Config.LaunchSpeed * Math.Clamp(LaunchSpeedMultiplier, 0.25f, 3f)),
             Config);
         var stepPoints = new List<MarbleVec> { probe.Position };
         var pathPoints = new List<MarbleVec> { probe.Position };
@@ -181,7 +209,7 @@ public sealed class MarbleRuntime
         {
             var advance = MarblePhysics.Advance(
                 Config, _board.Pegs, probe, MarblePhysicsConfig.FixedDelta, scoreContacts: false,
-                environment: _board.Environment);
+                environment: effectiveEnv);
 
             var remaining = maxPathLength - pathLength;
             var displayedSegments = 0;
@@ -503,11 +531,16 @@ public sealed class MarbleRuntime
         bool includeQueued = true,
         bool includeActive = true,
         bool replace = false,
-        List<MarbleEvent>? events = null)
+        List<MarbleEvent>? events = null,
+        int? maxQueuedCount = null)
     {
         var applied = 0;
         if (includeQueued)
-            applied += _queue.ApplyTraits(traits, lifetimeSeconds, replace);
+        {
+            applied += maxQueuedCount is { } limit
+                ? _queue.ApplyTraitsToNext(limit, traits, lifetimeSeconds, replace)
+                : _queue.ApplyTraits(traits, lifetimeSeconds, replace);
+        }
         if (includeActive)
             applied += _board.ApplyBallTraits(traits, lifetimeSeconds, replace, events);
         return applied;

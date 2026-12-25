@@ -38,6 +38,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private Container? _enemyStage;
     [Export] private PackedScene? _enemyScene;
     [Export] private Button? _btnPause;
+    [Export] private Button? _btnLog;
     [Export] private Button? _btnCombatDebug;
     [Export] private OrbQueueCmp? _orbs;
     [Export] private Label? _lblCrescendo;
@@ -46,6 +47,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private Container? _hand;
     [Export] private Control? _handSpacer;
     [Export] private PackedScene? _handSlotScene;
+    [Export] private Control? _arena;
+    [Export] private KemoCard.Mod.Global.Ui.Comp.UiAtmosphereRig? _atmosphere;
     [Export] private Control? _battlefield;
     [Export] private Control? _dropSurface;
     [Export] private CardPileCmp? _grave;
@@ -180,6 +183,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         ConfigurePools();
         if (_btnPause != null)
             OnClicks(_btnPause, () => _ = RunUiController.TogglePauseMenuAsync());
+        if (_btnLog != null)
+            OnClicks(_btnLog, () => _ = RunUiController.OpenCombatLogAsync());
         if (_btnCombatDebug != null)
         {
             _btnCombatDebug.Visible = OS.IsDebugBuild();
@@ -290,6 +295,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         _endHandled = false;
         _lastFormationFrontSlot = -1;
+        ScreenTransitionService.PlayReveal(KemoCard.Mod.Global.Ui.Comp.EScreenTransitionStyle.CombatSlash, 0.34f);
         _tutorialGuide = CombatTutorialGuide.CreateForStory(run.State.StoryId);
         if (_stageBackground is not null)
             _stageBackground.Texture = _backdrops?.GetBattle(simulation.Battle?.Id);
@@ -342,6 +348,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var run = RunRuntime.Current;
         if (run is null || !run.State.Phase.IsCombatPhase())
         {
+            // 战斗日志是当前模拟器的快照：离开战斗时一并收起，避免旧日志悬在主界面之上。
+            RunUiController.CloseCombatLog();
             Close();
             return;
         }
@@ -495,6 +503,12 @@ public partial class CombatWin : BaseWin, ICombatStageView
     /// </summary>
     public override void _Process(double delta)
     {
+        if (_drag is not null && _dropSurface is { Visible: true })
+        {
+            _aimFlowTime += (float)delta;
+            _dropSurface.QueueRedraw();
+        }
+
         var simulation = Simulation;
         if (simulation is null || _ui is null)
             return;
@@ -1665,6 +1679,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
 
         _handPool.Sync(handEntries, (hand, entry, _) =>
             hand.Bind(entry.OwnerIndex, entry.SlotIndex, entry.RuntimeId, entry.Card, entry.Pending, entry.Interactable, entry.OwnerName, entry.EffectiveCost, simulation));
+        UpdateAllyEnergyPreviews(simulation);
 
         // 底栏。
         _deck?.SetCount(simulation.PlayerTeam.CardPiles.DrawPile.Count);

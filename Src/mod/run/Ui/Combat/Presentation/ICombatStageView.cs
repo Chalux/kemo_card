@@ -1,6 +1,7 @@
 using Godot;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
+using KemoCard.Mod.Combat.StateMachine;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
@@ -49,8 +50,20 @@ public interface ICombatStageView
     /// <summary>飘字等特效的挂载层（全屏、不吃鼠标）。</summary>
     Control FxLayer { get; }
 
+    /// <summary>牌堆组件中心（抽牌飞入起点）。</summary>
+    Vector2 DeckGlobalCenter => GraveyardGlobalCenter;
+
     /// <summary>墓地组件中心（弃牌飞向此处）。</summary>
     Vector2 GraveyardGlobalCenter { get; }
+
+    /// <summary>轻震战斗舞台。</summary>
+    void ShakeStage(float amplitude, float duration) { }
+
+    /// <summary>根据战斗相位平滑过渡战场氛围灯色温与暗角。</summary>
+    void SetAtmosphereMood(ECombatPhase phase) { }
+
+    /// <summary>播放从产球者飞向充能球槽的拖尾光球。</summary>
+    Task PlayOrbFlightAsync(Vector2 fromGlobal, Vector2 toGlobal, Color color, float duration) => Task.CompletedTask;
 
     /// <summary>生成一枚飘字节点（已挂到 <see cref="FxLayer"/>）；场景缺失返回 null。</summary>
     DamageNumberCmp? SpawnDamageNumber();
@@ -60,6 +73,10 @@ public interface ICombatStageView
 
     /// <summary>顶部相位横幅短暂显示。</summary>
     Task ShowPhaseBannerAsync(string text, float duration);
+
+    /// <summary>带相位语义色的街机式相位横幅演出。</summary>
+    Task ShowPhaseBannerAsync(string text, float duration, ECombatPhase phase) =>
+        ShowPhaseBannerAsync(text, duration);
 
     /// <summary>弹珠阶段结束后的前摇停顿与 Balatro 风格「治疗点数 × 回复量 = 总治疗」结算动画。</summary>
     Task PlayMarbleHealSettlementRevealAsync(MarbleHealSettlementRevealEvent evt) => Task.CompletedTask;

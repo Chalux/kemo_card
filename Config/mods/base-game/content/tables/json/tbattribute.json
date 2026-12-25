@@ -370,5 +370,39 @@
     "minValue": 0,
     "isMeta": false,
     "tags": []
+  },
+  {
+    "id": "ExtraColorlessBalls",
+    "displayNameId": "attr.extra_colorless_balls.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "minValue": 0,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "MarbleLaunchSpeedScale",
+    "displayNameId": "attr.marble_launch_speed_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "MarbleBallSizeScale",
+    "displayNameId": "attr.marble_ball_size_scale.name",
+    "defaultBase": 0,
+    "allowNegative": true,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "MarbleWaveTierBonus",
+    "displayNameId": "attr.marble_wave_tier_bonus.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "minValue": 0,
+    "isMeta": false,
+    "tags": []
   }
 ]

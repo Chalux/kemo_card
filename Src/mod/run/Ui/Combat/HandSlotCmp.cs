@@ -1,5 +1,6 @@
 using Godot;
 using KemoCard.Fixed.Godot;
+using KemoCard.Frame.Audio;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
@@ -38,22 +39,40 @@ public partial class HandSlotCmp : BaseCmp
     private CombatTargetRef? _previewTarget;
     private Vector2 _home;
     private float _angle;
+    private bool _hasFanPose;
     private bool _dragging;
     private bool _hovered;
     private Tween? _returnTween;
     private Tween? _liftTween;
+    private Tween? _poseTween;
 
     #region 扇形牌面
 
-    public void SetFanPose(Vector2 position, float angle)
+    public void SetFanPose(Vector2 position, float angle, bool animate = false)
     {
         _home = position;
         _angle = angle;
         PivotOffset = Size * 0.5f;
         if (_dragging || _returnTween?.IsRunning() == true)
             return;
+
+        if (animate && _hasFanPose && IsInsideTree() && Visible
+            && (Position.DistanceSquaredTo(position) > 0.25f || MathF.Abs(Mathf.AngleDifference(Rotation, angle)) > 0.005f))
+        {
+            _poseTween?.Kill();
+            _poseTween = CreateTween().SetParallel(true);
+            _poseTween.TweenProperty(this, Control.PropertyName.Position.ToString(), position, 0.15f)
+                .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+            _poseTween.TweenProperty(this, Control.PropertyName.Rotation.ToString(), angle, 0.15f)
+                .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+            UpdateLift(false);
+            return;
+        }
+
+        _poseTween?.Kill();
         Position = position;
         Rotation = angle;
+        _hasFanPose = true;
         UpdateLift(false);
     }
 
@@ -90,10 +109,12 @@ public partial class HandSlotCmp : BaseCmp
 
     public void BeginDrag()
     {
+        _poseTween?.Kill();
         _returnTween?.Kill();
         _dragging = true;
         Position = _home;
         Rotation = _angle;
+        Sound.PlayCue(SoundCues.CardDragStart);
         UpdateLift(false);
     }
 
@@ -145,7 +166,10 @@ public partial class HandSlotCmp : BaseCmp
         _card.LongPressed = OnCardLongPressed;
         _card.Hovered = (_, card) =>
         {
+            var wasHovered = _hovered;
             _hovered = card is not null;
+            if (_hovered && !wasHovered && !_dragging && HasCard)
+                Sound.PlayCue(SoundCues.CardHover, pitchScale: 0.94f + Math.Clamp(SlotIndex, 0, 8) * 0.025f);
             if (!_dragging)
                 UpdateLift(true);
         };
@@ -160,11 +184,18 @@ public partial class HandSlotCmp : BaseCmp
         _card.LongPressed = null;
         _card.Hovered = null;
         _hovered = _dragging = false;
+        _hasFanPose = false;
         _liftTween?.Kill();
         _returnTween?.Kill();
+        _poseTween?.Kill();
     }
 
-    public void Clear() => Bind(-1, -1, null, null, false, false);
+    public void Clear()
+    {
+        _hasFanPose = false;
+        _poseTween?.Kill();
+        Bind(-1, -1, null, null, false, false);
+    }
 
     public void Bind(int characterIndex, int slotIndex, string? runtimeInstanceId, CardDto? card, bool pending, bool interactable, string ownerName = "", int? costOverride = null, CombatSimulation? simulation = null)
     {
@@ -226,18 +257,58 @@ public partial class HandSlotCmp : BaseCmp
     }
 
     public Task PopInAsync(float duration) =>
-        _card is null ? Task.CompletedTask : UnitTweens.PulseAsync(_card, 1.1f, duration);
+        _card is null ? Task.CompletedTask : PopInFromAsync(GlobalPosition + Size * 0.5f + new Vector2(0f, 36f), duration);
 
-    /// <summary>弃牌：卡牌飞向 <paramref name="globalTarget"/> 并淡出，随后由对账重绘。</summary>
+    /// <summary>抽牌入扇：从牌堆位置弧线飞入当前手牌槽并缩放展开。</summary>
+    public async Task PopInFromAsync(Vector2 deckGlobalCenter, float duration)
+    {
+        if (_card is null || !IsInsideTree() || duration <= 0f)
+            return;
+
+        var originPos = _card.Position;
+        var originScale = _card.Scale;
+        var originModulate = _card.Modulate;
+        var targetGlobal = _card.GlobalPosition;
+        var startGlobal = deckGlobalCenter - _card.Size * 0.5f;
+
+        _card.PivotOffset = _card.Size * 0.5f;
+        _card.GlobalPosition = startGlobal;
+        _card.Scale = new Vector2(0.38f, 0.38f);
+        _card.Modulate = originModulate with { A = 0f };
+
+        var tween = CreateTween().SetParallel(true);
+        tween.TweenProperty(_card, Control.PropertyName.GlobalPosition.ToString(), targetGlobal, duration)
+            .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(_card, Control.PropertyName.Scale.ToString(), originScale, duration)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(_card, CanvasItem.PropertyName.Modulate.ToString(), originModulate, duration * 0.55f)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        await ToSignal(tween, Tween.SignalName.Finished);
+        if (!GodotObject.IsInstanceValid(_card))
+            return;
+
+        _card.Position = originPos;
+        _card.Scale = originScale;
+        _card.Modulate = originModulate;
+    }
+
+    /// <summary>弃牌：卡牌缩小微倾飞向 <paramref name="globalTarget"/> 并淡出，随后由对账重绘。</summary>
     public async Task FlyOutAsync(Vector2 globalTarget, float duration)
     {
         if (_card is null || !_card.Visible || !IsInsideTree())
             return;
 
         var origin = _card.Position;
+        var originScale = _card.Scale;
+        var originRotation = _card.Rotation;
         var originModulate = _card.Modulate;
+        _card.PivotOffset = _card.Size * 0.5f;
         var tween = CreateTween().SetParallel();
         tween.TweenProperty(_card, Control.PropertyName.GlobalPosition.ToString(), globalTarget, duration)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        tween.TweenProperty(_card, Control.PropertyName.Scale.ToString(), new Vector2(0.32f, 0.32f), duration)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        tween.TweenProperty(_card, Control.PropertyName.Rotation.ToString(), originRotation + 0.22f, duration)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         tween.TweenProperty(_card, CanvasItem.PropertyName.Modulate.ToString(), originModulate with { A = 0f }, duration);
         await ToSignal(tween, Tween.SignalName.Finished);
@@ -245,6 +316,8 @@ public partial class HandSlotCmp : BaseCmp
             return;
 
         _card.Position = origin;
+        _card.Scale = originScale;
+        _card.Rotation = originRotation;
         _card.Modulate = originModulate;
     }
 

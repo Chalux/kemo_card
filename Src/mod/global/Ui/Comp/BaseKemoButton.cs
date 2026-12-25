@@ -1,4 +1,5 @@
 using Godot;
+using KemoCard.Frame.Audio;
 using KemoCard.Frame.Content.Keywords;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.UI;
@@ -206,6 +207,8 @@ public partial class BaseKemoButton : Button
     private void OnButtonDown()
     {
         _pressedVisual = true;
+        if (!Disabled)
+            Sound.PlayCue(SoundCues.UiClick);
         RefreshVisuals(playReleasePop: false);
     }
 
@@ -224,7 +227,10 @@ public partial class BaseKemoButton : Button
         _hoveredOrFocused = true;
         RefreshVisuals(playReleasePop: false);
         if (!wasHighlighted && !Disabled)
+        {
+            Sound.PlayCue(SoundCues.UiHover);
             PlayInteractionGlint(duration: 0.34f);
+        }
         ScheduleShowTips();
     }
 

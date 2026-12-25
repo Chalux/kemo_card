@@ -1,0 +1,52 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Comp/RunPartyStripCmp.cs" id="1_script"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Comp/RunPartySlotCmp.tscn" id="2_slot"]
+[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/UiPanelSurface.gdshader" id="3_surface"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_strip_surface"]
+resource_local_to_scene = true
+shader = ExtResource("3_surface")
+shader_parameter/bevel_strength = 0.65
+shader_parameter/lattice_strength = 0.03
+shader_parameter/border_sheen = 0.45
+
+[node name="RunPartyStripCmp" type="Control" node_paths=PackedStringArray("_bar", "_slots")]
+light_mask = 2
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("1_script")
+_bar = NodePath("Bar")
+_slots = NodePath("Bar/Row/Slots")
+_slotScene = ExtResource("2_slot")
+
+[node name="Bar" type="PanelContainer" parent="."]
+light_mask = 2
+material = SubResource("ShaderMaterial_strip_surface")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"HudBar"
+
+[node name="Row" type="HBoxContainer" parent="Bar"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Caption" type="Label" parent="Bar/Row"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 12
+text = "UI_RUN_PARTY_TITLE"
+vertical_alignment = 1
+
+[node name="Slots" type="HBoxContainer" parent="Bar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 10

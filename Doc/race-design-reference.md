@@ -35,13 +35,16 @@
 | 英雄 | `Hero` | 连锁 & 羁绊集结 | **连锁**（弹珠 / 撞钉触发额外撞钉命中）+ **羁绊集结**（队伍多种族 / 多元素跨族协战增幅，与灾厄形成镜像） | 莱因哈特（黄·防御）、阿里翁（蓝·支援）、应龙（黄·主攻） |
 | 天使 | `Angel` | C 伤特化 & 费用操控 | 降低 `cp` 阈值、增幅 `C-Count` 与 C 技收益；手牌**临时增 / 减费**、特定费用与高费每多 1 费额外增幅 | 丘比特（蓝·支援）、拉斐尔（黄·支援） |
 | 幻想 | `Fantasy` | 高费用 & 持续伤害 | 打出**实际支付费用**达阈值（通常 `≥ 3` 费，含临时增费结果）触发高费联动与溢价叠 DOT；回合末或额外引爆放大持续输出 | 人马座A*（黄·主攻）、墨菲斯（蓝·防御） |
-| 不死 | `Undead` | 地形改造 & 虚无 | **虚无**：盘底上方生成只反弹弹珠的底墙，弹珠获得生命周期；**地形改造**（移动 / 开关底墙）；**弹珠特殊改造**（移除重力、幽体穿钉） | 暂无角色（敌人：不死幽灵、恶念） |
+| 不死 | `Undead` | 地形改造 & 虚无 | **虚无**：盘底上方生成只反弹弹珠的底墙，弹珠获得生命周期；**地形改造**（移动 / 开关底墙）；**弹珠特殊改造**（移除重力、幽体、单球虚无） | 玄冥（蓝·主攻）（敌人：不死幽灵、恶念） |
 | 植物 | `Plant` | 特殊碰撞物生成 & 撞钉成长 | **特殊碰撞物生成**（类似弹珠的飞行碰撞体：玉米粒 / 石榴籽，撞钉只触发命中 / 记分）；**撞钉数值成长**（命中 / 回合点数成长、半径成长） | 拉斐尔（黄·支援） |
-| 昆虫 / 水族 | `Insect` / `Fish` | 预留 | 枚举与本地化键已就绪，**无玩法总纲、无角色** | 暂无 |
+| 水族 | `Fish` | 弹珠力度·尺寸·浪潮 | 增加弹珠发射力度与弹珠大小；**浪潮**（弹珠命中撞钉时在后方生成扇形水浪，触发沿途撞钉被命中效果并在碰墙时镜面反弹）；**掉落鱼跃**（任意物品掉落盘底时召唤鱼跃命中撞钉，与虚无天然互斥） | 玄冥（蓝·主攻） |
+| 昆虫 | `Insect` | 滞空 & 时间轴特化 | 增加弹珠向上动量；按弹珠两次撞击间隔时间获得增幅；按弹珠存活时间周期触发增益 | 暂无 |
 
 落地状态备注：
 
-- **不死**：虚无 / 地形改造 / 弹珠特殊改造已落地为通用原语（`SetVoidField` / `MoveVoidFloor` / `ApplyBallTraits`）；暂无角色。
+- **不死**：虚无 / 地形改造 / 弹珠特殊改造（含单球虚无与球级 Count 倍率）已落地为通用原语；已接入玄冥（不死|水族，蓝·主攻）。
+- **水族**：发射力度 / 弹珠大小缩放与**浪潮**（含碰墙反射）已落地为通用原语；「掉落鱼跃」待后续角色接入。
+- **昆虫**：机制原语待后续角色接入。
 - **植物**：特殊碰撞物生成（Spawn 撞钉效果）与撞钉数值成长已落地为通用原语；当前仅拉斐尔（天使|植物，黄·支援）以占位内容接入，待重新设计。
 - **未知**：撞钉生成与染色已有通用原语；「资源转化」尚未见通用原语，按内容侧实现。
 - **英雄**：连锁原语已落地；「羁绊集结」尚未实现。已接入莱因哈特（动物|英雄）、阿里翁（旋律|英雄）、应龙（龙|英雄），技能与卡牌待重新设计。
@@ -66,8 +69,11 @@
 | 持续伤害（DOT） | 伤害类别 `EDamageCategory.Dot`、标签 `debuff.dot`；`DotDamageDealtScale` / `DotDamageTakenScale`；`DetonateBuff` 可按标签引爆 | `buffs/`、`effects/`、`Config/mods/base-game/content/buffs/fantasy_*.json` |
 | 多球 / 追打 | `TeamBaseBallsBonus`（本轮基础发球数加成）；追打 `trait.follow_up` | `normalattack/FollowUpAttack.cs`、`effects/` |
 | 充能球 | 红 / 蓝 / 绿 / 黄四色元素球；永恒词条（上限 3 颗）；黑洞球 | `Src/mod/combat/orbs/` |
-| 虚无 / 地形改造 | 盘底上方的反弹底墙 + 弹珠生命周期；`SetVoidField` / `MoveVoidFloor` / `setvoidfield` / `movevoidfloor` | `MarbleBoard.cs`、`MarblePhysics.cs`、`effects/SkillActionExecutor.cs` |
-| 弹珠特殊改造 | `MarbleBallTraits`：移除重力（`IgnoreGravity`）、幽体穿钉（`GhostThroughPegs`，不反弹但仍触发撞钉效果）；入队 / 盘面追加 | `MarbleBallSpec.cs`、`MarbleBall.cs`、`MarblePhysics.cs`、`SkillActionExecutor.cs` |
+| 虚无 / 地形改造 | 盘底上方的反弹底墙 + 弹珠生命周期；`SetVoidField` / `MoveVoidFloor` / `setvoidfield` / `movevoidfloor`；`grantnextballvoidorcountscale`（单球虚无 / 已虚无改 Count ×1.5） | `MarbleBoard.cs`、`MarblePhysics.cs`、`effects/SkillActionExecutor.cs` |
+| 弹珠特殊改造 | `MarbleBallTraits`：移除重力（`IgnoreGravity`）、幽体（`GhostThroughPegs`，不反弹但仍触发撞钉效果）、单球虚无（`VoidBound`，仅该球受底墙反弹并带默认生命周期）；球级 `CountMultiplier` | `MarbleBallSpec.cs`、`MarbleBall.cs`、`MarblePhysics.cs`、`SkillActionExecutor.cs` |
+| 浪潮（Tide） | 水族原语：`MarbleBallWaveEffect` 沿弹珠碰撞前速度反方向发出扇形水浪（`Small / Normal / Large / XLarge`），碰墙（含虚无底墙）镜面反射（最多 3 次），单道浪潮对每枚撞钉最多命中 1 次；不计入 CP / SCP、不膨胀撞钉、不递归；全队 `MarbleWaveTierBonus` 提升档位 | `MarbleActiveWave.cs`、`MarbleBoard.Waves.cs`、`MarbleBallEffects.cs`、`SkillActionExecutor.cs` |
+| 弹珠力度 / 尺寸 / 无色球 | 轮值角色作用域：`ExtraColorlessBalls`、`MarbleLaunchSpeedScale`、`MarbleBallSizeScale`（受 `MaxBallRadius` 约束） | `AttributeIds.cs`、`CombatSimulation.Marble.cs`、`MarbleRuntime.cs` |
+| 噬命（DevourLife） | 直接扣除队伍最大生命上限的 `percent%`（向下取整，至少 1 点），绕过护盾 / 减伤 / 受击钩子，允许归零自杀 | `ContentEnums.cs`、`effects/SkillActionExecutor.cs` |
 | 特殊碰撞物生成 | `EMarblePegEffectKind.Spawn`：直击时环状生成类似弹珠的飞行碰撞物（玉米粒 / 石榴籽），与撞钉碰撞只触发「被命中 / 记分」且不增加撞钉半径，不触发「被弹珠撞击」；速度、寿命、次数可配 | `MarbleMechanicsTypes.cs`、`MarbleBoard.cs`、`SkillActionExecutor.cs` |
 | 撞钉数值成长 | 命中点数成长 / 回合点数成长 / 回合半径成长，受最大半径与合并规则约束 | `MarbleBoard.cs`、`MarbleBoard.Mechanics.cs`、`SkillActionExecutor.cs` |
 

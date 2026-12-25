@@ -553,7 +553,9 @@ KW_DESTRUCTION_DESC,直接为本回合的弹珠攻击点数（或治疗点数）
 KW_CHARGE_PEG_TITLE,充能撞钉,Charge Peg
 KW_CHARGE_PEG_DESC,附带特殊战斗效果的盘面撞钉。每颗弹珠在一次发射中，最多只能触发同一枚充能撞钉一次。,A peg imbued with a special combat effect. Each marble ball can trigger the same Charge Peg at most once per launch.
 KW_VOID_TITLE,虚无,Void
-KW_VOID_DESC,不死族地形改造的核心状态：在弹珠盘面底部出口上方生成一层只反弹弹珠的墙。处于虚无状态时，弹珠不再掉出盘面，而是获得生命周期；生命周期耗尽后弹珠在原地消散，已获得的点数仍然保留。虚无状态下的弹珠还可以被追加[url=kw:normal_attack]普通攻击[/url]相关的特殊改造（如移除重力、幽体穿钉）。,"The signature Undead terrain modification: a wall above the bottom exit that only bounces marbles. While Void is active, marbles no longer fall out of the board; instead they gain a lifetime and dissipate in place when it expires, keeping the points they already earned. Void-state marbles can also receive special modifications such as ignoring gravity or passing through pegs as a ghost."
+KW_VOID_DESC,不死族地形改造的核心状态：在弹珠盘面底部出口上方生成一层只反弹弹珠的墙。处于虚无状态时，弹珠不再掉出盘面，而是获得生命周期；生命周期耗尽后弹珠在原地消散，已获得的点数仍然保留。虚无状态下的弹珠还可以被追加[url=kw:normal_attack]普通攻击[/url]相关的特殊改造（如移除重力、[url=kw:ghost]幽体[/url]）。,"The signature Undead terrain modification: a wall above the bottom exit that only bounces marbles. While Void is active, marbles no longer fall out of the board; instead they gain a lifetime and dissipate in place when it expires, keeping the points they already earned. Void-state marbles can also receive special modifications such as ignoring gravity or [url=kw:ghost]Ghost[/url]."
+KW_GHOST_TITLE,幽体,Ghost
+KW_GHOST_DESC,不死族的弹珠特殊改造：弹珠不与撞钉发生物理反弹，直接穿过撞钉，但仍照常触发撞钉命中、计分与附加效果；与墙壁（含虚无底墙）碰撞时会有轻微的动量损耗。,"Undead marble modification: the marble passes straight through pegs without bouncing, while still triggering peg hits, scoring, and attached effects; it loses a slight amount of momentum when colliding with walls (including the Void floor)."
 KW_PEG_SPAWN_TITLE,特殊碰撞物,Special Collision Object
 KW_PEG_SPAWN_DESC,植物族生成的飞行碰撞物（如玉米粒、石榴籽）。它们由父撞钉在直接命中时播撒产生，像弹珠一样在盘面飞行、反弹并撞击撞钉；撞钉只触发「被命中 / 记分」与附加效果，不触发「被弹珠撞击」、弹珠侧 CP / 爆弹等结算，也不会增加撞钉半径（所有非弹珠来源均不膨胀撞钉）。,"Flying collision objects created by Plants, such as corn kernels and pomegranate seeds. A parent peg scatters them when directly struck; they fly and bounce like marbles and strike pegs. Pegs only trigger their hit/scoring and attached effects—never the struck-by-marble hook, marble-side CP/bomb effects, or peg radius growth (no non-marble source grows pegs)."
 KW_PEG_GROWTH_TITLE,撞钉成长,Peg Growth
@@ -644,6 +646,10 @@ KW_MIRROR_TITLE,镜面,Mirror
 KW_MIRROR_DESC,当卡牌被赋予这个词条的时候，消耗的费用翻转（从3费变为-3费）。此词条无法叠加。,"When granted to a card, flips its cost sign (e.g., 3 becomes -3). Cannot stack."
 KW_SACRIFICE_TITLE,献祭,Sacrifice
 KW_SACRIFICE_DESC,消耗队伍剩余生命的X%，向下取整，至少消耗1点。,"Consumes X% of the team's remaining HP, rounded down (minimum 1)."
+KW_DEVOUR_LIFE_TITLE,噬命,Devour Life
+KW_DEVOUR_LIFE_DESC,消耗队伍最大生命上限的X%，向下取整，至少消耗1点。绕过护盾与减伤，生命归零时直接战败。,"Consumes X% of the team's Max HP, rounded down (minimum 1). Bypasses shields and mitigation; reaching 0 HP results in immediate defeat."
+KW_TIDE_TITLE,浪潮,Tide
+KW_TIDE_DESC,水族机制：弹珠物理命中撞钉时，沿运动反方向生成一道扇形水浪，触发沿途撞钉的被命中效果，命中墙壁时会按镜面反射继续推进。不计入[url=kw:c_skill]C技[/url]或[url=kw:bomb]爆弹[/url]进度，不膨胀撞钉，不递归触发浪潮。,"Fish mechanic: when a marble physically strikes a peg, it emits a fan-shaped wave opposite its velocity that triggers peg hits along its path and reflects off walls. Does not advance [url=kw:c_skill]C-Skill[/url] or [url=kw:bomb]Bomb[/url] progress, grow pegs, or recurse."
 KW_LEAP_TITLE,跃迁,Leap
 KW_LEAP_DESC,丢弃这张牌时改为打出这张牌。,"When discarded, play this card instead."
 KW_CALAMITY_EROSION_TITLE,灾厄侵蚀,Calamity Erosion
@@ -658,3 +664,46 @@ COND_PLAYED_COST_MAX_SHORT,费用过高,Cost too high
 COND_PLAYED_COST_MAX_LONG,打出卡牌费用需不超过 {0},Requires played card cost of at most {0}
 COND_MARBLE_COUNT_MIN_SHORT,弹珠计数不足,Marble Count too low
 COND_MARBLE_COUNT_MIN_LONG,本轮弹珠计数需要达到 {0},Requires marble count of at least {0}
+COND_TEAM_HP_RATIO_AT_MOST_SHORT,队伍生命比例过高,Team HP ratio too high
+COND_TEAM_HP_RATIO_AT_MOST_LONG,队伍当前生命需不高于最大生命的 {0}%,Requires team HP at or below {0}% of Max HP
+UI_SETTING_COMBAT_SPEED,战斗演出倍速,Combat Speed
+UI_SETTING_COMBAT_SPEED_1X,1.0×（标准）,1.0x (Normal)
+UI_SETTING_COMBAT_SPEED_1_5X,1.5×（轻快）,1.5x (Fast)
+UI_SETTING_COMBAT_SPEED_2X,2.0×（极速）,2.0x (Turbo)
+UI_SETTING_SCREEN_SHAKE,战斗画面震动,Screen Shake
+UI_SETTING_TAB_AUDIO,音频,Audio
+UI_SETTING_TAB_GAME,游戏与语言,Gameplay & Language
+UI_CODEX_QUICK_ALL,全部,All
+UI_MENU_CONTINUE_SUMMARY,{0} · 第 {1}/{2} 环,{0} · Ring {1}/{2}
+UI_SETTING_HIGH_EFFECTS,高阶光影与模糊,High Shaders & Blur
+UI_RUN_PARTY_TITLE,出战小队,Party
+UI_RUN_PARTY_EMPTY,空位,Empty
+
+UI_COMBAT_LOG,日志,Log
+UI_COMBAT_LOG_TITLE,战斗日志,Combat Log
+UI_COMBAT_LOG_CLOSE,关闭,Close
+UI_COMBAT_LOG_EMPTY,暂无战斗记录,No battle records yet
+UI_COMBAT_LOG_TEAM,队伍,Team
+UI_COMBAT_LOG_CHARACTER_FALLBACK,{0} 号位,Slot {0}
+UI_COMBAT_LOG_ENEMY_FALLBACK,敌人 {0},Enemy {0}
+UI_COMBAT_LOG_STAT_SUMMARY,总伤害 {0} · 承伤 {1} · 治疗 {2} · 回合 {3} · 出牌 {4} · 击败 {5},Total damage {0} · Damage taken {1} · Healing {2} · Turns {3} · Cards played {4} · Defeated {5}
+UI_COMBAT_LOG_STAT_ROW,{0}  伤害 {1}（{2}%）  治疗 {3}  出牌 {4},{0}  Damage {1} ({2}%)  Healing {3}  Cards {4}
+UI_COMBAT_LOG_BATTLE_START,战斗开始,Battle started
+UI_COMBAT_LOG_WAVE_START,第 {0} 波开始,Wave {0} started
+UI_COMBAT_LOG_TURN,—— 第 {0} 回合 ——,-- Turn {0} --
+UI_COMBAT_LOG_VICTORY,战斗胜利,Victory
+UI_COMBAT_LOG_DEFEAT,战斗失败,Defeat
+UI_COMBAT_LOG_CARD_PLAYED,{0} 打出「{1}」,{0} played "{1}"
+UI_COMBAT_LOG_DAMAGE,{0} 对 {1} 造成 {2} 点{3}伤害,{0} dealt {2} {3} damage to {1}
+UI_COMBAT_LOG_KIND_PHYSICAL,物理,Physical
+UI_COMBAT_LOG_KIND_ELEMENTAL,元素,Elemental
+UI_COMBAT_LOG_DAMAGE_KIND_FORMAT,{0}·{1},{0} ({1})
+UI_COMBAT_LOG_ENEMY_DEFEATED,击败了 {0},Defeated {0}
+UI_COMBAT_LOG_HEAL,{0} 为 {1} 回复 {2} 点生命,{0} healed {1} for {2}
+UI_COMBAT_LOG_ENEMY_ACTION,{0} 使用了「{1}」,{0} used "{1}"
+UI_COMBAT_LOG_ENEMY_SUMMONED,召唤了 {0},Summoned {0}
+UI_COMBAT_LOG_MECHANISM_DAMAGE,战斗机制 {0} 造成 {1} 点伤害,Battle mechanism {0} dealt {1} damage
+UI_COMBAT_LOG_ORB_GAINED,{0} 获得充能球：{1},{0} gained orb: {1}
+UI_COMBAT_LOG_ORBS_TRIGGERED,触发充能球：{0},Triggered orbs: {0}
+UI_COMBAT_LOG_CSKILL,{0} 触发 C 技能「{1}」（C{2}）,{0} triggered C skill "{1}" (C{2})
+UI_COMBAT_LOG_LIST_SEPARATOR,"、",", "

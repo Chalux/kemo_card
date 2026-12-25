@@ -50,10 +50,20 @@ public sealed partial class CombatSimulation
                 MarblePhysicsConfig.MaxActiveBallsLimit);
             for (var i = 0; i < extraRed; i++)
                 Marble.EnqueueBall(Marble.BaseBallSpec.WithColor(MarbleColor.Red));
+
+            var rawExtraColorless = PlayerTeam.Characters[owner].Asc.GetCurrentValue(AttributeIds.ExtraColorlessBalls);
+            var extraColorless = Math.Clamp(
+                (int)(float.IsFinite(rawExtraColorless) ? MathF.Max(0f, rawExtraColorless) : 0f),
+                0,
+                MarblePhysicsConfig.MaxActiveBallsLimit);
+            for (var i = 0; i < extraColorless; i++)
+                Marble.EnqueueBall(Marble.BaseBallSpec.WithColor(MarbleColor.None));
         }
         RefreshMarbleFocus();
         SyncMarbleThresholds();
         SyncRedPegScoreBonus();
+        if (MathF.Abs(Marble.BallSizeMultiplier - 1f) > 1e-4f)
+            Marble.Queue.ScaleAllRadius(Marble.BallSizeMultiplier, 2f, Marble.Config.MaxBallRadius);
         TransitionTo(ECombatPhase.Marble);
         // 相位切换后再分发阶段开始钩子：钩子内可安全读取 Phase == Marble，且表现事件排在 PhaseChangedEvent 之后。
         Buffs.FireMarblePhaseStart(this);

@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using KemoCard.Frame.UI;
+
 namespace KemoCard.Mod.Global.Def;
 
 /// <summary>游戏内行为类设置键（非显示 / 音频 / 语言）。</summary>
@@ -7,4 +12,84 @@ public static class GameSettingKeys
     public const string SuppressMarbleEndPrompt = "game.suppress_marble_end_prompt";
 
     public const bool DefaultSuppressMarbleEndPrompt = false;
+
+    /// <summary>战斗演出倍速。</summary>
+    public const string CombatSpeed = "game.combat_speed";
+
+    public const string DefaultCombatSpeed = "1";
+
+    public static readonly (string Id, string LabelKey, float Scale)[] CombatSpeedOptions =
+    [
+        ("1", "UI_SETTING_COMBAT_SPEED_1X", 1.0f),
+        ("1.5", "UI_SETTING_COMBAT_SPEED_1_5X", 1.5f),
+        ("2", "UI_SETTING_COMBAT_SPEED_2X", 2.0f),
+    ];
+
+    /// <summary>战斗画面震动开关；默认开启。</summary>
+    public const string ScreenShake = "game.screen_shake";
+
+    public const bool DefaultScreenShake = true;
+
+    /// <summary>高阶光影、毛玻璃模糊与氛围着色器开关；默认开启。</summary>
+    public const string HighVisualEffects = "game.high_visual_effects";
+
+    public const bool DefaultHighVisualEffects = true;
+}
+
+/// <summary>解析并将游戏行为/演出设置同步到 <see cref="PresentationSettings"/>。</summary>
+public static class GameSettingsApplier
+{
+    public static float ParseCombatSpeed(IReadOnlyDictionary<string, string> settings)
+    {
+        if (settings.TryGetValue(GameSettingKeys.CombatSpeed, out var raw)
+            && !string.IsNullOrWhiteSpace(raw)
+            && float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
+            && float.IsFinite(parsed))
+        {
+            return Math.Clamp(parsed, PresentationSettings.MinCombatSpeed, PresentationSettings.MaxCombatSpeed);
+        }
+
+        return PresentationSettings.DefaultCombatSpeed;
+    }
+
+    public static string ParseCombatSpeedId(IReadOnlyDictionary<string, string> settings)
+    {
+        var speed = ParseCombatSpeed(settings);
+        foreach (var option in GameSettingKeys.CombatSpeedOptions)
+        {
+            if (MathF.Abs(option.Scale - speed) < 0.01f)
+                return option.Id;
+        }
+
+        return GameSettingKeys.DefaultCombatSpeed;
+    }
+
+    public static bool ParseScreenShake(IReadOnlyDictionary<string, string> settings)
+    {
+        if (settings.TryGetValue(GameSettingKeys.ScreenShake, out var raw)
+            && !string.IsNullOrWhiteSpace(raw))
+        {
+            return !string.Equals(raw.Trim(), "0", StringComparison.Ordinal);
+        }
+
+        return GameSettingKeys.DefaultScreenShake;
+    }
+
+    public static bool ParseHighVisualEffects(IReadOnlyDictionary<string, string> settings)
+    {
+        if (settings.TryGetValue(GameSettingKeys.HighVisualEffects, out var raw)
+            && !string.IsNullOrWhiteSpace(raw))
+        {
+            return !string.Equals(raw.Trim(), "0", StringComparison.Ordinal);
+        }
+
+        return GameSettingKeys.DefaultHighVisualEffects;
+    }
+
+    public static void Apply(IReadOnlyDictionary<string, string> settings)
+    {
+        PresentationSettings.CombatSpeedScale = ParseCombatSpeed(settings);
+        PresentationSettings.ScreenShakeEnabled = ParseScreenShake(settings);
+        PresentationSettings.HighVisualEffectsEnabled = ParseHighVisualEffects(settings);
+    }
 }

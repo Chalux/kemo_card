@@ -25,8 +25,25 @@ public partial class RunMapLinesCmp : BaseCmp
     internal int RedrawRequests { get; private set; }
 
     private int _hoveredBranch = -1;
+    private int _selectedBranch = -1;
+    private int _activeStep = -1;
+    private float _flowPhase;
     private float _veilProgress;
+    private float _igniteProgress;
+    private float _markerPulse;
     private Tween? _veilTween;
+    private Tween? _igniteTween;
+
+    public override void _Process(double delta)
+    {
+        if (_selectedBranch < 0 || !IsInsideTree())
+            return;
+
+        var dt = (float)delta;
+        _flowPhase = (_flowPhase + dt * 26f) % 18f;
+        _markerPulse += dt * 3.6f;
+        QueueRedraw();
+    }
 
     /// <summary>路线按钮被悬停/聚焦时指定要铺光幕的分支；-1 表示收起。</summary>
     public void SetHoveredBranch(int branchIndex)
@@ -63,12 +80,18 @@ public partial class RunMapLinesCmp : BaseCmp
     protected override void InitEvent()
     {
         Binder.OnResized(this, RequestRedraw);
+        SetProcess(_selectedBranch >= 0);
         RebindLayoutSources();
         RequestRedraw();
     }
 
     protected override void OnExitTree()
     {
+        _veilTween?.Kill();
+        _veilTween = null;
+        _igniteTween?.Kill();
+        _igniteTween = null;
+        SetProcess(false);
         _layoutBinder.UnbindAll();
     }
 
@@ -77,13 +100,47 @@ public partial class RunMapLinesCmp : BaseCmp
         Control? boss,
         Container? routes,
         Container? lanes,
-        IReadOnlyList<RunMapBranchCmp> branches)
+        IReadOnlyList<RunMapBranchCmp> branches,
+        int selectedBranch = -1,
+        int activeStep = -1)
     {
+        var previousSelected = _selectedBranch;
         _start = start;
         _boss = boss;
         _routes = routes;
         _lanes = lanes;
         _branches = branches;
+        _selectedBranch = selectedBranch;
+        _activeStep = activeStep;
+        SetProcess(_selectedBranch >= 0);
+
+        if (previousSelected < 0 && selectedBranch >= 0 && UiJuice.CanAnimate(this))
+        {
+            _igniteTween?.Kill();
+            _igniteProgress = 0.01f;
+            _igniteTween = CreateTween();
+            _igniteTween.TweenMethod(
+                    Callable.From<float>(v =>
+                    {
+                        _igniteProgress = v;
+                        QueueRedraw();
+                    }),
+                    0f, 1f, 0.55f)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.Out);
+            _igniteTween.TweenCallback(Callable.From(() =>
+            {
+                _igniteTween = null;
+                _igniteProgress = 0f;
+            }));
+        }
+        else if (selectedBranch < 0)
+        {
+            _igniteTween?.Kill();
+            _igniteTween = null;
+            _igniteProgress = 0f;
+        }
+
         if (IsInsideTree())
             RebindLayoutSources();
         RequestRedraw();
@@ -122,11 +179,24 @@ public partial class RunMapLinesCmp : BaseCmp
             if (!TryComputeWiring(branch, out var wiring))
                 continue;
 
+            var isSelected = _selectedBranch >= 0 && branch.BranchIndex == _selectedBranch;
+            var branchPathColor = isSelected
+                ? new Color(KemoPalette.Accent, 0.78f)
+                : _selectedBranch >= 0
+                    ? pathColor with { A = 0.35f }
+                    : pathColor;
+            var branchMarkColor = isSelected
+                ? new Color(KemoPalette.Accent, 0.95f)
+                : _selectedBranch >= 0
+                    ? markColor with { A = 0.45f }
+                    : markColor;
+
             if (branch.BranchIndex == _hoveredBranch && _veilProgress > 0.01f)
                 DrawHoverVeil(branch, wiring, _veilProgress);
 
             // 路线自下而上：先接住最低节点，再逐级连到最高节点，最后由顶端接入 BOSS。
-            DrawPath(wiring.Start, wiring.Select, pathColor, markColor);
+            var waypoints = new List<Vector2>(branch.ActiveNodeCount + 3) { wiring.Start, wiring.Select };
+            DrawPath(wiring.Start, wiring.Select, branchPathColor, branchMarkColor, isSelected);
 
             Vector2? bottom = null;
             Vector2? top = null;
@@ -136,16 +206,31 @@ public partial class RunMapLinesCmp : BaseCmp
                 if (node is null)
                     continue;
                 var center = inverse * (node.GetGlobalTransform() * (node.Size * 0.5f));
+                waypoints.Add(center);
                 if (top is { } above)
-                    DrawPath(center, above, pathColor, markColor);
+                    DrawPath(center, above, branchPathColor, branchMarkColor, isSelected);
                 top = center;
                 bottom ??= center;
             }
 
             if (bottom is { } lowest)
-                DrawPath(wiring.Select, lowest, pathColor, markColor);
+                DrawPath(wiring.Select, lowest, branchPathColor, branchMarkColor, isSelected);
             if (top is { } highest)
-                DrawPath(highest, wiring.Boss, pathColor, markColor);
+                DrawPath(highest, wiring.Boss, branchPathColor, branchMarkColor, isSelected);
+            waypoints.Add(wiring.Boss);
+
+            if (isSelected && _igniteProgress is > 0.001f and < 0.999f)
+                DrawIgnitionSpark(waypoints, _igniteProgress);
+
+            // 已选路线的当前进驻点标记：帮助玩家一眼定位小队进度。
+            if (isSelected)
+            {
+                Control? markerTarget = _activeStep >= 0 ? branch.FindNodeButton(_activeStep) : null;
+                var markerPos = markerTarget is not null
+                    ? inverse * (markerTarget.GlobalPosition + new Vector2(-14f, markerTarget.Size.Y * 0.5f))
+                    : wiring.Select + new Vector2(-16f, 0f);
+                DrawFootholdMarker(markerPos);
+            }
 
             // 起点用像素方块标记，避免圆形的抗锯齿感。
             DrawPixelDot(wiring.Start, dotColor);
@@ -205,17 +290,30 @@ public partial class RunMapLinesCmp : BaseCmp
         }
     }
 
-    private void DrawPath(Vector2 from, Vector2 to, Color baseColor, Color markColor)
+    private void DrawPath(Vector2 from, Vector2 to, Color baseColor, Color markColor, bool flowing = false)
     {
         var length = from.DistanceTo(to);
         if (length < 1f)
             return;
 
-        DrawLine(from, to, baseColor, 3f, true);
+        DrawLine(from, to, baseColor, flowing ? 3.5f : 3f, true);
         if (length < 12f)
             return;
 
         var dir = (to - from) / length;
+        if (flowing)
+        {
+            DrawLine(from, to, new Color(1.22f, 0.92f, 0.42f, 0.16f), 9f, true);
+            const float step = 18f;
+            const float dashLen = 8f;
+            for (var d = _flowPhase; d < length - 2f; d += step)
+            {
+                var end = MathF.Min(d + dashLen, length);
+                DrawLine(from + dir * d, from + dir * end, new Color(1.32f, 1.08f, 0.58f, 0.95f), 2.5f, true);
+            }
+            return;
+        }
+
         var normal = new Vector2(-dir.Y, dir.X);
         for (var distance = 9f; distance < length - 5f; distance += 15f)
         {
@@ -226,6 +324,51 @@ public partial class RunMapLinesCmp : BaseCmp
 
     private void DrawPixelDot(Vector2 center, Color color) =>
         DrawRect(new Rect2(center - new Vector2(2f, 2f), new Vector2(4f, 4f)), color, true);
+
+    private void DrawIgnitionSpark(List<Vector2> waypoints, float t)
+    {
+        if (waypoints.Count < 2)
+            return;
+
+        var totalLen = 0f;
+        for (var i = 0; i < waypoints.Count - 1; i++)
+            totalLen += waypoints[i].DistanceTo(waypoints[i + 1]);
+        if (totalLen < 1f)
+            return;
+
+        var targetDist = totalLen * Math.Clamp(t, 0f, 1f);
+        var acc = 0f;
+        var pos = waypoints[^1];
+        for (var i = 0; i < waypoints.Count - 1; i++)
+        {
+            var segLen = waypoints[i].DistanceTo(waypoints[i + 1]);
+            if (acc + segLen >= targetDist && segLen > 0.001f)
+            {
+                pos = waypoints[i].Lerp(waypoints[i + 1], (targetDist - acc) / segLen);
+                break;
+            }
+            acc += segLen;
+        }
+
+        var fade = MathF.Sin(t * MathF.PI);
+        DrawCircle(pos, 14f, new Color(1.38f, 1.04f, 0.46f, 0.28f * fade));
+        DrawCircle(pos, 6f, new Color(1.5f, 1.32f, 0.85f, 0.85f * fade));
+    }
+
+    private void DrawFootholdMarker(Vector2 pos)
+    {
+        var wave = 0.5f + 0.5f * Mathf.Sin(_markerPulse);
+        var r = 6f + 1.5f * wave;
+        Vector2[] pts =
+        [
+            pos + new Vector2(0f, -r),
+            pos + new Vector2(r, 0f),
+            pos + new Vector2(0f, r),
+            pos + new Vector2(-r, 0f),
+        ];
+        DrawColoredPolygon(pts, new Color(1.32f, 1.02f, 0.42f, 0.78f + 0.2f * wave));
+        DrawPolyline([pts[0], pts[1], pts[2], pts[3], pts[0]], new Color(1.4f, 1.28f, 0.9f, 0.95f), 1.2f);
+    }
 
     /// <summary>一条路线的连线：起点 → 选择按钮 → 该路线的节点框 → BOSS（均为本节点局部坐标）。</summary>
     internal readonly record struct Wiring(

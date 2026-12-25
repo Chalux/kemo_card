@@ -37,6 +37,8 @@ public partial class CombatWin
         _lblCrescendo.Text = level > 0
             ? string.Format(Localization.Tr("UI_COMBAT_CRESCENDO_FORMAT"), level)
             : "";
+        if (level > 0 && IsInsideTree())
+            UiJuice.PlayPop(_lblCrescendo, peakScale: 1.2f, duration: 0.22f, flashColor: KemoPalette.Accent);
     }
 
     public void PlayMarbleFxEvent(MarbleEvent evt)
@@ -202,8 +204,67 @@ public partial class CombatWin
 
     Control ICombatStageView.FxLayer => _fxLayer ?? this;
 
+    Vector2 ICombatStageView.DeckGlobalCenter =>
+        _deck is null ? GlobalPosition + Size / 2f : _deck.GlobalPosition + _deck.Size / 2f;
+
     Vector2 ICombatStageView.GraveyardGlobalCenter =>
         _grave is null ? GlobalPosition + Size / 2f : _grave.GlobalPosition + _grave.Size / 2f;
+
+    public void ShakeStage(float amplitude, float duration)
+    {
+        _ = UnitTweens.StageShakeAsync(_arena ?? _battlefield, amplitude, duration);
+    }
+
+    public void SetAtmosphereMood(ECombatPhase phase)
+    {
+        if (_atmosphere is null)
+            return;
+
+        switch (phase)
+        {
+            case ECombatPhase.Player:
+                _atmosphere.TransitionMood(
+                    new Color(1f, 0.76f, 0.4f, 1f), 1.15f,
+                    new Color(0.78f, 0.36f, 0.95f, 1f), 1.05f,
+                    0.32f);
+                break;
+            case ECombatPhase.Marble:
+                _atmosphere.TransitionMood(
+                    new Color(1f, 0.85f, 0.45f, 1f), 1.2f,
+                    new Color(0.35f, 0.72f, 1f, 1f), 1.15f,
+                    0.28f);
+                break;
+            case ECombatPhase.Enemy:
+                _atmosphere.TransitionMood(
+                    new Color(1f, 0.38f, 0.45f, 1f), 1.25f,
+                    new Color(0.48f, 0.25f, 0.85f, 1f), 1.1f,
+                    0.42f);
+                break;
+            case ECombatPhase.Victory:
+                _atmosphere.TransitionMood(
+                    new Color(1.15f, 0.92f, 0.45f, 1f), 1.35f,
+                    new Color(1f, 0.72f, 0.45f, 1f), 1.1f,
+                    0.22f);
+                break;
+            case ECombatPhase.Defeat:
+                _atmosphere.TransitionMood(
+                    new Color(0.45f, 0.38f, 0.65f, 1f), 0.75f,
+                    new Color(0.30f, 0.25f, 0.48f, 1f), 0.75f,
+                    0.52f);
+                break;
+        }
+    }
+
+    public Task PlayOrbFlightAsync(Vector2 fromGlobal, Vector2 toGlobal, Color color, float duration)
+    {
+        if (!IsInsideTree() || duration <= 0f)
+            return Task.CompletedTask;
+
+        var layer = _fxLayer ?? this;
+        var fx = new OrbFlightFx();
+        layer.AddChild(fx);
+        return fx.PlayAsync(fromGlobal, toGlobal, color, duration);
+    }
 
     public DamageNumberCmp? SpawnDamageNumber()
     {
@@ -223,19 +284,55 @@ public partial class CombatWin
         return bubble;
     }
 
-    public async Task ShowPhaseBannerAsync(string text, float duration)
+    public Task ShowPhaseBannerAsync(string text, float duration) =>
+        ShowPhaseBannerAsync(text, duration, ECombatPhase.Player);
+
+    public async Task ShowPhaseBannerAsync(string text, float duration, ECombatPhase phase)
     {
-        if (_phaseBanner is null)
+        if (_phaseBanner is null || !IsInsideTree())
             return;
 
         _phaseBanner.Text = text;
         _phaseBanner.Visible = true;
+        _phaseBanner.SelfModulate = phase switch
+        {
+            ECombatPhase.Enemy => new Color(1.3f, 0.55f, 0.62f, 1f),
+            ECombatPhase.Victory => new Color(1.35f, 1.15f, 0.52f, 1f),
+            ECombatPhase.Defeat => new Color(0.78f, 0.72f, 0.96f, 1f),
+            _ => new Color(1.22f, 1.12f, 0.95f, 1f),
+        };
+
+        UiJuice.EnsureVisualOffset(_phaseBanner);
+        UiJuice.CenterPivot(_phaseBanner);
+        _phaseBanner.OffsetTransformPosition = new Vector2(-90f, 0f);
+        _phaseBanner.OffsetTransformScale = new Vector2(1.22f, 1.22f);
         _phaseBanner.Modulate = _phaseBanner.Modulate with { A = 0f };
-        await UnitTweens.FadeAsync(_phaseBanner, 1f, duration * 0.25f);
-        await UnitTweens.WaitAsync(this, duration * 0.5f);
-        await UnitTweens.FadeAsync(_phaseBanner, 0f, duration * 0.25f);
+
+        var enter = _phaseBanner.CreateTween().SetParallel(true);
+        enter.TweenProperty(_phaseBanner, Control.PropertyName.OffsetTransformPosition.ToString(), Vector2.Zero, duration * 0.28f)
+            .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+        enter.TweenProperty(_phaseBanner, Control.PropertyName.OffsetTransformScale.ToString(), Vector2.One, duration * 0.28f)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        enter.TweenProperty(_phaseBanner, CanvasItem.PropertyName.Modulate.ToString(), Colors.White, duration * 0.22f)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        await ToSignal(enter, Tween.SignalName.Finished);
+
+        await UnitTweens.WaitAsync(this, duration * 0.44f);
+        if (!GodotObject.IsInstanceValid(_phaseBanner) || !IsInsideTree())
+            return;
+
+        var exit = _phaseBanner.CreateTween().SetParallel(true);
+        exit.TweenProperty(_phaseBanner, Control.PropertyName.OffsetTransformPosition.ToString(), new Vector2(90f, 0f), duration * 0.28f)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        exit.TweenProperty(_phaseBanner, CanvasItem.PropertyName.Modulate.ToString(), Colors.White with { A = 0f }, duration * 0.26f);
+        await ToSignal(exit, Tween.SignalName.Finished);
+
         if (GodotObject.IsInstanceValid(_phaseBanner))
+        {
             _phaseBanner.Visible = false;
+            _phaseBanner.OffsetTransformPosition = Vector2.Zero;
+            _phaseBanner.OffsetTransformScale = Vector2.One;
+        }
     }
 
     public Task PlayMarbleHealSettlementRevealAsync(MarbleHealSettlementRevealEvent evt) =>

@@ -1,0 +1,170 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/RunNodeDlg.cs" id="1_script"]
+[ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2_kbtn"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Items/RunOptionCmp.tscn" id="3_option"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Icon/Hud/hud_gold.svg" id="4_gold"]
+[ext_resource type="Shader" path="res://Src/mod/run/Ui/Shaders/NodeBannerMood.gdshader" id="5_mood"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_header_mood"]
+resource_local_to_scene = true
+shader = ExtResource("5_mood")
+shader_parameter/mood_mode = 0
+shader_parameter/enable_fx = 1.0
+
+[node name="RunNodeDlg" type="Control" node_paths=PackedStringArray("_headerGlow", "_ribbon", "_kindIcon", "_nodeTitle", "_lblGold", "_text", "_options", "_optionScroll", "_leave")]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+_headerGlow = NodePath("Window/HeaderGlow")
+_ribbon = NodePath("Window/Ribbon")
+_kindIcon = NodePath("Window/Margin/VBox/Header/KindIcon")
+_nodeTitle = NodePath("Window/Margin/VBox/Header/Title")
+_lblGold = NodePath("Window/Margin/VBox/Header/GoldPill/GoldValue")
+_text = NodePath("Window/Margin/VBox/BodyCard/Text")
+_options = NodePath("Window/Margin/VBox/Scroll/Options")
+_optionScroll = NodePath("Window/Margin/VBox/Scroll")
+_optionScene = ExtResource("3_option")
+_leave = NodePath("Window/Margin/VBox/Footer/Leave")
+
+[node name="Scrim" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ModalScrim"
+
+[node name="Window" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -270.0
+offset_right = 380.0
+offset_bottom = 270.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"DialogSurface"
+
+[node name="HeaderGlow" type="ColorRect" parent="Window"]
+material = SubResource("ShaderMaterial_header_mood")
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 96.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Ribbon" type="Panel" parent="Window"]
+self_modulate = Color(1.25, 1.05, 0.85, 1)
+layout_mode = 1
+anchors_preset = 0
+offset_left = 24.0
+offset_top = 12.0
+offset_right = 72.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_type_variation = &"DialogAccent"
+
+[node name="Margin" type="MarginContainer" parent="Window"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="Window/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Window/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="KindIcon" type="TextureRect" parent="Window/Margin/VBox/Header"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Window/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Title"
+theme_override_font_sizes/font_size = 28
+clip_text = true
+
+[node name="GoldPill" type="HBoxContainer" parent="Window/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 6
+
+[node name="GoldIcon" type="TextureRect" parent="Window/Margin/VBox/Header/GoldPill"]
+self_modulate = Color(0.949, 0.639, 0.227, 1)
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoldValue" type="Label" parent="Window/Margin/VBox/Header/GoldPill"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 16
+text = "0"
+
+[node name="Rule" type="HSeparator" parent="Window/Margin/VBox"]
+layout_mode = 2
+
+[node name="BodyCard" type="PanelContainer" parent="Window/Margin/VBox"]
+layout_mode = 2
+theme_type_variation = &"SunkenContainer"
+
+[node name="Text" type="Label" parent="Window/Margin/VBox/BodyCard"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Window/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Options" type="VBoxContainer" parent="Window/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Footer" type="HBoxContainer" parent="Window/Margin/VBox"]
+layout_mode = 2
+alignment = 2
+
+[node name="Leave" type="Button" parent="Window/Margin/VBox/Footer"]
+custom_minimum_size = Vector2(180, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "UI_MAP_CONTINUE"
+script = ExtResource("2_kbtn")

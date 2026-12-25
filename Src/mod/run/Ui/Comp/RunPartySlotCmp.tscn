@@ -1,0 +1,93 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Comp/RunPartySlotCmp.cs" id="1_script"]
+[ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/CharacterPresenter.tscn" id="2_presenter"]
+[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/UiPanelSurface.gdshader" id="3_surface"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_slot_surface"]
+resource_local_to_scene = true
+shader = ExtResource("3_surface")
+shader_parameter/bevel_strength = 0.65
+shader_parameter/lattice_strength = 0.03
+shader_parameter/border_sheen = 0.42
+
+[node name="RunPartySlotCmp" type="Control" node_paths=PackedStringArray("_bg", "_elementBar", "_presenter", "_lblName", "_lblMeta")]
+light_mask = 2
+texture_filter = 1
+custom_minimum_size = Vector2(188, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+script = ExtResource("1_script")
+_bg = NodePath("Bg")
+_elementBar = NodePath("ElementBar")
+_presenter = NodePath("Margin/Row/Presenter")
+_lblName = NodePath("Margin/Row/Text/Name")
+_lblMeta = NodePath("Margin/Row/Text/Meta")
+
+[node name="Bg" type="Panel" parent="."]
+light_mask = 2
+material = SubResource("ShaderMaterial_slot_surface")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ElementBar" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 4.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.51, 0.412, 0.686, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 4
+
+[node name="Row" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Presenter" parent="Margin/Row" instance=ExtResource("2_presenter")]
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_vertical = 4
+EnableIdleBreath = true
+
+[node name="Text" type="VBoxContainer" parent="Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Name" type="Label" parent="Margin/Row/Text"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "UI_RUN_PARTY_EMPTY"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Meta" type="Label" parent="Margin/Row/Text"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 12
+clip_text = true
+text_overrun_behavior = 3

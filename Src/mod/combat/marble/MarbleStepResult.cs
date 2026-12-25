@@ -141,6 +141,25 @@ public sealed record MarbleChargePegTriggeredEvent(
     string EffectId,
     int? BallId) : MarbleEvent;
 
+/// <summary>扇形浪潮生成事件（水族机制）。</summary>
+public sealed record MarbleWaveSpawnedEvent(
+    int WaveId,
+    EMarbleWaveSize Size,
+    MarbleVec Origin,
+    MarbleVec Direction,
+    float HalfAngleRadians,
+    float MaxDistance) : MarbleEvent;
+
+/// <summary>扇形浪潮碰墙反弹事件（水族机制）。</summary>
+public sealed record MarbleWaveBouncedEvent(
+    int WaveId,
+    MarbleVec Position,
+    MarbleVec NewDirection,
+    int BounceCount) : MarbleEvent;
+
+/// <summary>扇形浪潮结束事件（水族机制）。</summary>
+public sealed record MarbleWaveEndedEvent(int WaveId) : MarbleEvent;
+
 /// <summary>一个固定物理步的结果。</summary>
 public sealed record MarbleStepResult(
     IReadOnlyList<MarbleEvent> Events,

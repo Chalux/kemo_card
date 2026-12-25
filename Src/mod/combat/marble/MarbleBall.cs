@@ -44,6 +44,8 @@ public sealed class MarbleBall
 
     public MarbleColor Color => Spec.Color;
 
+    public float CountMultiplier => Spec.CountMultiplier;
+
     public MarbleVec Position
     {
         get => Body.Position;
@@ -124,13 +126,14 @@ public sealed class MarbleBall
         MarblePeg peg,
         MarbleVec position,
         float radiusScale,
-        List<MarbleEvent>? events)
+        List<MarbleEvent>? events,
+        MarbleVec preImpactVelocity = default)
     {
         var count = _effects.Count;
         if (count == 0)
             return;
 
-        var context = new MarbleBallPegStrikeEffectContext(board, this, peg, position, radiusScale, events);
+        var context = new MarbleBallPegStrikeEffectContext(board, this, peg, position, radiusScale, events, preImpactVelocity);
         for (var i = 0; i < count; i++)
         {
             var effect = _effects[i];

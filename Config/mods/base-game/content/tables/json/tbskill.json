@@ -4413,5 +4413,114 @@
     "tags": [
       "active"
     ]
+  },
+  {
+    "id": "xuanming_devour_tide",
+    "displayNameId": "skill.xuanming_devour_tide.name",
+    "descId": "skill.xuanming_devour_tide.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanming_active_devour"
+      },
+      {
+        "actionId": "xuanming_active_void_field"
+      },
+      {
+        "actionId": "xuanming_active_void_balls"
+      },
+      {
+        "actionId": "xuanming_active_refund"
+      }
+    ],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self"
+    },
+    "tags": [
+      "active"
+    ]
+  },
+  {
+    "id": "xuanming_c_skill",
+    "displayNameId": "skill.xuanming_c_skill.name",
+    "descId": "skill.xuanming_c_skill.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanming_c_atk_stacks",
+        "payloadPhase": "Support"
+      },
+      {
+        "actionId": "xuanming_c_atk_aura",
+        "payloadPhase": "Support"
+      },
+      {
+        "actionId": "xuanming_c_dmg",
+        "payloadPhase": "Damage"
+      }
+    ],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "Single",
+      "targetCount": 1
+    },
+    "tags": [
+      "c_skill"
+    ]
+  },
+  {
+    "id": "xuanming_rapids",
+    "displayNameId": "card.xuanming_rapids.name",
+    "descId": "skill.xuanming_rapids.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanming_rapids_apply"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xuanming_abyssal_rite",
+    "displayNameId": "card.xuanming_abyssal_rite.name",
+    "descId": "skill.xuanming_abyssal_rite.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanming_abyssal_rite_devour"
+      },
+      {
+        "actionId": "xuanming_abyssal_rite_vuln"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xuanming_backwash",
+    "displayNameId": "card.xuanming_backwash.name",
+    "descId": "skill.xuanming_backwash.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanming_backwash_apply"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "id": "xuanming_abyss_walk",
+    "displayNameId": "card.xuanming_abyss_walk.name",
+    "descId": "skill.xuanming_abyss_walk.desc",
+    "effectRefs": [],
+    "actionRefs": [
+      {
+        "actionId": "xuanming_abyss_walk_dmg"
+      },
+      {
+        "actionId": "xuanming_abyss_walk_ghost"
+      }
+    ],
+    "tags": []
   }
 ]

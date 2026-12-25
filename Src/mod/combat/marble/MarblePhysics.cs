@@ -4,7 +4,8 @@ namespace KemoCard.Mod.Combat.Marble;
 internal readonly record struct MarblePegContact(
     MarblePeg Peg,
     MarbleVec Position,
-    MarblePegHitSourceKind SourceKind = MarblePegHitSourceKind.Ball);
+    MarblePegHitSourceKind SourceKind = MarblePegHitSourceKind.Ball,
+    MarbleVec PreImpactVelocity = default);
 
 /// <summary>物理步内一次墙壁碰撞（供表现层绘制撞墙光波与粒子，不计分）。</summary>
 internal readonly record struct MarbleWallContact(MarbleVec Position, MarbleVec Normal, float ImpactSpeed);
@@ -124,6 +125,11 @@ internal static class MarblePhysics
         if (!MarbleBallTraitsRules.Has(body.Traits, MarbleBallTraits.IgnoreGravity))
             body.Velocity += new MarbleVec(0f, config.Gravity) * dt;
         ClampSpeed(config, body);
+        var effectiveEnvironment = environment.HasVoidFloor
+            ? environment
+            : MarbleBallTraitsRules.Has(body.Traits, MarbleBallTraits.VoidBound)
+                ? new MarblePhysicsEnvironment(config.Height * 0.92f)
+                : environment;
         if (scoreContacts)
             CollectContacts(config, pegs, body, result.PegContacts);
 
@@ -131,7 +137,7 @@ internal static class MarblePhysics
         var iterations = 0;
         while (remaining > TimeEpsilon && iterations < config.MaxCollisionsPerStep)
         {
-            var hit = FindEarliestCollision(config, pegs, body, remaining, environment);
+            var hit = FindEarliestCollision(config, pegs, body, remaining, effectiveEnvironment);
             var travelTime = hit.HasHit ? hit.Time : remaining;
             if (body.Velocity.Y > 0 && body.Position.Y + body.Velocity.Y * travelTime > exitY)
             {
@@ -161,7 +167,7 @@ internal static class MarblePhysics
             if (scoreContacts)
                 CollectContacts(config, pegs, body, result.PegContacts);
 
-            var contact = ResolveContactNormal(config, pegs, body, hit.Normal, environment);
+            var contact = ResolveContactNormal(config, pegs, body, hit.Normal, effectiveEnvironment);
             var restitution = contact.Wall && contact.Peg
                 ? MathF.Min(config.WallRestitution, config.PegRestitution)
                 : contact.Peg ? config.PegRestitution : config.WallRestitution;
@@ -178,6 +184,8 @@ internal static class MarblePhysics
                 if (contact.Peg && -velocityAlongNormal <= restingSpeed)
                     restitution = 0f;
                 body.Velocity -= contact.Normal * ((1f + restitution) * velocityAlongNormal);
+                if (contact.Wall && MarbleBallTraitsRules.Has(body.Traits, MarbleBallTraits.GhostThroughPegs))
+                    body.Velocity *= config.GhostWallMomentumRetention;
             }
 
             body.Position += contact.Normal * config.ContactSkin;
@@ -451,7 +459,7 @@ internal static class MarblePhysics
             if (MarbleVec.Distance(body.Position, peg.Position) > limit)
                 continue;
             if (body.TryRegisterContact(peg.Id))
-                into.Add(new MarblePegContact(peg, body.Position));
+                into.Add(new MarblePegContact(peg, body.Position, PreImpactVelocity: body.Velocity));
         }
     }
 
@@ -480,7 +488,7 @@ internal static class MarblePhysics
             var closest = start + segment * t;
             var limit = body.Radius + peg.Radius + config.ContactEpsilon;
             if (MarbleVec.Distance(closest, peg.Position) <= limit && body.TryRegisterContact(peg.Id))
-                into.Add(new MarblePegContact(peg, closest));
+                into.Add(new MarblePegContact(peg, closest, PreImpactVelocity: body.Velocity));
         }
     }
 

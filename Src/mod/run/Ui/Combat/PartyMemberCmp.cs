@@ -5,6 +5,8 @@ using KemoCard.Frame.Content.Keywords;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
+using KemoCard.Mod.Global.Def;
+using KemoCard.Mod.Global.Ui.Themes;
 using KemoCard.Mod.Global.Ui.Tip;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
@@ -15,8 +17,10 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 /// </summary>
 public partial class PartyMemberCmp : BaseCmp
 {
+    [Export] private ColorRect? _elementBar;
     [Export] private Label? _lblName;
     [Export] private CombatStatGridCmp? _statGrid;
+    [Export] private SkillChargeBarCmp? _skillBar;
     [Export] private Label? _lblState;
     [Export] private Label? _lblMark;
     [Export] private TextureRect? _crosshair;
@@ -86,6 +90,13 @@ public partial class PartyMemberCmp : BaseCmp
             _lblName.Text = CombatUnitFormat.DisplayName(definition?.DisplayNameId, character.DefinitionId);
         _statGrid?.Bind(character.Asc);
         _release?.BindCharges(character);
+        _skillBar?.Bind(character);
+        if (_elementBar is not null)
+        {
+            _elementBar.Color = CardUiDefinitions.TryGetElementColor(character.Element, out var elemColor)
+                ? elemColor
+                : KemoPalette.PanelBorder;
+        }
 
         if (_lblState != null)
         {

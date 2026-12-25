@@ -149,7 +149,11 @@ public sealed partial class CombatSimulation : IDisposable
     /// 表现事件日志（规格 §16）：逻辑只在编排层 <c>Emit</c> 值事件，界面 <c>Drain</c> 后自行安排动画。
     /// 始终存在（不是构造参数），逻辑层不知道是否有人消费。
     /// </summary>
-    public CombatPresentationLog Presentation { get; } = new();
+    public CombatPresentationLog Presentation { get; }
+
+    /// <summary>本场战斗的日志与统计聚合（伤害占比等），经 <see cref="Presentation"/> 同步记账。</summary>
+    public CombatJournal Journal { get; }
+
     public CombatItemInventory Items { get; set; } = new();
 
     public string ModId { get; }
@@ -292,6 +296,8 @@ public sealed partial class CombatSimulation : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(modId);
         PlayerTeam = playerTeam;
         EnemyTeam = enemyTeam;
+        Journal = new CombatJournal(playerTeam.Characters.Count);
+        Presentation = new CombatPresentationLog(RecordPresentationEvent);
         Rules = rules;
         Definitions = definitions;
         Battle = battle;
@@ -333,9 +339,14 @@ public sealed partial class CombatSimulation : IDisposable
         _stateMachine = new CombatStateMachine(initialPhase);
         _turnCoordinator = new CombatTurnCoordinator(this);
         _shieldLifecycle = new ShieldLifecycle(this);
+        PlayerTeam.OnSharedHpChanged = () => Buffs.RefreshTeamHpDormancy(this);
         if (initialPhase == ECombatPhase.Player)
             Marble.BeginTurn(TurnNumber, PlayerTeam.Characters.Count);
     }
+
+    /// <summary>表现事件同步观察者：日志与统计必须在入队时记账，不依赖界面是否 Drain。</summary>
+    private void RecordPresentationEvent(CombatPresentationEvent presentationEvent) =>
+        Journal.Record(presentationEvent, this);
 
     public CombatApplyResult TryApply(ICombatCommand command)
     {
@@ -696,6 +707,7 @@ public sealed partial class CombatSimulation : IDisposable
         var cpOffset = TurnCpOffsetBonus;
         var scpOffset = 0;
         var chainCountScale = 0f;
+        var waveTierBonus = 0;
         foreach (var ch in PlayerTeam.Characters)
         {
             cpOffset += (int)MathF.Round(ch.Asc.GetCurrentValue(AttributeIds.CpThresholdOffset));
@@ -703,11 +715,36 @@ public sealed partial class CombatSimulation : IDisposable
             var chainScale = ch.Asc.GetCurrentValue(AttributeIds.ChainCountScale);
             if (float.IsFinite(chainScale) && chainScale > 0f)
                 chainCountScale += chainScale;
+            var rawWaveBonus = ch.Asc.GetCurrentValue(AttributeIds.MarbleWaveTierBonus);
+            if (float.IsFinite(rawWaveBonus))
+                waveTierBonus += (int)MathF.Round(rawWaveBonus);
         }
         Marble.CpThresholdOffset = cpOffset;
         Marble.ScpThresholdOffset = scpOffset;
         Marble.ChainCountMultiplier = 1d + chainCountScale;
+        Marble.WaveTierBonus = Math.Max(0, waveTierBonus);
         SyncRedPegScoreBonus();
+        SyncMarbleLaunchAndSizeModifiers();
+    }
+
+    private void SyncMarbleLaunchAndSizeModifiers()
+    {
+        var owner = Marble.OwnerSlotIndex;
+        var launchScale = 0f;
+        var sizeScale = 0f;
+        if (owner >= 0 && owner < PlayerTeam.Characters.Count)
+        {
+            var asc = PlayerTeam.Characters[owner].Asc;
+            var rawLaunch = asc.GetCurrentValue(AttributeIds.MarbleLaunchSpeedScale);
+            if (float.IsFinite(rawLaunch))
+                launchScale = rawLaunch;
+            var rawSize = asc.GetCurrentValue(AttributeIds.MarbleBallSizeScale);
+            if (float.IsFinite(rawSize))
+                sizeScale = rawSize;
+        }
+
+        Marble.LaunchSpeedMultiplier = Math.Clamp(1f + launchScale, 0.25f, 3f);
+        Marble.BallSizeMultiplier = Math.Clamp(1f + sizeScale, 0.5f, 2f);
     }
 
     /// <summary>

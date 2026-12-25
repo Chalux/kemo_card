@@ -109,6 +109,7 @@ public sealed class SkillActionExecutor
                 EEffectKind.ModifyCrescendo => ESkillActionKind.ModifyCrescendo,
                 EEffectKind.DetonateBuff => ESkillActionKind.DetonateBuff,
                 EEffectKind.Sacrifice => ESkillActionKind.Sacrifice,
+                EEffectKind.DevourLife => ESkillActionKind.DevourLife,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             },
             ScriptPath = effect.ScriptPath,
@@ -263,6 +264,9 @@ public sealed class SkillActionExecutor
                 break;
             case ESkillActionKind.Sacrifice:
                 ExecuteSacrifice(simulation, source, mergedParams, action.Id);
+                break;
+            case ESkillActionKind.DevourLife:
+                ExecuteDevourLife(simulation, source, mergedParams, action.Id);
                 break;
         }
     }
@@ -1150,6 +1154,37 @@ public sealed class SkillActionExecutor
         simulation.CheckEndConditions();
     }
 
+    /// <summary>
+    /// [噬命]：直接扣除队伍最大生命上限的 <c>params.percent</c>%（向下取整，至少 1 点），
+    /// 绕过护盾 / 伤害规则 / 受击钩子（<c>onDamaged</c> / 反击），允许生命归零并直接战败。
+    /// </summary>
+    private static void ExecuteDevourLife(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyDictionary<string, object> parameters,
+        string? effectId = null)
+    {
+        var team = simulation.PlayerTeam;
+        var teamHp = team.SharedHpExact;
+        var maxHp = team.Asc.GetCurrentValue(AttributeIds.MaxHealth);
+        if (teamHp <= 0f || maxHp <= 0f)
+            return;
+
+        var percent = ContentParameters.ReadFloat(parameters, "percent", 0f);
+        if (percent <= 0f)
+            return;
+
+        var rawLoss = Math.Max(1, (int)MathF.Floor(maxHp * percent / 100f));
+        var amount = MathF.Min(rawLoss, teamHp);
+        var before = teamHp;
+        team.ApplySharedDamage(amount);
+        var loss = MathF.Max(0f, before - team.SharedHpExact);
+        if (loss > 0f)
+            PresentationEmitter.EmitDamage(simulation, source, CombatTargetRef.PlayerTeam, loss,
+                EDamageKind.Elemental, EElement.None, effectId);
+        simulation.CheckEndConditions();
+    }
+
     private const string DeferUntilMarblePhaseEndParam = "deferUntilMarblePhaseEnd";
 
     internal static void ExecuteFireLaser(
@@ -1392,7 +1427,10 @@ public sealed class SkillActionExecutor
                     var includeActive = scope is "all" or "active" or "balls";
                     var replace = parameters.TryGetValue("replace", out var repVal) &&
                                   bool.TryParse(repVal?.ToString(), out var repFlag) && repFlag;
-                    simulation.Marble.ApplyBallTraits(traits, lifetime, includeQueued, includeActive, replace, events);
+                    var maxQueuedCount = parameters.ContainsKey("count")
+                        ? Math.Max(1, ContentParameters.ReadInt(parameters, "count", 1))
+                        : (int?)null;
+                    simulation.Marble.ApplyBallTraits(traits, lifetime, includeQueued, includeActive, replace, events, maxQueuedCount);
                     break;
                 }
             case "setpeggrowth":
@@ -1438,6 +1476,28 @@ public sealed class SkillActionExecutor
                 simulation.Marble.ExpandPegOnBlueHit = !parameters.TryGetValue("enabled", out var enVal) ||
                     !bool.TryParse(enVal?.ToString(), out var enFlag) || enFlag;
                 break;
+            case "grantnextballvoidorcountscale":
+                {
+                    var lifetime = ParseOptionalPositiveFloat(parameters, "lifetimeSeconds") ?? 6f;
+                    var countMult = ParseOptionalPositiveFloat(parameters, "countMultiplier") ?? 1.5f;
+                    var queue = simulation.Marble.Queue;
+                    var alreadyVoid = simulation.Marble.VoidActive ||
+                        (queue.Count > 0 && MarbleBallTraitsRules.Has(queue[0].Traits, MarbleBallTraits.VoidBound));
+                    if (alreadyVoid)
+                        queue.MultiplyFirstBallCountScale(countMult);
+                    else
+                        queue.ApplyTraitsToFirst(MarbleBallTraits.VoidBound, lifetime);
+                    break;
+                }
+            case "addwavetoballs":
+                {
+                    var charges = Math.Max(1, ContentParameters.ReadInt(parameters, "charges", 1));
+                    var waveSize = ParseEnumParam(parameters, "size", EMarbleWaveSize.Small);
+                    var all = parameters.TryGetValue("all", out var allWaveVal) &&
+                              bool.TryParse(allWaveVal?.ToString(), out var allWaveFlag) && allWaveFlag;
+                    simulation.Marble.AddWaveToQueuedBalls(new MarbleWaveSpec(charges, waveSize), all);
+                    break;
+                }
         }
 
         EmitMarbleFx(simulation, events);
@@ -1779,6 +1839,7 @@ public sealed class SkillActionExecutor
         {
             "ignoregravity" or "nogravity" or "无重力" or "移除重力" => MarbleBallTraits.IgnoreGravity,
             "ghostthroughpegs" or "ghost" or "幽体" or "穿钉" or "幽体穿钉" => MarbleBallTraits.GhostThroughPegs,
+            "voidbound" or "void" or "单球虚无" or "虚无" => MarbleBallTraits.VoidBound,
             _ => Enum.TryParse<MarbleBallTraits>(token, true, out var parsed) ? parsed : MarbleBallTraits.None,
         };
     }

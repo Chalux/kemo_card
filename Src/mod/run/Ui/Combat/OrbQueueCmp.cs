@@ -141,6 +141,17 @@ public partial class OrbQueueCmp : BaseCmp
     }
 
     /// <summary>第 <paramref name="index"/> 个球位亮起（入队）。</summary>
+    public Vector2 GetSlotGlobalCenter(int index)
+    {
+        if (index >= 0 && index < _slotPool.ActiveCount)
+        {
+            var slot = _slotPool.Items[index];
+            return slot.GetGlobalTransform() * (slot.Size * 0.5f);
+        }
+
+        return GetGlobalTransform() * (Size * 0.5f);
+    }
+
     public Task FlashSlotAsync(int index, float duration)
     {
         if (index < 0 || index >= _slotPool.ActiveCount)
@@ -178,13 +189,14 @@ public partial class OrbQueueCmp : BaseCmp
 
     private void RefreshHint()
     {
+        var text = string.Format(
+            Localization.Tr("UI_ORB_HINT"),
+            _capacity,
+            _triggerThreshold);
         if (_lblHint != null)
-        {
-            _lblHint.Text = string.Format(
-                Localization.Tr("UI_ORB_HINT"),
-                _capacity,
-                _triggerThreshold);
-        }
+            _lblHint.Text = text;
+        if (_margin != null)
+            _margin.TooltipText = text;
     }
 
     private static void ApplyOrb(

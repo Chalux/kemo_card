@@ -317,6 +317,7 @@ public sealed class CombatEffectExecutor
             case EEffectKind.ModifyCrescendo:
             case EEffectKind.DetonateBuff:
             case EEffectKind.Sacrifice:
+            case EEffectKind.DevourLife:
                 _skillActionExecutor.ExecuteLegacyAction(kind, effect, effectRef, mergedParams, simulation, source, targets, depth);
                 break;
             case EEffectKind.ApplyBuff:

@@ -322,7 +322,7 @@ buff.anubis_passive_p2.desc,每回合限1次：我方首次释放主动技后，
 buff.anubis_passive_p3.name,冥神兽鸣,Divine Beast Resonance
 buff.anubis_passive_p3.desc,队伍每打出一张红元素卡牌，所属角色技能进度+1（每回合每个角色上限+1）。,"Whenever the team plays a Red card, its owner gains +1 skill progress (max +1 per character per turn)."
 buff.anubis_passive_p4.name,葬仪连奏,Funerary Frenzy
-buff.anubis_passive_p4.desc,每波开始时对敌方全体造成50+200%攻击技能伤害；红元素·动物·神友方技能伤害常驻+50%。,"At wave start, deal 50 + 200% Attack skill damage to all enemies; Red, Animal, and God allies gain permanent +50% Skill damage."
+buff.anubis_passive_p4.desc,红元素·动物·神友方技能伤害常驻+50%。,"Red, Animal, and God allies gain permanent +50% Skill damage."
 ge.anubis_physical_damage.name,冥界伤害,Underworld Damage
 ge.anubis_magic_damage.name,冥界伤害,Underworld Damage
 card.anubis_underworld_fang.name,冥界牙刃,Underworld Fang
@@ -1302,3 +1302,40 @@ buff.anubis_active_red_balls.desc,获得额外2颗红元素弹珠。,Enqueue 2 e
 buff.arion_c_crescendo_marker.name,渐强余韵,Lingering Crescendo
 buff.arion_c_crescendo_marker.desc,下回合开始时渐强+1。,Next turn start: Crescendo +1.
 attr.red_peg_score_scale.name,红元素撞钉数值强化,Red Peg Score Scale
+attr.extra_colorless_balls.name,额外无元素弹珠,Extra Colorless Marbles
+attr.marble_launch_speed_scale.name,弹珠发射力度,Marble Launch Speed
+attr.marble_ball_size_scale.name,弹珠大小,Marble Ball Size
+attr.marble_wave_tier_bonus.name,浪潮档位加成,Tide Tier Bonus
+char.xuanming.name,玄冥,Xuanming
+skill.xuanming_devour_tide.name,噬命潮,Devouring Tide
+skill.xuanming_devour_tide.desc,[url=kw:devour_life][噬命][/url]50。己方全体1回合[[url=kw:void][虚无][/url]，获得额外1颗无元素弹珠]。自身技能进度+1。,[url=kw:devour_life][Devour Life][/url] 50. All allies gain [[url=kw:void][Void][/url] and 1 extra Colorless marble] for 1 turn. Self skill progress +1.
+skill.xuanming_c_skill.name,水葬,Watery Burial
+skill.xuanming_c_skill.desc,对敌方单体造成10%攻击力*C-Count点蓝元素C伤；1回合蓝元素·不死·水族角色+0.5*C-Count攻击（向下取整，上限+10）。,"Deal 10% Attack * C-Count Blue C-Skill damage to one enemy; 1-turn Blue/Undead/Fish allies +0.5*C-Count Attack (rounded down, max +10)."
+card.xuanming_rapids.name,急湍,Rapids
+skill.xuanming_rapids.desc,己方全体1回合[弹珠发射力度+25%，弹珠大小+25%]。,"All allies gain [Marble launch speed +25%, marble size +25%] for 1 turn."
+card.xuanming_abyssal_rite.name,幽泉祭,Abyssal Rite
+skill.xuanming_abyssal_rite.desc,[url=kw:devour_life][噬命][/url]25。敌方单体2回合[受到普攻伤害+50%]。,[url=kw:devour_life][Devour Life][/url] 25. Inflict 2-turn [Normal Attack damage taken +50%] on one enemy.
+card.xuanming_backwash.name,回澜,Backwash
+skill.xuanming_backwash.desc,己方全体1回合[每颗弹珠获得3次：命中撞钉时在后方生成小扇形[url=kw:tide][浪潮][/url]]。,All allies gain [Each marble gains 3 charges: emit a Small [url=kw:tide][Tide][/url] behind on peg strike] for 1 turn.
+card.xuanming_abyss_walk.name,归墟独行,Abyss Walk
+skill.xuanming_abyss_walk.desc,对敌方单体造成12+150%攻击力点蓝元素伤害。下2颗弹珠获得[url=kw:ghost][幽体][/url]。,"Deal 12 + 150% Attack Blue damage to one enemy. The next 2 marbles gain [url=kw:ghost][Ghost][/url]."
+buff.xuanming_void_tide.name,虚无潮汐,Void Tide
+buff.xuanming_void_tide.desc,获得额外无元素弹珠。,Gain extra Colorless marbles.
+buff.xuanming_rapids_buff.name,急湍,Rapids
+buff.xuanming_rapids_buff.desc,1回合弹珠发射力度+25%、弹珠大小+25%。,Marble launch speed +25% and marble size +25% for 1 turn.
+buff.xuanming_abyssal_vuln.name,幽泉侵蚀,Abyssal Vulnerability
+buff.xuanming_abyssal_vuln.desc,2回合受到普攻伤害+50%。,Normal Attack damage taken +50% for 2 turns.
+buff.xuanming_backwash_buff.name,回澜,Backwash
+buff.xuanming_backwash_buff.desc,本轮弹珠获得3次浪潮。,Marbles gain 3 Tide charges this turn.
+buff.xuanming_c_attack.name,水葬锋锐,Watery Edge
+buff.xuanming_c_attack.desc,1回合攻击提升。,Attack increased for 1 turn.
+buff.xuanming_p1_atk.name,寒渊,Frigid Abyss
+buff.xuanming_p1_atk.desc,每层+4攻击，上限3层。,+4 Attack per stack (max 3).
+buff.xuanming_passive_p1.name,寒渊,Frigid Abyss
+buff.xuanming_passive_p1.desc,自身释放主动技时，自身2回合[+4攻击]（上限3层）。,"On casting an active skill, gain [+4 Attack] for 2 turns (max 3 stacks)."
+buff.xuanming_passive_p3.name,北溟共鸣,North Sea Resonance
+buff.xuanming_passive_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，蓝元素·不死·水族队友各+1（可叠加）。,"At wave start and every 8 turns: self skill progress +2; Blue, Undead, and Fish allies each gain +1 (stacking)."
+buff.xuanming_passive_p2.name,涨潮,Rising Tide
+buff.xuanming_passive_p2.desc,[url=kw:tide][浪潮][/url]强度提升1级。,[url=kw:tide][Tide][/url] size tier +1.
+buff.xuanming_passive_p4.name,死水寒威,Stillwater Chill
+buff.xuanming_passive_p4.desc,自身普攻伤害+50%；队伍当前生命不高于最大生命的50%时，额外+25%。,Self Normal Attack damage +50%; +25% extra while team HP is at or below 50% of Max HP.

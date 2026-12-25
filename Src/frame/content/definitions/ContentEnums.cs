@@ -194,6 +194,8 @@ public enum EEffectKind
     DetonateBuff,
     /// <summary>[献祭]：直接扣除队伍剩余生命的 params.percent%（向下取整，至少 1 点），无视护盾与受击钩子。</summary>
     Sacrifice,
+    /// <summary>[噬命]：直接扣除队伍最大生命上限的 params.percent%（向下取整，至少 1 点），无视护盾与受击钩子，允许归零自杀。</summary>
+    DevourLife,
 }
 
 /// <summary>
@@ -279,6 +281,8 @@ public enum ESkillActionKind
     DetonateBuff,
     /// <summary>[献祭]：直接扣除队伍剩余生命的 params.percent%（向下取整，至少 1 点），无视护盾与受击钩子。</summary>
     Sacrifice,
+    /// <summary>[噬命]：直接扣除队伍最大生命上限的 params.percent%（向下取整，至少 1 点），无视护盾与受击钩子，允许归零自杀。</summary>
+    DevourLife,
 }
 
 /// <summary>伤害所属业务类别，用于分项增伤、分项受伤倍率与反击统计。</summary>

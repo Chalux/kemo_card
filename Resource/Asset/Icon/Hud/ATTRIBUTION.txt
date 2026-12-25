@@ -1,0 +1,8 @@
+HUD icons downloaded from https://game-icons.net/
+License: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+Authors:
+- Lorc (https://lorcblog.blogspot.com/): compass, scroll-unfurled, star-swirl, cog
+- Delapouite (https://delapouite.com/): coins, shop, chest
+- Sbed (https://opengameart.org/content/95-game-icons): electric
+- Skoll (https://game-icons.net/): hearts

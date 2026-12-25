@@ -369,8 +369,11 @@ public partial class UiFrameworkHeadlessTests : Node
         var banner = ResourceLoader.Load<PackedScene>("res://Src/mod/run/Ui/Items/RunItemBannerCmp.tscn")
             .Instantiate<KemoCard.Mod.Run.Ui.Items.RunItemBannerCmp>();
         var map = ResourceLoader.Load<PackedScene>("res://Src/mod/run/Ui/RunAdventureCmp.tscn").Instantiate<KemoCard.Mod.Run.Ui.RunAdventureCmp>();
+        var nodeDlg = ResourceLoader.Load<PackedScene>("res://Src/mod/run/Ui/RunNodeDlg.tscn").Instantiate<KemoCard.Mod.Run.Ui.RunNodeDlg>();
         _stage.AddChild(banner);
         _stage.AddChild(map);
+        _stage.AddChild(nodeDlg);
+        ((KemoCard.Frame.UI.Base.IUILifecycleInvoker)nodeDlg).InvokeInitEvent();
         try
         {
             var registry = new GameDefinitionRegistry();
@@ -428,59 +431,59 @@ public partial class UiFrameworkHeadlessTests : Node
             { VisibleReward = new KemoCard.Mod.Run.Adventure.RunVisibleReward { Kind = KemoCard.Mod.Run.Adventure.EVisibleEventKind.Gold } };
             map.Bind(service);
             await NextFramesAsync();
+            void SyncMap() { map.Bind(service); nodeDlg.Bind(service); }
             Button Node(int b, int s) => map.GetNodeButton(b, s)!;
             Button Select(int b) => map.GetBranch(b)!.SelectButton!;
-            KemoCard.Mod.Run.Ui.Items.RunOptionCmp[] ActiveOptions() =>
-                map.GetNode<Container>("Scroll/Options").GetChildren().OfType<KemoCard.Mod.Run.Ui.Items.RunOptionCmp>().Where(o => o.Visible).ToArray();
+            KemoCard.Mod.Run.Ui.Items.RunOptionCmp[] ActiveOptions() => nodeDlg.GetActiveOptions();
             Require(!Select(0).Disabled && !Select(1).Disabled && Node(0, 0).Disabled && Node(0, 1).Disabled
                 && map.GetNode<Button>("Map/Routes/Boss").Disabled, "map must require an explicit route selection first");
             Require(Node(0, 2).TooltipText.Contains("150"), "visible reward must be written on the route before selection");
             Select(0).EmitSignal(BaseButton.SignalName.Pressed);
-            map.Bind(service);
+            SyncMap();
             Require(Select(0).Disabled && Select(1).Disabled && !Node(0, 0).Disabled && !Node(0, 1).Disabled
                 && !Node(0, 2).Disabled && Node(1, 0).Disabled, "selected route must allow every node in any order and lock the other route");
             Node(0, 2).EmitSignal(BaseButton.SignalName.Pressed);
-            map.Bind(service);
-            Require(!map.GetNode<Button>("Leave").Visible, "available visible reward must be claimed rather than silently skipped");
+            SyncMap();
+            Require(!nodeDlg.LeaveButton!.Visible, "available visible reward must be claimed rather than silently skipped");
             var claimRow = ActiveOptions().Single();
             claimRow.GetNode<Button>("Button").EmitSignal(BaseButton.SignalName.Pressed);
-            map.Bind(service);
+            SyncMap();
             Require(controller.State.SharedGold == 150, "visible gold reward must be granted exactly once");
             Require(Node(0, 2).Disabled && Node(0, 2).TooltipText.Contains("✓") && !Node(0, 0).Disabled,
                 "last displayed event can be completed first but cannot be repeated");
             controller.State.SharedGold = 0;
             Node(0, 0).EmitSignal(BaseButton.SignalName.Pressed);
-            map.Bind(service);
+            SyncMap();
             var row = ActiveOptions().Single();
             Require(row.GetNode<Button>("Button").Disabled && row.GetNode<Label>("Details").Visible
                 && row.GetNode<Label>("Details").Text.Contains("100"), "unmet event option must be grey with visible requirements");
             controller.State.SharedGold = 100;
-            map.Bind(service);
+            SyncMap();
             row = ActiveOptions().Single();
             Require(!row.GetNode<Button>("Button").Disabled, "event option did not unlock when requirements became satisfied");
             row.GetNode<Button>("Button").EmitSignal(BaseButton.SignalName.Pressed);
-            map.Bind(service);
+            SyncMap();
             Require(Node(0, 0).TooltipText.Contains("✓") && !Node(0, 1).Disabled && Node(1, 0).Disabled,
                 "event completion must disable that event and preserve access to the shop");
             Require(!map.GetNode<Button>("Map/Routes/Boss").Disabled, "both events should unlock the boss without a shop visit");
             Node(0, 1).EmitSignal(BaseButton.SignalName.Pressed);
-            map.Bind(service);
-            Require(map.GetNode<Button>("Leave").Visible && ActiveOptions().Length == 0,
+            SyncMap();
+            Require(nodeDlg.LeaveButton!.Visible && ActiveOptions().Length == 0,
                 "empty shop framework must have a working leave action");
-            map.GetNode<Button>("Leave").EmitSignal(BaseButton.SignalName.Pressed);
-            map.Bind(service);
+            nodeDlg.LeaveButton!.EmitSignal(BaseButton.SignalName.Pressed);
+            SyncMap();
             Require(!Node(0, 1).Disabled && !Node(0, 1).TooltipText.Contains("✓"), "shop must remain available after leaving");
             Node(0, 1).EmitSignal(BaseButton.SignalName.Pressed);
-            map.Bind(service);
-            Require(map.GetNode<Button>("Leave").Visible && map.GetNode<Button>("Map/Routes/Boss").Disabled,
+            SyncMap();
+            Require(nodeDlg.LeaveButton!.Visible && map.GetNode<Button>("Map/Routes/Boss").Disabled,
                 "shop must be repeatable and must be left before starting the boss");
-            map.GetNode<Button>("Leave").EmitSignal(BaseButton.SignalName.Pressed);
-            map.Bind(service);
+            nodeDlg.LeaveButton!.EmitSignal(BaseButton.SignalName.Pressed);
+            SyncMap();
             Require(!map.GetNode<Button>("Map/Routes/Boss").Disabled, "completing the route must unlock its single boss");
         }
         finally
         {
-            banner.QueueFree(); map.QueueFree(); await NextFramesAsync();
+            banner.QueueFree(); map.QueueFree(); nodeDlg.QueueFree(); await NextFramesAsync();
         }
     }
 
@@ -497,7 +500,9 @@ public partial class UiFrameworkHeadlessTests : Node
         foreach (var kind in new[] { EVisibleEventKind.RolePack, EVisibleEventKind.AllRolesPack, EVisibleEventKind.RelicChoice })
         {
             var map = ResourceLoader.Load<PackedScene>("res://Src/mod/run/Ui/RunAdventureCmp.tscn").Instantiate<KemoCard.Mod.Run.Ui.RunAdventureCmp>();
+            var nodeDlg = ResourceLoader.Load<PackedScene>("res://Src/mod/run/Ui/RunNodeDlg.tscn").Instantiate<KemoCard.Mod.Run.Ui.RunNodeDlg>();
             _stage.AddChild(map);
+            _stage.AddChild(nodeDlg);
             try
             {
                 var nodes = Enumerable.Range(0, 2).SelectMany(branch => Enumerable.Range(0, 3).Select(step => new RunMapNode
@@ -509,6 +514,7 @@ public partial class UiFrameworkHeadlessTests : Node
                 var service = new RunAdventureService(controller, registry);
                 map.Size = new Vector2(1000, 500);
                 map.Bind(service);
+                nodeDlg.Bind(service);
                 await NextFramesAsync();
                 var visible = map.GetNodeButton(0, 2)!;
                 var label = visible.TooltipText;
@@ -523,7 +529,8 @@ public partial class UiFrameworkHeadlessTests : Node
                 map.Bind(service);
                 visible.EmitSignal(BaseButton.SignalName.Pressed);
                 map.Bind(service);
-                var options = map.GetNode<Container>("Scroll/Options").GetChildren().OfType<KemoCard.Mod.Run.Ui.Items.RunOptionCmp>().Where(o => o.Visible).ToArray();
+                nodeDlg.Bind(service);
+                var options = nodeDlg.GetActiveOptions();
                 Require(options.Length == 1, "each available reward has one claim button");
                 Require(options.All(option => !option.GetNode<Button>("Button").Disabled), "valid reward options should be enabled");
                 if (kind != EVisibleEventKind.RelicChoice)
@@ -531,12 +538,13 @@ public partial class UiFrameworkHeadlessTests : Node
                         "card pack must preview every awarded card");
                 options[0].GetNode<Button>("Button").EmitSignal(BaseButton.SignalName.Pressed);
                 map.Bind(service);
+                nodeDlg.Bind(service);
                 Require(visible.Disabled && visible.TooltipText.Contains("✓"), "claimed visible reward must become single-use");
                 Require(kind == EVisibleEventKind.RelicChoice ? controller.State.SharedGold == 150 && controller.State.Items.Relics.Count == 0 :
                     controller.State.CardCollection.Count == (kind == EVisibleEventKind.RolePack ? service.RolePackSize : service.AllRolesPackSize),
                     "reward did not grant exactly the intended contents");
             }
-            finally { map.QueueFree(); await NextFramesAsync(); }
+            finally { map.QueueFree(); nodeDlg.QueueFree(); await NextFramesAsync(); }
         }
     }
 

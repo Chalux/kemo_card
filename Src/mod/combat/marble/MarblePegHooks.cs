@@ -9,6 +9,7 @@ public enum MarblePegHitSourceKind
     Bomb = 3,
     Laser = 4,
     Chain = 5,
+    Wave = 6,
 }
 
 /// <summary>撞钉触发一次记分的来源类别：区分命中计分与燃烧等非命中效果计分。</summary>

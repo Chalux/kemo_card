@@ -5,6 +5,7 @@ using Godot;
 using KemoCard.Frame.Content;
 using KemoCard.Frame.Content.Definitions;
 using KemoCard.Frame.Logging;
+using KemoCard.Frame.UI;
 
 namespace KemoCard.Mod.Global.Ui.Comp;
 
@@ -28,6 +29,7 @@ public partial class CharacterPresenter : Control
     [Export] private TextureRect? _portrait;
     [Export] private AnimatedSprite2D? _animSprite;
     [Export] public Texture2D? FallbackPortrait { get; set; }
+    [Export] public bool EnableIdleBreath { get; set; }
 
     private CharacterDto? _character;
     private CharacterPresentationDto? _presentation;
@@ -37,10 +39,105 @@ public partial class CharacterPresenter : Control
     private IReadOnlyList<string> _animNames = Array.Empty<string>();
     private bool _hasPresentation;
     private int _playSequence;
+    private double _breathElapsed;
+    private Tween? _fxTween;
 
     public bool HasPresentation => _hasPresentation;
 
-    public override void _Ready() => FitAnimation();
+    public override void _Ready()
+    {
+        _breathElapsed = (GetInstanceId() % 97UL) * 0.13;
+        SetProcess(EnableIdleBreath);
+        FitAnimation();
+    }
+
+    public override void _ExitTree()
+    {
+        _fxTween?.Kill();
+        _fxTween = null;
+        base._ExitTree();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!EnableIdleBreath || _hasPresentation || _portrait is null || !_portrait.Visible
+            || !UiJuice.CanAnimate(_portrait))
+        {
+            return;
+        }
+
+        _breathElapsed += delta;
+        var wave = (float)Math.Sin(_breathElapsed * 2.1);
+        _portrait.OffsetTransformVisualOnly = true;
+        _portrait.OffsetTransformEnabled = true;
+        _portrait.OffsetTransformPivot = Vector2.Zero;
+        _portrait.OffsetTransformPivotRatio = new Vector2(0.5f, 0.85f);
+        _portrait.OffsetTransformScale = new Vector2(1f + 0.016f * wave, 1f - 0.014f * wave);
+        _portrait.OffsetTransformPosition = new Vector2(0f, -1.8f * wave);
+    }
+
+    /// <summary>重置受击闪白、预告光、封印去饱和与像素溶解等材质参数（对象池复用时必调）。</summary>
+    public void ResetVisualEffects()
+    {
+        _fxTween?.Kill();
+        _fxTween = null;
+        if (Material is not ShaderMaterial sm)
+            return;
+
+        sm.SetShaderParameter("hit_flash", 0f);
+        sm.SetShaderParameter("rim_tint", new Color(1f, 0.85f, 0.4f, 0f));
+        sm.SetShaderParameter("desaturate", 0f);
+        sm.SetShaderParameter("dissolve", 0f);
+    }
+
+    public void SetSealedVisual(bool isSealed)
+    {
+        if (Material is ShaderMaterial sm)
+            sm.SetShaderParameter("desaturate", isSealed ? 0.85f : 0f);
+    }
+
+    public async Task PlayHitFlashAsync(float duration)
+    {
+        if (Material is not ShaderMaterial sm || !IsInsideTree() || duration <= 0f)
+            return;
+
+        _fxTween?.Kill();
+        sm.SetShaderParameter("hit_flash", 1f);
+        _fxTween = CreateTween();
+        _fxTween.TweenMethod(Callable.From<float>(v => sm.SetShaderParameter("hit_flash", v)), 1f, 0f, duration)
+            .SetTrans(Tween.TransitionType.Quart).SetEase(Tween.EaseType.Out);
+        await ToSignal(_fxTween, Tween.SignalName.Finished);
+    }
+
+    public async Task PlayTelegraphAsync(Color tint, float duration)
+    {
+        if (Material is not ShaderMaterial sm || !IsInsideTree() || duration <= 0f)
+            return;
+
+        _fxTween?.Kill();
+        var half = duration * 0.5f;
+        _fxTween = CreateTween();
+        _fxTween.TweenMethod(
+            Callable.From<float>(v => sm.SetShaderParameter("rim_tint", new Color(tint.R, tint.G, tint.B, v))),
+            0f, 0.85f, half).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        _fxTween.TweenMethod(
+            Callable.From<float>(v => sm.SetShaderParameter("rim_tint", new Color(tint.R, tint.G, tint.B, v))),
+            0.85f, 0f, half).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        await ToSignal(_fxTween, Tween.SignalName.Finished);
+    }
+
+    public async Task PlayDissolveOutAsync(float duration)
+    {
+        if (Material is not ShaderMaterial sm || !IsInsideTree() || duration <= 0f)
+            return;
+
+        _fxTween?.Kill();
+        sm.SetShaderParameter("dissolve", 0f);
+        _fxTween = CreateTween();
+        _fxTween.TweenMethod(Callable.From<float>(v => sm.SetShaderParameter("dissolve", v)), 0f, 1f, duration)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        await ToSignal(_fxTween, Tween.SignalName.Finished);
+    }
 
     public override void _Notification(int what)
     {
@@ -250,6 +347,7 @@ public partial class CharacterPresenter : Control
     private void ClearPresentation()
     {
         _playSequence++;
+        ResetVisualEffects();
         _frames = null;
         _frameCanvasSize = Vector2.Zero;
         _hasPresentation = false;

@@ -49,7 +49,8 @@ public static class TermCodexBuilder
             ["seal"] = (ETermCategory.CombatBasics, ["action_count", "shared_hp", "normal_attack"]),
             ["action_count"] = (ETermCategory.CombatBasics, ["seal"]),
             ["domain"] = (ETermCategory.CombatBasics, ["character_passive"]),
-            ["sacrifice"] = (ETermCategory.CombatBasics, ["shared_hp"]),
+            ["sacrifice"] = (ETermCategory.CombatBasics, ["shared_hp", "devour_life"]),
+            ["devour_life"] = (ETermCategory.CombatBasics, ["shared_hp", "sacrifice"]),
 
             ["crescendo"] = (ETermCategory.CardAndCost, ["decrescendo"]),
             ["decrescendo"] = (ETermCategory.CardAndCost, ["crescendo"]),
@@ -68,7 +69,9 @@ public static class TermCodexBuilder
             ["destruction"] = (ETermCategory.MarbleAndCSkill, ["normal_attack", "c_skill", "bomb"]),
             ["charge_peg"] = (ETermCategory.MarbleAndCSkill, ["chain_link", "orb"]),
             ["non_special"] = (ETermCategory.MarbleAndCSkill, ["charge_peg"]),
-            ["void"] = (ETermCategory.MarbleAndCSkill, ["normal_attack", "peg_growth"]),
+            ["void"] = (ETermCategory.MarbleAndCSkill, ["normal_attack", "peg_growth", "tide", "ghost"]),
+            ["ghost"] = (ETermCategory.MarbleAndCSkill, ["void", "normal_attack", "tide"]),
+            ["tide"] = (ETermCategory.MarbleAndCSkill, ["normal_attack", "bomb", "void"]),
             ["peg_spawn"] = (ETermCategory.MarbleAndCSkill, ["peg_growth", "bomb"]),
             ["peg_growth"] = (ETermCategory.MarbleAndCSkill, ["peg_spawn", "normal_attack"]),
 

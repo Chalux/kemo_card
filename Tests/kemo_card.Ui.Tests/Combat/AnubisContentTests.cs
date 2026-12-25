@@ -123,7 +123,7 @@ public sealed class AnubisContentTests
     }
 
     [Test]
-    public void Passive_p4_wave_cannon_fires_once_and_aura_targets_red_animal_god()
+    public void Passive_p4_aura_targets_red_animal_god_without_wave_cannon()
     {
         using var sim = BuildTeamSim(out var chars);
 
@@ -133,10 +133,10 @@ public sealed class AnubisContentTests
         Assert.That(chars[2].Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale), Is.EqualTo(0.5f).Within(0.001f));
         Assert.That(chars[3].Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale), Is.EqualTo(0f).Within(0.001f));
 
-        // 阶层炮只由阿努比斯触发 1 次：(50 + 200%*20) * 1.5 = 135
+        // 阶层炮已移除：波次开始不对敌方造成伤害
         sim.Buffs.FireWaveStart(sim);
-        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(2000 - 135));
-        Assert.That(sim.EnemyTeam.Enemies[1].CurrentHp, Is.EqualTo(2000 - 135));
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHp, Is.EqualTo(2000));
+        Assert.That(sim.EnemyTeam.Enemies[1].CurrentHp, Is.EqualTo(2000));
     }
 
     [Test]

@@ -88,6 +88,9 @@ public sealed record MarblePhysicsConfig
     /// <summary>墙壁恢复系数（&lt; 1 表示轻微动能损失）。</summary>
     public float WallRestitution { get; init; } = 0.92f;
 
+    /// <summary>幽体弹珠与墙壁（含虚无底墙）碰撞后的整体动量保留系数（&lt; 1 表示轻微额外动量损耗）。</summary>
+    public float GhostWallMomentumRetention { get; init; } = 0.92f;
+
     /// <summary>撞钉恢复系数（&lt; 1 表示轻微动能损失）。</summary>
     public float PegRestitution { get; init; } = 0.94f;
 
@@ -131,6 +134,22 @@ public sealed record MarblePhysicsConfig
 
     /// <summary>场上同时存在的特殊碰撞物硬上限（暂定 40）；配置只能下调实际生效值。</summary>
     public const int MaxSpecialObjectsLimit = 40;
+
+    /// <summary>场上同时活跃的扇形浪潮上限（水族机制）。</summary>
+    public const int MaxActiveWaves = 32;
+
+    /// <summary>单道浪潮最多碰墙反弹次数。</summary>
+    public const int MaxWaveWallBounces = 3;
+
+    /// <summary>根据浪潮档位返回（半角弧度、总传播距离、推进速率）。</summary>
+    public static (float HalfAngleRadians, float TravelDistance, float Speed) GetWaveGeometry(EMarbleWaveSize size) => size switch
+    {
+        EMarbleWaveSize.Small => (30f * MathF.PI / 180f, 140f, 560f),
+        EMarbleWaveSize.Normal => (37.5f * MathF.PI / 180f, 190f, 560f),
+        EMarbleWaveSize.Large => (45f * MathF.PI / 180f, 250f, 560f),
+        EMarbleWaveSize.XLarge => (55f * MathF.PI / 180f, 320f, 560f),
+        _ => (30f * MathF.PI / 180f, 140f, 560f),
+    };
 
     #endregion
 
@@ -185,6 +204,8 @@ public sealed record MarblePhysicsConfig
         if (!float.IsFinite(WallRestitution) || WallRestitution is < 0f or > 1f ||
             !float.IsFinite(PegRestitution) || PegRestitution is < 0f or > 1f)
             throw new ArgumentException("恢复系数必须在 [0, 1] 内。");
+        if (!float.IsFinite(GhostWallMomentumRetention) || GhostWallMomentumRetention is < 0f or > 1f)
+            throw new ArgumentException("幽体撞墙动量保留系数必须在 [0, 1] 内。", nameof(GhostWallMomentumRetention));
         if (MaxCollisionsPerStep < 1)
             throw new ArgumentException("单个物理步的连续碰撞迭代上限至少为 1。", nameof(MaxCollisionsPerStep));
         if (!float.IsFinite(ContactEpsilon) || ContactEpsilon < 0f ||

@@ -1,38 +1,56 @@
-[gd_scene format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://Src/mod/run/Ui/RunAdventureCmp.cs" id="1"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2"]
-[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Items/RunOptionCmp.tscn" id="3"]
 [ext_resource type="Script" path="res://Src/mod/run/Ui/RunMapLinesCmp.cs" id="4"]
 [ext_resource type="Resource" path="res://Resource/Asset/Ui/Arcade/run_backdrops.tres" id="5_backdrops"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/RunMapBranchCmp.tscn" id="6_branch"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/MapIcons/boss.png" id="7_bossicon"]
+[ext_resource type="Shader" path="res://Src/mod/run/Ui/Shaders/RunMapAtmosphere.gdshader" id="8_atmos"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Theme/light_radial_soft.tres" id="9_light"]
+[ext_resource type="Shader" path="res://Src/mod/run/Ui/Shaders/BossAura.gdshader" id="10_bossaura"]
 
-[node name="RunAdventureCmp" type="VBoxContainer" node_paths=PackedStringArray("_routes", "_start", "_lanes", "_lines", "_nodeTitle", "_text", "_options", "_leave", "_boss", "_next", "_mapBackground", "_optionScroll")]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_map_atmos"]
+resource_local_to_scene = true
+shader = ExtResource("8_atmos")
+shader_parameter/fog_color = Color(0.62, 0.56, 0.78, 0.22)
+shader_parameter/ray_color = Color(1.15, 0.88, 0.52, 0.16)
+shader_parameter/frame_tint = Color(0.04, 0.03, 0.08, 0.78)
+shader_parameter/fog_density = 0.55
+shader_parameter/ray_strength = 0.55
+shader_parameter/wind_speed = 0.04
+shader_parameter/enable_fx = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_boss_aura"]
+resource_local_to_scene = true
+shader = ExtResource("10_bossaura")
+shader_parameter/awake = 0.0
+shader_parameter/hover = 0.0
+shader_parameter/enable_fx = 1.0
+
+[node name="RunAdventureCmp" type="VBoxContainer" node_paths=PackedStringArray("_mapSurface", "_routes", "_start", "_lanes", "_lines", "_text", "_boss", "_next", "_mapBackground", "_atmosphereOverlay", "_lanternLight")]
 texture_filter = 1
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 script = ExtResource("1")
+_mapSurface = NodePath("Map")
 _routes = NodePath("Map/Routes")
 _start = NodePath("Map/Routes/Start")
 _lanes = NodePath("Map/Routes/Lanes")
 _branchScene = ExtResource("6_branch")
 _lines = NodePath("Map/Lines")
-_nodeTitle = NodePath("Title")
-_text = NodePath("Text")
-_options = NodePath("Scroll/Options")
-_leave = NodePath("Leave")
+_text = NodePath("BottomStrip/Hint")
 _boss = NodePath("Map/Routes/Boss")
-_next = NodePath("Next")
-_optionScene = ExtResource("3")
+_next = NodePath("BottomStrip/Next")
 _mapBackground = NodePath("Map/Backdrop")
+_atmosphereOverlay = NodePath("Map/AtmosphereOverlay")
+_lanternLight = NodePath("Map/LanternLight")
 _backdrops = ExtResource("5_backdrops")
-_optionScroll = NodePath("Scroll")
 theme_override_constants/separation = 8
 
 [node name="Map" type="Control" parent="."]
-custom_minimum_size = Vector2(760, 346)
+custom_minimum_size = Vector2(760, 380)
 layout_mode = 2
 size_flags_vertical = 3
 clip_contents = true
@@ -51,7 +69,25 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 
+[node name="AtmosphereOverlay" type="ColorRect" parent="Map"]
+material = SubResource("ShaderMaterial_map_atmos")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="LanternLight" type="PointLight2D" parent="Map"]
+color = Color(1, 0.8, 0.48, 1)
+energy = 0.85
+range_item_cull_mask = 2
+texture = ExtResource("9_light")
+texture_scale = 2.0
+
 [node name="Lines" type="Control" parent="Map"]
+light_mask = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -67,19 +103,22 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 28.0
-offset_top = 10.0
+offset_top = 14.0
 offset_right = -28.0
-offset_bottom = -10.0
+offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 12
 
 [node name="Boss" type="Button" parent="Map/Routes"]
+light_mask = 2
+material = SubResource("ShaderMaterial_boss_aura")
 self_modulate = Color(1.15, 1.06, 0.92, 1)
-custom_minimum_size = Vector2(150, 42)
+custom_minimum_size = Vector2(160, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 0
+theme_override_font_sizes/font_size = 16
 text = "UI_MAP_BOSS"
 icon = ExtResource("7_bossicon")
 script = ExtResource("2")
@@ -94,46 +133,31 @@ theme_override_constants/separation = 72
 alignment = 1
 
 [node name="Start" type="Label" parent="Map/Routes"]
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_type_variation = &"StageCaption"
+theme_override_font_sizes/font_size = 12
 text = "UI_MAP_START"
 vertical_alignment = 1
 horizontal_alignment = 1
 
-[node name="Rule" type="HSeparator" parent="."]
+[node name="BottomStrip" type="HBoxContainer" parent="."]
 layout_mode = 2
+theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="."]
-layout_mode = 2
-theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 23
-
-[node name="Text" type="Label" parent="."]
-custom_minimum_size = Vector2(480, 0)
-layout_mode = 2
-autowrap_mode = 3
-
-[node name="Scroll" type="ScrollContainer" parent="."]
-visible = false
-custom_minimum_size = Vector2(0, 60)
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="Options" type="VBoxContainer" parent="Scroll"]
+[node name="Hint" type="Label" parent="BottomStrip"]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
 
-[node name="Leave" type="Button" parent="."]
+[node name="Next" type="Button" parent="BottomStrip"]
+custom_minimum_size = Vector2(180, 42)
 layout_mode = 2
-custom_minimum_size = Vector2(0, 42)
-text = "UI_MAP_CONTINUE"
-script = ExtResource("2")
-
-[node name="Next" type="Button" parent="."]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 42)
+theme_override_font_sizes/font_size = 16
 text = "UI_MAP_NEXT_RING"
 script = ExtResource("2")
+Primary = true

@@ -1,4 +1,5 @@
 using Godot;
+using KemoCard.Frame.UI;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
@@ -90,6 +91,75 @@ public static class UnitTweens
         tween.TweenProperty(node, Control.PropertyName.OffsetTransformPosition.ToString(), origin, duration / (steps + 1));
         await node.ToSignal(tween, Tween.SignalName.Finished);
     }
+
+    /// <summary>受击挤压拉伸 + 2D 衰减抖动（纯视觉 OffsetTransform，不干扰容器排版）。</summary>
+    public static async Task HitSquashAndShakeAsync(Control node, float amplitude, float duration)
+    {
+        if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree() || duration <= 0f)
+            return;
+
+        EnsureOffsetTransform(node);
+        node.OffsetTransformPivot = Vector2.Zero;
+        node.OffsetTransformPivotRatio = new Vector2(0.5f, 0.85f);
+        var origin = node.OffsetTransformPosition;
+        var tween = node.CreateTween().SetParallel(true);
+
+        const int steps = 4;
+        var stepDur = duration / (steps + 1);
+        for (var i = 0; i < steps; i++)
+        {
+            var sign = i % 2 == 0 ? 1f : -1f;
+            var falloff = 1f - (i / (float)steps);
+            var target = origin + new Vector2(sign * amplitude * falloff, (i % 2 == 0 ? -1f : 1f) * amplitude * 0.22f * falloff);
+            tween.TweenProperty(node, Control.PropertyName.OffsetTransformPosition.ToString(), target, stepDur)
+                .SetDelay(i * stepDur);
+        }
+        tween.TweenProperty(node, Control.PropertyName.OffsetTransformPosition.ToString(), origin, stepDur)
+            .SetDelay(steps * stepDur);
+
+        tween.TweenProperty(node, Control.PropertyName.OffsetTransformScale.ToString(), new Vector2(1.12f, 0.88f), duration * 0.22f)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(node, Control.PropertyName.OffsetTransformScale.ToString(), new Vector2(0.96f, 1.04f), duration * 0.34f)
+            .SetDelay(duration * 0.22f)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(node, Control.PropertyName.OffsetTransformScale.ToString(), Vector2.One, duration * 0.44f)
+            .SetDelay(duration * 0.56f)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+
+        await node.ToSignal(tween, Tween.SignalName.Finished);
+    }
+
+    /// <summary>舞台震动：受设置项 <see cref="PresentationSettings.ScreenShakeEnabled"/> 控制。</summary>
+    public static async Task StageShakeAsync(Control? node, float amplitude, float duration)
+    {
+        if (!PresentationSettings.ScreenShakeEnabled || node is null
+            || !GodotObject.IsInstanceValid(node) || !node.IsInsideTree() || duration <= 0f)
+        {
+            return;
+        }
+
+        EnsureOffsetTransform(node);
+        var tween = node.CreateTween();
+        const int steps = 6;
+        var stepDur = duration / (steps + 1);
+        for (var i = 0; i < steps; i++)
+        {
+            var falloff = 1f - (i / (float)steps);
+            var sx = i % 2 == 0 ? 1f : -1f;
+            var sy = (i % 3 == 0 ? -1f : 1f) * 0.55f;
+            tween.TweenProperty(
+                node,
+                Control.PropertyName.OffsetTransformPosition.ToString(),
+                new Vector2(sx * amplitude * falloff, sy * amplitude * falloff),
+                stepDur);
+        }
+        tween.TweenProperty(node, Control.PropertyName.OffsetTransformPosition.ToString(), Vector2.Zero, stepDur);
+        await node.ToSignal(tween, Tween.SignalName.Finished);
+    }
+
+    /// <summary>短顿帧停顿（按演出倍速缩放）。</summary>
+    public static Task HitStopAsync(Node node, float seconds) =>
+        WaitAsync(node, PresentationSettings.ScaleDuration(seconds));
 
     public static async Task FadeAsync(CanvasItem node, float targetAlpha, float duration)
     {

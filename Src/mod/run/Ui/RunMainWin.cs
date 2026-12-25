@@ -1,9 +1,15 @@
 using Godot;
 using KemoCard.Fixed.Godot;
+using KemoCard.Frame.Audio;
+using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global;
 using KemoCard.Mod.Global.Ui;
+using KemoCard.Mod.Global.Ui.Comp;
+using KemoCard.Mod.Global.Ui.Themes;
 using KemoCard.Mod.Global.Ui.Toast;
+using KemoCard.Mod.Run.Adventure;
+using KemoCard.Mod.Run.Ui.Comp;
 
 namespace KemoCard.Mod.Run.Ui;
 
@@ -12,6 +18,8 @@ public partial class RunMainWin : BaseWin
     [Export] private Label? _lblStory;
     [Export] private Items.RunItemBannerCmp? _items;
     [Export] private RunAdventureCmp? _adventure;
+    [Export] private RunPartyStripCmp? _partyStrip;
+    [Export] private UiAtmosphereRig? _atmosphere;
     [Export] private Label? _lblPhase;
     [Export] private Label? _lblRing;
     [Export] private Label? _lblSeed;
@@ -23,6 +31,9 @@ public partial class RunMainWin : BaseWin
     [Export] private Button? _btnDebug;
     [Export] private Button? _btnTeam;
     [Export] private Button? _btnDeckOverview;
+
+    private int _displayedGold = -1;
+    private Tween? _goldTween;
 
     public override string UIId => RunUiIds.RunMain;
     public override string UIDir => "Src/mod/run/Ui";
@@ -76,8 +87,23 @@ public partial class RunMainWin : BaseWin
             { Slot = slot, CanUse = false, Changed = UpdateView });
             Binder.Add(() => _items.ConsumableRequested = null);
         }
+        if (_partyStrip is not null)
+        {
+            _partyStrip.EditRequested = OnTeamEdit;
+            Binder.Add(() => _partyStrip.EditRequested = null);
+        }
         var state = RunRuntime.Current?.State;
         if (state is not null) Binder.Add(state.OnRunAdventureChanged((_, _) => UpdateView(), this).Off);
+
+        if (UIManager.Instance is { } uiManager)
+        {
+            var closeListener = uiManager.EventDispatcher.On(UIEvent.Close, (payload, _) =>
+            {
+                if (string.Equals(payload.Vo.Id, RunUiIds.TeamEdit, StringComparison.Ordinal))
+                    UpdateView();
+            }, this);
+            Binder.Add(closeListener.Off);
+        }
     }
 
     /// <summary>
@@ -104,8 +130,16 @@ public partial class RunMainWin : BaseWin
         Binder.Add(listener.Off);
     }
 
+    protected override void OnExitTree()
+    {
+        _goldTween?.Kill();
+        _goldTween = null;
+        base.OnExitTree();
+    }
+
     protected override void OnOpen()
     {
+        ScreenTransitionService.PlayReveal(EScreenTransitionStyle.DiamondWipe, 0.36f);
         UpdateView();
         OpenCombatIfInBattle();
     }
@@ -161,6 +195,8 @@ public partial class RunMainWin : BaseWin
             _items?.Bind(state.Items, service.Store, !state.Phase.IsCombatPhase());
             _adventure?.Bind(service);
         }
+        _partyStrip?.Bind(state.ActiveParty, service?.Store ?? AppRoot.Services.ContentModPipeline.Registry.Store);
+        UpdateAtmosphereMood(state, service);
         var storyName = state.StoryId;
         if (AppRoot.Services.ContentModPipeline.Registry.Store.TryGetStory(state.StoryId, out var story)
             && !string.IsNullOrWhiteSpace(story.DisplayNameId))
@@ -190,10 +226,43 @@ public partial class RunMainWin : BaseWin
 
         if (_lblGold != null)
         {
-            _lblGold.Text = run.GetGold().ToString();
+            var gold = run.GetGold();
+            if (_displayedGold < 0 || !IsInsideTree())
+            {
+                _displayedGold = gold;
+                _lblGold.Text = gold.ToString();
+            }
+            else if (gold != _displayedGold)
+            {
+                var from = _displayedGold;
+                _displayedGold = gold;
+                _goldTween?.Kill();
+                _goldTween = CreateTween();
+                _goldTween.TweenMethod(
+                    Callable.From<int>(v =>
+                    {
+                        if (_lblGold is not null && GodotObject.IsInstanceValid(_lblGold))
+                            _lblGold.Text = v.ToString();
+                    }),
+                    from, gold, 0.28f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+                var gained = gold > from;
+                UiJuice.PlayPop(_lblGold, 1.18f, 0.24f, gained ? KemoPalette.Accent : KemoPalette.Danger);
+                if (gained)
+                    Sound.PlayCue(SoundCues.GoldGain);
+            }
         }
 
         var inCombat = state.Phase.IsCombatPhase();
+        if (!inCombat && service is not null && state.Map is { NodeOpen: true } && service.CanNavigate)
+        {
+            if (!RunUiController.IsNodeDialogOpen())
+                _ = RunUiController.OpenNodeDialogAsync();
+        }
+        else if (inCombat || state.Map is not { NodeOpen: true })
+        {
+            RunUiController.CloseNodeDialog();
+        }
+
         if (_btnSave != null)
         {
             _btnSave.Disabled = inCombat;
@@ -207,6 +276,49 @@ public partial class RunMainWin : BaseWin
         if (_btnQuickLoad != null)
         {
             _btnQuickLoad.Disabled = inCombat;
+        }
+    }
+
+    private void UpdateAtmosphereMood(RunMod state, RunAdventureService? service)
+    {
+        if (_atmosphere is null || !GodotObject.IsInstanceValid(_atmosphere))
+            return;
+
+        if (state.Phase == ERunPhase.RingEnd)
+        {
+            _atmosphere.TransitionMood(
+                new Color(1.0f, 0.88f, 0.56f, 1f), 1.32f,
+                new Color(0.95f, 0.72f, 0.42f, 1f), 0.72f,
+                0.24f);
+            _atmosphere.SetMoteColor(new Color(1.45f, 1.24f, 0.76f, 0.65f));
+            return;
+        }
+
+        if (service?.CanStartBoss == true)
+        {
+            _atmosphere.TransitionMood(
+                new Color(1.0f, 0.44f, 0.34f, 1f), 1.22f,
+                new Color(0.96f, 0.74f, 0.34f, 1f), 0.82f,
+                0.44f);
+            _atmosphere.SetMoteColor(new Color(1.42f, 0.62f, 0.44f, 0.62f));
+            return;
+        }
+
+        if (state.CurrentRing <= 1)
+        {
+            _atmosphere.TransitionMood(
+                new Color(1.0f, 0.72f, 0.36f, 1f), 1.05f,
+                new Color(0.46f, 0.42f, 1.0f, 1f), 0.75f,
+                0.36f);
+            _atmosphere.SetMoteColor(new Color(1.35f, 1.12f, 0.72f, 0.55f));
+        }
+        else
+        {
+            _atmosphere.TransitionMood(
+                new Color(0.46f, 0.92f, 0.80f, 1f), 1.02f,
+                new Color(0.32f, 0.56f, 0.92f, 1f), 0.78f,
+                0.40f);
+            _atmosphere.SetMoteColor(new Color(0.72f, 1.36f, 1.12f, 0.58f));
         }
     }
 

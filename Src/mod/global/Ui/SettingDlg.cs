@@ -21,6 +21,8 @@ public partial class SettingDlg : BaseDlg
 {
     [Export] private TabContainer? _tabs;
     [Export] private Container? _rowContainer;
+    [Export] private Container? _audioRowContainer;
+    [Export] private Container? _gameRowContainer;
     [Export] private PackedScene? _dropdownRowScene;
     [Export] private PackedScene? _toggleRowScene;
     [Export] private PackedScene? _sliderRowScene;
@@ -30,6 +32,9 @@ public partial class SettingDlg : BaseDlg
     private SettingToggleRow? _vsyncRow;
     private SettingDropdownRow? _maxFpsRow;
     private SettingToggleRow? _suppressMarbleEndPromptRow;
+    private SettingDropdownRow? _combatSpeedRow;
+    private SettingToggleRow? _screenShakeRow;
+    private SettingToggleRow? _highVisualEffectsRow;
     private SettingDropdownRow? _languageRow;
     private readonly Dictionary<int, (SettingToggleRow Mute, SettingSliderRow Volume)> _audioRows = [];
     private readonly Dictionary<int, int> _pendingBusVolumes = [];
@@ -49,6 +54,9 @@ public partial class SettingDlg : BaseDlg
     private bool _pendingVSync = DisplaySettingKeys.DefaultVSync;
     private int _pendingMaxFps = DisplaySettingKeys.DefaultMaxFps;
     private bool _pendingSuppressMarbleEndPrompt = GameSettingKeys.DefaultSuppressMarbleEndPrompt;
+    private string _pendingCombatSpeed = GameSettingKeys.DefaultCombatSpeed;
+    private bool _pendingScreenShake = GameSettingKeys.DefaultScreenShake;
+    private bool _pendingHighVisualEffects = GameSettingKeys.DefaultHighVisualEffects;
     private int _pendingMuteFlag = AudioSettingKeys.DefaultMuteFlag;
     private string _pendingLanguage = LocaleSettingKeys.DefaultLanguage;
 
@@ -90,6 +98,27 @@ public partial class SettingDlg : BaseDlg
                 () => _suppressMarbleEndPromptRow.ValueChanged -= OnSuppressMarbleEndPromptChanged);
         }
 
+        if (_combatSpeedRow != null)
+        {
+            Binder.Bind(
+                () => _combatSpeedRow.ValueChanged += OnCombatSpeedChanged,
+                () => _combatSpeedRow.ValueChanged -= OnCombatSpeedChanged);
+        }
+
+        if (_screenShakeRow != null)
+        {
+            Binder.Bind(
+                () => _screenShakeRow.ValueChanged += OnScreenShakeChanged,
+                () => _screenShakeRow.ValueChanged -= OnScreenShakeChanged);
+        }
+
+        if (_highVisualEffectsRow != null)
+        {
+            Binder.Bind(
+                () => _highVisualEffectsRow.ValueChanged += OnHighVisualEffectsChanged,
+                () => _highVisualEffectsRow.ValueChanged -= OnHighVisualEffectsChanged);
+        }
+
         foreach (var bus in AudioBusRegistry.All)
         {
             if (!_audioRows.TryGetValue(bus.BusIndex, out var pair))
@@ -121,6 +150,9 @@ public partial class SettingDlg : BaseDlg
             settings,
             GameSettingKeys.SuppressMarbleEndPrompt,
             GameSettingKeys.DefaultSuppressMarbleEndPrompt ? 1 : 0) != 0;
+        var combatSpeedId = GameSettingsApplier.ParseCombatSpeedId(settings);
+        var screenShake = GameSettingsApplier.ParseScreenShake(settings);
+        var highVisualEffects = GameSettingsApplier.ParseHighVisualEffects(settings);
 
         PopulateOptions();
 
@@ -134,6 +166,9 @@ public partial class SettingDlg : BaseDlg
         _vsyncRow?.SetValue(display.VSync, animate: false, notify: false);
         _maxFpsRow?.SetSelectedId(display.MaxFps.ToString(), notify: false);
         _suppressMarbleEndPromptRow?.SetValue(suppressMarbleEndPrompt, animate: false, notify: false);
+        _combatSpeedRow?.SetSelectedId(combatSpeedId, notify: false);
+        _screenShakeRow?.SetValue(screenShake, animate: false, notify: false);
+        _highVisualEffectsRow?.SetValue(highVisualEffects, animate: false, notify: false);
         foreach (var bus in AudioBusRegistry.All)
         {
             var volume = ReadIntSetting(settings, bus.SettingKey, AudioSettingKeys.DefaultVolumePercent);
@@ -152,6 +187,9 @@ public partial class SettingDlg : BaseDlg
         _pendingVSync = display.VSync;
         _pendingMaxFps = display.MaxFps;
         _pendingSuppressMarbleEndPrompt = suppressMarbleEndPrompt;
+        _pendingCombatSpeed = combatSpeedId;
+        _pendingScreenShake = screenShake;
+        _pendingHighVisualEffects = highVisualEffects;
         _pendingMuteFlag = muteFlag;
         _pendingLanguage = display.LanguageCode;
         _displayConfirmBusy = false;
@@ -179,6 +217,12 @@ public partial class SettingDlg : BaseDlg
         var maxFpsRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_MAX_FPS", created);
         var suppressMarbleEndPromptRow = CreateRow<SettingToggleRow>(
             _toggleRowScene, "UI_SETTING_SUPPRESS_MARBLE_END_PROMPT", created);
+        var combatSpeedRow = CreateRow<SettingDropdownRow>(
+            _dropdownRowScene, "UI_SETTING_COMBAT_SPEED", created);
+        var screenShakeRow = CreateRow<SettingToggleRow>(
+            _toggleRowScene, "UI_SETTING_SCREEN_SHAKE", created);
+        var highVisualEffectsRow = CreateRow<SettingToggleRow>(
+            _toggleRowScene, "UI_SETTING_HIGH_EFFECTS", created);
 
         var audioRows = new List<(int BusIndex, SettingToggleRow Mute, SettingSliderRow Volume)>(AudioBusRegistry.All.Count);
         foreach (var bus in AudioBusRegistry.All)
@@ -192,7 +236,8 @@ public partial class SettingDlg : BaseDlg
         var languageRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_LANGUAGE", created);
 
         if (windowModeRow is null || resolutionRow is null || vsyncRow is null || maxFpsRow is null
-            || suppressMarbleEndPromptRow is null || languageRow is null
+            || suppressMarbleEndPromptRow is null || combatSpeedRow is null || screenShakeRow is null
+            || highVisualEffectsRow is null || languageRow is null
             || audioRows.Count != AudioBusRegistry.All.Count)
         {
             // 任一行创建失败时不留下孤儿节点，也不锁存 _rowsBuilt：下次打开设置会重试。
@@ -205,14 +250,35 @@ public partial class SettingDlg : BaseDlg
             return;
         }
 
-        foreach (var row in created)
-            _rowContainer.AddChild(row);
+        var displayTarget = _rowContainer;
+        var audioTarget = _audioRowContainer ?? _rowContainer;
+        var gameTarget = _gameRowContainer ?? _rowContainer;
+
+        displayTarget.AddChild(windowModeRow);
+        displayTarget.AddChild(resolutionRow);
+        displayTarget.AddChild(vsyncRow);
+        displayTarget.AddChild(maxFpsRow);
+
+        foreach (var (_, muteRow, volumeRow) in audioRows)
+        {
+            audioTarget.AddChild(muteRow);
+            audioTarget.AddChild(volumeRow);
+        }
+
+        gameTarget.AddChild(combatSpeedRow);
+        gameTarget.AddChild(screenShakeRow);
+        gameTarget.AddChild(highVisualEffectsRow);
+        gameTarget.AddChild(suppressMarbleEndPromptRow);
+        gameTarget.AddChild(languageRow);
 
         _windowModeRow = windowModeRow;
         _resolutionRow = resolutionRow;
         _vsyncRow = vsyncRow;
         _maxFpsRow = maxFpsRow;
         _suppressMarbleEndPromptRow = suppressMarbleEndPromptRow;
+        _combatSpeedRow = combatSpeedRow;
+        _screenShakeRow = screenShakeRow;
+        _highVisualEffectsRow = highVisualEffectsRow;
         foreach (var (busIndex, muteRow, volumeRow) in audioRows)
             _audioRows[busIndex] = (muteRow, volumeRow);
         _languageRow = languageRow;
@@ -278,6 +344,11 @@ public partial class SettingDlg : BaseDlg
             maxFpsOptions.Add((entry.Id, entry.LabelKey ?? entry.FallbackLabel));
         _maxFpsRow?.SetOptions(maxFpsOptions);
 
+        var combatSpeedOptions = new List<(string id, string label)>(GameSettingKeys.CombatSpeedOptions.Length);
+        foreach (var entry in GameSettingKeys.CombatSpeedOptions)
+            combatSpeedOptions.Add((entry.Id, entry.LabelKey));
+        _combatSpeedRow?.SetOptions(combatSpeedOptions);
+
         var locales = new List<(string id, string label)>(LocaleRegistry.All.Count);
         foreach (var entry in LocaleRegistry.All)
             locales.Add((entry.Code, entry.DisplayNameKey));
@@ -327,6 +398,40 @@ public partial class SettingDlg : BaseDlg
             return;
 
         _pendingSuppressMarbleEndPrompt = suppressed;
+    }
+
+    private void OnCombatSpeedChanged(string id)
+    {
+        if (_suppressApply)
+            return;
+
+        _pendingCombatSpeed = id;
+        foreach (var option in GameSettingKeys.CombatSpeedOptions)
+        {
+            if (string.Equals(option.Id, id, StringComparison.Ordinal))
+            {
+                PresentationSettings.CombatSpeedScale = option.Scale;
+                return;
+            }
+        }
+    }
+
+    private void OnScreenShakeChanged(bool enabled)
+    {
+        if (_suppressApply)
+            return;
+
+        _pendingScreenShake = enabled;
+        PresentationSettings.ScreenShakeEnabled = enabled;
+    }
+
+    private void OnHighVisualEffectsChanged(bool enabled)
+    {
+        if (_suppressApply)
+            return;
+
+        _pendingHighVisualEffects = enabled;
+        PresentationSettings.HighVisualEffectsEnabled = enabled;
     }
 
     private void OnVolumeChanged(int busIndex, double value)
@@ -469,6 +574,9 @@ public partial class SettingDlg : BaseDlg
             GameSettingKeys.SuppressMarbleEndPrompt,
             _pendingSuppressMarbleEndPrompt ? "1" : "0",
             changes);
+        SetSettingLogged(gc, GameSettingKeys.CombatSpeed, _pendingCombatSpeed, changes);
+        SetSettingLogged(gc, GameSettingKeys.ScreenShake, _pendingScreenShake ? "1" : "0", changes);
+        SetSettingLogged(gc, GameSettingKeys.HighVisualEffects, _pendingHighVisualEffects ? "1" : "0", changes);
         foreach (var bus in AudioBusRegistry.All)
         {
             var volume = _pendingBusVolumes.GetValueOrDefault(bus.BusIndex, AudioSettingKeys.DefaultVolumePercent);

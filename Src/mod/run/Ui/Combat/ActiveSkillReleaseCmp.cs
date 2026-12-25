@@ -1,6 +1,7 @@
 using Godot;
 using KemoCard.Frame.UI;
 using KemoCard.Mod.Combat;
+using KemoCard.Mod.Global.Ui.Themes;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
@@ -50,5 +51,6 @@ public partial class ActiveSkillReleaseCmp : VBoxContainer
 
         _btnRelease.Visible = true;
         _btnRelease.Disabled = !enabled;
+        _btnRelease.ThemeTypeVariation = enabled ? KemoTheme.PrimaryVariation : "Compact";
     }
 }

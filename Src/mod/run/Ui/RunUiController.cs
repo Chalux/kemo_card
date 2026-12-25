@@ -12,6 +12,19 @@ public static class RunUiController
     public static Task<UIVo?> OpenConsumableAsync(Items.RunConsumableDlgPayload payload) =>
         UIManager.Instance?.OpenAsync(new UiId<Items.RunConsumableDlgPayload>(RunUiIds.Consumable), payload)
             ?? Task.FromResult<UIVo?>(null);
+
+    public static bool IsNodeDialogOpen() =>
+        UIManager.Instance?.GetUIVo(RunUiIds.NodeDialog) is { IsOpen: true };
+
+    public static Task<UIVo?> OpenNodeDialogAsync() =>
+        UIManager.Instance?.OpenAsync<RunNodeDlg>(new UiId<RunNodeDlg>(RunUiIds.NodeDialog), default, null)
+            ?? Task.FromResult<UIVo?>(null);
+
+    public static void CloseNodeDialog()
+    {
+        if (IsNodeDialogOpen())
+            UIManager.Instance?.Close(RunUiIds.NodeDialog);
+    }
     public static async Task<UIVo?> OpenStorySelectAsync()
     {
         return await (UIManager.Instance?.OpenAsync<StorySelectDlg>(new UiId<StorySelectDlg>(RunUiIds.StorySelect), default, null)
@@ -45,6 +58,7 @@ public static class RunUiController
     /// </summary>
     public static void NotifyCombatSimulationReplaced(bool isBattleRestart)
     {
+        CloseCombatLog();
         UIManager.Instance?.GetWin<CombatWin>(RunUiIds.Combat)?.OnSimulationReplaced(isBattleRestart);
     }
 
@@ -100,6 +114,18 @@ public static class RunUiController
 
         return await (UIManager.Instance?.OpenAsync<CombatWin>(new UiId<CombatWin>(RunUiIds.Combat), default, null)
             ?? Task.FromResult<UIVo?>(null));
+    }
+
+    /// <summary>打开战斗日志 / 统计浮层（读取当前模拟器的 Journal）。</summary>
+    public static Task<UIVo?> OpenCombatLogAsync() =>
+        UIManager.Instance?.OpenAsync<RunCombatLogDlg>(new UiId<RunCombatLogDlg>(RunUiIds.CombatLog), default, null)
+        ?? Task.FromResult<UIVo?>(null);
+
+    /// <summary>关闭战斗日志浮层（若打开）：模拟器被替换或离开战斗后旧快照已失效。</summary>
+    public static void CloseCombatLog()
+    {
+        if (UIManager.Instance?.GetUIVo(RunUiIds.CombatLog) is { IsOpen: true })
+            UIManager.Instance?.Close(RunUiIds.CombatLog);
     }
 
     #endregion

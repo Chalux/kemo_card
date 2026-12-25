@@ -1,5 +1,6 @@
 using Godot;
 using KemoCard.Fixed.Godot;
+using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global.Ui.Themes;
 
@@ -14,22 +15,39 @@ public partial class HpBarCmp : BaseCmp
     private static readonly StyleBoxEmpty TransparentBackground = new();
 
     [Export] private ProgressBar? _bar;
+    [Export] private ColorRect? _trailOverlay;
     [Export] private Label? _lblValue;
 
     private int _current;
     private int _max;
+    private double _trailValue;
     private int _lastForecastHp = -1;
     private Color? _fillColor;
     private Color? _underlayColor;
     private Tween? _forecastTween;
+    private Tween? _trailTween;
 
     public int Current => _current;
     public int Max => _max;
+
+    protected override void OnReady()
+    {
+        UpdateTrailRect();
+    }
+
+    public override void _Notification(int what)
+    {
+        base._Notification(what);
+        if (what == NotificationResized)
+            UpdateTrailRect();
+    }
 
     protected override void OnExitTree()
     {
         _forecastTween?.Kill();
         _forecastTween = null;
+        _trailTween?.Kill();
+        _trailTween = null;
     }
 
     #region 血条颜色与数值
@@ -80,14 +98,18 @@ public partial class HpBarCmp : BaseCmp
 
     public void SetValue(int current, int max)
     {
+        _trailTween?.Kill();
+        _trailTween = null;
         _current = Math.Max(0, current);
         _max = Math.Max(1, max);
+        _trailValue = _current;
         if (_bar != null)
         {
             _bar.MaxValue = _max;
             _bar.Value = _current;
         }
 
+        UpdateTrailRect();
         RefreshLabel();
     }
 
@@ -161,11 +183,22 @@ public partial class HpBarCmp : BaseCmp
         RefreshLabel();
     }
 
+    public Task PlayLifeBarBreakFlashAsync()
+    {
+        if (!IsInsideTree())
+            return Task.CompletedTask;
+
+        UiJuice.PlayPop(this, 1.09f, PresentationSettings.ScaleDuration(0.22f), new Color(1.6f, 1.4f, 0.9f, 1f));
+        return Task.CompletedTask;
+    }
+
     public async Task AnimateToAsync(int current, int max, float duration)
     {
+        var previous = _bar?.Value ?? _current;
         _current = Math.Max(0, current);
         _max = Math.Max(1, max);
         RefreshLabel();
+        duration = PresentationSettings.ScaleDuration(duration);
         if (_bar == null || !IsInsideTree() || duration <= 0f)
         {
             SetValue(_current, _max);
@@ -173,9 +206,62 @@ public partial class HpBarCmp : BaseCmp
         }
 
         _bar.MaxValue = _max;
-        var tween = CreateTween().SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(_bar, Godot.Range.PropertyName.Value.ToString(), (double)_current, duration);
+        var barDuration = _current < previous ? duration * 0.48f : duration;
+        if (_trailOverlay is not null)
+        {
+            _trailTween?.Kill();
+            if (_current < previous)
+            {
+                // 扣血：实血瞬减，暖亮残影条延迟滑落覆盖 [current, trail]。
+                _trailOverlay.Color = new Color(1f, 0.94f, 0.78f, 0.9f);
+                if (_trailValue < previous)
+                    _trailValue = previous;
+                UpdateTrailRect();
+                _trailTween = CreateTween();
+                _trailTween.TweenMethod(Callable.From<double>(v =>
+                {
+                    _trailValue = v;
+                    UpdateTrailRect();
+                }), _trailValue, (double)_current, duration * 1.15f)
+                    .SetDelay(PresentationSettings.ScaleDuration(0.14f))
+                    .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            }
+            else
+            {
+                _trailValue = _current;
+                UpdateTrailRect();
+            }
+        }
+
+        var tween = CreateTween()
+            .SetTrans(_current < previous ? Tween.TransitionType.Quint : Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+        tween.TweenMethod(Callable.From<double>(v =>
+        {
+            if (_bar is not null && GodotObject.IsInstanceValid(_bar))
+                _bar.Value = v;
+            UpdateTrailRect();
+        }), previous, (double)_current, barDuration);
         await ToSignal(tween, Tween.SignalName.Finished);
+    }
+
+    private void UpdateTrailRect()
+    {
+        if (_trailOverlay is null || _bar is null)
+            return;
+
+        var max = Math.Max(1.0, _max);
+        var from = Math.Clamp(_bar.Value / max, 0.0, 1.0);
+        var to = Math.Clamp(_trailValue / max, 0.0, 1.0);
+        if (to - from <= 0.002 || Size.X <= 1f || Size.Y <= 1f)
+        {
+            _trailOverlay.Visible = false;
+            return;
+        }
+
+        _trailOverlay.Visible = true;
+        _trailOverlay.Position = new Vector2((float)(Size.X * from), 0f);
+        _trailOverlay.Size = new Vector2((float)(Size.X * (to - from)), Size.Y);
     }
 
     private void RefreshLabel(int? prediction = null)

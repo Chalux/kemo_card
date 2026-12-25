@@ -10,8 +10,21 @@ public sealed class CombatPresentationLog
 {
     private readonly List<CombatPresentationEvent> _events = [];
     private readonly IReadOnlyList<CombatPresentationEvent> _pendingView;
+    private readonly Action<CombatPresentationEvent>? _observer;
 
-    public CombatPresentationLog() => _pendingView = _events.AsReadOnly();
+    public CombatPresentationLog() : this(null)
+    {
+    }
+
+    /// <param name="observer">
+    /// 同步观察者（如战斗日志 / 统计器）：在事件入队时立即收到规范化后的事件，
+    /// 不受 <see cref="Drain"/> / <see cref="Clear"/> 影响。缺省为 null。
+    /// </param>
+    public CombatPresentationLog(Action<CombatPresentationEvent>? observer)
+    {
+        _observer = observer;
+        _pendingView = _events.AsReadOnly();
+    }
 
     public int Count => _events.Count;
 
@@ -21,14 +34,16 @@ public sealed class CombatPresentationLog
     public void Emit(CombatPresentationEvent presentationEvent)
     {
         ArgumentNullException.ThrowIfNull(presentationEvent);
-        _events.Add(presentationEvent switch
+        var normalized = presentationEvent switch
         {
             CardsDrawnEvent drawn => drawn with { Cards = Array.AsReadOnly(drawn.Cards.ToArray()) },
             CardSettleStartedEvent card => card with { Targets = Array.AsReadOnly(card.Targets.ToArray()) },
             NormalAttackStrikeEvent strike => strike with { Targets = Array.AsReadOnly(strike.Targets.ToArray()) },
             OrbsTriggeredEvent orbs => orbs with { OrbTypeIds = Array.AsReadOnly(orbs.OrbTypeIds.ToArray()) },
             _ => presentationEvent,
-        });
+        };
+        _observer?.Invoke(normalized);
+        _events.Add(normalized);
     }
 
     /// <summary>取走全部待播放事件并清空。</summary>
