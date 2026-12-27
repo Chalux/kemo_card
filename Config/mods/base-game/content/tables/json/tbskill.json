@@ -300,7 +300,7 @@
     "actionRefs": [
       {
         "actionId": "bear_fixed_damage",
-        "paramsJson": "{\"Amount\":65}"
+        "paramsJson": "{\"Amount\":54}"
       }
     ],
     "targetOverride": {
@@ -318,7 +318,7 @@
     "actionRefs": [
       {
         "actionId": "bear_elite_damage",
-        "paramsJson": "{\"Amount\":45}"
+        "paramsJson": "{\"Amount\":42}"
       }
     ],
     "targetOverride": {
@@ -354,7 +354,7 @@
     "actionRefs": [
       {
         "actionId": "bear_fixed_damage",
-        "paramsJson": "{\"Amount\":42}"
+        "paramsJson": "{\"Amount\":40}"
       }
     ],
     "targetOverride": {
@@ -407,7 +407,7 @@
     "actionRefs": [
       {
         "actionId": "bear_fixed_damage",
-        "paramsJson": "{\"Amount\":75}"
+        "paramsJson": "{\"Amount\":60}"
       },
       {
         "actionId": "bear_armor_break"
@@ -428,7 +428,7 @@
     "actionRefs": [
       {
         "actionId": "bear_leader_damage",
-        "paramsJson": "{\"Amount\":48}"
+        "paramsJson": "{\"Amount\":42}"
       }
     ],
     "targetOverride": {
@@ -483,7 +483,7 @@
     "actionRefs": [
       {
         "actionId": "bear_fixed_damage",
-        "paramsJson": "{\"Amount\":55}"
+        "paramsJson": "{\"Amount\":46}"
       },
       {
         "actionId": "bear_armor_break"
@@ -1267,7 +1267,7 @@
     "actionRefs": [
       {
         "actionId": "ghost_magical_damage",
-        "paramsJson": "{\"Amount\":145}"
+        "paramsJson": "{\"Amount\":80}"
       }
     ],
     "targetOverride": {
@@ -1375,7 +1375,7 @@
     "actionRefs": [
       {
         "actionId": "ghost_magical_damage",
-        "paramsJson": "{\"Amount\":75}"
+        "paramsJson": "{\"Amount\":52}"
       }
     ],
     "targetOverride": {
@@ -1554,7 +1554,7 @@
     "actionRefs": [
       {
         "actionId": "brothers_magical_damage",
-        "paramsJson": "{\"Amount\":95}"
+        "paramsJson": "{\"Amount\":80}"
       }
     ],
     "targetOverride": {
@@ -1572,7 +1572,7 @@
     "actionRefs": [
       {
         "actionId": "brothers_magical_damage",
-        "paramsJson": "{\"Amount\":28}"
+        "paramsJson": "{\"Amount\":30}"
       }
     ],
     "targetOverride": {
@@ -1623,7 +1623,7 @@
     "actionRefs": [
       {
         "actionId": "ghost_magical_damage",
-        "paramsJson": "{\"Amount\":140}"
+        "paramsJson": "{\"Amount\":80}"
       }
     ],
     "targetOverride": {
@@ -1851,7 +1851,7 @@
     "actionRefs": [
       {
         "actionId": "brothers_physical_damage",
-        "paramsJson": "{\"Amount\":38}"
+        "paramsJson": "{\"Amount\":42}"
       }
     ],
     "targetOverride": {
@@ -1868,7 +1868,7 @@
     "actionRefs": [
       {
         "actionId": "brothers_physical_damage",
-        "paramsJson": "{\"Amount\":95}"
+        "paramsJson": "{\"Amount\":80}"
       }
     ],
     "targetOverride": {
@@ -1886,7 +1886,7 @@
     "actionRefs": [
       {
         "actionId": "brothers_physical_damage",
-        "paramsJson": "{\"Amount\":28}"
+        "paramsJson": "{\"Amount\":30}"
       }
     ],
     "targetOverride": {

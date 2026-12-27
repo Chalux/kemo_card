@@ -241,7 +241,7 @@
         "entryMechanisms": [
           {
             "id": "undead_wave_1",
-            "maxHpDamagePercent": 25
+            "maxHpDamagePercent": 20
           }
         ],
         "enemySpawns": [
@@ -260,7 +260,7 @@
         "entryMechanisms": [
           {
             "id": "undead_wave_2",
-            "maxHpDamagePercent": 80
+            "maxHpDamagePercent": 35
           }
         ],
         "enemySpawns": [

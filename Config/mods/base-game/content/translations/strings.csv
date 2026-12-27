@@ -503,9 +503,9 @@ ge.brothers_physical_damage.name,兄弟·伤害,Brothers: Damage
 ge.brothers_magical_damage.name,兄弟·伤害,Brothers: Damage
 ge.brothers_chant_damage.name,咏唱冲击,Chant Impact
 buff.brothers_physical_attack_down.name,攻击降低,Attack Down
-buff.brothers_physical_attack_down.desc,3回合攻击降低6。每次施加产生独立实例，效果与时间独立计算。,Attack Down by 6 for 3 turns. Each application is an independent instance.
+buff.brothers_physical_attack_down.desc,3回合攻击降低5。每次施加产生独立实例，效果与时间独立计算。,Attack Down by 5 for 3 turns. Each application is an independent instance.
 buff.brothers_magic_attack_down.name,攻击降低,Attack Down
-buff.brothers_magic_attack_down.desc,3回合攻击降低6。每次施加产生独立实例，效果与时间独立计算。,Attack Down by 6 for 3 turns. Each application is an independent instance.
+buff.brothers_magic_attack_down.desc,3回合攻击降低5。每次施加产生独立实例，效果与时间独立计算。,Attack Down by 5 for 3 turns. Each application is an independent instance.
 buff.george_chant.name,咏唱,Chant
 buff.george_chant.desc,每层攻击＋10，永久且不可驱散，最多15层。,Permanently grants +10 Attack per stack. Undispellable. Maximum 15 stacks.
 buff.brothers_slot_damage.name,兄弟的烙印,Brothers' Brand
@@ -513,21 +513,21 @@ buff.brothers_slot_damage.desc,从此手牌槽打出卡牌时受到5点伤害。
 skill.kyle_entry_brand.name,入场·兄弟的烙印,Entrance: Brothers' Brand
 skill.kyle_entry_brand.desc,每名角色随机一个手牌槽附加5点伤害效果，持续整场战斗。,Each character receives a random hand slot with 5 damage on card play for this battle.
 skill.kyle_single_strike.name,凯尔·单体重击,Kyle: Strike
-skill.kyle_single_strike.desc,随机一名角色95点伤害。,Deals 95 damage to a random character.
+skill.kyle_single_strike.desc,随机一名角色80点伤害。,Deals 80 damage to a random character.
 skill.kyle_sweep.name,凯尔·横扫,Kyle: Sweep
-skill.kyle_sweep.desc,全体28点伤害。,Deals 28 damage to all characters.
+skill.kyle_sweep.desc,全体30点伤害。,Deals 30 damage to all characters.
 skill.kyle_heavy_sweep.name,凯尔·蓄力横扫,Kyle: Heavy Sweep
-skill.kyle_heavy_sweep.desc,全体38点伤害。,Deals 38 damage to all characters.
+skill.kyle_heavy_sweep.desc,全体42点伤害。,Deals 42 damage to all characters.
 skill.george_single_spell.name,佐治·单体魔击,George: Spell
-skill.george_single_spell.desc,随机一名角色95点伤害。,Deals 95 damage to a random character.
+skill.george_single_spell.desc,随机一名角色80点伤害。,Deals 80 damage to a random character.
 skill.george_spell_sweep.name,佐治·魔法横扫,George: Spell Sweep
-skill.george_spell_sweep.desc,全体28点伤害。,Deals 28 damage to all characters.
+skill.george_spell_sweep.desc,全体30点伤害。,Deals 30 damage to all characters.
 skill.george_chant_impact.name,佐治·咏唱冲击,George: Chant Impact
 skill.george_chant_impact.desc,全体30＋100%攻击点伤害。,Deals 30 + 100% Attack damage to all characters.
 skill.kyle_weaken.name,凯尔·压制,Kyle: Suppression
-skill.kyle_weaken.desc,全体3回合攻击－6，每次独立计时并叠加效果。,All characters lose 6 Attack for 3 turns. Applications stack independently.
+skill.kyle_weaken.desc,全体3回合攻击－5，每次独立计时并叠加效果。,All characters lose 5 Attack for 3 turns. Applications stack independently.
 skill.george_weaken.name,佐治·压制,George: Suppression
-skill.george_weaken.desc,全体3回合攻击－6，每次独立计时并叠加效果。,All characters lose 6 Attack for 3 turns. Applications stack independently.
+skill.george_weaken.desc,全体3回合攻击－5，每次独立计时并叠加效果。,All characters lose 5 Attack for 3 turns. Applications stack independently.
 skill.george_chant.name,佐治·咏唱,George: Chant
 skill.george_chant.desc,自身获得1层咏唱：每层攻击＋10，永久且不可驱散，最多15层。,"Gain 1 Chant stack: +10 Attack permanently per stack, undispellable, up to 15 stacks."
 enemy.kyle.name,凯尔,Kyle
@@ -550,23 +550,23 @@ buff.bear_slot_storm.desc,暴风强度1。使用该槽位的牌时，弃置1个�
 skill.bear_entry_storm.name,林间暴风,Forest Storm
 skill.bear_entry_storm.desc,队伍全体各随机1个手牌槽附加暴风，强度1。,Apply strength 1 storm to a random hand slot of each party member.
 skill.bear_double_strike.name,黑熊连击,Bear Double Strike
-skill.bear_double_strike.desc,随机1名角色2次，每次造成65点伤害。,"Randomly target one character twice, dealing 65 damage each time. Each hit rolls a new target."
+skill.bear_double_strike.desc,随机1名角色2次，每次造成54点伤害。,"Randomly target one character twice, dealing 54 damage each time. Each hit rolls a new target."
 skill.bear_roar.name,咆哮,Roar
 skill.bear_roar.desc,自身获得1层咆哮。,Gain 1 stack of Roar.
 skill.bear_elite_sweep.name,精英横扫,Elite Sweep
-skill.bear_elite_sweep.desc,全体42点伤害。,Deal 42 damage to all party members.
+skill.bear_elite_sweep.desc,全体40点伤害。,Deal 40 damage to all party members.
 skill.bear_rally.name,群熊咆哮,Rallying Roar
 skill.bear_rally.desc,存活的普通黑熊和精英黑熊获得2层咆哮。,Living ordinary and elite black bears gain 2 stacks of Roar.
 skill.bear_support.name,护卫咆哮,Supporting Roar
 skill.bear_support.desc,存活的普通黑熊获得2层咆哮。,Living ordinary black bears gain 2 stacks of Roar.
 skill.bear_elite_fury.name,孤熊怒击,Lone Bear Fury
-skill.bear_elite_fury.desc,全体45+125%攻击点伤害。,Deal 45 + 125% attack damage to all party members.
+skill.bear_elite_fury.desc,全体42+125%攻击点伤害。,Deal 42 + 125% attack damage to all party members.
 skill.bear_elite_roar.name,精英咆哮,Elite Roar
 skill.bear_elite_roar.desc,自身获得2层咆哮。,Gain 2 stacks of Roar.
 skill.bear_entry_energy.name,首领威压,Leader Intimidation
 skill.bear_entry_energy.desc,队伍全体能量额度-2，最低0。,"Reduce each party member’s energy allowance by 2, to a minimum of 0."
 skill.bear_leader_double.name,首领破甲连击,Leader Armor Breaking Strikes
-skill.bear_leader_double.desc,随机1名角色2次，每次造成75点伤害。,"Randomly target one character twice, dealing 75 damage each time. Each hit rolls a new target."
+skill.bear_leader_double.desc,随机1名角色2次，每次造成60点伤害。,"Randomly target one character twice, dealing 60 damage each time. Each hit rolls a new target."
 skill.bear_leader_roar.name,首领咆哮,Leader Roar
 skill.bear_leader_roar.desc,自身获得2层咆哮，跨血条保留。,"Gain 2 stacks of Roar, persisting across life bars."
 skill.bear_leader_sweep.name,首领横扫,Leader Sweep
@@ -574,9 +574,9 @@ skill.bear_leader_sweep.desc,全体42点伤害。,Deal 42 damage to all party me
 skill.bear_double_roar.name,咆哮翻倍,Doubled Roar
 skill.bear_double_roar.desc,自身咆哮层数翻倍，最多20层；没有咆哮时保持0层。,"Double existing Roar stacks, up to 20. Zero stacks remain zero."
 skill.bear_leader_fury.name,首领怒击,Leader Fury
-skill.bear_leader_fury.desc,全体48+150%攻击点伤害。,Deal 48 + 150% attack damage to all party members.
+skill.bear_leader_fury.desc,全体42+150%攻击点伤害。,Deal 42 + 150% attack damage to all party members.
 skill.bear_leader_triple.name,首领破甲三连击,Leader Triple Armor Break
-skill.bear_leader_triple.desc,随机1名角色3次，每次造成55点伤害并附加3回合破甲（防御-6）。,"Randomly target one character three times, each time dealing 55 damage and applying Armor Break for 3 turns (-6 defense)."
+skill.bear_leader_triple.desc,随机1名角色3次，每次造成46点伤害并附加3回合破甲（防御-6）。,"Randomly target one character three times, each time dealing 46 damage and applying Armor Break for 3 turns (-6 defense)."
 enemy.black_bear.name,普通黑熊,Black Bear
 enemy.black_bear.desc,森林黑熊来袭中的黄元素动物。,A yellow element animal from Forest Black Bear Attack.
 enemy.elite_black_bear.name,精英黑熊,Elite Black Bear
@@ -589,17 +589,17 @@ ge.ghost_magical_damage.name,幽灵伤害,Ghost damage
 buff.ghost_slot_seal.name,手牌槽封印,Hand Slot Seal
 buff.ghost_slot_seal.desc,封印该手牌槽2回合，无法标记或使用该槽的牌；其他手牌槽仍可使用。每次封印独立计时。,"Seal this hand slot for 2 subsequent turns, preventing its cards from being marked or played. Other slots remain usable. Each seal has its own duration."
 buff.evil_thought_attack_down.name,攻击降低,Attack Down
-buff.evil_thought_attack_down.desc,攻击 -10，持续后续1回合。每次施加独立计算时间与效果。,Attack -10 for 1 subsequent turn. Each application has its own duration and effect.
+buff.evil_thought_attack_down.desc,攻击 -8，持续后续1回合。每次施加独立计算时间与效果。,Attack -8 for 1 subsequent turn. Each application has its own duration and effect.
 skill.ghost_strike.name,幽灵侵袭,Ghost Assault
-skill.ghost_strike.desc,随机1名角色造成140点伤害。,Deal 140 damage to one random character.
+skill.ghost_strike.desc,随机1名角色造成80点伤害。,Deal 80 damage to one random character.
 skill.ghost_seal_twice.name,幽灵封印,Ghost Seals
 skill.ghost_seal_twice.desc,幽灵空过这次行动。,The ghost skips this action.
 skill.evil_thought_double.name,恶念连击,Malice Double Strike
-skill.evil_thought_double.desc,随机1名角色2次，每次造成145点伤害。,"Randomly target one character twice, dealing 145 damage each time. Roll a new target each time."
+skill.evil_thought_double.desc,随机1名角色2次，每次造成80点伤害。,"Randomly target one character twice, dealing 80 damage each time. Roll a new target each time."
 skill.evil_thought_weaken.name,恶念压制,Malice Suppression
-skill.evil_thought_weaken.desc,全体后续1回合攻击 -10。,All party members lose 10 Attack for 1 subsequent turn.
+skill.evil_thought_weaken.desc,全体后续1回合攻击 -8。,All party members lose 8 Attack for 1 subsequent turn.
 skill.evil_thought_sweep.name,恶念席卷,Malice Sweep
-skill.evil_thought_sweep.desc,全体75点伤害。,Deal 75 damage to all party members.
+skill.evil_thought_sweep.desc,全体52点伤害。,Deal 52 damage to all party members.
 skill.evil_thought_summon_1.name,恶念召唤1,Malice Summon 1
 skill.evil_thought_summon_1.desc,场上幽灵不足2只时，召唤最多1只幽灵。该生命条行动召唤总数最多4只，不计入场召唤。占用本次行动，普通循环暂停。,"While fewer than 2 ghosts are alive, summon up to 1. Up to 4 action summons per life bar, excluding entry summons. Pause the regular cycle."
 skill.evil_thought_summon_2.name,恶念召唤2,Malice Summon 2
@@ -611,11 +611,11 @@ skill.evil_thought_entry_2.desc,召唤幽灵，直到场上有3只幽灵，不�
 skill.evil_thought_entry_3.name,恶念聚灵3,Malice Entry Summon 3
 skill.evil_thought_entry_3.desc,召唤幽灵，直到场上有4只幽灵，不计入本条行动召唤额度。,"Summon until 4 ghosts are alive, without consuming the action summon allowance."
 enemy.undead_ghost.name,幽灵,Ghost
-enemy.undead_ghost.desc,蓝元素，不死｜未知。攻击20，其余攻防0。,"Blue element, Undead | Unknown. Attack 20; other attack and defense stats 0."
+enemy.undead_ghost.desc,蓝元素，不死｜未知。攻击20，防御4。,"Blue element, Undead | Unknown. Attack 20, Defense 4."
 enemy.evil_thought.name,恶念,Malice
-enemy.evil_thought.desc,蓝元素，不死｜未知。攻击40，其余攻防0。第三生命条进入时记为第1回合，第10回合开始对队伍造成血量上限9999%的机制伤害。,"Blue element, Undead | Unknown. Attack 40; other stats 0. The third life bar starts on turn 1; at the start of turn 10, deal unavoidable mechanism damage equal to 9999% of party maximum HP."
+enemy.evil_thought.desc,蓝元素，不死｜未知。攻击30，防御8。第三生命条进入时记为第1回合，第10回合开始对队伍造成血量上限9999%的机制伤害。,"Blue element, Undead | Unknown. Attack 30, Defense 8. The third life bar starts on turn 1; at the start of turn 10, deal unavoidable mechanism damage equal to 9999% of party maximum HP."
 battle.undead_discovery.name,发现不死恶灵,Discovery of Undying Spirits
-battle.undead_discovery.desc,仅在肉鸽模式第三环随机池出现。两波入场各触发一次血量上限25%／80%的固定机制伤害，直接扣队伍生命，不受攻防、增减伤或护盾影响。,"Appears only in the roguelike ring 3 pool. On entry, waves 1 and 2 deal mechanism damage equal to 25% and 80% of party maximum HP, respectively, once per wave. Bypasses defense, damage modifiers, and shields."
+battle.undead_discovery.desc,仅在肉鸽模式第三环随机池出现。两波入场各触发一次血量上限20%／35%的固定机制伤害，直接扣队伍生命，不受攻防、增减伤或护盾影响。,"Appears only in the roguelike ring 3 pool. On entry, waves 1 and 2 deal mechanism damage equal to 20% and 35% of party maximum HP, respectively, once per wave. Bypasses defense, damage modifiers, and shields."
 attr.skill_damage_dealt_scale.name,技能伤害增加,Skill Damage Dealt Scale
 attr.counter_damage_dealt_scale.name,反击伤害增加,Counter Damage Dealt Scale
 attr.c_skill_power_scale.name,C技效果增加,C-Skill Power Scale

@@ -3,8 +3,8 @@
     "id": "black_bear",
     "displayNameId": "enemy.black_bear.name",
     "descId": "enemy.black_bear.desc",
-    "maxHp": 800,
-    "baseAttributes": "{\"MaxHealth\":800,\"Attack\":0,\"Defense\":0}",
+    "maxHp": 1150,
+    "baseAttributes": "{\"MaxHealth\":1150,\"Attack\":0,\"Defense\":4}",
     "element": "Yellow",
     "role": "None",
     "race": "Animal",
@@ -21,7 +21,7 @@
       {
         "turnStartMechanisms": [],
         "entrySkillRefs": [],
-        "maxHp": 800,
+        "maxHp": 1150,
         "actionSequence": [
           {
             "skillId": "bear_double_strike",
@@ -48,8 +48,8 @@
     "id": "black_bear_leader",
     "displayNameId": "enemy.black_bear_leader.name",
     "descId": "enemy.black_bear_leader.desc",
-    "maxHp": 1100,
-    "baseAttributes": "{\"MaxHealth\":1100,\"Attack\":0,\"Defense\":0}",
+    "maxHp": 2100,
+    "baseAttributes": "{\"MaxHealth\":2100,\"Attack\":0,\"Defense\":8}",
     "element": "Yellow",
     "role": "None",
     "race": "Animal",
@@ -79,7 +79,7 @@
             "skillId": "bear_entry_energy"
           }
         ],
-        "maxHp": 1100,
+        "maxHp": 2100,
         "actionSequence": [
           {
             "skillId": "bear_leader_double",
@@ -102,7 +102,7 @@
             "skillId": "bear_double_roar"
           }
         ],
-        "maxHp": 1300,
+        "maxHp": 2600,
         "actionSequence": [
           {
             "skillId": "bear_leader_fury",
@@ -124,8 +124,8 @@
     "id": "elite_black_bear",
     "displayNameId": "enemy.elite_black_bear.name",
     "descId": "enemy.elite_black_bear.desc",
-    "maxHp": 800,
-    "baseAttributes": "{\"MaxHealth\":800,\"Attack\":0,\"Defense\":0}",
+    "maxHp": 1500,
+    "baseAttributes": "{\"MaxHealth\":1500,\"Attack\":0,\"Defense\":6}",
     "element": "Yellow",
     "role": "None",
     "race": "Animal",
@@ -151,7 +151,7 @@
       {
         "turnStartMechanisms": [],
         "entrySkillRefs": [],
-        "maxHp": 800,
+        "maxHp": 1500,
         "actionSequence": [
           {
             "skillId": "bear_elite_sweep",
@@ -168,7 +168,7 @@
         "entrySkillRefs": [],
         "prioritySkillId": "bear_support",
         "requiredAliveEnemyTag": "bear.ordinary",
-        "maxHp": 1000,
+        "maxHp": 1900,
         "actionSequence": [
           {
             "skillId": "bear_elite_fury",
@@ -191,8 +191,8 @@
     "id": "evil_thought",
     "displayNameId": "enemy.evil_thought.name",
     "descId": "enemy.evil_thought.desc",
-    "maxHp": 1600,
-    "baseAttributes": "{\"MaxHealth\":1600,\"Attack\":40,\"Defense\":0}",
+    "maxHp": 2600,
+    "baseAttributes": "{\"MaxHealth\":2600,\"Attack\":30,\"Defense\":8}",
     "element": "Blue",
     "role": "None",
     "race": "Undead, Unknown",
@@ -227,7 +227,7 @@
         },
         "entrySkillRefs": [],
         "prioritySkillId": "evil_thought_summon_1",
-        "maxHp": 1600,
+        "maxHp": 2600,
         "actionSequence": [
           {
             "skillId": "evil_thought_double",
@@ -256,7 +256,7 @@
           }
         ],
         "prioritySkillId": "evil_thought_summon_2",
-        "maxHp": 2000,
+        "maxHp": 3400,
         "actionSequence": [
           {
             "skillId": "evil_thought_double",
@@ -291,7 +291,7 @@
           }
         ],
         "prioritySkillId": "evil_thought_summon_3",
-        "maxHp": 2400,
+        "maxHp": 4200,
         "actionSequence": [
           {
             "skillId": "evil_thought_double",
@@ -317,8 +317,8 @@
     "id": "george",
     "displayNameId": "enemy.george.name",
     "descId": "enemy.george.desc",
-    "maxHp": 400,
-    "baseAttributes": "{\"MaxHealth\":400,\"Attack\":10,\"Defense\":0}",
+    "maxHp": 750,
+    "baseAttributes": "{\"MaxHealth\":750,\"Attack\":8,\"Defense\":0}",
     "element": "Green",
     "role": "None",
     "race": "Human",
@@ -344,7 +344,7 @@
       {
         "turnStartMechanisms": [],
         "entrySkillRefs": [],
-        "maxHp": 400,
+        "maxHp": 750,
         "actionSequence": [
           {
             "skillId": "george_single_spell",
@@ -363,7 +363,7 @@
       {
         "turnStartMechanisms": [],
         "entrySkillRefs": [],
-        "maxHp": 500,
+        "maxHp": 900,
         "actionSequence": [
           {
             "skillId": "george_chant_impact",
@@ -389,8 +389,8 @@
     "id": "kyle",
     "displayNameId": "enemy.kyle.name",
     "descId": "enemy.kyle.desc",
-    "maxHp": 400,
-    "baseAttributes": "{\"MaxHealth\":400,\"Attack\":5,\"Defense\":0}",
+    "maxHp": 700,
+    "baseAttributes": "{\"MaxHealth\":700,\"Attack\":5,\"Defense\":2}",
     "element": "Red",
     "role": "None",
     "race": "Human",
@@ -413,7 +413,7 @@
       {
         "turnStartMechanisms": [],
         "entrySkillRefs": [],
-        "maxHp": 400,
+        "maxHp": 700,
         "actionSequence": [
           {
             "skillId": "kyle_single_strike",
@@ -432,7 +432,7 @@
       {
         "turnStartMechanisms": [],
         "entrySkillRefs": [],
-        "maxHp": 400,
+        "maxHp": 750,
         "actionSequence": [
           {
             "skillId": "kyle_single_strike",
@@ -600,8 +600,8 @@
     "id": "undead_ghost",
     "displayNameId": "enemy.undead_ghost.name",
     "descId": "enemy.undead_ghost.desc",
-    "maxHp": 1200,
-    "baseAttributes": "{\"MaxHealth\":1200,\"Attack\":20,\"Defense\":0}",
+    "maxHp": 1400,
+    "baseAttributes": "{\"MaxHealth\":1400,\"Attack\":20,\"Defense\":4}",
     "element": "Blue",
     "role": "None",
     "race": "Undead, Unknown",
@@ -618,7 +618,7 @@
       {
         "turnStartMechanisms": [],
         "entrySkillRefs": [],
-        "maxHp": 1200,
+        "maxHp": 1400,
         "actionSequence": [
           {
             "skillId": "ghost_strike",

@@ -1670,7 +1670,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -6,
+          "scalar": -5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -1696,7 +1696,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -6,
+          "scalar": -5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -4494,7 +4494,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -10,
+          "scalar": -8,
           "countElementAny": [],
           "countRaceAny": []
         }
