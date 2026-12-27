@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/MenuCardDisplay.tscn" id="4_cards"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="5_atmo"]
 [ext_resource type="Shader" path="res://Src/mod/global/Ui/Shaders/GodRays.gdshader" id="6_godrays"]
-[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/UiPanelSurface.gdshader" id="7_surface"]
+[ext_resource type="Shader" path="res://Src/domain/presentation/Shaders/UiPanelSurface.gdshader" id="7_surface"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_godrays"]
 resource_local_to_scene = true

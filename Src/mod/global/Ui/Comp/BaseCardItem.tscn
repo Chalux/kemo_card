@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseCardItem.cs" id="1_o0l0o"]
 [ext_resource type="Shader" path="res://Src/mod/global/Ui/Comp/CardFace.gdshader" id="2_face"]
+[ext_resource type="Shader" path="res://Src/mod/global/Ui/Comp/CardShellFx.gdshader" id="2_shell"]
 [ext_resource type="Shader" uid="uid://bfvoqgxj4vsvf" path="res://Src/mod/global/Ui/Comp/BaseCardItem.gdshader" id="3_badge"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Font/Vircon32Numbers.png" id="8_digits"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/CardEmblems/sword.png" id="4_sword"]
@@ -17,6 +18,17 @@ shader_parameter/glare_strength = 1.0
 shader_parameter/rim_strength = 1.0
 shader_parameter/foil_strength = 0.0
 shader_parameter/bevel_strength = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shell_fx"]
+resource_local_to_scene = true
+shader = ExtResource("2_shell")
+shader_parameter/bevel_strength = 0.85
+shader_parameter/foil_strength = 0.0
+shader_parameter/hover_amount = 0.0
+shader_parameter/sheen_phase = -1.5
+shader_parameter/synergy_glow = 0.0
+shader_parameter/synergy_color = Color(1, 0.78, 0.32, 1)
+shader_parameter/enable_fx = 1.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ytd70"]
 resource_local_to_scene = true
@@ -55,7 +67,7 @@ shadow_color = Color(0.065, 0.03, 0.125, 0.45)
 shadow_size = 2
 shadow_offset = Vector2(0, 1)
 
-[node name="BaseCardItem" type="Control" unique_id=1277819813 node_paths=PackedStringArray("_body", "_trArt", "_trCardFrame", "_txtCardCost", "_costFirst", "_costSecond", "_txtCardName", "_txtCardType", "_txtCardVal", "_crAttr", "_overlayMask", "_overlayLabel", "_owner", "_effect")]
+[node name="BaseCardItem" type="Control" unique_id=1277819813 node_paths=PackedStringArray("_body", "_cardFacePanel", "_trArt", "_trCardFrame", "_txtCardCost", "_costFirst", "_costSecond", "_txtCardName", "_txtCardType", "_txtCardVal", "_crAttr", "_overlayMask", "_overlayLabel", "_owner", "_effect")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 0
@@ -63,6 +75,7 @@ offset_right = 160.0
 offset_bottom = 208.0
 script = ExtResource("1_o0l0o")
 _body = NodePath("CardBody")
+_cardFacePanel = NodePath("CardBody/CardFace")
 _trArt = NodePath("CardBody/CArtRoot/TRArt")
 _trCardFrame = NodePath("CardBody/TRCardFrame")
 _txtCardCost = NodePath("CardBody/TCost")
@@ -90,7 +103,7 @@ offset_bottom = 208.0
 mouse_filter = 2
 
 [node name="CardFace" type="Panel" parent="CardBody" unique_id=1423389437]
-use_parent_material = true
+material = SubResource("ShaderMaterial_shell_fx")
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15

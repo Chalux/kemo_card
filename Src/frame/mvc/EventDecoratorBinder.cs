@@ -70,9 +70,18 @@ internal static class EventDecoratorBinder
             return binding;
         }
 
+        var seenInBind = scopeFilter.HasValue
+            ? null
+            : new HashSet<(MethodInfo Method, int EventId, Type PayloadType)>();
         foreach (var entry in methods)
         {
             if (scopeFilter.HasValue && entry.BusScope != scopeFilter.Value)
+            {
+                continue;
+            }
+
+            // 无过滤条件时，同一方法同时标了 Owner + Global 的相同契约只绑一次，避免重复计数。
+            if (seenInBind is not null && !seenInBind.Add((entry.Method, entry.EventId, entry.PayloadType)))
             {
                 continue;
             }
@@ -81,7 +90,7 @@ internal static class EventDecoratorBinder
             {
                 var invoker = BindInvokerCache.GetOrAdd(entry.PayloadType, CreateBindInvoker);
                 var listener = invoker(dispatcher, entry.EventId, target, entry, caller);
-                binding.Add(listener);
+                binding.AddPreAcquired(listener);
             }
             catch (Exception ex)
             {
@@ -110,7 +119,7 @@ internal static class EventDecoratorBinder
         object caller)
     {
         var handler = CreateHandler<TPayload>(target, entry);
-        return (IEventListener)dispatcher.On(new EventKey<TPayload>(eventId), handler, caller, entry.Once);
+        return dispatcher.OnBound(new EventKey<TPayload>(eventId), handler, caller, entry.Once);
     }
 
     private static Action<TPayload, IEventListener<TPayload>> CreateHandler<TPayload>(
@@ -155,8 +164,13 @@ internal static class EventDecoratorBinder
                     return (_, listener) => action(listener);
                 }
             default:
-                return (Action<TPayload, IEventListener<TPayload>>)Delegate.CreateDelegate(
-                    typeof(Action<TPayload, IEventListener<TPayload>>), target, method);
+                {
+                    // 包装为独立闭包委托：避免与手动 On(key, target.OnFoo, target) 的方法组委托 Equal 冲突，
+                    // 防止 binding.Off() 误删手动订阅。
+                    var action = (Action<TPayload, IEventListener<TPayload>>)Delegate.CreateDelegate(
+                        typeof(Action<TPayload, IEventListener<TPayload>>), target, method);
+                    return (payload, listener) => action(payload, listener);
+                }
         }
     }
 
@@ -332,6 +346,7 @@ internal static class EventDecoratorBinder
     {
         MethodCache.Clear();
         BindInvokerCache.Clear();
+        HandlerCache.Clear();
     }
 
     private static bool TryCreateEntry(

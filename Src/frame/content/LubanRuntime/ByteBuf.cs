@@ -95,7 +95,7 @@ namespace Luban
 
         public int WriterIndex { get; set; }
 
-        private readonly Action<ByteBuf> _releaser;
+        private readonly Action<ByteBuf>? _releaser;
 
         public int Capacity => Bytes.Length;
 
@@ -1025,11 +1025,11 @@ namespace Luban
             return ((long)((ulong)x >> 1) ^ ((x & 1) << 63));
         }
 
-        public void WriteString(string x)
+        public void WriteString(string? x)
         {
             var n = x != null ? Encoding.UTF8.GetByteCount(x) : 0;
             WriteSize(n);
-            if (n > 0)
+            if (n > 0 && x != null)
             {
                 EnsureWrite(n);
                 Encoding.UTF8.GetBytes(x, 0, x.Length, Bytes, WriterIndex);
@@ -1038,7 +1038,7 @@ namespace Luban
         }
 
         // byte[], [start, end)
-        public static Func<byte[], int, int, string> StringCacheFinder { get; set; }
+        public static Func<byte[], int, int, string>? StringCacheFinder { get; set; }
 
         public string ReadString()
         {
@@ -1066,11 +1066,11 @@ namespace Luban
             }
         }
 
-        public void WriteBytes(byte[] x)
+        public void WriteBytes(byte[]? x)
         {
             var n = x != null ? x.Length : 0;
             WriteSize(n);
-            if (n > 0)
+            if (n > 0 && x != null)
             {
                 EnsureWrite(n);
                 x.CopyTo(Bytes, WriterIndex);
@@ -1495,12 +1495,12 @@ namespace Luban
             return string.Join(".", datas);
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return (obj is ByteBuf other) && Equals(other);
         }
 
-        public bool Equals(ByteBuf other)
+        public bool Equals(ByteBuf? other)
         {
             if (other == null)
             {

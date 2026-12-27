@@ -14,9 +14,13 @@ public static class DisplaySettingsApplier
             ApplyResolution(window, state.ResolutionId);
         }
 
-        DisplayServer.WindowSetVsyncMode(
-            state.VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled,
-            window.GetWindowId());
+        var windowId = window.GetWindowId();
+        if (windowId != DisplayServer.InvalidWindowId)
+        {
+            DisplayServer.WindowSetVsyncMode(
+                state.VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled,
+                windowId);
+        }
         Engine.MaxFps = state.MaxFps;
     }
 
@@ -28,7 +32,13 @@ public static class DisplaySettingsApplier
         ArgumentNullException.ThrowIfNull(window);
         ArgumentException.ThrowIfNullOrWhiteSpace(modeId);
 
-        window.Borderless = modeId is WindowModeIds.BorderlessWindow or WindowModeIds.BorderlessFullscreen;
+        if (!WindowModeIds.IsKnown(modeId))
+        {
+            AppLog.Warning($"未知窗口模式 {modeId}，回退为窗口模式", "DisplaySettings");
+            modeId = WindowModeIds.Windowed;
+        }
+
+        // 先切 Mode 再设 Borderless：避免 Godot 4 从全屏切回窗口时重置无边框标记。
         window.Mode = modeId switch
         {
             WindowModeIds.Fullscreen => Window.ModeEnum.ExclusiveFullscreen,
@@ -36,6 +46,7 @@ public static class DisplaySettingsApplier
             WindowModeIds.BorderlessWindow => Window.ModeEnum.Windowed,
             _ => Window.ModeEnum.Windowed,
         };
+        window.Borderless = modeId is WindowModeIds.BorderlessWindow or WindowModeIds.BorderlessFullscreen;
     }
 
     public static void ApplyResolution(Window window, string resolutionId)
@@ -52,9 +63,23 @@ public static class DisplaySettingsApplier
         if (!ResolutionRegistry.TryGet(resolutionId, out var entry))
         {
             AppLog.Warning($"未知分辨率 {resolutionId}，回退默认", "DisplaySettings");
-            if (!ResolutionRegistry.TryGet(DisplaySettingKeys.DefaultResolutionId, out entry))
+            var fallbackId = ResolutionRegistry.DefaultId;
+            if (string.IsNullOrEmpty(fallbackId))
+                fallbackId = DisplaySettingKeys.DefaultResolutionId;
+            if (!ResolutionRegistry.TryGet(fallbackId, out entry))
                 return;
         }
-        window.Size = new Vector2I(entry.Width, entry.Height);
+
+        var targetSize = new Vector2I(entry.Width, entry.Height);
+        var usable = DisplayServer.ScreenGetUsableRect(window.CurrentScreen);
+        if (usable.Size.X > 0 && usable.Size.Y > 0)
+        {
+            targetSize = new Vector2I(
+                Math.Min(targetSize.X, usable.Size.X),
+                Math.Min(targetSize.Y, usable.Size.Y));
+        }
+
+        window.Size = targetSize;
+        window.MoveToCenter();
     }
 }

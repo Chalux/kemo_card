@@ -1,5 +1,6 @@
 using System.Globalization;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 
 namespace KemoCard.Mod.Global.Ui;
 

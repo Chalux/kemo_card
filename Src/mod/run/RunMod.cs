@@ -1,4 +1,4 @@
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Mvc;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Def;

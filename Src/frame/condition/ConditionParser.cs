@@ -87,7 +87,7 @@ public static class ConditionParser
             children.Add(new LeafNode(typeId, args!));
         }
 
-        // 空 AND 按规格为真（无门槛）。
+        // 空 AND 恒为真（无门槛）。
         expression = new AndNode(children);
         error = null;
         return true;

@@ -1,5 +1,6 @@
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using NUnit.Framework;

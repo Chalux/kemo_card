@@ -1,5 +1,7 @@
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests;
@@ -169,7 +171,7 @@ public sealed class ContentModPipelineTests
 
         var registry = new GameDefinitionRegistry();
         var catalog = new ModScriptCatalog();
-        using var runtime = new ModScriptRuntime(catalog, registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(catalog, new NullModScriptLogger());
         var pipeline = new ContentModPipeline(
             root, registry, new NullContentModLogger(), new NullContentModUserNotifier(),
             runtime, catalog, null, new ModScriptPrewarmer(runtime, registry));

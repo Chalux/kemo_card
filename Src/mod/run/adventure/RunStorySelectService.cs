@@ -1,7 +1,9 @@
 using System.Text.Json;
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 
 namespace KemoCard.Mod.Run.Adventure;
 
@@ -50,6 +52,6 @@ public sealed class RunStorySelectService
             return false;
         }
 
-        return ConditionEvaluator.Evaluate(expr, _conditionContext, registry).Passed;
+        return ConditionEvaluator.Pass(expr, _conditionContext, registry);
     }
 }

@@ -1,6 +1,7 @@
+using KemoCard.Domain.Presentation;
 using Godot;
 using KemoCard.Fixed.Godot;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global.Ui;
@@ -29,8 +30,9 @@ public partial class RunNodeDlg : BaseDlg
     [Export] private Button? _leave;
 
     private readonly UiNodePool<RunOptionCmp> _optionPool = new();
-    private readonly List<(string Text, string Details, bool Enabled, Action Action)> _pendingOptions = [];
+    private readonly List<(string Text, string Details, bool Enabled, Action Action, string? Variation)> _pendingOptions = [];
     private RunAdventureService? _service;
+    private int _lastGold = -1;
 
     public override string UIId => RunUiIds.NodeDialog;
     public override string UIDir => "Src/mod/run/Ui";
@@ -95,7 +97,14 @@ public partial class RunNodeDlg : BaseDlg
         _optionScroll?.Hide();
 
         if (_lblGold is not null)
-            _lblGold.Text = service.State.SharedGold.ToString();
+        {
+            var gold = service.State.SharedGold;
+            var goldChanged = _lastGold >= 0 && gold != _lastGold;
+            _lastGold = gold;
+            _lblGold.Text = gold.ToString();
+            if (goldChanged && IsVisibleInTree())
+                UiJuice.PlayPop(_lblGold, peakScale: 1.24f, duration: 0.24f, flashColor: KemoPalette.Accent);
+        }
 
         var active = map is { NodeOpen: true } && service.CanNavigate;
         if (_leave is not null)
@@ -157,6 +166,8 @@ public partial class RunNodeDlg : BaseDlg
 
         _kindIcon.Texture = texture;
         _kindIcon.SelfModulate = tint;
+        if (IsVisibleInTree() && texture is not null)
+            UiJuice.PlayPop(_kindIcon, peakScale: 1.2f, duration: 0.22f);
     }
 
     private string NodeName(RunMapNode node) =>
@@ -185,7 +196,8 @@ public partial class RunNodeDlg : BaseDlg
 
         var preview = string.Join("\n", reward.CardIds.Select(id =>
             Localization.Tr(_service.Store.TryGetCard(id, out var card) ? card.DisplayNameId : id)));
-        AddOption(Localization.Tr("UI_VISIBLE_CLAIM"), preview, ready, () => _service.ClaimVisibleReward());
+        AddOption(Localization.Tr("UI_VISIBLE_CLAIM"), preview, ready, () => _service.ClaimVisibleReward(),
+            ready ? KemoTheme.PrimaryVariation : null);
     }
 
     private void PaintEvent()
@@ -348,8 +360,8 @@ public partial class RunNodeDlg : BaseDlg
         }
     }
 
-    private void AddOption(string text, string details, bool enabled, Action action) =>
-        _pendingOptions.Add((text, details, enabled, action));
+    private void AddOption(string text, string details, bool enabled, Action action, string? variation = null) =>
+        _pendingOptions.Add((text, details, enabled, action, variation));
 
     private void FlushOptions()
     {
@@ -361,7 +373,12 @@ public partial class RunNodeDlg : BaseDlg
         }
 
         _optionPool.Configure(_options, _optionScene, onReset: row => row.Reset());
-        _optionPool.Sync(_pendingOptions, (row, opt, _) => row.Bind(opt.Text, opt.Details, opt.Enabled, opt.Action));
+        _optionPool.Sync(_pendingOptions, (row, opt, _) => row.Bind(opt.Text, opt.Details, opt.Enabled, opt.Action, opt.Variation));
         _optionScroll?.Show();
+        if (IsVisibleInTree())
+        {
+            for (var i = 0; i < _optionPool.ActiveCount; i++)
+                _optionPool.Items[i].PlayEnterStagger(i * 0.035f);
+        }
     }
 }

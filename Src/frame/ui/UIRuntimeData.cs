@@ -21,6 +21,7 @@ public sealed class UIRuntimeData
 
     public BaseWin? UI { get; set; }
     public BaseMask? Mask { get; set; }
+    public string? LoadedMaskPath { get; set; }
     public UILayer? Layer { get; set; }
     public BoolVal HideBool { get; } = new();
 
@@ -129,7 +130,7 @@ public sealed class UIRuntimeData
             mask.Visible = ui.Visible;
         }
 
-        UIManager.InvokeCallback(() => ((IUILifecycleInvoker)ui).InvokeLayerVisibleUpdate(), _owner.Id, "可见性回调");
+        UIManager.InvokeCallback(() => ((IWindowLifecycleInvoker)ui).InvokeLayerVisibleUpdate(), _owner.Id, "可见性回调");
     }
 
     public void RemoveFromNode()

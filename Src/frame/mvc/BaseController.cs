@@ -12,15 +12,26 @@ public abstract class BaseController<TModel>(TModel model) : IDisposable, IEvent
 
     EventDispatcher IEventBusProvider.EventBus => InternalBus;
 
+    private bool _disposed;
+
     public virtual void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         try
         {
             OnDispose();
         }
         finally
         {
-            InternalBus.OffCaller(this);
+            if (InternalBus.HasCaller(this))
+                InternalBus.OffCaller(this);
+            if (GlobalEvents.Bus.HasCaller(this))
+                GlobalEvents.Bus.OffCaller(this);
             GC.SuppressFinalize(this);
         }
     }

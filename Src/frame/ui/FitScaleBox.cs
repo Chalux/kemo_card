@@ -9,15 +9,15 @@ namespace KemoCard.Frame.UI;
 /// <remarks>
 /// <para>背景：<c>window/stretch/aspect=expand</c> 下可见区只会变大不会变小（设计区恒 ≥ 1280×720），
 /// 但容器的最小尺寸之和一旦超过设计区，锚定布局会把整棵子树按最小尺寸撑开并居中溢出屏幕
-/// （典型：战斗界面 1360×752 &gt; 1280×720，左右两侧各被裁掉数十像素）。</para>
+/// （例如内容最小尺寸超过设计区时会被裁切）。</para>
 /// <para>用法：把界面的根容器作为唯一子节点挂进来，安全留白设在 FitScaleBox 自身的锚点偏移上；
 /// 子节点锚点由本组件在运行时接管。空间富余时行为与全屏锚定一致，不影响既有铺满布局。</para>
-/// <para>重排时机：自身 <c>Resized</c>、子节点 <c>MinimumSizeChanged</c>（如战斗中动态增删敌人改变了
+/// <para>重排时机：自身 <c>Resized</c>、子节点 <c>MinimumSizeChanged</c>（如动态增删子节点改变了
 /// 需求尺寸）、子节点顺序变化。计算在帧末延迟执行，等容器排序完成后再取值。</para>
 /// </remarks>
 public partial class FitScaleBox : Control
 {
-    /// <summary>订阅登记簿：任何订阅都必须经此登记，离场统一解绑（见 ui-mod-binding 规格 §4.3）。</summary>
+    /// <summary>订阅登记簿：任何订阅都必须经此登记，离场统一解绑。</summary>
     private readonly BindingScope _binder = new();
 
     /// <summary>子节点专属订阅账本：子节点顺序变化时只重绑这一条，不影响自身 Resized。</summary>
@@ -56,7 +56,7 @@ public partial class FitScaleBox : Control
     public override void _Notification(int what)
     {
         base._Notification(what);
-        if (what == NotificationChildOrderChanged)
+        if (what == NotificationChildOrderChanged && IsInsideTree())
         {
             BindContent();
         }

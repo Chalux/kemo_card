@@ -42,9 +42,9 @@ public sealed class UIPreLoadStateHandler : IStateHandler<EUIState, IUIStateCont
         void Abort(Exception ex)
         {
             if (preloadFlag != vo.Load.PreLoadFlag) return;
-            // 已真正打开（OpenTime > 0）之后业务再抛异常，不能把界面回滚销毁；
-            // 但 completed 之后仍停在 Create（OpenTime == 0）说明确实没打开成功，必须回收。
-            if (completed && vo.Lifecycle.OpenTime > 0) return;
+            // 已真正打开之后业务再抛异常，不能把界面回滚销毁；
+            // 但 completed 之后仍停在 Create说明确实没打开成功，必须回收。
+            if (completed && vo.Lifecycle.EnteredOpen) return;
             if (vo.IsClose) return;
             AppLog.Error($"UI<{vo.Id}> 预加载/创建异常：{ex.Message}", "UI");
             try { vo.StateMachine.TransitionTo(EUIState.Destroy, context); }
@@ -63,7 +63,7 @@ public sealed class UIPreLoadStateHandler : IStateHandler<EUIState, IUIStateCont
             // 必须在 try 内：窗口可能已被业务释放（缓存重开），赋值会抛 ObjectDisposedException。
             win.Payload = vo.Payload;
 
-            ((IUILifecycleInvoker)win).InvokePreLoad(() =>
+            ((IWindowLifecycleInvoker)win).InvokePreLoad(() =>
             {
                 if (!TryComplete()) return;
 

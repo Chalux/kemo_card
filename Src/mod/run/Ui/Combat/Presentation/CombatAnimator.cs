@@ -1,7 +1,9 @@
+using KemoCard.Domain.Presentation;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Audio;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Audio;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.UI;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Marble;
@@ -134,8 +136,9 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         Sound.PlayCue(SoundCues.LifeBarBreak);
         _view!.ShakeStage(7f, T(0.22f));
         var enemy = _view.GetEnemyUnit(evt.EnemyIndex);
+        var brokenColor = HpBarCmp.LifeBarColor(Math.Max(0, evt.LifeBarIndex - 1), evt.LifeBarCount);
         enemy?.SetLifeBarColor(evt.LifeBarIndex, evt.LifeBarCount);
-        var flash = enemy?.HpBar?.PlayLifeBarBreakFlashAsync() ?? Task.CompletedTask;
+        var flash = enemy?.HpBar?.PlayLifeBarBreakFlashAsync(brokenColor) ?? Task.CompletedTask;
         var bar = enemy?.HpBar?.AnimateToAsync(evt.Hp, evt.MaxHp, CombatAnimationTiming.HpBar) ?? Task.CompletedTask;
         return Task.WhenAll(flash, bar);
     }

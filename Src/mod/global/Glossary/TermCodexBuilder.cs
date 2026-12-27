@@ -1,7 +1,8 @@
 using System.Globalization;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
+using KemoCard.Domain.Content.Keywords;
 
 namespace KemoCard.Mod.Global.Glossary;
 

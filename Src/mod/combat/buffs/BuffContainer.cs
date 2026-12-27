@@ -1,7 +1,10 @@
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat.Condition;
 using KemoCard.Mod.Combat.Runtime;
 
@@ -77,8 +80,6 @@ public sealed class BuffContainer
             return false;
 
         instance.UnregisterModifiers(_asc);
-        // RemoveModifiersForHandle 只刷新修饰符清单不重算当前值，与 ASC 移除路径对齐需要显式重算。
-        _asc?.Aggregator.RecalculateAll();
         RefreshEffectiveMaxStacks();
         RefreshStackScaledModifiers(instance.Def.Id);
         return true;

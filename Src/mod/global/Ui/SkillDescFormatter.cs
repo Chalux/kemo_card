@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
-using KemoCard.Frame.Gas.Executions;
+using KemoCard.Domain.Gas;
+using KemoCard.Domain.Gas.Executions;
 
 namespace KemoCard.Mod.Global.Ui;
 

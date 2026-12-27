@@ -1,3 +1,4 @@
+using KemoCard.Domain.Presentation;
 using System;
 using System.Threading.Tasks;
 using Godot;
@@ -40,8 +41,17 @@ public partial class DamageNumberCmp : BaseCmp
         {
             if (_label != null)
             {
-                _label.Text = text;
-                _label.SelfModulate = color;
+                var hdrBoost = PresentationSettings.HighVisualEffectsEnabled
+                    ? style switch
+                    {
+                        DamageNumberStyle.Heavy => 1.28f,
+                        DamageNumberStyle.Accent => 1.22f,
+                        DamageNumberStyle.Heal => 1.12f,
+                        _ => 1.0f,
+                    }
+                    : 1.0f;
+                _label.Text = style == DamageNumberStyle.Heavy ? $"{text}!" : text;
+                _label.SelfModulate = new Color(color.R * hdrBoost, color.G * hdrBoost, color.B * hdrBoost, color.A);
             }
 
             duration = MathF.Max(0.18f, PresentationSettings.ScaleDuration(duration));
@@ -56,22 +66,23 @@ public partial class DamageNumberCmp : BaseCmp
             var hashA = ((idx * 37) % 17) / 8f - 1f;
             var hashB = ((idx * 53) % 13) / 6f - 1f;
             var scatter = new Vector2(hashA * 18f, hashB * 8f);
-            var driftX = hashA * (style == DamageNumberStyle.Heavy ? 20f : 14f);
+            var driftX = hashA * (style == DamageNumberStyle.Heavy ? 22f : 14f);
             var peakLift = style switch
             {
-                DamageNumberStyle.Heavy => 54f,
-                DamageNumberStyle.Heal => 38f,
-                DamageNumberStyle.Accent => 48f,
+                DamageNumberStyle.Heavy => 58f,
+                DamageNumberStyle.Heal => 44f,
+                DamageNumberStyle.Accent => 50f,
                 _ => 42f,
             };
             var peakScale = style switch
             {
-                DamageNumberStyle.Heavy => 1.75f,
-                DamageNumberStyle.Accent => 1.48f,
+                DamageNumberStyle.Heavy => 1.90f,
+                DamageNumberStyle.Accent => 1.54f,
                 DamageNumberStyle.Heal => 1.24f,
                 _ => 1.35f,
             };
-            var settleScale = style == DamageNumberStyle.Heavy ? 1.12f : 1f;
+            var settleScale = style == DamageNumberStyle.Heavy ? 1.18f : 1f;
+            var endDropRatio = style == DamageNumberStyle.Heal ? 0.92f : 0.68f;
 
             GlobalPosition = globalCenter - Size / 2f + scatter;
             UiJuice.CenterPivot(this);
@@ -80,7 +91,7 @@ public partial class DamageNumberCmp : BaseCmp
 
             var startPos = Position;
             var apexPos = startPos + new Vector2(driftX * 0.6f, -peakLift);
-            var endPos = startPos + new Vector2(driftX, -peakLift * 0.68f);
+            var endPos = startPos + new Vector2(driftX, -peakLift * endDropRatio);
 
             var tween = CreateTween().SetParallel(true);
             tween.TweenProperty(this, Control.PropertyName.Position.ToString(), apexPos, duration * 0.42f)

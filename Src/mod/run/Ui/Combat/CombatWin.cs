@@ -1,8 +1,10 @@
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
@@ -41,7 +43,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private Button? _btnLog;
     [Export] private Button? _btnCombatDebug;
     [Export] private OrbQueueCmp? _orbs;
-    [Export] private Label? _lblCrescendo;
+    [Export] private CrescendoMeterCmp? _crescendoMeter;
     [Export] private ActorInfoCmp? _actor;
     [Export] private CardPileCmp? _deck;
     [Export] private Container? _hand;
@@ -60,6 +62,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private PackedScene? _waterBubbleScene;
     [Export] private PackedScene? _marbleSettlementFxScene;
     [Export] private PackedScene? _orbFlightFxScene;
+    [Export] private ColorRect? _phaseBannerRibbon;
     [Export] private Label? _phaseBanner;
     [Export] private CombatAnimator? _animator;
     [Export] private MarblePanelCmp? _marble;
@@ -81,7 +84,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     private CombatTutorialGuide? _tutorialGuide;
     private bool _endHandled;
     private int _simulationGeneration;
-    private int _lastCrescendoLevel = -1;
+    private Vector2 _backdropParallax;
 
     private readonly Dictionary<int, float> _marbleForecastByEnemy = new();
     private readonly List<int> _benchSlots = [];
@@ -98,7 +101,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         bool Pending,
         bool Interactable,
         string OwnerName,
-        int? EffectiveCost);
+        int? EffectiveCost,
+        Color? SynergyColor);
 
     public override string UIId => RunUiIds.Combat;
     public override string UIDir => "Src/mod/run/Ui/Combat";
@@ -132,6 +136,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
     protected override void OnReady()
     {
         ConfigurePools();
+        if (_phaseBannerRibbon != null)
+            _phaseBannerRibbon.Visible = false;
         if (_phaseBanner != null)
             _phaseBanner.Visible = false;
         if (_marbleMain != null)
@@ -304,10 +310,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
             _tutorialOverlay.ExitRequested = null;
         }
         KillMarbleUiTweens();
+        ResetBackdropParallax();
+        _atmosphere?.SetHeatBoost(0f);
         _director.Cancel();
         _lastFormationFrontSlot = -1;
         _formationShiftPending = false;
-        _lastCrescendoLevel = -1;
     }
 
     protected override void OnOpen()
@@ -323,7 +330,6 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _endHandled = false;
         _lastFormationFrontSlot = -1;
         _formationShiftPending = false;
-        _lastCrescendoLevel = -1;
         ScreenTransitionService.PlayReveal(KemoCard.Mod.Global.Ui.Comp.EScreenTransitionStyle.CombatSlash, 0.34f);
         _tutorialGuide = CombatTutorialGuide.CreateForStory(run.State.StoryId);
         if (_stageBackground is not null)
@@ -532,6 +538,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     /// </summary>
     public override void _Process(double delta)
     {
+        UpdateBackdropParallax((float)Math.Clamp(delta, 0d, 0.05d));
         if (_drag is not null && _dropSurface is { Visible: true })
         {
             _aimFlowTime += (float)delta;
@@ -543,6 +550,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
             return;
 
         SyncMarbleLayout(simulation);
+        if (simulation.Phase == ECombatPhase.Marble)
+            _atmosphere?.SetHeatBoost(_marbleMain?.Board?.Fx.HeatLevel ?? 0f);
         // 待选目标 / 弃牌与战斗内模态（消耗品、确认框、调试面板等）打开期间停表：
         // 否则最后一颗球会在弹窗背后跑完普攻、敌方回合，相位推进后玩家仍在操作旧回合的弹窗。
         if (simulation.Phase != ECombatPhase.Marble || _ui.InputLocked || _ui.HasPending ||
@@ -677,6 +686,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
         else
         {
+            _atmosphere?.SetHeatBoost(0f);
             // 离开弹珠阶段时立刻清掉敌人 ◎ 聚焦标识与双方血条 → 预测。
             _sharedHp?.ClearMarbleForecast();
             for (var i = 0; i < _enemyPool.ActiveCount; i++)
@@ -1387,13 +1397,14 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _marbleRevealPreDelayPlayed = false;
         KillMarbleUiTweens();
         ApplyMarbleLayout(false);
+        if (_phaseBannerRibbon != null)
+            _phaseBannerRibbon.Visible = false;
         if (_phaseBanner != null)
             _phaseBanner.Visible = false;
 
         _endHandled = false;
         _lastFormationFrontSlot = -1;
         _formationShiftPending = false;
-        _lastCrescendoLevel = -1;
         // 回合回滚（包括第 2 回合后战败重试）同样会替换模拟器：每次都按回合数重绑引导，
         // 避免状态机停在 Failed 而覆盖层继续盖在已恢复的战斗上。
         _tutorialGuide ??= CombatTutorialGuide.CreateForStory(run.State.StoryId);
@@ -1715,13 +1726,26 @@ public partial class CombatWin : BaseWin, ICombatStageView
                 var card = slot.CardId is not null && store.TryGetCard(slot.CardId, out var definition) ? definition : null;
                 var choice = new HandCardChoice(i, slot.RuntimeInstanceId ?? "");
                 var pending = discarding ? _ui.DiscardCards.Contains(choice) : _ui.PendingCard == choice;
-                var effectiveCost = card is not null ? CardCostCalculator.Compute(simulation, i, slot, card) : (int?)null;
-                _handEntries.Add(new HandRenderEntry(i, j, slot.RuntimeInstanceId, card, pending, interactable, ownerName, effectiveCost));
+                int? effectiveCost = null;
+                Color? synergyColor = null;
+                if (card is not null)
+                {
+                    var costInfo = CardCostCalculator.EvaluateHandCard(
+                        simulation, i, slot, card, interactable && !discarding);
+                    effectiveCost = costInfo.EffectiveCost;
+                    synergyColor = costInfo.Synergy switch
+                    {
+                        EHandCardSynergy.CrescendoContinuation => KemoPalette.Accent,
+                        EHandCardSynergy.CostReduced => KemoPalette.Heal,
+                        _ => null,
+                    };
+                }
+                _handEntries.Add(new HandRenderEntry(i, j, slot.RuntimeInstanceId, card, pending, interactable, ownerName, effectiveCost, synergyColor));
             }
         }
 
         _handPool.Sync(_handEntries, (hand, entry, _) =>
-            hand.Bind(entry.OwnerIndex, entry.SlotIndex, entry.RuntimeId, entry.Card, entry.Pending, entry.Interactable, entry.OwnerName, entry.EffectiveCost, simulation));
+            hand.Bind(entry.OwnerIndex, entry.SlotIndex, entry.RuntimeId, entry.Card, entry.Pending, entry.Interactable, entry.OwnerName, entry.EffectiveCost, simulation, entry.SynergyColor));
         UpdateAllyEnergyPreviews(simulation);
 
         // 底栏。

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Comp/RunPartySlotCmp.cs" id="1_script"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/CharacterPresenter.tscn" id="2_presenter"]
-[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/UiPanelSurface.gdshader" id="3_surface"]
+[ext_resource type="Shader" path="res://Src/domain/presentation/Shaders/UiPanelSurface.gdshader" id="3_surface"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_slot_surface"]
 resource_local_to_scene = true

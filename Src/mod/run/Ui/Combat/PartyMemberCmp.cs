@@ -1,7 +1,7 @@
 using Godot;
 using KemoCard.Fixed.Godot;
-using KemoCard.Frame.Content.Definitions;
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content.Definitions;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;

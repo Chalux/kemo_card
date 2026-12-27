@@ -9,6 +9,12 @@ public static class AppLog
     public static void Configure(IAppLog implementation)
     {
         ArgumentNullException.ThrowIfNull(implementation);
+        if (implementation is StaticAppLogBridge)
+        {
+            throw new ArgumentException(
+                "不能将 StaticAppLogBridge 注入 AppLog.Configure（会导致无限递归 StackOverflowException）。",
+                nameof(implementation));
+        }
         _implementation = implementation;
     }
 

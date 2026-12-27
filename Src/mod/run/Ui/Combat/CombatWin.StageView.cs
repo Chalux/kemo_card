@@ -1,8 +1,11 @@
+using KemoCard.Domain.Presentation;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
@@ -34,17 +37,45 @@ public partial class CombatWin
 
     public void SetCrescendo(int level, int? lastPlayedCost)
     {
-        if (_lblCrescendo is null)
+        _crescendoMeter?.SetLevel(level, lastPlayedCost);
+    }
+
+    private void UpdateBackdropParallax(float dt)
+    {
+        if (_stageBackground is null || _arena is null || !GodotObject.IsInstanceValid(_stageBackground))
             return;
 
-        var changed = level != _lastCrescendoLevel;
-        _lastCrescendoLevel = level;
-        _lblCrescendo.Visible = level > 0;
-        _lblCrescendo.Text = level > 0
-            ? string.Format(Localization.Tr("UI_COMBAT_CRESCENDO_FORMAT"), level)
-            : "";
-        if (level > 0 && changed && IsInsideTree())
-            UiJuice.PlayPop(_lblCrescendo, peakScale: 1.2f, duration: 0.22f, flashColor: KemoPalette.Accent);
+        if (!PresentationSettings.HighVisualEffectsEnabled || !UiJuice.CanAnimate(this) || !_arena.IsVisibleInTree())
+        {
+            ResetBackdropParallax();
+            return;
+        }
+
+        var arenaSize = _arena.Size;
+        if (arenaSize.X < 2f || arenaSize.Y < 2f)
+            return;
+
+        var localMouse = _arena.GetLocalMousePosition();
+        var norm = new Vector2(
+            Mathf.Clamp(localMouse.X / arenaSize.X * 2f - 1f, -1f, 1f),
+            Mathf.Clamp(localMouse.Y / arenaSize.Y * 2f - 1f, -1f, 1f));
+        var target = new Vector2(-norm.X * 7f, -norm.Y * 3.5f);
+        _backdropParallax = _backdropParallax.Lerp(target, 1f - MathF.Exp(-dt * 5.5f));
+
+        UiJuice.EnsureVisualOffset(_stageBackground);
+        _stageBackground.OffsetTransformPivotRatio = new Vector2(0.5f, 0.5f);
+        _stageBackground.OffsetTransformScale = new Vector2(1.035f, 1.035f);
+        _stageBackground.OffsetTransformPosition = _backdropParallax;
+    }
+
+    private void ResetBackdropParallax()
+    {
+        _backdropParallax = Vector2.Zero;
+        if (_stageBackground is null || !GodotObject.IsInstanceValid(_stageBackground))
+            return;
+
+        _stageBackground.OffsetTransformPosition = Vector2.Zero;
+        _stageBackground.OffsetTransformScale = Vector2.One;
     }
 
     public void PlayMarbleFxEvent(MarbleEvent evt)
@@ -303,6 +334,13 @@ public partial class CombatWin
             return;
 
         var generation = _simulationGeneration;
+        var accentColor = phase switch
+        {
+            ECombatPhase.Enemy => new Color(1.3f, 0.45f, 0.55f, 1f),
+            ECombatPhase.Victory => new Color(1.35f, 1.15f, 0.45f, 1f),
+            ECombatPhase.Defeat => new Color(0.68f, 0.60f, 0.92f, 1f),
+            _ => new Color(1.22f, 0.95f, 0.48f, 1f),
+        };
         banner.Text = text;
         banner.Visible = true;
         banner.SelfModulate = phase switch
@@ -312,6 +350,23 @@ public partial class CombatWin
             ECombatPhase.Defeat => new Color(0.78f, 0.72f, 0.96f, 1f),
             _ => new Color(1.22f, 1.12f, 0.95f, 1f),
         };
+
+        var ribbon = _phaseBannerRibbon;
+        var ribbonMat = ribbon?.Material as ShaderMaterial;
+        if (ribbon is not null && GodotObject.IsInstanceValid(ribbon))
+        {
+            ribbon.Visible = true;
+            UiJuice.EnsureVisualOffset(ribbon);
+            ribbon.OffsetTransformPivotRatio = new Vector2(0.5f, 0.5f);
+            ribbon.OffsetTransformScale = new Vector2(1f, 0.15f);
+            ribbon.Modulate = Colors.White with { A = 0f };
+            if (ribbonMat is not null)
+            {
+                ribbonMat.SetShaderParameter("accent_color", accentColor);
+                ribbonMat.SetShaderParameter("sweep_progress", 0f);
+                ribbonMat.SetShaderParameter("enable_fx", PresentationSettings.HighVisualEffectsEnabled ? 1f : 0f);
+            }
+        }
 
         UiJuice.EnsureVisualOffset(banner);
         UiJuice.CenterPivot(banner);
@@ -326,6 +381,21 @@ public partial class CombatWin
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         enter.TweenProperty(banner, CanvasItem.PropertyName.Modulate.ToString(), Colors.White, duration * 0.22f)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        if (ribbon is not null && GodotObject.IsInstanceValid(ribbon))
+        {
+            enter.TweenProperty(ribbon, Control.PropertyName.OffsetTransformScale.ToString(), Vector2.One, duration * 0.24f)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            enter.TweenProperty(ribbon, CanvasItem.PropertyName.Modulate.ToString(), Colors.White, duration * 0.18f)
+                .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            if (ribbonMat is not null)
+            {
+                enter.TweenMethod(Callable.From<float>(v =>
+                {
+                    if (GodotObject.IsInstanceValid(ribbonMat))
+                        ribbonMat.SetShaderParameter("sweep_progress", v);
+                }), 0f, 1f, duration * 0.55f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            }
+        }
         await UnitTweens.AwaitTweenAsync(banner, enter);
         if (!IsPlaybackValid(generation) || !GodotObject.IsInstanceValid(banner))
             return;
@@ -338,6 +408,12 @@ public partial class CombatWin
         exit.TweenProperty(banner, Control.PropertyName.OffsetTransformPosition.ToString(), new Vector2(90f, 0f), duration * 0.28f)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         exit.TweenProperty(banner, CanvasItem.PropertyName.Modulate.ToString(), Colors.White with { A = 0f }, duration * 0.26f);
+        if (ribbon is not null && GodotObject.IsInstanceValid(ribbon))
+        {
+            exit.TweenProperty(ribbon, Control.PropertyName.OffsetTransformScale.ToString(), new Vector2(1f, 0f), duration * 0.26f)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            exit.TweenProperty(ribbon, CanvasItem.PropertyName.Modulate.ToString(), Colors.White with { A = 0f }, duration * 0.24f);
+        }
         await UnitTweens.AwaitTweenAsync(banner, exit);
 
         if (IsPlaybackValid(generation) && GodotObject.IsInstanceValid(banner))
@@ -345,6 +421,11 @@ public partial class CombatWin
             banner.Visible = false;
             banner.OffsetTransformPosition = Vector2.Zero;
             banner.OffsetTransformScale = Vector2.One;
+            if (ribbon is not null && GodotObject.IsInstanceValid(ribbon))
+            {
+                ribbon.Visible = false;
+                ribbon.OffsetTransformScale = Vector2.One;
+            }
         }
     }
 

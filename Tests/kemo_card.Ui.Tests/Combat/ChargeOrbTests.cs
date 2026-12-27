@@ -1,11 +1,15 @@
 using System.Globalization;
 using System.Text.Json;
 using KemoCard.Frame.Condition;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Condition;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Gas.Executions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Gas.Executions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Condition;
@@ -802,7 +806,17 @@ public sealed class ChargeOrbTests
         {
             Id = "orb_granted_green",
             DurationType = EBuffDurationType.Permanent,
-            Hooks = new() { OnOrbGranted = [new() { EffectId = grant.Id }] },
+            Hooks = new()
+            {
+                OnOrbGranted =
+                [
+                    new()
+                    {
+                        EffectId = grant.Id,
+                        Params = new() { ["oncePerTurn"] = true },
+                    },
+                ],
+            },
         };
         var registry = CombatTestHelper.CreateFullRegistry(
             effects: new Dictionary<string, EffectDto> { [grant.Id] = grant },

@@ -1,15 +1,43 @@
+using System.Reflection;
 using Puerts;
 
 namespace KemoCard.Frame.Scripting;
 
 public sealed class ModScriptLoader : ILoader
 {
-    /// <summary>内置 puerts JS 的内嵌资源名前缀（资源在 <c>kemo_card.csproj</c> 里声明）。</summary>
-    private const string EmbeddedPrefix = "KemoCard.PuertsJs.";
+    /// <summary>内置 puerts JS 的内嵌资源名前缀（与 <c>Frame.Scripting.csproj</c> 的 AssemblyMetadata 保持单一权威）。</summary>
+    internal static readonly string EmbeddedPrefix = ResolveEmbeddedPrefix();
 
     private const string RuntimeScriptPrefix = "puerts/";
 
     private readonly ModScriptCatalog _catalog;
+    private readonly object _cacheGate = new();
+    private readonly Dictionary<string, (string FullPath, string LogicalSpecifier)> _resolvedCache =
+        new(StringComparer.Ordinal);
+    private int _cachedCatalogVersion = -1;
+
+    private static string ResolveEmbeddedPrefix()
+    {
+        foreach (var attr in typeof(ModScriptLoader).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>())
+        {
+            if (string.Equals(attr.Key, "PuertsEmbeddedPrefix", StringComparison.Ordinal)
+                && !string.IsNullOrEmpty(attr.Value))
+            {
+                return attr.Value;
+            }
+        }
+
+        return "PuertsJs.";
+    }
+
+    internal void InvalidateCache()
+    {
+        lock (_cacheGate)
+        {
+            _resolvedCache.Clear();
+            _cachedCatalogVersion = _catalog.Version;
+        }
+    }
 
     // NuGet 的 Puerts.Core.targets 只在 Build 之后把 contentFiles/puerts/ 拷到 OutDir：编辑器进程的
     // 程序集目录就是 OutDir，能直接读文件；**导出的 data 目录里没有这些 JS**，因此再兜一层内嵌资源
@@ -62,7 +90,21 @@ public sealed class ModScriptLoader : ILoader
             // 返回逻辑模块 URL（modId/scriptPath）：ESM 相对 import 会以它为基准解析回本 loader，
             // 又不会把真实绝对路径暴露给越权路径探测。
             debugpath = logicalSpecifier;
-            return File.ReadAllText(fullPath);
+            try
+            {
+                return File.ReadAllText(fullPath);
+            }
+            catch (FileNotFoundException)
+            {
+                EvictCached(filepath);
+                if (TryResolveModScript(filepath, out fullPath, out logicalSpecifier))
+                {
+                    debugpath = logicalSpecifier;
+                    return File.ReadAllText(fullPath);
+                }
+
+                throw;
+            }
         }
 
         debugpath = filepath;
@@ -157,6 +199,15 @@ public sealed class ModScriptLoader : ILoader
         return true;
     }
 
+    private void EvictCached(string specifier)
+    {
+        var normalizedSpecifier = specifier.Replace('\\', '/');
+        lock (_cacheGate)
+        {
+            _resolvedCache.Remove(normalizedSpecifier);
+        }
+    }
+
     private bool TryResolveModScript(string specifier, out string fullPath) =>
         TryResolveModScript(specifier, out fullPath, out _);
 
@@ -164,43 +215,169 @@ public sealed class ModScriptLoader : ILoader
     {
         fullPath = string.Empty;
         logicalSpecifier = string.Empty;
-        var slash = specifier.IndexOf('/');
-        if (slash <= 0 || slash >= specifier.Length - 1)
+        if (string.IsNullOrWhiteSpace(specifier))
         {
             return false;
         }
 
-        var modId = specifier[..slash];
-        var scriptPath = specifier[(slash + 1)..];
+        var normalizedSpecifier = specifier.Replace('\\', '/');
+        var catalogVersion = _catalog.Version;
+        lock (_cacheGate)
+        {
+            if (_cachedCatalogVersion != catalogVersion)
+            {
+                _resolvedCache.Clear();
+                _cachedCatalogVersion = catalogVersion;
+            }
+            else if (_resolvedCache.TryGetValue(normalizedSpecifier, out var cached))
+            {
+                fullPath = cached.FullPath;
+                logicalSpecifier = cached.LogicalSpecifier;
+                return true;
+            }
+        }
+
+        var slash = normalizedSpecifier.IndexOf('/');
+        if (slash <= 0 || slash >= normalizedSpecifier.Length - 1)
+        {
+            return false;
+        }
+
+        var modId = normalizedSpecifier[..slash];
+        var scriptPath = normalizedSpecifier[(slash + 1)..];
         if (!_catalog.TryGetFolderPath(modId, out var modFolder))
         {
             return false;
         }
 
-        var scriptsRoot = Path.GetFullPath(Path.Combine(modFolder, "scripts"));
-        var relativePath = scriptPath.Replace('/', Path.DirectorySeparatorChar);
-        var candidate = Path.GetFullPath(Path.Combine(scriptsRoot, relativePath));
+        try
+        {
+            var scriptsRoot = Path.GetFullPath(Path.Combine(modFolder, "scripts"));
+            var relativePath = scriptPath.Replace('/', Path.DirectorySeparatorChar);
+            var candidate = Path.GetFullPath(Path.Combine(scriptsRoot, relativePath));
 
-        // 前缀必须带目录分隔符：否则同级目录 "<mod>/scripts-evil/x.js" 也以
-        // "<mod>/scripts" 为前缀，会被误判为合法脚本路径而越出 scripts/ 根。
-        var rootPrefix = scriptsRoot.EndsWith(Path.DirectorySeparatorChar)
-            ? scriptsRoot
-            : scriptsRoot + Path.DirectorySeparatorChar;
-        var comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        if (!candidate.StartsWith(rootPrefix, comparison))
+            // 仅允许 .js / .mjs 脚本扩展名，拒绝读取 Mod scripts/ 下的任意非脚本文件。
+            var ext = Path.GetExtension(candidate);
+            if (!ext.Equals(".js", StringComparison.OrdinalIgnoreCase)
+                && !ext.Equals(".mjs", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            // 前缀必须带目录分隔符：否则同级目录 "<mod>/scripts-evil/x.js" 也以
+            // "<mod>/scripts" 为前缀，会被误判为合法脚本路径而越出 scripts/ 根。
+            var rootPrefix = scriptsRoot.EndsWith(Path.DirectorySeparatorChar)
+                ? scriptsRoot
+                : scriptsRoot + Path.DirectorySeparatorChar;
+            var comparison = OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+            if (!candidate.StartsWith(rootPrefix, comparison))
+            {
+                return false;
+            }
+
+            if (!File.Exists(candidate))
+            {
+                return false;
+            }
+
+            // 逐级解析符号链接/目录联接最终目标，防止通过软链或父目录 Junction 逃逸出 scripts/ 根。
+            if (!TryResolveSafeRealPath(scriptsRoot, rootPrefix, candidate, comparison, out var resolvedFull))
+            {
+                return false;
+            }
+
+            // 以解析后的真实相对路径作为逻辑模块 URL，避免 sub/../a.js 或内部软链别名产生重复 ESM 实例。
+            var canonicalRelative = Path.GetRelativePath(scriptsRoot, resolvedFull).Replace('\\', '/');
+            fullPath = resolvedFull;
+            logicalSpecifier = $"{modId}/{canonicalRelative}";
+            lock (_cacheGate)
+            {
+                if (_cachedCatalogVersion == catalogVersion)
+                {
+                    _resolvedCache[normalizedSpecifier] = (fullPath, logicalSpecifier);
+                }
+            }
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TryResolveSafeRealPath(
+        string scriptsRoot,
+        string rootPrefix,
+        string candidate,
+        StringComparison comparison,
+        out string realPath)
+    {
+        realPath = string.Empty;
+        var resolvedFile = File.ResolveLinkTarget(candidate, returnFinalTarget: true)?.FullName ?? candidate;
+        var resolvedFull = Path.GetFullPath(resolvedFile);
+        if (!resolvedFull.StartsWith(rootPrefix, comparison))
         {
             return false;
         }
 
-        if (!File.Exists(candidate))
+        var current = Path.GetDirectoryName(candidate);
+        var normalizedRoot = scriptsRoot.TrimEnd(Path.DirectorySeparatorChar);
+        var finalTarget = resolvedFull;
+        var guard = 0;
+        var reachedRoot = false;
+
+        while (!string.IsNullOrEmpty(current) && guard++ < 64)
+        {
+            var currentFull = Path.GetFullPath(current).TrimEnd(Path.DirectorySeparatorChar);
+            var dirTarget = Directory.ResolveLinkTarget(currentFull, returnFinalTarget: true)?.FullName;
+            if (dirTarget is not null)
+            {
+                var targetFull = Path.GetFullPath(dirTarget);
+                var targetWithSep = targetFull.EndsWith(Path.DirectorySeparatorChar)
+                    ? targetFull
+                    : targetFull + Path.DirectorySeparatorChar;
+                if (!targetWithSep.StartsWith(rootPrefix, comparison))
+                {
+                    return false;
+                }
+
+                // 若当前目录是指向 scripts/ 内部的软链且 finalTarget 仍位于其下，按真实目录逐级重映射。
+                var currentPrefix = currentFull + Path.DirectorySeparatorChar;
+                if (finalTarget.StartsWith(currentPrefix, comparison))
+                {
+                    var suffix = Path.GetRelativePath(currentFull, finalTarget);
+                    var remapped = Path.GetFullPath(Path.Combine(targetFull, suffix));
+                    if (!remapped.StartsWith(rootPrefix, comparison))
+                    {
+                        return false;
+                    }
+                    finalTarget = remapped;
+                }
+            }
+
+            if (string.Equals(currentFull, normalizedRoot, comparison))
+            {
+                reachedRoot = true;
+                break;
+            }
+
+            var parent = Path.GetDirectoryName(currentFull);
+            if (string.IsNullOrEmpty(parent) || string.Equals(parent, currentFull, comparison))
+            {
+                break;
+            }
+
+            current = parent;
+        }
+
+        if (!reachedRoot)
         {
             return false;
         }
 
-        fullPath = candidate;
-        logicalSpecifier = $"{modId}/{scriptPath.Replace('\\', '/')}";
+        realPath = finalTarget;
         return true;
     }
 }

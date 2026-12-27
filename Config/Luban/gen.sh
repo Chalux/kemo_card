@@ -26,8 +26,8 @@ run_luban() {
         -x "outputCodeDir=$code_dir" -x "outputDataDir=$data_dir"
 }
 
-JSON_CODE_DIR="$REPO_ROOT/Src/frame/content/LubanGenerated/Json"
-BIN_CODE_DIR="$REPO_ROOT/Src/frame/content/LubanGenerated/Bin"
+JSON_CODE_DIR="$REPO_ROOT/Src/domain/content/LubanGenerated/Json"
+BIN_CODE_DIR="$REPO_ROOT/Src/domain/content/LubanGenerated/Bin"
 JSON_DATA_DIR="$REPO_ROOT/Config/mods/base-game/content/tables/json"
 BIN_DATA_DIR="$REPO_ROOT/Config/mods/base-game/content/tables/bin"
 

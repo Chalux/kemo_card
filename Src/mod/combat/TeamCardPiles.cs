@@ -1,4 +1,5 @@
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 
 namespace KemoCard.Mod.Combat;
 

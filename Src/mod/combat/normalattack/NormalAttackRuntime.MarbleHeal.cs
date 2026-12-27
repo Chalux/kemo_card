@@ -1,4 +1,5 @@
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Runtime;

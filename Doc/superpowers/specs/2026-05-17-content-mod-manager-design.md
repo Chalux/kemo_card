@@ -44,7 +44,7 @@
 
 ### 1.2 非目标（YAGNI）
 
-- 不新建独立 NuGet/类库包（如 `KemoCard.Core`）；全部落在 **`Src/frame/`**。
+- 框架层拆为独立纯 .NET 工程（`Src/frame/build/{Core,Luban,Scripting}`）；领域内容 DTO/校验/加载/注册表落在 **`Src/domain/content/`**。
 - Mod 压缩包、Workshop、Run 内热切换。
 - 主菜单 Mod 列表面板的具体 UI（仅约定调用时机与 report 结构）。
 
@@ -54,18 +54,24 @@
 |------|------|------|
 | **C# 功能 Mod** | `Src/mod/*`（如 `GlobalMod`） | UI、存档、MVC、业务流程组合根 |
 | **内容 Mod** | 磁盘 `user://content_mods/` | 各内容类别定义 + 可选脚本/资源引用 |
-| **框架** | `Src/frame/content/` | 发现、激活规划、加载、合并、注册表 |
+| **框架 / 领域** | `Src/frame/content/` + `Src/domain/content/` | 通用发现、激活规划、暂存/Bootstrap 留在 `frame`；加载、合并、注册表、校验器与 DTO 在 `domain` |
 
 ---
 
 ## 2. 目录与代码布局
 
 ```
-Src/frame/content/
-  ContentCategory.cs
+Src/frame/content/              # 通用发现/规划/启动引导/接口（KemoCard.Frame.Content）
   ContentModManifestDto.cs
   ContentModDiscovery.cs
   ContentModActivationPlanner.cs
+  ContentModBootstrap.cs
+  IContentModUserNotifier.cs / Null*
+  IContentModLogger.cs / Null*
+  IContentModTranslationLoader.cs / Null*
+  ModSkipReason.cs
+Src/domain/content/             # 游戏定义加载/合并/注册表/DTO/校验（KemoCard.Domain.Content）
+  ContentCategory.cs
   ContentModLoader.cs
   ContentDataFormat.cs
   LubanTableConverter.cs
@@ -77,10 +83,10 @@ Src/frame/content/
   ModDefinitionsBundle.cs
   ContentModPipeline.cs
   ContentLoadReport.cs
-  ContentDefinitionValidator.cs
-  IContentModUserNotifier.cs / Null*
-  IContentModLogger.cs / Null* / Godot*
-  IContentModTranslationLoader.cs / Null*
+  AppLogContentModLogger.cs
+  BundledContentModStager.cs
+  GodotContentModTranslationLoader.cs
+  validation/ContentDefinitionValidator.cs
   definitions/                   # 各内容 DTO
   keywords/                      # 词条提示（展示侧）
 
@@ -91,7 +97,7 @@ Tests/kemo_card.Ui.Tests/
   ...
 ```
 
-命名空间：`KemoCard.Frame.Content`。
+命名空间：框架侧 `KemoCard.Frame.Content`，领域侧 `KemoCard.Domain.Content`。
 
 ---
 
@@ -676,7 +682,7 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 
 ### 13.9 自检（原 §9）
 
-自检记录已精简：类型约束见 §12.2，校验接线见 §4.3 / §4.4，实现文件以 `Src/frame/content/definitions/` 与 `ContentDefinitionValidator.cs` 为准。
+自检记录已精简：类型约束见 §12.2，校验接线见 §4.3 / §4.4，实现文件以 `Src/domain/content/definitions/` 与 `Src/domain/content/validation/ContentDefinitionValidator.cs` 为准。
 
 ---
 
@@ -694,7 +700,7 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 | `HandSlot` | `Src/mod/combat/HandSlot.cs` |
 | `CharacterBattleInstance` | `Src/mod/combat/CharacterBattleInstance.cs` |
 | `CharacterAttributes` | `Src/mod/combat/CharacterAttributes.cs` |
-| `CardStatBlockDto` | `Src/frame/content/definitions/CardStatBlockDto.cs`（扩展 `CardDto`） |
+| `CardStatBlockDto` | `Src/domain/content/definitions/CardStatBlockDto.cs`（扩展 `CardDto`） |
 
 #### 后续单独文档实现（本期不做）
 

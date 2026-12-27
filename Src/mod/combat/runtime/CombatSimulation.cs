@@ -1,7 +1,10 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat.Ai;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Commands;
@@ -201,7 +204,7 @@ public sealed partial class CombatSimulation : IDisposable
     /// 当前正在结算的卡牌类型（<c>null</c> = 不在单卡结算区间内）。
     /// 供「物理攻击的卡牌攻击次数 +N」这类按卡牌类型生效的加成判定（<c>PhysicalCardAttackCount</c>）。
     /// </summary>
-    public KemoCard.Frame.Content.Definitions.ECardType? CurrentCardType { get; private set; }
+    public KemoCard.Domain.Content.Definitions.ECardType? CurrentCardType { get; private set; }
 
     /// <summary>当前正在结算卡牌的打出者槽位（-1 = 不在单卡结算区间内）。</summary>
     public int CurrentCardSourceIndex { get; private set; } = -1;
@@ -489,7 +492,7 @@ public sealed partial class CombatSimulation : IDisposable
 
     /// <summary>状态机专用：登记当前正在结算的卡牌类型与打出者（null / -1 = 离开单卡结算区间）。</summary>
     internal void SetCurrentCardContext(
-        KemoCard.Frame.Content.Definitions.ECardType? cardType,
+        KemoCard.Domain.Content.Definitions.ECardType? cardType,
         int sourceIndex)
     {
         CurrentCardType = cardType;
@@ -579,11 +582,14 @@ public sealed partial class CombatSimulation : IDisposable
 
     internal void RecordCardPaidCostAfterPlay(int paidCost) => PreviousCardPaidCostThisTurn = paidCost;
 
+    internal bool IsNextCardCrescendoContinuation(int effectiveCost) =>
+        LastPlayedCardCost is { } prev && effectiveCost == prev + 1;
+
     internal void RecordCrescendoCardPlayed(int paidCost)
     {
         if (LastPlayedCardCost is { } prev)
         {
-            CrescendoLevel = paidCost == prev + 1 ? CrescendoLevel + 1 : 1;
+            CrescendoLevel = IsNextCardCrescendoContinuation(paidCost) ? CrescendoLevel + 1 : 1;
             DecrescendoLevel = paidCost == prev - 1 ? DecrescendoLevel + 1 : 1;
         }
         else

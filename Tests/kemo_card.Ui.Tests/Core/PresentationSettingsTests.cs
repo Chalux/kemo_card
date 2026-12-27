@@ -1,3 +1,4 @@
+using KemoCard.Domain.Presentation;
 using KemoCard.Frame.UI;
 using KemoCard.Mod.Global.Def;
 using NUnit.Framework;

@@ -1,6 +1,6 @@
 using Godot;
 using KemoCard.Fixed.Godot;
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.Logging;
 
 using KemoCard.Frame.UI;

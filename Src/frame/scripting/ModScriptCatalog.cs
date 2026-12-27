@@ -6,6 +6,9 @@ public sealed class ModScriptCatalog
 {
     private readonly Dictionary<string, (string FolderPath, string ContentRoot, string DisplayNameKey)> _byModId =
         new(StringComparer.Ordinal);
+    private int _version;
+
+    internal int Version => Volatile.Read(ref _version);
 
     public void Rebuild(IReadOnlyList<DiscoveredModEntry> activeMods)
     {
@@ -24,6 +27,8 @@ public sealed class ModScriptCatalog
                 : manifest.ContentRoot;
             _byModId[modId] = (entry.FolderPath, contentRoot, manifest.DisplayName ?? string.Empty);
         }
+
+        Interlocked.Increment(ref _version);
     }
 
     public bool TryGetFolderPath(string? modId, out string folderPath)

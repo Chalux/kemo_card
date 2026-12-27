@@ -1,8 +1,11 @@
 using KemoCard.Frame.Condition;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Condition;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Gas.Executions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Gas.Executions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Condition;
 using KemoCard.Mod.Combat.Effects;
@@ -144,5 +147,26 @@ public sealed class AttributeAggregatorTests
         asc.Aggregator.SetModifiersForHandle(AttributeIds.Attack, h1,
             [new AttributeModifier(EAttributeModifierOp.Override, 15f, order: 0, h1)]);
         Assert.That(asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(15f), "主动刷新的句柄应排到最后并覆盖较旧句柄");
+    }
+
+    [Test]
+    public void RemoveModifiersForHandle_recalculates_by_default_and_can_defer()
+    {
+        var set = GasTestHelper.CreateAttributeSet((AttributeIds.Attack, 10f));
+        var agg = new AttributeAggregator(set);
+        var h1 = Guid.NewGuid();
+        var h2 = Guid.NewGuid();
+
+        agg.SetModifiersForHandle(AttributeIds.Attack, h1, [new AttributeModifier(EAttributeModifierOp.Add, 5f, sourceHandle: h1)]);
+        Assert.That(set.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(15f));
+        agg.RemoveModifiersForHandle(h1);
+        Assert.That(set.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
+
+        agg.SetModifiersForHandle(AttributeIds.Attack, h2, [new AttributeModifier(EAttributeModifierOp.Add, 7f, sourceHandle: h2)]);
+        Assert.That(set.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(17f));
+        agg.RemoveModifiersForHandle(h2, recalculate: false);
+        Assert.That(set.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(17f));
+        agg.RecalculateAll();
+        Assert.That(set.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
     }
 }

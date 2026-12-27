@@ -1,4 +1,4 @@
-using KemoCard.Frame.Content;
+using KemoCard.Domain.Presentation;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests;

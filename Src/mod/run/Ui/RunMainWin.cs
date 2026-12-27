@@ -1,6 +1,7 @@
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Audio;
+using KemoCard.Domain.Audio;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global;

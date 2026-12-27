@@ -4,6 +4,7 @@ public sealed class ConditionRegistry<TContext>
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, ICondTypeHandler<TContext>> _handlers = new(StringComparer.Ordinal);
+    private Dictionary<string, ICondTypeHandler<TContext>> _snapshot = new(StringComparer.Ordinal);
 
     public void Register(ICondTypeHandler<TContext> handler)
     {
@@ -19,6 +20,8 @@ public sealed class ConditionRegistry<TContext>
             {
                 throw new InvalidOperationException($"CondType '{handler.Id}' 已注册。");
             }
+
+            Volatile.Write(ref _snapshot, new Dictionary<string, ICondTypeHandler<TContext>>(_handlers, StringComparer.Ordinal));
         }
     }
 
@@ -29,10 +32,7 @@ public sealed class ConditionRegistry<TContext>
             return false;
         }
 
-        lock (_gate)
-        {
-            return _handlers.ContainsKey(id);
-        }
+        return Volatile.Read(ref _snapshot).ContainsKey(id);
     }
 
     public bool TryGet(string id, out ICondTypeHandler<TContext>? handler)
@@ -43,13 +43,10 @@ public sealed class ConditionRegistry<TContext>
             return false;
         }
 
-        lock (_gate)
+        if (Volatile.Read(ref _snapshot).TryGetValue(id, out var found))
         {
-            if (_handlers.TryGetValue(id, out var found))
-            {
-                handler = found;
-                return true;
-            }
+            handler = found;
+            return true;
         }
 
         handler = null;
@@ -64,6 +61,7 @@ public sealed class ConditionRegistry<TContext>
         lock (_gate)
         {
             _handlers.Clear();
+            Volatile.Write(ref _snapshot, new Dictionary<string, ICondTypeHandler<TContext>>(StringComparer.Ordinal));
         }
     }
 }

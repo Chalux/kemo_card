@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Presentation;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.UI;
 
@@ -94,7 +96,7 @@ public partial class CharacterPresenter : Control
         _portrait.OffsetTransformPosition = new Vector2(0f, -1.8f * wave);
     }
 
-    /// <summary>重置受击闪白、预告光、封印去饱和与像素溶解等材质参数（对象池复用时必调）。</summary>
+    /// <summary>重置受击闪白、预告光、剪影描边、护盾流光、封印去饱和与像素溶解等材质参数（对象池复用时必调）。</summary>
     public void ResetVisualEffects()
     {
         CancelFxTween();
@@ -103,8 +105,27 @@ public partial class CharacterPresenter : Control
 
         sm.SetShaderParameter("hit_flash", 0f);
         sm.SetShaderParameter("rim_tint", new Color(1f, 0.85f, 0.4f, 0f));
+        sm.SetShaderParameter("outline_color", new Color(1f, 0.85f, 0.4f, 0f));
+        sm.SetShaderParameter("shield_glow", 0f);
         sm.SetShaderParameter("desaturate", 0f);
         sm.SetShaderParameter("dissolve", 0f);
+    }
+
+    public void SetOutline(Color tint, float width = 1.5f)
+    {
+        if (Material is not ShaderMaterial sm || !GodotObject.IsInstanceValid(sm))
+            return;
+
+        sm.SetShaderParameter("outline_color", tint.A <= 0.001f ? Colors.Transparent : tint);
+        sm.SetShaderParameter("outline_width", width);
+    }
+
+    public void SetShieldVisual(bool hasShield)
+    {
+        if (Material is not ShaderMaterial sm || !GodotObject.IsInstanceValid(sm))
+            return;
+
+        sm.SetShaderParameter("shield_glow", hasShield ? 1f : 0f);
     }
 
     public void SetSealedVisual(bool isSealed)

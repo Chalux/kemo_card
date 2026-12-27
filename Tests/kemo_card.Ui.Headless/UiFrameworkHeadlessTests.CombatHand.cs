@@ -1,8 +1,10 @@
 using System.Reflection;
 using Godot;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Rules;
@@ -52,7 +54,7 @@ public partial class UiFrameworkHeadlessTests
         {
             current.SetValue(null, run);
             viewport.AddChild(window);
-            var lifecycle = (IUILifecycleInvoker)window;
+            var lifecycle = (IWindowLifecycleInvoker)window;
             lifecycle.InvokeInitEvent();
             lifecycle.InvokeOpen();
             await NextFramesAsync();
@@ -180,7 +182,7 @@ public partial class UiFrameworkHeadlessTests
         {
             current.SetValue(null, run);
             viewport.AddChild(window);
-            var lifecycle = (IUILifecycleInvoker)window;
+            var lifecycle = (IWindowLifecycleInvoker)window;
             lifecycle.InvokeInitEvent();
             lifecycle.InvokeOpen();
             await NextFramesAsync();

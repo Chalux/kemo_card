@@ -1,5 +1,7 @@
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Run;
 using KemoCard.Mod.Run.Events;
 using KemoCard.Ui.Tests.Combat;

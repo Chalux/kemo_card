@@ -1,4 +1,4 @@
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Glossary;
 using NUnit.Framework;

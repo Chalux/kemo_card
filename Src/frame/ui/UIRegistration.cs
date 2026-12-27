@@ -7,11 +7,11 @@ namespace KemoCard.Frame.UI;
 /// </summary>
 /// <remarks>
 /// <see cref="OwnerModId"/> 是<b>必填</b>：每个界面必须归属唯一功能 Mod，用于启动期校验、
-/// 按功能批量关闭/销毁，以及界面取数时的门面解析（见 ui-mod-binding 规格 §5）。
+/// 按功能批量关闭/销毁，以及界面取数时的门面解析。
 /// </remarks>
 public sealed record UIRegistration
 {
-    /// <summary>归属功能 Mod 的 id（与 <c>FeatureModCatalog</c> 中登记的 modId 一致）。</summary>
+    /// <summary>归属功能 Mod 的 id（与组合根已装配的功能模块清单一致）。</summary>
     public required string OwnerModId { get; init; }
 
     public required string Id { get; init; }

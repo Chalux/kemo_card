@@ -1,3 +1,4 @@
+using KemoCard.Domain.Presentation;
 using Godot;
 using KemoCard.Frame.UI;
 using KemoCard.Mod.Global.Ui.Comp;
@@ -64,6 +65,7 @@ public partial class RunMapNodeBtn : BaseKemoButton
         EMapNodeVisualState? state = null,
         Color? accentColor = null)
     {
+        var previousState = _visualState;
         _visualState = state ?? (dimmed ? EMapNodeVisualState.Locked : EMapNodeVisualState.Available);
         _accentColor = accentColor ?? DefaultPulseColor;
 
@@ -83,6 +85,14 @@ public partial class RunMapNodeBtn : BaseKemoButton
         _plateMat ??= Material as ShaderMaterial;
         ApplyShaderState();
         SetPulsing(_visualState is EMapNodeVisualState.Available or EMapNodeVisualState.Active);
+
+        if (previousState != EMapNodeVisualState.Completed && _visualState == EMapNodeVisualState.Completed
+            && IsVisibleInTree() && UiJuice.CanAnimate(this))
+        {
+            UiJuice.PlayPop(this, peakScale: 1.24f, duration: 0.28f, flashColor: new Color(1.25f, 1.02f, 0.72f, 1f));
+        }
+
+        QueueRedraw();
     }
 
     private void OnHighVisualEffectsChanged() => ApplyShaderState();
@@ -149,6 +159,18 @@ public partial class RunMapNodeBtn : BaseKemoButton
     public override void _Draw()
     {
         base._Draw();
+        if (_visualState == EMapNodeVisualState.Completed && Size.X >= 20f && Size.Y >= 20f)
+        {
+            // 右上角像素感完成印章（关闭高阶特效时仍清晰可辨）。
+            var sealColor = KemoCard.Mod.Global.Ui.Themes.KemoPalette.AccentDim;
+            var bx = Size.X - 16f;
+            var by = 4f;
+            DrawRect(new Rect2(bx, by, 12f, 12f), new Color(0.11f, 0.08f, 0.16f, 0.85f), true);
+            DrawRect(new Rect2(bx, by, 12f, 12f), sealColor, false, 1.5f);
+            DrawLine(new Vector2(bx + 2.5f, by + 6.5f), new Vector2(bx + 5f, by + 9f), sealColor, 2f);
+            DrawLine(new Vector2(bx + 5f, by + 9f), new Vector2(bx + 9.5f, by + 3.5f), sealColor, 2f);
+            return;
+        }
         if (!_pulsing)
             return;
 

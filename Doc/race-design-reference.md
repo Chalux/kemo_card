@@ -81,7 +81,7 @@
 
 ## 4. 种族在内容侧的用法
 
-- **枚举**：`ERace` 为 `[Flags]`（`Src/frame/content/definitions/ContentEnums.cs`），角色与敌人的 `race` 均可多值（如 `undead_ghost` = `Undead, Unknown`；部分敌人仍为单值，如 `kyle` = `Human`）。
+- **枚举**：`ERace` 为 `[Flags]`（`Src/domain/content/definitions/ContentEnums.cs`），角色与敌人的 `race` 均可多值（如 `undead_ghost` = `Undead, Unknown`；部分敌人仍为单值，如 `kyle` = `Human`）。
 - **筛选条件**：优先走通用条件 `IdentityMatch`（战斗规格 §14.7），不为单个种族新造条件类型；需要队伍人数或卡牌属性联动时复用 `PartyCountAtLeast` / `CardPlayedThisTurn` / `SettledCardMatches` 的 `raceAny` 参数，不 per-种族单写条件。
   - 主体维度：`raceAny` / `raceAll`（`raceAll` 列表内取「且」）。
   - 队伍维度：`partyRaceAny` + `partyMinCount`；人数筛选默认取「或」，`matchAll: true` 取「且」。

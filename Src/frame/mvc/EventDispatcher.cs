@@ -1,158 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using System.Threading;
 
 namespace KemoCard.Frame.Mvc;
-
-/// <summary>
-/// 事件句柄：同时携带事件 ID 与载荷类型 TPayload。
-/// 等价于 TS 中 IEvtVo 的一条 [evt]: Payload 的映射。
-/// </summary>
-public readonly struct EventKey<TPayload>(int id)
-{
-    public int Id { get; init; } = id;
-}
-
-/// <summary>
-/// 非泛型监听器视图，供 <see cref="EventDispatcher"/> 以统一方式存储、卸载与派发，
-/// 避免按 <c>EventListener&lt;object&gt;</c> 强转导致的运行时异常。
-/// </summary>
-internal interface IEventListener
-{
-    EventDispatcher Owner { get; }
-    object Caller { get; }
-    int EventId { get; }
-    Type PayloadType { get; }
-    bool IsActive { get; }
-    bool Once { get; }
-    void Deactivate();
-    void Off();
-    void AcquireBinding();
-    void ReleaseBinding();
-    void InvokeUntyped(object? payload);
-}
-
-/// <summary>
-/// 对外暴露的监听器只读视图。外部通过此接口访问 Key、Caller、IsActive 及调用 Off() 取消订阅。
-/// </summary>
-public interface IEventListener<TPayload>
-{
-    EventKey<TPayload> Key { get; }
-    object Caller { get; }
-    bool Once { get; }
-    bool IsActive { get; }
-    void Off();
-}
-
-internal sealed class EventListener<TPayload> : IEventListener, IEventListener<TPayload>
-{
-    private volatile bool _isActive = true;
-    private int _bindingRefs;
-
-    public EventDispatcher Owner { get; init; }
-    public EventKey<TPayload> Key { get; init; }
-    public Action<TPayload, IEventListener<TPayload>> Handler { get; init; }
-    public object Caller { get; init; }
-    public bool Once { get; init; }
-
-    public bool IsActive
-    {
-        get => _isActive;
-        internal set => _isActive = value;
-    }
-
-    int IEventListener.EventId => Key.Id;
-    Type IEventListener.PayloadType => typeof(TPayload);
-
-    internal EventListener(EventDispatcher owner, EventKey<TPayload> key, Action<TPayload, IEventListener<TPayload>> handler, object caller, bool once)
-    {
-        Owner = owner;
-        Key = key;
-        Handler = handler;
-        Caller = caller;
-        Once = once;
-        IsActive = true;
-    }
-
-    internal void Invoke(TPayload payload)
-    {
-        bool once = Once;
-        if (once)
-        {
-            if (!Owner.TryClaimOnce(this))
-            {
-                return;
-            }
-        }
-        else if (!IsActive)
-        {
-            return;
-        }
-
-        try
-        {
-            try
-            {
-                Handler.Invoke(payload, this);
-            }
-            catch (Exception e)
-            {
-                EventDispatcher.LogError($"Event listener {Key} failed to invoke: {e}");
-                if (EventDispatcher.FailureMode == EventDispatchFailureMode.Throw)
-                {
-                    throw;
-                }
-            }
-        }
-        finally
-        {
-            // 必须放 finally：Throw 模式下回调异常也要清掉已失效的 Once 监听器，避免永久泄漏。
-            if (once)
-            {
-                Owner.OffListener(this);
-            }
-        }
-    }
-
-    void IEventListener.Deactivate() => IsActive = false;
-
-    void IEventListener.Off() => Owner.OffListener(this);
-
-    void IEventListener.AcquireBinding() => Interlocked.Increment(ref _bindingRefs);
-
-    void IEventListener.ReleaseBinding()
-    {
-        if (Interlocked.Decrement(ref _bindingRefs) <= 0)
-        {
-            Owner.ReleaseBoundListener(this);
-        }
-    }
-
-    void IEventListener.InvokeUntyped(object? payload)
-    {
-        if (payload is null)
-        {
-            if (default(TPayload) is null)
-            {
-                Invoke(default!);
-                return;
-            }
-
-            EventDispatcher.LogError(
-                $"Event payload is null for {Key}, but payload type {typeof(TPayload)} is a non-nullable value type.");
-            return;
-        }
-        if (payload is TPayload typed)
-        {
-            Invoke(typed);
-            return;
-        }
-        EventDispatcher.LogError($"Event payload type mismatch for {Key}: expected {typeof(TPayload)}, got {payload.GetType()}");
-    }
-
-    public void Off() => Owner.OffListener(this);
-}
 
 /// <summary>
 /// 基于事件 CLR 类型的轻量分发器。同一实例可用于功能内部总线；全局总线使用 <see cref="GlobalEvents"/>。
@@ -163,10 +13,13 @@ internal sealed class EventListener<TPayload> : IEventListener, IEventListener<T
 /// <see cref="EventListener{TPayload}.IsActive"/>、静态日志器与失败模式使用 volatile 支撑跨线程可见性。</para>
 /// <para><b>Event id 契约：</b>同一实例内，<c>int id</c> 应对应唯一 <typeparamref name="TPayload"/>。
 /// 生成器以枚举整型值作为 id；每 Mod 独立 <see cref="BaseMod.InternalBus"/>，勿将不同载荷类型复用到同一 id。</para>
-/// <para><b>Send 分配：</b>单监听器零分配且不经 boxing；多监听器快照数组分配一次，经强类型 <c>Invoke</c> 派发。</para>
+/// <para><b>Send 分配：</b>单监听器零分配且不经 boxing；多监听器仅在订阅集合变化后重建快照，经强类型 <c>Invoke</c> 派发。</para>
 /// </remarks>
 public sealed class EventDispatcher
 {
+    public static bool HasDecoratedMethods(Type type, EventBusScope? scope = null) =>
+        EventDecoratorBinder.HasDecoratedMethods(type, scope);
+
     private static volatile IEventDispatcherLogger _logger = NullEventDispatcherLogger.Instance;
     private static volatile int _failureMode = (int)EventDispatchFailureMode.LogAndContinue;
 
@@ -179,10 +32,37 @@ public sealed class EventDispatcher
     private static readonly object DefaultBindingOwner = new();
 
     private readonly object _gate = new();
-    private readonly Dictionary<int, List<IEventListener>> _handlers = [];
+
+    // 在 _gate 内写入；发布中的数组保持不变，嵌套派发可以看到最新订阅。
+    private sealed class ListenerGroup
+    {
+        private readonly List<IEventListener> _items = [];
+        private IEventListener[]? _snapshot;
+
+        public int Count => _items.Count;
+        public IEventListener this[int index] => _items[index];
+        public List<IEventListener>.Enumerator GetEnumerator() => _items.GetEnumerator();
+        public IEventListener[] Snapshot() => _snapshot ??= _items.ToArray();
+
+        public void Add(IEventListener listener)
+        {
+            _items.Add(listener);
+            _snapshot = null;
+        }
+
+        public void Remove(IEventListener listener)
+        {
+            if (_items.Remove(listener)) _snapshot = null;
+        }
+    }
+
+    private readonly Dictionary<int, ListenerGroup> _handlers = [];
     private readonly Dictionary<object, Dictionary<int, List<IEventListener>>> _callerMap =
         new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<DecoratedBindingKey, EventBinding> _decoratedBindings = [];
+    private readonly Dictionary<DecoratedBindingKey, List<IEventListener>> _bindingListeners = [];
+    private readonly Dictionary<IEventListener, HashSet<DecoratedBindingKey>> _listenerBindings =
+        new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
     /// 装饰器索引键：target / caller / owner 都按引用身份比较，
@@ -240,8 +120,20 @@ public sealed class EventDispatcher
         }
     }
 
+    /// <summary>监听器反向索引数量；仅供测试断言无残留。</summary>
+    internal int ListenerBindingIndexCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _listenerBindings.Count;
+            }
+        }
+    }
+
     /// <summary>检查指定 caller 是否在监听器索引中（用于 UI 离场前避免无谓的全表装饰器扫描）。</summary>
-    internal bool HasCaller(object? caller)
+    public bool HasCaller(object? caller)
     {
         caller ??= EventConst.NoneCaller;
         lock (_gate)
@@ -258,7 +150,20 @@ public sealed class EventDispatcher
         EventKey<TPayload> key,
         Action<TPayload, IEventListener<TPayload>> handler,
         object? caller,
-        bool once = false)
+        bool once = false) => OnCore(key, handler, caller, once, acquireBinding: false);
+
+    internal IEventListener OnBound<TPayload>(
+        EventKey<TPayload> key,
+        Action<TPayload, IEventListener<TPayload>> handler,
+        object? caller,
+        bool once = false) => (IEventListener)OnCore(key, handler, caller, once, acquireBinding: true);
+
+    private IEventListener<TPayload> OnCore<TPayload>(
+        EventKey<TPayload> key,
+        Action<TPayload, IEventListener<TPayload>> handler,
+        object? caller,
+        bool once,
+        bool acquireBinding)
     {
         ArgumentNullException.ThrowIfNull(handler);
         caller ??= EventConst.NoneCaller;
@@ -275,14 +180,22 @@ public sealed class EventDispatcher
                         $"Event listener duplicate registration with mismatched once flag for {key}: " +
                         $"existing Once={existing.Once}, requested Once={once}");
                 }
+                if (acquireBinding)
+                {
+                    ((IEventListener)existing).AcquireBinding();
+                }
                 return existing;
             }
 
             var listener = new EventListener<TPayload>(this, key, handler, caller, once);
+            if (acquireBinding)
+            {
+                ((IEventListener)listener).AcquireBinding();
+            }
 
             if (!_handlers.TryGetValue(key.Id, out var handlers))
             {
-                _handlers[key.Id] = handlers = [];
+                _handlers[key.Id] = handlers = new();
             }
             handlers.Add(listener);
 
@@ -346,7 +259,7 @@ public sealed class EventDispatcher
                 }
 
                 // 监听器可能被 Off/OffId 或 Once 在索引之外移除了；旧句柄不能再直接复用。
-                _decoratedBindings.Remove(key);
+                UnindexDecoratedBindingLocked(key);
                 stale = existing;
             }
         }
@@ -369,7 +282,7 @@ public sealed class EventDispatcher
             {
                 if (_decoratedBindings.TryGetValue(key, out var current) && ReferenceEquals(current, binding))
                 {
-                    _decoratedBindings.Remove(key);
+                    UnindexDecoratedBindingLocked(key);
                 }
             }
         };
@@ -386,14 +299,14 @@ public sealed class EventDispatcher
                 }
                 else
                 {
-                    _decoratedBindings.Remove(key);
+                    UnindexDecoratedBindingLocked(key);
                     concurrentStale = current;
                 }
             }
 
             if (winner is null)
             {
-                _decoratedBindings[key] = binding;
+                IndexDecoratedBindingLocked(key, binding);
             }
         }
 
@@ -425,7 +338,7 @@ public sealed class EventDispatcher
             }
             else
             {
-                snapshot = [.. handlers];
+                snapshot = handlers.Snapshot();
             }
         }
 
@@ -513,38 +426,39 @@ public sealed class EventDispatcher
         Action<TPayload, IEventListener<TPayload>>? handler = null,
         object? caller = null)
     {
-        try
+        List<IEventListener>? removedBound = null;
+        lock (_gate)
         {
-            lock (_gate)
+            if (handler == null && caller == null)
             {
-                if (handler == null && caller == null)
+                OffIdCoreCollectBound(key.Id, ref removedBound);
+            }
+            else if (caller == null)
+            {
+                if (!_handlers.TryGetValue(key.Id, out var handlers) || handlers.Count == 0)
                 {
-                    OffIdCore(key.Id);
                     return;
                 }
 
-                if (caller == null)
+                for (int i = handlers.Count - 1; i >= 0; i--)
                 {
-                    if (!_handlers.TryGetValue(key.Id, out var handlers) || handlers.Count == 0)
+                    if (handlers[i] is not EventListener<TPayload> e)
                     {
-                        return;
+                        continue;
                     }
-
-                    for (int i = handlers.Count - 1; i >= 0; i--)
+                    if (handler != null && !Equals(handler, e.Handler))
                     {
-                        if (handlers[i] is not EventListener<TPayload> e)
-                        {
-                            continue;
-                        }
-                        if (handler != null && !Equals(handler, e.Handler))
-                        {
-                            continue;
-                        }
-                        RemoveListenerInternal(e, key.Id);
+                        continue;
                     }
-                    return;
+                    if (((IEventListener)e).BindingRefs > 0)
+                    {
+                        (removedBound ??= []).Add(e);
+                    }
+                    RemoveListenerInternal(e, key.Id);
                 }
-
+            }
+            else
+            {
                 if (!_callerMap.TryGetValue(caller, out var callerHandlers) || callerHandlers.Count == 0)
                 {
                     return;
@@ -564,78 +478,32 @@ public sealed class EventDispatcher
                     {
                         continue;
                     }
+                    if (((IEventListener)e).BindingRefs > 0)
+                    {
+                        (removedBound ??= []).Add(e);
+                    }
                     RemoveListenerInternal(e, key.Id);
                 }
             }
         }
-        finally
+
+        if (removedBound is not null)
         {
-            PruneDecoratedBindings();
+            PruneDecoratedBindingsForListeners(removedBound);
         }
     }
 
     public void OffId(int id)
     {
-        try
-        {
-            lock (_gate)
-            {
-                OffIdCore(id);
-            }
-        }
-        finally
-        {
-            PruneDecoratedBindings();
-        }
-    }
-
-    /// <summary>
-    /// 回收已因 Off/OffId/Once 失去监听的装饰器句柄，避免索引继续强引用 target。
-    /// </summary>
-    private void PruneDecoratedBindings()
-    {
-        List<EventBinding>? stale = null;
+        List<IEventListener>? removedBound = null;
         lock (_gate)
         {
-            if (_decoratedBindings.Count == 0)
-            {
-                return;
-            }
-
-            List<DecoratedBindingKey>? keys = null;
-            foreach (var entry in _decoratedBindings)
-            {
-                // 只回收完全失效的句柄；部分监听器被移除时保留索引，
-                // 让同一 UI 的其他装饰器事件继续工作，直到下一次显式重绑。
-                if (!entry.Value.IsActive || !entry.Value.HasActiveListeners)
-                {
-                    (keys ??= []).Add(entry.Key);
-                }
-            }
-
-            if (keys is null)
-            {
-                return;
-            }
-
-            stale = [];
-            foreach (var key in keys)
-            {
-                if (_decoratedBindings.Remove(key, out var binding))
-                {
-                    stale.Add(binding);
-                }
-            }
+            OffIdCoreCollectBound(id, ref removedBound);
         }
 
-        if (stale is null)
+        if (removedBound is not null)
         {
-            return;
-        }
-
-        foreach (var binding in stale)
-        {
-            binding.Off();
+            PruneDecoratedBindingsForListeners(removedBound);
         }
     }
 
@@ -671,6 +539,11 @@ public sealed class EventDispatcher
             }
 
             // 装饰器句柄同样按 caller 清理；Off() 要锁 _gate，必须放到锁外执行。
+            if (_decoratedBindings.Count == 0)
+            {
+                return;
+            }
+
             List<DecoratedBindingKey>? removeKeys = null;
             foreach (var entry in _decoratedBindings)
             {
@@ -685,7 +558,7 @@ public sealed class EventDispatcher
                 decorated = [];
                 foreach (var key in removeKeys)
                 {
-                    if (_decoratedBindings.Remove(key, out var binding))
+                    if (UnindexDecoratedBindingLocked(key, out var binding))
                     {
                         decorated.Add(binding);
                     }
@@ -708,30 +581,25 @@ public sealed class EventDispatcher
         {
             return;
         }
-        try
+        bool shouldPrune;
+        lock (_gate)
         {
-            lock (_gate)
-            {
-                RemoveListenerInternal(listener, listener.Key.Id);
-            }
+            shouldPrune = ((IEventListener)listener).BindingRefs > 0 && _listenerBindings.ContainsKey(listener);
+            RemoveListenerInternal(listener, listener.Key.Id);
         }
-        finally
+
+        if (shouldPrune)
         {
-            PruneDecoratedBindings();
+            PruneDecoratedBindingsForListener(listener);
         }
     }
 
-    /// <summary>装饰器绑定释放引用；仅为最后一个绑定持有者时移除监听器（不触发全表 prune）。</summary>
+    /// <summary>装饰器绑定释放引用；在锁内完成引用计数递减与移除，消除与并发 OnBound 的竞态。</summary>
     internal void ReleaseBoundListener(IEventListener listener)
     {
-        if (!listener.IsActive)
-        {
-            return;
-        }
-
         lock (_gate)
         {
-            if (listener.IsActive)
+            if (listener.DecrementBindingRef() <= 0 && listener.IsActive)
             {
                 RemoveListenerInternal(listener, listener.EventId);
             }
@@ -754,6 +622,8 @@ public sealed class EventDispatcher
             _callerMap.Clear();
             decorated = _decoratedBindings.Count > 0 ? [.. _decoratedBindings.Values] : null;
             _decoratedBindings.Clear();
+            _bindingListeners.Clear();
+            _listenerBindings.Clear();
         }
 
         if (decorated is not null)
@@ -766,6 +636,145 @@ public sealed class EventDispatcher
     }
 
     #region private methods
+    private void IndexDecoratedBindingLocked(DecoratedBindingKey key, EventBinding binding)
+    {
+        var listeners = new List<IEventListener>();
+        binding.CopyListenersTo(listeners);
+        _decoratedBindings[key] = binding;
+        _bindingListeners[key] = listeners;
+        for (int i = 0; i < listeners.Count; i++)
+        {
+            var listener = listeners[i];
+            if (!_listenerBindings.TryGetValue(listener, out var keys))
+            {
+                _listenerBindings[listener] = keys = [];
+            }
+            keys.Add(key);
+        }
+    }
+
+    private bool UnindexDecoratedBindingLocked(DecoratedBindingKey key) =>
+        UnindexDecoratedBindingLocked(key, out _);
+
+    private bool UnindexDecoratedBindingLocked(DecoratedBindingKey key, out EventBinding binding)
+    {
+        if (!_decoratedBindings.Remove(key, out binding!))
+        {
+            return false;
+        }
+
+        if (_bindingListeners.Remove(key, out var listeners))
+        {
+            for (int i = 0; i < listeners.Count; i++)
+            {
+                var listener = listeners[i];
+                if (_listenerBindings.TryGetValue(listener, out var keys))
+                {
+                    keys.Remove(key);
+                    if (keys.Count == 0)
+                    {
+                        _listenerBindings.Remove(listener);
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 经反向索引精确回收单个失效监听器关联的装饰器句柄，避免全表扫描。
+    /// </summary>
+    private void PruneDecoratedBindingsForListener(IEventListener listener)
+    {
+        List<EventBinding>? stale = null;
+        lock (_gate)
+        {
+            if (!_listenerBindings.TryGetValue(listener, out var keys) || keys.Count == 0)
+            {
+                return;
+            }
+
+            List<DecoratedBindingKey>? toRemove = null;
+            foreach (var key in keys)
+            {
+                if (_decoratedBindings.TryGetValue(key, out var binding)
+                    && (!binding.IsActive || !binding.HasActiveListeners))
+                {
+                    (toRemove ??= []).Add(key);
+                }
+            }
+
+            if (toRemove is null)
+            {
+                return;
+            }
+
+            stale = new List<EventBinding>(toRemove.Count);
+            foreach (var key in toRemove)
+            {
+                if (UnindexDecoratedBindingLocked(key, out var binding))
+                {
+                    stale.Add(binding);
+                }
+            }
+        }
+
+        foreach (var binding in stale)
+        {
+            binding.Off();
+        }
+    }
+
+    private void PruneDecoratedBindingsForListeners(List<IEventListener> removedListeners)
+    {
+        List<EventBinding>? stale = null;
+        lock (_gate)
+        {
+            if (_decoratedBindings.Count == 0 || _listenerBindings.Count == 0)
+            {
+                return;
+            }
+
+            HashSet<DecoratedBindingKey>? toRemove = null;
+            for (int i = 0; i < removedListeners.Count; i++)
+            {
+                if (!_listenerBindings.TryGetValue(removedListeners[i], out var keys) || keys.Count == 0)
+                {
+                    continue;
+                }
+
+                foreach (var key in keys)
+                {
+                    if (_decoratedBindings.TryGetValue(key, out var binding)
+                        && (!binding.IsActive || !binding.HasActiveListeners))
+                    {
+                        (toRemove ??= []).Add(key);
+                    }
+                }
+            }
+
+            if (toRemove is null)
+            {
+                return;
+            }
+
+            stale = new List<EventBinding>(toRemove.Count);
+            foreach (var key in toRemove)
+            {
+                if (UnindexDecoratedBindingLocked(key, out var binding))
+                {
+                    stale.Add(binding);
+                }
+            }
+        }
+
+        foreach (var binding in stale)
+        {
+            binding.Off();
+        }
+    }
+
     private void EnsurePayloadTypeContractLocked(int eventId, Type payloadType)
     {
         if (!_handlers.TryGetValue(eventId, out var handlers) || handlers.Count == 0)
@@ -839,7 +848,7 @@ public sealed class EventDispatcher
         return false;
     }
 
-    private void OffIdCore(int id)
+    private void OffIdCoreCollectBound(int id, ref List<IEventListener>? removedBound)
     {
         if (!_handlers.TryGetValue(id, out var handlers) || handlers.Count == 0)
         {
@@ -848,10 +857,14 @@ public sealed class EventDispatcher
         for (int i = handlers.Count - 1; i >= 0; i--)
         {
             var listener = handlers[i];
+            if (listener.BindingRefs > 0 && _listenerBindings.ContainsKey(listener))
+            {
+                (removedBound ??= []).Add(listener);
+            }
             listener.Deactivate();
             CleanCallerMap(listener.Caller, id, listener);
         }
-        handlers.Clear();
+
         _handlers.Remove(id);
     }
 
@@ -891,9 +904,4 @@ public sealed class EventDispatcher
         }
     }
     #endregion
-}
-
-public static class EventConst
-{
-    public static readonly object NoneCaller = new();
 }

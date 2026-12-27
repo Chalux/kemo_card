@@ -19,7 +19,7 @@
   | [Run 规格](./2026-06-22-run-mod-design.md) | `Src/mod/run`：Run 环、奖励、存档 v5、队伍编辑、五槽共享消耗品与商店/事件结算、ESC 系统菜单 |
   | [Global 规格](./2026-09-21-global-mod-design.md) | `Src/mod/global`：主菜单、图鉴、卡牌/角色详情、设置、词典、界面主题、Toast、关键词提示 |
   | [内容与数据规格](./2026-05-17-content-mod-manager-design.md) | 内容 Mod 管道、内容定义 DTO、角色/战斗实例 |
-  | [UI 与运行时规格](./2026-05-15-ui-manager-design.md) | `Src/frame`：UI 管理器、界面归属与订阅生命周期、事件分发器、条件系统、Mod 脚本运行时 |
+  | [UI 与运行时规格](./2026-05-15-ui-manager-design.md) | `Src/frame` + `Src/domain`：UI 管理器、界面归属与订阅生命周期、事件分发器、条件系统（引擎在 `frame`，域契约在 `domain`）、Mod 脚本运行时（宿主在 `frame`，调用器在 `domain`） |
 - Run 编排实现细节见 Run 规格；若与本文冲突，以 **本文** 为准，并应回写 Run 规格。
 - 历史原件（co-op-roguelike 总规格、[单机三人队与即时出牌重构决策](../../archive/superpowers/specs/2026-11-18-single-player-refactor-decisions.md)、[弹珠阶段与轮值普攻设计](../../archive/superpowers/specs/2026-11-23-marble-phase-design.md) 等）的耐用规则已并入本文与战斗 / Run 规格；原件归档在 `Doc/archive/superpowers/specs/`，仅作历史参考。
 - **文档体系（AGENT / INDEX / 归档策略）的权威在 [Doc/AGENT.md §8](../../AGENT.md)**，本文不重复。

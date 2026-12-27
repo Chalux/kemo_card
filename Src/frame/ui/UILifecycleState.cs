@@ -5,6 +5,11 @@ namespace KemoCard.Frame.UI;
 /// </summary>
 public sealed class UILifecycleState
 {
+    // 缓存重开尚未交付时取消，保留已初始化的实例。
+    internal bool ReopeningCache { get; set; }
+    internal bool EnteredOpen { get; set; }
+    /// <summary>最近一次成功冷加载至实例化完成的耗时，含分帧等待。</summary>
+    public TimeSpan LastColdLoadDuration { get; internal set; }
     public long LoadTime { get; set; }
     public long CreateTime { get; set; }
     public long OpenTime { get; set; }

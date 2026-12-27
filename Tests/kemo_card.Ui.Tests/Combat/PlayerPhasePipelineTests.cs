@@ -1,5 +1,7 @@
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.StateMachine;
 using NUnit.Framework;

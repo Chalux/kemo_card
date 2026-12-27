@@ -1,4 +1,4 @@
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Runtime;

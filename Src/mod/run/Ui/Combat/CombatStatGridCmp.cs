@@ -1,5 +1,6 @@
 using Godot;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;

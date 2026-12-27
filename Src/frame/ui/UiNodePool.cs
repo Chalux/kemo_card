@@ -185,7 +185,10 @@ public sealed class UiNodePool<T> where T : Control
         return created;
     }
 
-    /// <summary>归还一个通过 <see cref="Acquire"/> 取出的活跃项：复位并隐藏，同时收缩 ActiveCount。</summary>
+    /// <summary>
+    /// 归还一个通过 <see cref="Acquire"/> 取出的活跃项：复位并隐藏，同时与前缀末项交换并收缩 ActiveCount。
+    /// 采用末尾交换回收（不保持原列表顺序），适用于无序节点池。
+    /// </summary>
     public void Release(T? item)
     {
         if (item is null || !GodotObject.IsInstanceValid(item))
@@ -202,7 +205,7 @@ public sealed class UiNodePool<T> where T : Control
                 break;
             }
         }
-        if (index < 0)
+        if (index < 0 || index >= ActiveCount || !item.Visible)
         {
             return;
         }
@@ -220,7 +223,26 @@ public sealed class UiNodePool<T> where T : Control
         }
         if (lastActive > index)
         {
+            bool canMove = _container is not null && GodotObject.IsInstanceValid(_container)
+                && _items[index].GetParent() == _container && _items[lastActive].GetParent() == _container;
+            int childIdx = canMove ? _items[index].GetIndex() : -1;
+            int lastChildIdx = canMove ? _items[lastActive].GetIndex() : -1;
+
             (_items[index], _items[lastActive]) = (_items[lastActive], _items[index]);
+            if (canMove && childIdx >= 0 && lastChildIdx >= 0 && childIdx != lastChildIdx)
+            {
+                // 使用真实子节点索引交换，避免混合容器内与静态兄弟节点错位。
+                if (childIdx < lastChildIdx)
+                {
+                    _container!.MoveChild(_items[index], childIdx);
+                    _container.MoveChild(_items[lastActive], lastChildIdx);
+                }
+                else
+                {
+                    _container!.MoveChild(_items[lastActive], lastChildIdx);
+                    _container.MoveChild(_items[index], childIdx);
+                }
+            }
         }
         ActiveCount = lastActive >= index ? lastActive : Math.Max(0, ActiveCount - 1);
         while (ActiveCount > 0

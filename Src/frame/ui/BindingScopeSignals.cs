@@ -7,8 +7,8 @@ namespace KemoCard.Frame.UI;
 /// </summary>
 /// <remarks>
 /// <para>糖挂在 <see cref="BindingScope"/> 上而<b>不是</b>基类上，是因为宿主节点无法共享基类：
-/// <c>BaseUI</c> 是 <c>Control</c>，而 <c>BaseKemoButton : Button</c>、<c>VirtualList : Control</c>、
-/// <c>KeywordTipService : CanvasLayer</c> 等受 Godot C# 继承限制无法复用 <c>BaseUI</c>。
+/// <c>BaseUI</c> 派生自 <c>Control</c>，而 <c>Button</c>、<c>CanvasLayer</c> 等其他宿主节点类型
+/// 受 Godot C# 单继承限制无法复用 <c>BaseUI</c>。
 /// 用扩展方法即可让两类宿主拥有**完全相同**的订阅写法，替换掉此前约 40 处裸 <c>+=</c>。</para>
 /// <para>所有方法都等价于 <c>Bind(() =&gt; signal += handler, () =&gt; signal -= handler)</c>，
 /// 因此离场时会被 <see cref="BindingScope.UnbindAll"/> 统一解绑。解绑前会检查节点是否仍然有效

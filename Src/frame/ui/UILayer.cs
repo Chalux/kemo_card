@@ -29,7 +29,13 @@ public partial class UILayer : Control
         Name = $"Layer-{layerName}";
         MouseFilter = MouseFilterEnum.Ignore;
 
-        HideBool.OnChange = () => Visible = !HideBool.Value;
+        HideBool.OnChange = () =>
+        {
+            if (GodotObject.IsInstanceValid(this))
+            {
+                Visible = !HideBool.Value;
+            }
+        };
     }
 
     /// <summary>

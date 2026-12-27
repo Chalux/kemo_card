@@ -1,4 +1,5 @@
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Mod.Global.Ui;
 using NUnit.Framework;
 

@@ -1,84 +1,260 @@
 using System.Text.Json;
-using KemoCard.Frame.Content;
 using Puerts;
 
 namespace KemoCard.Frame.Scripting;
 
 /// <summary>
-/// Mod 脚本运行时（PuerTS / V8 宿主）。
+/// PuerTS V8 脚本运行时宿主（与业务解耦）。
 /// </summary>
 /// <remarks>
-/// <para><b>线程模型：</b><c>ScriptEnv</c> 不是线程安全的，因此所有进入 JS 的路径
-/// （<see cref="Invoke"/>、<see cref="TryLoadModule"/>）与生命周期操作（<see cref="Recreate"/>、
-/// <see cref="Dispose"/>）共用同一把互斥锁串行执行。</para>
-/// <para>此前用的是 <c>ReaderWriterLockSlim</c> 读锁：读锁之间不互斥，等于允许多个线程并发进入同一个
-/// <c>ScriptEnv</c>；同时 <c>ConcurrentDictionary.GetOrAdd</c> 的工厂在并发下可能被多次执行，
-/// 使同一模块被 <c>ExecuteModule</c> 跑两遍、模块级状态分裂。锁本身也无法表达「本类仅主线程调用」
-/// 这一约定，所以改为普通互斥锁（<c>Monitor</c> 可重入，不会因脚本回调再次进入而抛
-/// <c>LockRecursionException</c>）。</para>
-/// <para><b>返回值所有权：</b>JS 返回的 <see cref="ScriptObject"/> 只在锁内存在；返回前经
-/// <c>JSON.stringify</c> 物化为托管字典 / 列表 / 基元并释放句柄，避免把活的 V8 句柄泄漏到锁外。</para>
+/// <para>线程亲和性：V8 isolate 绑定创建线程，跨线程调用会被显式拒绝。</para>
+/// <para>沙箱隔离：环境初始化时捕获原生 <c>JSON.stringify</c> 与 <c>Object.freeze</c> 闭包，
+/// 并封堵 <c>CS</c>/<c>puer</c>/<c>puerts</c>/<c>require</c>/<c>scriptEnv</c>/底层 <c>__tgjs*</c> 全局符号，
+/// 防止第三方 Mod 绕过 <see cref="ScriptContextFacade"/> 任意调用 .NET API 或篡改序列化器。</para>
+/// <para>句柄安全：JS 返回的对象在锁内经捕获的原生 <c>JSON.stringify</c> 物化为托管字典/列表/基元并释放句柄。</para>
 /// </remarks>
 public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
 {
-    private const string StringifyScript =
-        "(function(value) { return JSON.stringify(value); })";
+    private const string SandboxInitScript = """
+        (function() {
+            const g = globalThis;
+            const nativeStringify = JSON.stringify;
+            const nativeFreeze = Object.freeze;
+            const nativeParse = JSON.parse;
+            const nativeCreate = Object.create;
+            const nativeKeys = Object.keys;
+            const nativeIsArray = Array.isArray;
+            const nativeGetProto = Object.getPrototypeOf;
+            const nativeObjProto = Object.prototype;
 
-    private const string ContextWrapperScript = """
-        (function(ctx) {
-            return {
+            // 先拷贝到无原型容器并剔除函数/符号，再交给 nativeStringify：
+            // 防止对象自身或原型上的 toJSON 劫持序列化结果，并限制数组长度/键数/总节点数防止 DoS。
+            const MAX_DEPTH = 128;
+            const MAX_ARRAY_LENGTH = 4096;
+            const MAX_OBJECT_KEYS = 512;
+            const MAX_TOTAL_NODES = 16384;
+            const toPlain = (value, depth, seen, state) => {
+                if (depth > MAX_DEPTH) {
+                    throw new Error('[Sandbox] Script return value exceeded maximum nesting depth.');
+                }
+                if (value === null || typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') {
+                    return value;
+                }
+                if (typeof value !== 'object') {
+                    return undefined;
+                }
+                if (++state.nodes > MAX_TOTAL_NODES) {
+                    throw new Error('[Sandbox] Script return value exceeded maximum node count.');
+                }
+                for (let i = 0; i < seen.length; i++) {
+                    if (seen[i] === value) {
+                        throw new Error('[Sandbox] Script return value contains a circular reference.');
+                    }
+                }
+                const prevLen = seen.length;
+                seen[prevLen] = value;
+                try {
+                    if (nativeIsArray(value)) {
+                        if (value.length > MAX_ARRAY_LENGTH) {
+                            throw new Error('[Sandbox] Script return value array exceeded maximum length.');
+                        }
+                        const out = [];
+                        for (let i = 0; i < value.length; i++) {
+                            const item = toPlain(value[i], depth + 1, seen, state);
+                            out[i] = item === undefined ? null : item;
+                        }
+                        return out;
+                    }
+                    const proto = nativeGetProto(value);
+                    if (proto !== nativeObjProto && proto !== null) {
+                        return nativeCreate(null);
+                    }
+                    const out = nativeCreate(null);
+                    const keys = nativeKeys(value);
+                    if (keys.length > MAX_OBJECT_KEYS) {
+                        throw new Error('[Sandbox] Script return value object exceeded maximum key count.');
+                    }
+                    for (let i = 0; i < keys.length; i++) {
+                        const k = keys[i];
+                        const v = toPlain(value[k], depth + 1, seen, state);
+                        if (v !== undefined) {
+                            out[k] = v;
+                        }
+                    }
+                    return out;
+                } finally {
+                    seen.length = prevLen;
+                }
+            };
+
+            const stringify = (value) => nativeStringify(toPlain(value, 0, [], { nodes: 0 }));
+            const wrapContext = (ctx) => nativeFreeze({
+                ...nativeParse(ctx.IntegerFieldsJson || '{}'),
                 contains: (category, id) => ctx.Contains(category, id),
                 nextInt: (minInclusive, maxExclusive) => ctx.NextInt(minInclusive, maxExclusive),
                 log: message => ctx.Log(message),
-                runSeed: ctx.RunSeed,
-                streamKey: ctx.StreamKey,
-                layer: ctx.Layer,
-                callerId: ctx.CallerId,
+                get seed() { return ctx.Seed; },
+                get streamKey() { return ctx.StreamKey; },
+                get callerId() { return ctx.CallerId; },
                 Contains: (category, id) => ctx.Contains(category, id),
                 NextInt: (minInclusive, maxExclusive) => ctx.NextInt(minInclusive, maxExclusive),
                 Log: message => ctx.Log(message),
-                RunSeed: ctx.RunSeed,
-                StreamKey: ctx.StreamKey,
-                Layer: ctx.Layer,
-                CallerId: ctx.CallerId
+                get Seed() { return ctx.Seed; },
+                get StreamKey() { return ctx.StreamKey; },
+                get CallerId() { return ctx.CallerId; }
+            });
+
+            // 包装并锁定模块解析器：阻止 Mod 脚本跨 Mod import 或导入内置 puerts/ 运行时模块。
+            if (typeof g.__puer_resolve_module_url__ === 'function') {
+                const origResolve = g.__puer_resolve_module_url__;
+                const guardedResolve = function(specifier, referer) {
+                    const resolved = origResolve(specifier, referer);
+                    if (typeof referer === 'string' && referer.length > 0 && !referer.startsWith('puerts/')) {
+                        const refSlash = referer.indexOf('/');
+                        if (refSlash > 0) {
+                            const refMod = referer.slice(0, refSlash);
+                            if (typeof resolved !== 'string'
+                                || resolved.startsWith('puerts/')
+                                || !resolved.startsWith(refMod + '/')) {
+                                throw new Error('[Sandbox] Cross-mod or runtime import blocked: ' + specifier);
+                            }
+                        }
+                    }
+                    return resolved;
+                };
+                try {
+                    Object.defineProperty(g, '__puer_resolve_module_url__', {
+                        value: guardedResolve,
+                        writable: false,
+                        configurable: false,
+                        enumerable: false
+                    });
+                } catch (_) {}
+            }
+            const lockedHelpers = ['__puer_resolve_module_content__', '__puer_path__'];
+            for (let i = 0; i < lockedHelpers.length; i++) {
+                const name = lockedHelpers[i];
+                if (name in g) {
+                    try {
+                        Object.defineProperty(g, name, {
+                            value: g[name],
+                            writable: false,
+                            configurable: false,
+                            enumerable: false
+                        });
+                    } catch (_) {}
+                }
+            }
+
+            // 封堵一切通往 .NET / PuerTS 底层桥接的全局入口（不可写、不可配置）。
+            // esm_bootstrap.cjs 已在引导阶段缓存 __loader 闭包，删除这些全局符号不影响模块加载。
+            const lockedHelperSet = {
+                __puer_resolve_module_url__: true,
+                __puer_resolve_module_content__: true,
+                __puer_path__: true
             };
-        })
+            const blockGlobal = (name) => {
+                try {
+                    Object.defineProperty(g, name, {
+                        value: undefined,
+                        writable: false,
+                        configurable: false,
+                        enumerable: false
+                    });
+                } catch (_) {
+                    try { delete g[name]; } catch (_) {}
+                }
+            };
+            const blockedGlobals = [
+                'CS',
+                'puer',
+                'puerts',
+                'require',
+                'scriptEnv',
+                '__tgjsLoadType',
+                '__tgjsGetNestedTypes',
+                '__tgjsGetGenericMethod',
+                '__tgjsEvalScript',
+                '__tgjsGetLoader',
+                '__puertsGetLastException',
+                'createFunction'
+            ];
+            for (let i = 0; i < blockedGlobals.length; i++) {
+                const name = blockedGlobals[i];
+                if (name in g) {
+                    blockGlobal(name);
+                }
+            }
+            // 动态封堵任何未来版本新增的 __tgjs* / __puer* 桥接全局（保留已锁定的模块解析辅助）。
+            const allGlobalNames = Object.getOwnPropertyNames(g);
+            for (let i = 0; i < allGlobalNames.length; i++) {
+                const name = allGlobalNames[i];
+                if ((name.startsWith('__tgjs') || name.startsWith('__puer')) && !lockedHelperSet[name]) {
+                    blockGlobal(name);
+                }
+            }
+
+            // 冻结内建原型，阻断原型污染（各 Mod 拥有独立 ScriptEnv，JSON 不冻结以兼容覆写防御语义）。
+            const frozenProtos = [
+                Object.prototype,
+                Array.prototype,
+                String.prototype,
+                Number.prototype,
+                Boolean.prototype,
+                RegExp.prototype,
+                Function.prototype,
+                Error.prototype,
+                TypeError.prototype,
+                RangeError.prototype,
+                Promise.prototype,
+                Map.prototype,
+                Set.prototype,
+                Date.prototype
+            ];
+            for (let i = 0; i < frozenProtos.length; i++) {
+                try { nativeFreeze(frozenProtos[i]); } catch (_) {}
+            }
+
+            return { stringify, wrapContext };
+        })()
         """;
+
+    private sealed class ModEnvState(
+        ScriptEnv env,
+        Func<ScriptObject, string> stringify,
+        Func<ScriptContextFacade, object> contextWrapper)
+    {
+        public ScriptEnv Env { get; } = env;
+        public Func<ScriptObject, string> Stringify { get; } = stringify;
+        public Func<ScriptContextFacade, object> ContextWrapper { get; } = contextWrapper;
+    }
 
     private readonly IModScriptLogger _logger;
     private readonly ModScriptLoader _loader;
     private readonly Dictionary<(string ModId, string ScriptPath, string Entry), Func<object, object>> _entryCache = [];
+    private readonly Dictionary<string, ModEnvState> _envs = new(StringComparer.Ordinal);
     private readonly object _gate = new();
-
-    /// <summary>
-    /// 创建本运行时的线程 id。PuerTS 的 V8 isolate 与创建线程绑定，跨线程进入会以
-    /// 难以诊断的方式失败（实测为 V8 的 <c>RangeError: Maximum call stack size exceeded</c>）。
-    /// 因此互斥锁只负责「同线程重入 / 串行化」，真正的跨线程调用必须显式拒绝。
-    /// </summary>
     private readonly int _ownerThreadId = Environment.CurrentManagedThreadId;
 
-    private ScriptEnv? _env;
-    private Func<ScriptObject, string>? _stringify;
-    private Func<ScriptContextFacade, object>? _contextWrapper;
+    private ModEnvState? _standbyEnv;
+    private int _invocationDepth;
     private bool _rebuildGate;
     private bool _disposed;
+    private bool _disposePending;
+    private readonly SynchronizationContext? _ownerContext = SynchronizationContext.Current;
+    internal bool HasEnvironment => _envs.Count > 0 || _standbyEnv is not null;
 
     public ModScriptRuntime(
         ModScriptCatalog catalog,
-        GameDefinitionRegistry registry,
         IModScriptLogger logger)
     {
         ArgumentNullException.ThrowIfNull(catalog);
-        ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(logger);
         _logger = logger;
         _loader = new ModScriptLoader(catalog);
-        // 不在这里创建 ScriptEnv：组合根紧接着就会触发 ContentModPipeline.Rebuild() ->
-        // Recreate()，提前创建只会白白构造并销毁一个 V8 环境。首个真正需要执行的
-        // Invoke / TryLoadModule（或显式 Recreate）再按需初始化。
     }
 
-    internal IModScriptLogger Logger => _logger;
+    public IModScriptLogger Logger => _logger;
 
     public void BeginRebuild()
     {
@@ -92,21 +268,21 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
     {
         lock (_gate)
         {
-            if (_disposed)
+            if (_disposed || _disposePending)
             {
                 return;
             }
 
             EnsureOwnerThread();
-            var previous = _env;
-            // 先摘下旧环境：旧 Dispose 或新 ScriptEnv 构造抛异常时，_env 保持 null，
-            // 后续 EnsureEnv 会明确报错，而不是让 _env 指向已释放的实例。
-            _env = null;
-            _entryCache.Clear();
-            _stringify = null;
-            _contextWrapper = null;
-            previous?.Dispose();
-            _env = new ScriptEnv(new BackendV8(_loader));
+            if (_invocationDepth > 0)
+            {
+                throw new InvalidOperationException(
+                    "Cannot recreate ModScriptRuntime while a JS invocation is active on the current thread.");
+            }
+
+            DisposeAllEnvs();
+            _loader.InvalidateCache();
+            _standbyEnv = CreateSandboxedEnv();
         }
     }
 
@@ -118,11 +294,26 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
         }
     }
 
-    /// <summary>
-    /// 仅 import 指定模块（不执行入口），供预热在 Rebuild 窗口内调用。
-    /// 预热是 Rebuild 内部步骤（Recreate 之后、EndRebuild 之前）执行，因此不做 _rebuildGate 拦截；
-    /// 并发访问由 <see cref="_gate"/> 串行保护，与 <see cref="Invoke"/> 共用同一把锁。
-    /// </summary>
+    /// <summary>周期性泵送 V8/PuerTS 事件与已终结原生句柄释放（仅创建线程且非执行中有效）。</summary>
+    public void Tick()
+    {
+        lock (_gate)
+        {
+            if (_disposePending)
+            {
+                TryFinishDispose();
+                return;
+            }
+            if (_disposed || !HasEnvironment || _invocationDepth > 0
+                || Environment.CurrentManagedThreadId != _ownerThreadId)
+            {
+                return;
+            }
+
+            TickEnv();
+        }
+    }
+
     public bool TryLoadModule(string modId, string scriptPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -133,14 +324,15 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
             lock (_gate)
             {
                 EnsureOwnerThread();
-                EnsureEnv();
+                var modEnv = EnsureModEnv(modId);
+                _invocationDepth++;
                 try
                 {
-                    using var module = _env!.ExecuteModule(BuildSpecifier(modId, scriptPath));
+                    using var module = modEnv.Env.ExecuteModule(BuildSpecifier(modId, scriptPath));
                 }
                 finally
                 {
-                    TickEnv();
+                    EndInvocation();
                 }
             }
 
@@ -174,15 +366,17 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
                 }
 
                 EnsureOwnerThread();
-                EnsureEnv();
+                var modEnv = EnsureModEnv(modId);
 
+                _invocationDepth++;
                 try
                 {
-                    var cacheKey = (modId, scriptPath, entry);
+                    var normalizedPath = NormalizeScriptPath(scriptPath);
+                    var cacheKey = (modId, normalizedPath, entry);
                     if (!_entryCache.TryGetValue(cacheKey, out var fn))
                     {
-                        var specifier = BuildSpecifier(modId, scriptPath);
-                        using var module = _env!.ExecuteModule(specifier);
+                        var specifier = $"{modId}/{normalizedPath}";
+                        using var module = modEnv.Env.ExecuteModule(specifier);
                         fn = module.Get<Func<object, object>>(entry);
                         if (fn is null)
                         {
@@ -196,19 +390,18 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
                         _entryCache[cacheKey] = fn;
                     }
 
-                    _contextWrapper ??= CreateContextWrapper();
                     var facade = new ScriptContextFacade(callContext, _logger);
-                    var jsContext = _contextWrapper(facade);
+                    var jsContext = modEnv.ContextWrapper(facade);
                     object? rawReturn = null;
                     object? materialized;
                     try
                     {
                         rawReturn = fn(jsContext);
-                        materialized = MaterializeReturn(rawReturn);
+                        materialized = MaterializeReturn(modEnv, rawReturn);
                     }
                     finally
                     {
-                        // 清理本次 Call 产生的 V8 句柄（包括脚本直接返回上下文对象的情况）。
+                        facade.Revoke();
                         if (rawReturn is ScriptObject resultObject && !ReferenceEquals(resultObject, jsContext))
                         {
                             resultObject.Dispose();
@@ -224,7 +417,7 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
                 }
                 finally
                 {
-                    TickEnv();
+                    EndInvocation();
                 }
             }
         }
@@ -235,79 +428,139 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
         }
     }
 
-    /// <summary>
-    /// 幂等释放：重复调用、以及在释放后调用 <see cref="Recreate"/> 都安全。
-    /// </summary>
+    private void EndInvocation()
+    {
+        if (--_invocationDepth != 0) return;
+        if (_disposePending)
+            DisposeOnOwner();
+        else
+            TickEnv();
+    }
+
     public void Dispose()
     {
         lock (_gate)
         {
-            if (_disposed)
+            if (!HasEnvironment)
             {
+                _disposed = true;
                 return;
             }
-
-            _disposed = true;
-            _entryCache.Clear();
-            _stringify = null;
-            _contextWrapper = null;
-            if (_env is null)
+            if (Environment.CurrentManagedThreadId == _ownerThreadId)
             {
+                DisposeOnOwner();
                 return;
             }
+            if (_disposePending) return;
+            // 不能从工作线程释放 V8。无可用主线程调度器时由下一次 Tick/Dispose 收尾。
+            _disposePending = true;
+        }
+        _ownerContext?.Post(static state => ((ModScriptRuntime)state!).TryFinishDispose(), this);
+    }
 
-            if (Environment.CurrentManagedThreadId != _ownerThreadId)
-            {
-                // AppRoot.OnAssemblyUnloading 可能运行在 ALC 卸载线程；V8 isolate 只能在创建线程销毁。
-                // 跳过原生释放并丢弃托管引用，避免在错误线程进入 V8 造成崩溃。
-                _logger.Log(
-                    "ModScriptRuntime.Dispose called from non-owner thread "
-                    + $"(owner={_ownerThreadId}, current={Environment.CurrentManagedThreadId}); "
-                    + "native ScriptEnv disposal skipped.");
-                _env = null;
-                return;
-            }
-
-            var env = _env;
-            _env = null;
-            env.Dispose();
+    private void TryFinishDispose()
+    {
+        lock (_gate)
+        {
+            if (_disposePending && Environment.CurrentManagedThreadId == _ownerThreadId)
+                DisposeOnOwner();
         }
     }
 
-    private void EnsureEnv()
+    private void DisposeOnOwner()
     {
-        if (_disposed)
+        if (_invocationDepth != 0)
+        {
+            _disposePending = true;
+            return;
+        }
+
+        _disposed = true;
+        _disposePending = false;
+        DisposeAllEnvs();
+    }
+
+    private void DisposeAllEnvs()
+    {
+        _entryCache.Clear();
+        var standby = _standbyEnv;
+        _standbyEnv = null;
+        if (_envs.Count > 0)
+        {
+            var envsToDispose = _envs.Values.ToArray();
+            _envs.Clear();
+            foreach (var state in envsToDispose)
+            {
+                state.Env.Dispose();
+            }
+        }
+
+        standby?.Env.Dispose();
+    }
+
+    private ModEnvState EnsureModEnv(string modId)
+    {
+        if (_disposed || _disposePending)
         {
             throw new InvalidOperationException("ModScriptRuntime is disposed.");
         }
 
-        _env ??= new ScriptEnv(new BackendV8(_loader));
+        if (_envs.TryGetValue(modId, out var existing))
+        {
+            return existing;
+        }
+
+        ModEnvState created;
+        if (_standbyEnv is not null)
+        {
+            created = _standbyEnv;
+            _standbyEnv = null;
+        }
+        else
+        {
+            created = CreateSandboxedEnv();
+        }
+
+        _envs[modId] = created;
+        return created;
     }
 
-    private Func<ScriptObject, string> CreateStringify()
+    private ModEnvState CreateSandboxedEnv()
     {
-        var stringify = _env!.Eval<Func<ScriptObject, string>>(StringifyScript, "kemo_script_result_stringify.js");
-        return stringify ?? throw new InvalidOperationException("Failed to initialize script result serializer.");
+        var env = new ScriptEnv(new BackendV8(_loader));
+        try
+        {
+            // 先触发一次内置空副作用模块加载，确保 esm_bootstrap.cjs 闭包已缓存 __loader，
+            // 随后才能安全移除 globalThis.scriptEnv / __tgjsGetLoader。
+            using (env.ExecuteModule("puerts/polyfill.mjs"))
+            {
+            }
+
+            using var handles = env.Eval<ScriptObject>(SandboxInitScript, "mod_script_sandbox.js")
+                ?? throw new InvalidOperationException("Failed to initialize script sandbox.");
+
+            var stringify = handles.Get<Func<ScriptObject, string>>("stringify")
+                ?? throw new InvalidOperationException("Failed to capture native JSON.stringify.");
+            var wrapper = handles.Get<Func<ScriptContextFacade, object>>("wrapContext")
+                ?? throw new InvalidOperationException("Failed to initialize script context wrapper.");
+
+            return new ModEnvState(env, stringify, wrapper);
+        }
+        catch
+        {
+            env.Dispose();
+            throw;
+        }
     }
 
-    private Func<ScriptContextFacade, object> CreateContextWrapper()
-    {
-        var wrapper = _env!.Eval<Func<ScriptContextFacade, object>>(
-            ContextWrapperScript,
-            "kemo_script_context_wrapper.js");
-        return wrapper ?? throw new InvalidOperationException("Failed to initialize script context wrapper.");
-    }
-
-    private object? MaterializeReturn(object? rawReturn)
+    private static object? MaterializeReturn(ModEnvState modEnv, object? rawReturn)
     {
         if (rawReturn is not ScriptObject scriptObject)
         {
             return rawReturn;
         }
 
-        // 调用方在 finally 中释放句柄；这里只负责在锁内完成到托管结构的转换。
-        _stringify ??= CreateStringify();
-        var json = _stringify(scriptObject);
+        var json = modEnv.Stringify(scriptObject);
         if (string.IsNullOrEmpty(json))
         {
             throw new InvalidOperationException("Script returned a value that cannot be serialized as JSON.");
@@ -377,14 +630,27 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
 
     private void TickEnv()
     {
-        if (_env is null)
+        if (!HasEnvironment)
         {
             return;
         }
 
         try
         {
-            _env.Tick();
+            _invocationDepth++;
+            try
+            {
+                foreach (var state in _envs.Values)
+                {
+                    state.Env.Tick();
+                }
+                _standbyEnv?.Env.Tick();
+            }
+            finally
+            {
+                if (--_invocationDepth == 0 && _disposePending)
+                    DisposeOnOwner();
+            }
         }
         catch (Exception ex)
         {
@@ -392,10 +658,6 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
         }
     }
 
-    /// <summary>
-    /// 拒绝跨线程进入 JS。互斥锁无法让 V8 isolate 变得线程安全，只会把
-    /// 「并发进入」变成「串行但仍在错误的线程上执行」，故障现象依旧隐蔽。
-    /// </summary>
     private void EnsureOwnerThread()
     {
         if (Environment.CurrentManagedThreadId != _ownerThreadId)
@@ -406,6 +668,9 @@ public sealed class ModScriptRuntime : IScriptRuntimeResetter, IDisposable
         }
     }
 
+    private static string NormalizeScriptPath(string scriptPath) =>
+        scriptPath.Replace('\\', '/');
+
     private static string BuildSpecifier(string modId, string scriptPath) =>
-        $"{modId}/{scriptPath.Replace('\\', '/')}";
+        $"{modId}/{NormalizeScriptPath(scriptPath)}";
 }

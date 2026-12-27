@@ -18,7 +18,7 @@ pwsh Config/Luban/gen.ps1 -Format dev  # 仅开发用 JSON 表
 pwsh Config/Luban/gen.ps1 -Format release # 仅打包用二进制表
 ```
 
-脚本会把表数据输出到 `Config/mods/base-game/content/tables/json` 与 `tables/bin`，并把生成的 C# 读取代码写入 `Src/frame/content/LubanGenerated/Json` 与 `Bin`（两套代码都要保留，运行时按构建类型选择）。
+脚本会把表数据输出到 `Config/mods/base-game/content/tables/json` 与 `tables/bin`，并把生成的 C# 读取代码写入 `Src/domain/content/LubanGenerated/Json` 与 `Bin`（两套代码都要保留，运行时按构建类型选择）。
 
 ## 运行时读取格式
 
@@ -27,4 +27,4 @@ pwsh Config/Luban/gen.ps1 -Format release # 仅打包用二进制表
 - 开发/调试构建：读取 `content/tables/json/*.json`，方便直接查看和调试。
 - 导出/打包构建（Release）：读取 `content/tables/bin/*.bytes` 二进制表。
 
-需要重新生成时请确保两种格式都已导出，再提交生成的 JSON / 二进制文件与 C# 代码。
+需要重新生成时请确保两种格式都已导出。注意仓库根 `.gitignore` 忽略了 `**/bin/`，因此 `Config/mods/base-game/content/tables/bin/*.bytes` 与 `Src/domain/content/LubanGenerated/Bin/*.cs` 为本地导出/构建产物（不入库，打包或本地验证前按需重新运行生成脚本）；仅提交 JSON 表与 `LubanGenerated/Json/*.cs`。

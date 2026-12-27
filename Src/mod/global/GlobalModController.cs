@@ -1,5 +1,6 @@
 using Godot;
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Frame.Mvc;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Def;

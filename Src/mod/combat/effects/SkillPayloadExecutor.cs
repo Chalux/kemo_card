@@ -1,6 +1,7 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
-using KemoCard.Frame.Gas.Executions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
+using KemoCard.Domain.Gas.Executions;
 using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Combat.Effects;

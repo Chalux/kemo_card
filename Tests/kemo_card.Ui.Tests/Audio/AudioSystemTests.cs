@@ -1,9 +1,11 @@
 using KemoCard.Frame.Audio;
+using KemoCard.Domain.Audio;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests;
 
 [TestFixture]
+[NonParallelizable]
 public sealed class AudioSystemTests
 {
     [TearDown]
@@ -175,6 +177,22 @@ public sealed class AudioSystemTests
     public void Configure_null_throws()
     {
         Assert.Throws<ArgumentNullException>(() => Sound.Configure(null!));
+    }
+
+    [Test]
+    public void ResetIfCurrent_resets_only_matching_instance()
+    {
+        var first = new RecordingSoundService();
+        var second = new RecordingSoundService();
+        Sound.Configure(first);
+
+        Sound.ResetIfCurrent(second);
+        Sound.PlayBgm("res://still_first.ogg");
+        Assert.That(first.Calls, Is.EqualTo(new[] { "PlayBgm:res://still_first.ogg" }));
+
+        Sound.ResetIfCurrent(first);
+        Sound.PlayBgm("res://ignored.ogg");
+        Assert.That(first.Calls, Has.Count.EqualTo(1));
     }
 
     #endregion

@@ -22,7 +22,22 @@ public sealed class AttributeAggregator
     {
         ArgumentNullException.ThrowIfNull(set);
         _set = set;
-        _set.AttributeInitialized += Recalculate;
+        _set.AttributeInitialized += OnAttributeInitialized;
+    }
+
+    private void OnAttributeInitialized(string attributeId)
+    {
+        // 重新初始化属性时清零已消耗额度，避免新初始值被旧消耗扣减。
+        _consumed.Remove(attributeId);
+        Recalculate(attributeId);
+    }
+
+    /// <summary>批量更新基础值，延迟至 Recalculate 或 RecalculateAll 统一发布最终值。</summary>
+    public void StageBaseValue(string attributeId, float value)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(attributeId);
+        _set.GetOrCreate(attributeId).SetBase(value);
+        _dirtyAttributes.Add(attributeId);
     }
 
     #region 聚合与资源消耗
@@ -148,7 +163,15 @@ public sealed class AttributeAggregator
         var current = _set.GetCurrentValue(attributeId);
         if (!float.IsFinite(current) || current <= 0f)
             return 0f;
-        var consumed = MathF.Min(current, amount);
+        var available = current;
+        if (_bounds.TryGetValue(attributeId, out var bounds) && bounds.MinValue is { } min && min > 0f)
+        {
+            // 若存在正下限，仅允许扣除超出下限的余量，防止每次被钳回 MinValue 后无限扣除。
+            available = MathF.Max(0f, current - min);
+        }
+        if (available <= 0f)
+            return 0f;
+        var consumed = MathF.Min(available, amount);
         _consumed[attributeId] = _consumed.GetValueOrDefault(attributeId) + consumed;
         Recalculate(attributeId);
         return consumed;
@@ -231,16 +254,15 @@ public sealed class AttributeAggregator
 
         if (modifiers.Count == 0)
         {
-            if (!_modifiersByHandle.TryGetValue(attributeId, out var emptyByHandle))
+            if (_modifiersByHandle.TryGetValue(attributeId, out var existingByHandle)
+                && existingByHandle.Remove(handle))
             {
-                emptyByHandle = new Dictionary<Guid, HandleEntry>();
-                _modifiersByHandle[attributeId] = emptyByHandle;
+                if (existingByHandle.Count == 0)
+                    _modifiersByHandle.Remove(attributeId);
+                RefreshCompositeModifiers(attributeId);
+                if (recalculate)
+                    Recalculate(attributeId);
             }
-
-            emptyByHandle[handle] = new HandleEntry(++_nextHandleSequence, []);
-            RefreshCompositeModifiers(attributeId);
-            if (recalculate)
-                Recalculate(attributeId);
             return;
         }
 
@@ -258,7 +280,7 @@ public sealed class AttributeAggregator
             Recalculate(attributeId);
     }
 
-    public bool RemoveModifiersForHandle(Guid handle)
+    public bool RemoveModifiersForHandle(Guid handle, bool recalculate = true)
     {
         var removed = false;
         List<string>? impactedAttributes = null;
@@ -277,6 +299,39 @@ public sealed class AttributeAggregator
                 if (_modifiersByHandle.TryGetValue(attributeId, out var byHandle) && byHandle.Count == 0)
                     _modifiersByHandle.Remove(attributeId);
                 RefreshCompositeModifiers(attributeId);
+                if (recalculate)
+                    Recalculate(attributeId);
+            }
+        }
+
+        return removed;
+    }
+
+    public bool RemoveModifiersForHandleExcept(
+        Guid handle,
+        IEnumerable<string> keepAttributes,
+        bool recalculate = true)
+    {
+        var keep = keepAttributes as ICollection<string> ?? [.. keepAttributes];
+        var removed = false;
+        List<string>? impactedAttributes = null;
+        foreach (var pair in _modifiersByHandle)
+        {
+            if (keep.Contains(pair.Key) || !pair.Value.Remove(handle))
+                continue;
+            removed = true;
+            (impactedAttributes ??= []).Add(pair.Key);
+        }
+
+        if (impactedAttributes is not null)
+        {
+            foreach (var attributeId in impactedAttributes)
+            {
+                if (_modifiersByHandle.TryGetValue(attributeId, out var byHandle) && byHandle.Count == 0)
+                    _modifiersByHandle.Remove(attributeId);
+                RefreshCompositeModifiers(attributeId);
+                if (recalculate)
+                    Recalculate(attributeId);
             }
         }
 

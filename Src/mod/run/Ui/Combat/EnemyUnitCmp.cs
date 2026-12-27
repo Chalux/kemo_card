@@ -1,8 +1,9 @@
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat.Runtime;
@@ -54,6 +55,7 @@ public partial class EnemyUnitCmp : BaseCmp
     private EnemyDto? _definition;
     private bool _targetable;
     private bool _marbleFocused;
+    private bool _hovered;
     private bool _dissolved;
     private EEnemyIntentKind _lastIntentKind = EEnemyIntentKind.None;
     private int _lastActionCount = -1;
@@ -96,6 +98,7 @@ public partial class EnemyUnitCmp : BaseCmp
         _unit = unit;
         _definition = definition;
         _dissolved = false;
+        _hovered = false;
         _lastIntentKind = EEnemyIntentKind.None;
         _lastActionCount = -1;
         if (_lblName != null)
@@ -129,6 +132,7 @@ public partial class EnemyUnitCmp : BaseCmp
                 _presenter?.ResetVisualEffects();
             }
         }
+        RefreshOutline();
     }
 
     /// <summary>
@@ -159,6 +163,7 @@ public partial class EnemyUnitCmp : BaseCmp
             _highlight.SelfModulate = KemoPalette.Danger;
         }
 
+        RefreshOutline();
         MouseDefaultCursorShape = _targetable ? CursorShape.PointingHand : CursorShape.Arrow;
     }
 
@@ -167,6 +172,7 @@ public partial class EnemyUnitCmp : BaseCmp
     {
         var changed = _marbleFocused != focused;
         _marbleFocused = focused;
+        RefreshOutline();
         if (_focusMark == null)
             return;
 
@@ -346,12 +352,47 @@ public partial class EnemyUnitCmp : BaseCmp
         return Task.WhenAll(dissolve, fade);
     }
 
+    private void RefreshOutline()
+    {
+        if (_presenter is null)
+            return;
+
+        if (_unit is not { IsAlive: true } || !Visible)
+        {
+            _presenter.SetOutline(Colors.Transparent);
+            return;
+        }
+
+        if (_targetable)
+        {
+            var c = KemoPalette.Danger;
+            var boost = _hovered ? 1.55f : 1.25f;
+            _presenter.SetOutline(new Color(c.R * boost, c.G * boost, c.B * boost, _hovered ? 1.0f : 0.85f), _hovered ? 2.2f : 1.6f);
+        }
+        else if (_marbleFocused)
+        {
+            var c = KemoPalette.Accent;
+            _presenter.SetOutline(new Color(c.R * 1.35f, c.G * 1.35f, c.B * 1.35f, 0.95f), 2.0f);
+        }
+        else if (_hovered)
+        {
+            _presenter.SetOutline(new Color(1.05f, 0.98f, 1.2f, 0.55f), 1.3f);
+        }
+        else
+        {
+            _presenter.SetOutline(Colors.Transparent);
+        }
+    }
+
     #region 悬停属性摘要
 
     private void OnHoverEntered()
     {
         if (_unit is null)
             return;
+
+        _hovered = true;
+        RefreshOutline();
 
         var title = CombatUnitFormat.DisplayName(_definition?.DisplayNameId, _unit.DefinitionId);
         var lines = new List<string>();
@@ -382,6 +423,8 @@ public partial class EnemyUnitCmp : BaseCmp
 
     private void OnHoverExited()
     {
+        _hovered = false;
+        RefreshOutline();
         if (EnemyIndex >= 0)
             HoverChanged?.Invoke(EnemyIndex, false);
         KeywordTipService.Current?.HideTips(this);

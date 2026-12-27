@@ -1,5 +1,5 @@
 using System.Globalization;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Mod.Combat.Buffs;
 
 namespace KemoCard.Mod.Combat.NormalAttack;
@@ -16,7 +16,7 @@ namespace KemoCard.Mod.Combat.NormalAttack;
 /// <item>本回合的归属角色自己持有追打时<b>不重复出手</b>；若其最高追打比例大于 100%，则以该比例代替默认 100% 发动本次普攻；</item>
 /// <item>追打沿用普攻公式：<c>(攻击力 × percent × NormalAttackScale) − 目标对应防御</c>，
 /// 物/魔取高者、带攻击者元素、走统一的伤害包管线；</item>
-/// <item>普攻次数加成（<see cref="KemoCard.Frame.Gas.AttributeIds.NormalAttackCount"/>）按"每一次普攻"
+/// <item>普攻次数加成（<see cref="KemoCard.Domain.Gas.AttributeIds.NormalAttackCount"/>）按"每一次普攻"
 /// 都重新结算，因此追打者在多次普攻里每次都会参与。</item>
 /// </list>
 /// </remarks>

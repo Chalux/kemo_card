@@ -25,7 +25,7 @@ public sealed class UICreateStateHandler : IStateHandler<EUIState, IUIStateConte
         vo.Runtime.Mask?.Init(vo);
         vo.Runtime.AddToNode();
 
-        if (vo.Runtime.UI is IUILifecycleInvoker invoker)
+        if (vo.Runtime.UI is IWindowLifecycleInvoker invoker)
         {
             invoker.InvokeCreate();
         }

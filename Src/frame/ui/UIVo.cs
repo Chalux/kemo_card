@@ -15,7 +15,7 @@ public sealed class UIVo : IUIStateContext, IUIVoHandle
 
     public string Id { get; }
 
-    /// <summary>归属功能 Mod 的 id：界面只允许通过它取自己功能的门面（见 ui-mod-binding 规格 §5.4）。</summary>
+    /// <summary>归属功能 Mod 的 id：界面只允许通过它取自己功能的门面。</summary>
     public string OwnerModId { get; }
 
     public EUIType Type { get; }
@@ -71,6 +71,7 @@ public sealed class UIVo : IUIStateContext, IUIVoHandle
         {
             StateMachine.Configure(handler.State, handler.OnEnter, handler.OnExit);
         }
+        StateMachine.SetInitialState(EUIState.Wait);
     }
 
     public void OpenNext()
@@ -83,5 +84,34 @@ public sealed class UIVo : IUIStateContext, IUIVoHandle
         source ??= OpenTaskSource;
         if (ReferenceEquals(OpenTaskSource, source)) OpenTaskSource = null;
         source?.TrySetResult(result);
+    }
+
+    internal TFacade ResolveFacade<TFacade>(string subject) where TFacade : class
+    {
+        if (string.IsNullOrEmpty(OwnerModId))
+        {
+            throw new InvalidOperationException($"{subject}尚未绑定 OwnerModId，无法解析归属门面。");
+        }
+
+        var provider = Manager.FacadeProvider;
+        if (provider is null)
+        {
+            throw new InvalidOperationException($"{subject}取门面失败：组合根未注入 IUiFacadeProvider。");
+        }
+
+        var facade = provider.ResolveUiFacade(OwnerModId);
+        if (facade is null)
+        {
+            throw new InvalidOperationException($"{subject}取门面失败：功能 '{OwnerModId}' 未提供门面。");
+        }
+
+        if (facade is not TFacade typed)
+        {
+            throw new InvalidOperationException(
+                $"{subject}取门面类型不匹配：功能 '{OwnerModId}' 提供的是 "
+                + $"{facade.GetType().Name}，期望 {typeof(TFacade).Name}；界面只能访问自己归属功能的门面。");
+        }
+
+        return typed;
     }
 }

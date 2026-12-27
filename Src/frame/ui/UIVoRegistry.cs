@@ -14,6 +14,7 @@ public sealed class UIVoRegistry(UIManager manager, IEnumerable<IStateHandler<EU
     private readonly Dictionary<string, UIVo> _map = [];
     private readonly IEnumerable<IStateHandler<EUIState, IUIStateContext>> _handlers = handlers;
     private readonly UIManager _manager = manager;
+    private UIVo[]? _snapshot;
     private double _cacheCheckAccumulator;
 
     public IReadOnlyDictionary<string, UIVo> Map => _map;
@@ -22,12 +23,12 @@ public sealed class UIVoRegistry(UIManager manager, IEnumerable<IStateHandler<EU
     {
         if (_map.TryGetValue(id, out UIVo? vo))
         {
-            vo.Payload = payload;
             return vo;
         }
 
         vo = new UIVo(id, type, ownerModId, payload, _manager, _handlers);
         _map[id] = vo;
+        _snapshot = null;
         return vo;
     }
 
@@ -38,12 +39,13 @@ public sealed class UIVoRegistry(UIManager manager, IEnumerable<IStateHandler<EU
 
     public void Remove(string id)
     {
-        _map.Remove(id);
+        if (_map.Remove(id)) _snapshot = null;
     }
 
     public void Clear()
     {
         _map.Clear();
+        _snapshot = null;
         _cacheCheckAccumulator = 0;
     }
 
@@ -55,7 +57,7 @@ public sealed class UIVoRegistry(UIManager manager, IEnumerable<IStateHandler<EU
 
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         // 快照：强制流转 / 销毁会同步修改 _map（Destroy handler 里 Remove），不能边枚举边改。
-        UIVo[] snapshot = [.. _map.Values];
+        var snapshot = _snapshot ??= [.. _map.Values];
         foreach (var vo in snapshot)
         {
             if (!IsPending(vo))

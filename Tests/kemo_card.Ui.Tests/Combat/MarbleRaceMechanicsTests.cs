@@ -1,5 +1,6 @@
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Rules;

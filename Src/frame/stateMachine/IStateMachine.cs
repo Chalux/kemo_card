@@ -1,6 +1,8 @@
 namespace KemoCard.Frame.StateMachine;
 
-public interface IStateMachine<TState, TContext> where TState : notnull, Enum
+public interface IStateMachine<TState, TContext>
+    where TState : notnull, Enum
+    where TContext : notnull
 {
     TState CurrentState { get; }
     void Enter(TState from, TContext? context = default, object? data = null);

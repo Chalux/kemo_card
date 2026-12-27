@@ -11,9 +11,9 @@ public static class AudioSettingsLoader
         ArgumentNullException.ThrowIfNull(sound);
         ArgumentNullException.ThrowIfNull(settings);
 
-        sound.SetBusVolumePercent(SoundBus.Master, ReadInt(settings, AudioSettingKeys.MasterVolume, AudioSettingKeys.DefaultVolumePercent));
-        sound.SetBusVolumePercent(SoundBus.Sound, ReadInt(settings, AudioSettingKeys.SoundVolume, AudioSettingKeys.DefaultVolumePercent));
-        sound.SetBusVolumePercent(SoundBus.Sfx, ReadInt(settings, AudioSettingKeys.SfxVolume, AudioSettingKeys.DefaultVolumePercent));
+        var buses = sound.Buses;
+        foreach (var bus in buses.All)
+            sound.SetBusVolumePercent(bus.BusIndex, ReadInt(settings, bus.SettingKey, AudioSettingKeys.DefaultVolumePercent));
         sound.SetMuteFlag(ReadInt(settings, AudioSettingKeys.MuteFlag, AudioSettingKeys.DefaultMuteFlag));
     }
 

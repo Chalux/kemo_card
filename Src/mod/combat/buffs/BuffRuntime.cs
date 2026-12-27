@@ -1,7 +1,9 @@
 using System.Text.Json;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat.Condition;
 using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Presentation;

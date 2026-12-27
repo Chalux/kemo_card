@@ -1,3 +1,4 @@
+using KemoCard.Domain.Presentation;
 using System;
 using Godot;
 using KemoCard.Frame.UI;
@@ -35,6 +36,8 @@ public partial class UiAtmosphereRig : Control
     private Tween? _moodTween;
     private readonly BindingScope _binder = new();
     private float _lightFactor = 1f;
+    private float _heatTarget;
+    private float _heatCurrent;
 
     public override void _EnterTree()
     {
@@ -68,6 +71,14 @@ public partial class UiAtmosphereRig : Control
         MoteColor = color;
         if (_motes is not null && GodotObject.IsInstanceValid(_motes))
             _motes.Color = color;
+    }
+
+    /// <summary>弹珠高热度联动：温和提升主光/轮廓光能量并略微收亮暗角（范围 0..1）。</summary>
+    public void SetHeatBoost(float heat)
+    {
+        _heatTarget = Mathf.Clamp(heat, 0f, 1f);
+        if (!UiJuice.CanAnimate(this))
+            _heatCurrent = _heatTarget;
     }
 
     private void OnHighVisualEffectsChanged() => ApplyAppearance();
@@ -123,11 +134,14 @@ public partial class UiAtmosphereRig : Control
             return;
 
         _elapsed += delta;
+        var dt = (float)Math.Clamp(delta, 0d, 0.05d);
+        _heatCurrent = Mathf.Lerp(_heatCurrent, _heatTarget, 1f - MathF.Exp(-dt * 6f));
+        var heatEnergyMult = 1f + _heatCurrent * 0.35f;
 
         if (_keyLight is not null)
         {
             var breath = 1.0f + 0.08f * (float)Math.Sin(_elapsed * 0.9);
-            _keyLight.Energy = KeyLightEnergy * _lightFactor * breath;
+            _keyLight.Energy = KeyLightEnergy * _lightFactor * heatEnergyMult * breath;
             _keyLight.Position = _keyBasePos + new Vector2(
                 8.0f * (float)Math.Cos(_elapsed * 0.45),
                 6.0f * (float)Math.Sin(_elapsed * 0.6));
@@ -136,10 +150,17 @@ public partial class UiAtmosphereRig : Control
         if (_rimLight is not null)
         {
             var breath = 1.0f + 0.08f * (float)Math.Sin(_elapsed * 1.15 + 1.8);
-            _rimLight.Energy = RimLightEnergy * _lightFactor * breath;
+            _rimLight.Energy = RimLightEnergy * _lightFactor * heatEnergyMult * breath;
             _rimLight.Position = _rimBasePos + new Vector2(
                 7.0f * (float)Math.Sin(_elapsed * 0.5 + 1.1),
                 6.0f * (float)Math.Cos(_elapsed * 0.4));
+        }
+
+        if (_vignette?.Material is ShaderMaterial vMat && _heatCurrent > 0.005f)
+        {
+            var highFx = PresentationSettings.HighVisualEffectsEnabled;
+            var baseStrength = highFx ? VignetteStrength : VignetteStrength * 0.55f;
+            vMat.SetShaderParameter("strength", MathF.Max(0.08f, baseStrength - _heatCurrent * 0.06f));
         }
     }
 

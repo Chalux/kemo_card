@@ -1,6 +1,7 @@
 using System.Text.Json;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Run;
 using KemoCard.Mod.Run.Adventure;

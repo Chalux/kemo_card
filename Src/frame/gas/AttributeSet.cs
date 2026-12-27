@@ -14,11 +14,17 @@ public sealed class AttributeSet
         if (string.IsNullOrWhiteSpace(attributeId))
             return;
 
-        _values[attributeId] = new AttributeValue(baseValue);
+        // 重置前保留上一次发布值，聚合器只比较最终值，避免漏发或发布中间值。
+        if (!_values.TryGetValue(attributeId, out var value))
+        {
+            value = new AttributeValue(0f);
+            _values.Add(attributeId, value);
+        }
+        value.SetBase(baseValue);
         if (AttributeInitialized is not null)
             AttributeInitialized(attributeId);
         else
-            RaiseChanged(attributeId);
+            SetCurrentValue(attributeId, baseValue);
     }
 
     public bool HasAttribute(string attributeId) => _values.ContainsKey(attributeId);
@@ -33,10 +39,9 @@ public sealed class AttributeSet
     /// 直接写入基础值，并把 <c>CurrentValue</c> 同步为基础值。
     /// </summary>
     /// <remarks>
-    /// 这是「无修饰符」语义：它会覆盖掉聚合结果。挂在 <see cref="AbilitySystemComponent"/> 上的属性
-    /// 应当改用 <c>AbilitySystemComponent.SetBaseValue</c>（写入后按修饰符重算）；
-    /// 只有需要临时搭建「干净工作值」的场景（例如 SharedHp 分槽结算）才直接调用本方法，
-    /// 且必须自行恢复 <c>CurrentValue</c>。
+    /// 这是「无修饰符」语义：它会覆盖掉聚合结果。通过属性聚合器管理的属性
+    /// 应当经聚合器的 <c>StageBaseValue</c> / <c>Recalculate</c> 更新基础值；
+    /// 只有需要临时搭建「干净工作值」的场景才直接调用本方法，且必须自行恢复 <c>CurrentValue</c>。
     /// </remarks>
     public void SetBaseValue(string attributeId, float baseValue)
     {
@@ -60,9 +65,11 @@ public sealed class AttributeSet
         return value;
     }
 
-    internal void SetCurrentValue(string attributeId, float current)
+    public void SetCurrentValue(string attributeId, float current)
     {
         var value = GetOrCreate(attributeId);
+        if (BitConverter.SingleToInt32Bits(value.CurrentValue) == BitConverter.SingleToInt32Bits(current))
+            return;
         value.CurrentValue = current;
         RaiseChanged(attributeId);
     }

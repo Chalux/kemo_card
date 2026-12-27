@@ -1,5 +1,6 @@
 using System.Text.Json;
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Combat.Buffs;

@@ -1,5 +1,5 @@
 using Godot;
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.UI;
 using KemoCard.Mod.Global.Ui.Themes;
 using KemoCard.Mod.Global.Ui.Tip;

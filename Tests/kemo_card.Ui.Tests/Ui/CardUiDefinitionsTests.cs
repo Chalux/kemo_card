@@ -1,5 +1,5 @@
 using Godot;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Mod.Global.Def;
 using NUnit.Framework;
 

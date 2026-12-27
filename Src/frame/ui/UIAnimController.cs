@@ -66,13 +66,16 @@ public sealed class UIAnimController
                 return null;
             }
             win.AnimState = EUIAnimState.Open;
-            return ((IUILifecycleInvoker)win).InvokeOpenAnim(done);
+            return ((IWindowLifecycleInvoker)win).InvokeOpenAnim(done);
         }, () =>
         {
             if (GodotObject.IsInstanceValid(win))
             {
                 win.AnimState = EUIAnimState.None;
-                ((IUILifecycleInvoker)win).InvokeOpenAnimDone();
+                UIManager.InvokeCallback(
+                    () => ((IWindowLifecycleInvoker)win).InvokeOpenAnimDone(),
+                    win.UIVo?.Id ?? win.UIId,
+                    "打开动画完成回调");
             }
             if (ReferenceEquals(_uiTarget, win))
             {
@@ -95,13 +98,16 @@ public sealed class UIAnimController
                 return null;
             }
             mask.AnimState = EUIAnimState.Open;
-            return ((IUILifecycleInvoker)mask).InvokeMaskOpenAnim(done);
+            return ((IMaskLifecycleInvoker)mask).InvokeMaskOpenAnim(done);
         }, () =>
         {
             if (GodotObject.IsInstanceValid(mask))
             {
                 mask.AnimState = EUIAnimState.None;
-                ((IUILifecycleInvoker)mask).InvokeMaskOpenAnimDone();
+                UIManager.InvokeCallback(
+                    () => ((IMaskLifecycleInvoker)mask).InvokeMaskOpenAnimDone(),
+                    mask.UIVo?.Id ?? "Mask",
+                    "遮罩打开动画完成回调");
             }
             if (ReferenceEquals(_maskTarget, mask))
             {
@@ -135,7 +141,7 @@ public sealed class UIAnimController
                 return null;
             }
             win.AnimState = EUIAnimState.Close;
-            return ((IUILifecycleInvoker)win).InvokeCloseAnim(done);
+            return ((IWindowLifecycleInvoker)win).InvokeCloseAnim(done);
         }, () =>
         {
             if (GodotObject.IsInstanceValid(win))
@@ -163,14 +169,14 @@ public sealed class UIAnimController
                 return null;
             }
             mask.AnimState = EUIAnimState.Close;
-            return ((IUILifecycleInvoker)mask).InvokeMaskCloseAnim(done);
+            return ((IMaskLifecycleInvoker)mask).InvokeMaskCloseAnim(done);
         }, () =>
         {
             if (GodotObject.IsInstanceValid(mask))
             {
                 mask.AnimState = EUIAnimState.None;
                 UIManager.InvokeCallback(
-                    () => ((IUILifecycleInvoker)mask).InvokeMaskClose(),
+                    () => ((IMaskLifecycleInvoker)mask).InvokeMaskClose(),
                     mask.UIVo?.Id ?? "Mask",
                     "遮罩关闭回调");
             }
@@ -231,13 +237,15 @@ public sealed class UIAnimController
             {
                 if (version != _version || completed) return;
                 completed = true;
+                // 动画正常完成后必须清空取消句柄：避免后续关闭/销毁调用 Clear() 时误触发已完成的打开动画复位逻辑。
+                _cancel = null;
                 onDone();
             });
-            if (version == _version)
+            if (version == _version && !completed)
             {
                 _cancel = cancel;
             }
-            else
+            else if (version != _version)
             {
                 // 同步完成回调可能启动另一轮动画；旧取消句柄不能覆盖它。
                 try { cancel?.Invoke(); }

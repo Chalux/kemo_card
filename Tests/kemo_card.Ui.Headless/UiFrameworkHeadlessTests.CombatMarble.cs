@@ -2,14 +2,17 @@ using System.Reflection;
 using System.Text.Json;
 using Godot;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Def;
 using KemoCard.Mod.Combat.Condition;
 using KemoCard.Mod.Global.Condition;
 using KemoCard.Mod.Global.Ui;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
@@ -133,7 +136,7 @@ public partial class UiFrameworkHeadlessTests
             TranslationServer.SetLocale("en");
             current.SetValue(null, run);
             viewport.AddChild(window);
-            var lifecycle = (IUILifecycleInvoker)window;
+            var lifecycle = (IWindowLifecycleInvoker)window;
             lifecycle.InvokeInitEvent();
             lifecycle.InvokeOpen();
             await NextFramesAsync();
@@ -219,7 +222,7 @@ public partial class UiFrameworkHeadlessTests
 
     private static IReadOnlyList<ActiveSkillChainEntryDto> RequireKagiChain(
         GameDefinitionRegistry definitions,
-        KemoCard.Frame.Content.ContentLoadReport report)
+        KemoCard.Domain.Content.ContentLoadReport report)
     {
         if (definitions.Store.Characters.TryGetValue("Kagi", out var kagi))
             return kagi.ActiveSkillChain;
@@ -281,7 +284,7 @@ public partial class UiFrameworkHeadlessTests
             TranslationServer.SetLocale("en");
             current.SetValue(null, run);
             viewport.AddChild(window);
-            var lifecycle = (IUILifecycleInvoker)window;
+            var lifecycle = (IWindowLifecycleInvoker)window;
             lifecycle.InvokeInitEvent();
             lifecycle.InvokeOpen();
             await NextFramesAsync();
@@ -476,7 +479,7 @@ public partial class UiFrameworkHeadlessTests
             TranslationServer.SetLocale("en");
             current.SetValue(null, run);
             viewport.AddChild(window);
-            var lifecycle = (IUILifecycleInvoker)window;
+            var lifecycle = (IWindowLifecycleInvoker)window;
             lifecycle.InvokeInitEvent();
             lifecycle.InvokeOpen();
             await NextFramesAsync();
@@ -559,7 +562,7 @@ public partial class UiFrameworkHeadlessTests
             TranslationServer.SetLocale("en");
             current.SetValue(null, run);
             viewport.AddChild(window);
-            var lifecycle = (IUILifecycleInvoker)window;
+            var lifecycle = (IWindowLifecycleInvoker)window;
             lifecycle.InvokeInitEvent();
             lifecycle.InvokeOpen();
             await NextFramesAsync();

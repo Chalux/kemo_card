@@ -65,7 +65,11 @@ public static class CondTypeHandler
 
         public LeafEvalData Check(object parsedArgs, TContext context)
         {
-            return _check((TArgs)parsedArgs, context);
+            if (parsedArgs is null && typeof(TArgs).IsValueType && Nullable.GetUnderlyingType(typeof(TArgs)) is null)
+            {
+                throw new InvalidOperationException($"CondType '{Id}' 的参数类型为值类型 {typeof(TArgs).Name}，不能为 null。");
+            }
+            return _check((TArgs)parsedArgs!, context);
         }
     }
 }

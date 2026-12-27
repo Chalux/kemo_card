@@ -1,6 +1,8 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests;
@@ -22,7 +24,7 @@ public sealed class ModScriptRuntimeTests
         var modDir = CreateModWithScript(root, "effects/demo.js",
             """export function execute(ctx) { return { proposedEffects: [{ kind: "Damage", params: { amount: 3 } }] }; }""");
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
 
         var result = runtime.Invoke("base.game", "effects/demo.js", "execute", NewContext(registry, "effect:demo"));
 
@@ -38,7 +40,7 @@ public sealed class ModScriptRuntimeTests
             """export function execute(ctx) { return { proposedEffects: [{ kind: "Damage", params: { amount: 1 } }] }; }""");
         var scriptPath = Path.Combine(modDir, "scripts", "effects", "demo.js");
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
         var call = NewContext(registry, "effect:demo");
 
         Assert.That(runtime.Invoke("base.game", "effects/demo.js", "execute", call).Success, Is.True);
@@ -61,7 +63,7 @@ public sealed class ModScriptRuntimeTests
         var modDir = CreateModWithScript(root, "effects/demo.js",
             "export function execute(ctx) { return { proposedEffects: [] }; }");
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
         runtime.BeginRebuild();
 
         var result = runtime.Invoke("base.game", "effects/demo.js", "execute", NewContext(registry, "test"));
@@ -84,7 +86,7 @@ public sealed class ModScriptRuntimeTests
             },
         })], out _);
 
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
         var errors = new ModScriptPrewarmer(runtime, registry).Warm();
 
         Assert.That(errors, Is.Not.Empty);
@@ -98,7 +100,7 @@ public sealed class ModScriptRuntimeTests
         var modDir = CreateModWithScript(root, "effects/demo.js",
             """export function execute(ctx) { return { proposedEffects: [{ kind: "Damage", params: { amount: 3 } }] }; }""");
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
         var host = new PuertsContentEffectScriptHost(runtime, registry);
 
         var ok = host.TryExecute("base.game", "effects/demo.js", "execute",
@@ -117,7 +119,7 @@ public sealed class ModScriptRuntimeTests
         using var root = new TempTestDirectory("kemo_script_tests");
         var modDir = CreateModWithScript(root, "effects/demo.js", "export function execute(ctx) { return {}; }");
         var registry = new GameDefinitionRegistry();
-        var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
 
         runtime.Dispose();
 
@@ -133,7 +135,7 @@ public sealed class ModScriptRuntimeTests
         var modDir = CreateModWithScript(root, "effects/demo.js",
             "export function execute(ctx) { return { proposedEffects: [] }; }");
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
 
         var first = runtime.Invoke("base.game", "effects/demo.js", "execute", NewContext(registry, "test"));
         var second = runtime.Invoke("base.game", "effects/demo.js", "execute", NewContext(registry, "test"));
@@ -153,7 +155,7 @@ public sealed class ModScriptRuntimeTests
         var modDir = CreateModWithScript(root, "effects/demo.js",
             "export function execute(ctx) { return { proposedEffects: [] }; }");
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
 
         ModScriptInvokeResult? crossThread = null;
         var thread = new System.Threading.Thread(() =>
@@ -182,7 +184,7 @@ public sealed class ModScriptRuntimeTests
             }
             """);
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
 
         var result = runtime.Invoke("base.game", "effects/demo.js", "execute", NewContext(registry, "test"));
 
@@ -211,7 +213,7 @@ public sealed class ModScriptRuntimeTests
         var modDir = CreateModWithScript(root, "effects/demo.js",
             "export function execute(ctx) { return { proposedEffects: [] }; }");
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
 
         var result = runtime.Invoke("base.game", "effects/demo.js", "execute", NewContext(registry, "test"));
 
@@ -236,7 +238,7 @@ public sealed class ModScriptRuntimeTests
             export function aiBadWeights() { return { weights: { skill_a: "abc" } }; }
             """);
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
         var call = NewContext(registry, "test");
 
         var storyResult = runtime.Invoke("base.game", "effects/shapes.js", "story", call);
@@ -300,10 +302,10 @@ public sealed class ModScriptRuntimeTests
             """);
         var registry = new GameDefinitionRegistry();
         var logger = new RecordingLogger();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, logger);
-        var call = new ScriptCallContext
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), logger);
+        var call = new GameScriptCallContext
         {
-            RunSeed = 77,
+            Seed = 77,
             StreamKey = "stream-x",
             Registry = registry,
             Layer = 3,
@@ -334,7 +336,7 @@ public sealed class ModScriptRuntimeTests
             "export const execute = 5;");
         var registry = new GameDefinitionRegistry();
         var logger = new RecordingLogger();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, logger);
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), logger);
 
         var first = runtime.Invoke("base.game", "effects/no_entry.js", "execute", NewContext(registry, "test"));
         var second = runtime.Invoke("base.game", "effects/no_entry.js", "execute", NewContext(registry, "test"));
@@ -359,7 +361,7 @@ public sealed class ModScriptRuntimeTests
             }
             """);
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
         var host = new PuertsContentEffectScriptHost(runtime, registry);
         var context = new Dictionary<string, object> { ["runSeed"] = 99, ["effectId"] = "fx_x" };
 
@@ -380,7 +382,7 @@ public sealed class ModScriptRuntimeTests
         var modDir = CreateModWithScript(root, "effects/demo.js",
             "export function execute(ctx) { return { proposedEffects: [] }; }");
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
 
         Exception? captured = null;
         var thread = new System.Threading.Thread(() =>
@@ -407,7 +409,7 @@ public sealed class ModScriptRuntimeTests
         var modDir = CreateModWithScript(root, "effects/demo.js",
             "export function execute(ctx) { return { proposedEffects: [] }; }");
         var registry = new GameDefinitionRegistry();
-        var runtime = new ModScriptRuntime(BuildCatalog(modDir), registry, new NullModScriptLogger());
+        var runtime = new ModScriptRuntime(BuildCatalog(modDir), new NullModScriptLogger());
         _ = runtime.Invoke("base.game", "effects/demo.js", "execute", NewContext(registry, "test"));
 
         Exception? captured = null;
@@ -443,7 +445,7 @@ public sealed class ModScriptRuntimeTests
                 new ContentModManifestDto { ModId = "base.game", ContentRoot = "content" }),
         ]);
         var registry = new GameDefinitionRegistry();
-        using var runtime = new ModScriptRuntime(catalog, registry, new NullModScriptLogger());
+        using var runtime = new ModScriptRuntime(catalog, new NullModScriptLogger());
         var host = new PuertsContentEffectScriptHost(runtime, registry);
 
         var ok = host.TryExecute(
@@ -460,16 +462,75 @@ public sealed class ModScriptRuntimeTests
         Assert.That(parameters["amount"], Is.InstanceOf<int>());
         Assert.That((int)parameters["amount"], Is.InRange(4, 7));
 
-        var story = new StoryScriptInvoker(runtime, registry);
+        var story = new StoryScriptInvoker(runtime);
         Assert.That(
             story.TryGenerateOptions(
                 "base.game",
                 "stories/base_rogue.js",
                 "execute",
-                new ScriptCallContext { RunSeed = 1, StreamKey = "story", Registry = registry },
+                new GameScriptCallContext { Seed = 1, StreamKey = "story", Registry = registry },
                 out var options),
             Is.True);
         Assert.That(options, Is.Empty);
+    }
+
+    [Test]
+    public void ContentEffectScriptHost_ResetCounters_reproduces_same_random_sequence()
+    {
+        using var root = new TempTestDirectory("kemo_effect_reset");
+        var modDir = CreateModWithScript(
+            root,
+            "effects/roll.js",
+            "export function execute(ctx) { return { proposedEffects: [{ kind: 'Damage', params: { amount: ctx.nextInt(1, 1000000) } }] }; }");
+        var catalog = BuildCatalog(modDir);
+        var registry = new GameDefinitionRegistry();
+        using var runtime = new ModScriptRuntime(catalog, new NullModScriptLogger());
+        var host = new PuertsContentEffectScriptHost(runtime, registry);
+        var context = new Dictionary<string, object> { ["runSeed"] = 777 };
+
+        Assert.That(host.TryExecute("base.game", "effects/roll.js", "execute", context, out var run1a), Is.True);
+        Assert.That(host.TryExecute("base.game", "effects/roll.js", "execute", context, out var run1b), Is.True);
+        var v1a = (int)((Dictionary<string, object>)run1a[0]["params"])["amount"];
+        var v1b = (int)((Dictionary<string, object>)run1b[0]["params"])["amount"];
+        Assert.That(v1b, Is.Not.EqualTo(v1a));
+
+        host.ResetCounters();
+        Assert.That(host.TryExecute("base.game", "effects/roll.js", "execute", context, out var run2a), Is.True);
+        Assert.That(host.TryExecute("base.game", "effects/roll.js", "execute", context, out var run2b), Is.True);
+        Assert.That(((Dictionary<string, object>)run2a[0]["params"])["amount"], Is.EqualTo(v1a));
+        Assert.That(((Dictionary<string, object>)run2b[0]["params"])["amount"], Is.EqualTo(v1b));
+    }
+
+    private sealed class DisposalLogger : IModScriptLogger
+    {
+        public Action? OnClose;
+        public void Log(string message) { if (message == "close") OnClose?.Invoke(); }
+    }
+
+    [Test]
+    public void Dispose_inside_script_callback_releases_env_after_return()
+    {
+        using var root = new TempTestDirectory("kemo_script_tests");
+        var dir = CreateModWithScript(root, "close.js", "export function execute(ctx){ ctx.log('close'); return 1; }");
+        var logger = new DisposalLogger();
+        using var runtime = new ModScriptRuntime(BuildCatalog(dir), logger);
+        logger.OnClose = runtime.Dispose;
+        var result = runtime.Invoke("base.game", "close.js", "execute", NewContext(new(), "close"));
+        Assert.That(result.Success, Is.True, result.Error);
+        Assert.That(runtime.HasEnvironment, Is.False);
+    }
+
+    [Test]
+    public void Worker_disposal_is_completed_by_owner_tick()
+    {
+        using var runtime = new ModScriptRuntime(new ModScriptCatalog(), new NullModScriptLogger());
+        runtime.Recreate();
+        Assert.That(runtime.HasEnvironment, Is.True);
+        var worker = new Thread(runtime.Dispose);
+        worker.Start();
+        Assert.That(worker.Join(TimeSpan.FromSeconds(3)), Is.True);
+        runtime.Tick();
+        Assert.That(runtime.HasEnvironment, Is.False);
     }
 
     private static string CreateModWithScript(TempTestDirectory root, string relativePath, string content)
@@ -487,6 +548,6 @@ public sealed class ModScriptRuntimeTests
         return catalog;
     }
 
-    private static ScriptCallContext NewContext(GameDefinitionRegistry registry, string streamKey) =>
-        new() { RunSeed = 1, StreamKey = streamKey, Registry = registry };
+    private static GameScriptCallContext NewContext(GameDefinitionRegistry registry, string streamKey) =>
+        new() { Seed = 1, StreamKey = streamKey, Registry = registry };
 }

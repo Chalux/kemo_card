@@ -5,44 +5,17 @@ namespace KemoCard.Frame.UI.Def;
 /// <summary>
 /// 遮罩选项
 /// </summary>
-/// <remarks>
-/// <see cref="Runtime"/> 会被加载并挂到界面之下；其余字段框架<b>不消费</b>（仅 <see cref="UIOpenOpt.Clone"/>
-/// 会复制），需要透明度、点击关闭、最短展示时间等行为时，请在实际的 <c>BaseMask</c> 子类里实现，
-/// 不要以为在这里赋值就会生效。
-/// </remarks>
 public class UIMaskOpt
 {
     public string? Runtime { get; set; }
-
-    public float Alpha { get; set; } = .6f;
-    public bool ClickClose { get; set; } = true;
-    public bool HideTipText { get; set; } = false;
-    public int CloseMinTime { get; set; } = 0;
-    public Color Color { get; set; } = Colors.Black;
-    public object? Payload { get; set; }
 }
 
 /// <summary>
 /// 气泡选项
 /// </summary>
-/// <remarks>预留定位参数；框架当前不自动定位，业务界面自行使用。</remarks>
 public class UIPopOpt
 {
     public Control? Target { get; set; }
-    public UIPopPosOpt? Pos { get; set; }
-}
-
-/// <summary>
-/// 气泡位置参数
-/// </summary>
-/// <remarks>预留能力；框架当前不计算锚点、偏移或屏幕边界限制。</remarks>
-public class UIPopPosOpt
-{
-    public Vector2 TargetAnchor { get; set; } = new(0, 0);
-    public Vector2 Anchor { get; set; } = new(0, 0);
-    public Vector2 Offset { get; set; } = new(0, 0);
-    public Control? Target { get; set; }
-    public bool LimitInScreen { get; set; } = true;
 }
 
 /// <summary>
@@ -152,7 +125,7 @@ public class UIOpenOpt
     /// <para><b>只有非 null 字段才覆盖。</b>此前实现对本类的 5 个标量字段（CacheTime / AnimType /
     /// HideBelow / NoCover / Align）是无条件赋值，于是「只想覆写 CacheTime」的调用会把
     /// <c>BaseOpenOpt</c> 提供的 <c>HideBelow = true</c> / <c>Align = Full</c> 一并静默改掉
-    /// （见 ui-mod-binding 规格 §2.6）。</para>
+    /// 。</para>
     /// <para>合并顺序为 <c>Default → BaseOpenOpt → 层级 → 注册项 → 调用点</c>，后者覆盖前者。</para>
     /// </remarks>
     public void MergeFrom(UIOpenOpt? source)
@@ -202,24 +175,10 @@ public class UIOpenOpt
     private static UIMaskOpt CloneMask(UIMaskOpt source) => new()
     {
         Runtime = source.Runtime,
-        Alpha = source.Alpha,
-        ClickClose = source.ClickClose,
-        HideTipText = source.HideTipText,
-        CloseMinTime = source.CloseMinTime,
-        Color = source.Color,
-        Payload = source.Payload,
     };
 
     private static UIPopOpt ClonePop(UIPopOpt source) => new()
     {
         Target = source.Target,
-        Pos = source.Pos == null ? null : new UIPopPosOpt
-        {
-            TargetAnchor = source.Pos.TargetAnchor,
-            Anchor = source.Pos.Anchor,
-            Offset = source.Pos.Offset,
-            Target = source.Pos.Target,
-            LimitInScreen = source.Pos.LimitInScreen,
-        },
     };
 }

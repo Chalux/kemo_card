@@ -1,7 +1,8 @@
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Mod.Global.Ui;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 

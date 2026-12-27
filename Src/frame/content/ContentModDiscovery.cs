@@ -1,3 +1,4 @@
+using KemoCard.Frame.Logging;
 using System.Text.Json;
 
 namespace KemoCard.Frame.Content;
@@ -31,6 +32,8 @@ public sealed class ContentModDiscovery
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            AppLog.Warning($"Failed to enumerate content mod directory '{modRootDirectory}': {ex.Message}", "ContentMod");
+            skippedMods.Add(new ModSkipEntry(modRootDirectory, ModSkipReason.InvalidManifest, ex.Message));
             return new ContentModDiscoveryResult(validMods, skippedMods);
         }
 
@@ -63,9 +66,12 @@ public sealed class ContentModDiscovery
                 continue;
             }
 
-            if (manifest is null || string.IsNullOrWhiteSpace(manifest.ModId))
+            if (manifest is null
+                || string.IsNullOrWhiteSpace(manifest.ModId)
+                || string.Equals(manifest.ModId, "*", StringComparison.Ordinal)
+                || !string.Equals(manifest.ModId, manifest.ModId.Trim(), StringComparison.Ordinal))
             {
-                skippedMods.Add(new ModSkipEntry(folderName, ModSkipReason.InvalidManifest, "modId missing"));
+                skippedMods.Add(new ModSkipEntry(folderName, ModSkipReason.InvalidManifest, "modId missing or invalid"));
                 continue;
             }
 
@@ -110,11 +116,6 @@ public sealed class ContentModDiscovery
             var comparison = OperatingSystem.IsWindows()
                 ? StringComparison.OrdinalIgnoreCase
                 : StringComparison.Ordinal;
-            if (string.Equals(contentFullPath, rootFullPath, comparison))
-            {
-                return true;
-            }
-
             var rootWithSeparator = rootFullPath.EndsWith(Path.DirectorySeparatorChar)
                 ? rootFullPath
                 : rootFullPath + Path.DirectorySeparatorChar;

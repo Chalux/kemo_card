@@ -1,8 +1,10 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.Mvc;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.Rules;
@@ -114,7 +116,7 @@ public sealed class RunController : BaseController<RunMod>
             CurrentRing = 1,
             MaxRing = maxRing is > 0 ? maxRing.Value : RunConstants.DefaultMaxRings,
             Phase = ERunPhase.Event,
-            RunSeed = rng.RunSeed,
+            RunSeed = rng.Seed,
         };
         Model.RestoreFrom(fresh);
         AutoSaveIfSettled();
@@ -132,6 +134,7 @@ public sealed class RunController : BaseController<RunMod>
         _battleSnapshot = null;
         _battleStartContext = null;
         _battleDiscards.Clear();
+        _scriptHost.ResetCounters();
         Model.RestoreFrom(dto, definitionResolver: _characterDefinitionResolver);
         return Model.ToDto();
     }
@@ -412,7 +415,7 @@ public sealed class RunController : BaseController<RunMod>
         _simulation?.Dispose();
         _simulation = simulation;
         _battleDiscards.Clear();
-        _battleStartContext = new BattleStartContext(definitions, battle.Id, runSeed, rng.RunSeed, rng.StreamKey);
+        _battleStartContext = new BattleStartContext(definitions, battle.Id, runSeed, rng.Seed, rng.StreamKey);
         Model.Phase = ERunPhase.Battle;
         return simulation;
     }
@@ -442,6 +445,7 @@ public sealed class RunController : BaseController<RunMod>
         var previousConsumables = Model.Items.Consumables.ToArray();
 
         Model.Items.Restore(snapshot.Relics, snapshot.Consumables);
+        _scriptHost.ResetCounters();
 
         CombatSimulation? simulation = null;
         try

@@ -36,7 +36,7 @@ Src/mod/global/
 ├── GlobalMod.cs                  # Global 功能 Mod（BaseMod；FeatureId = "global"）+ 界面注册声明
 ├── GlobalModController.cs        # 门面：存档读写、设置项、解锁、各界面静态打开入口
 ├── Condition/                    # 全局条件域
-├── Def/                          # 全局 UI 定义辅助（颜色 / 卡面等；CharacterDto 在 Src/frame/content/definitions）
+├── Def/                          # 全局 UI 定义辅助（颜色 / 卡面等；CharacterDto 在 Src/domain/content/definitions）
 ├── Events/                       # Global 侧事件
 ├── Glossary/                     # 词典语义层（GlossaryBuilder 等，可单测）
 ├── Save/                         # 全局存档（GlobalSaveService / GlobalSaveDto）
@@ -347,7 +347,7 @@ ToastService.Show("UI_COMBAT_COMMAND_FAILED", reason);   // 格式化占位符 {
 | 属性名 | 内容侧键 `attr.<snake_case>.name`，缺键回落原始 id | 同上（与 Run 规格 §12.3 队伍编辑属性行同口径） |
 | 展示顺序 | `PreferredOrder`：最大生命 → 攻击 → 防御 → 回复量 → …，未知属性按 id 序排最后（与战斗面板「攻击 / 防御 / 回复量」阅读顺序一致） | 同上 |
 | 数值口径 | 带符号（正数补 `+`，如 `+20` / `-1`；`0.##`、不变文化）；连接符 ` · ` | 同上 |
-| 数据口径 | `AttributeContributionMapper.MapCardStats(card.Stats)`，与 `CharacterInstance.ComputeAttributeMap` 同源（内容规格 §15.3） | `Src/frame/gas/AttributeContributionMapper.cs` |
+| 数据口径 | `AttributeContributionMapper.MapCardStats(card.Stats)`，与 `CharacterInstance.ComputeAttributeMap` 同源（内容规格 §15.3） | `Src/domain/gas/AttributeContributionMapper.cs` |
 | 绑定点 | `CardDetailsDlg.BindDeckAttributes`（`OnOpen` / `UpdateView` 经 `BindCard` 调用） | `Src/mod/global/Ui/CardDetailsDlg.cs` |
 | 场景节点 | `BaseDlgComp/LblAttrsCaption`（y −108..−86）+ `BaseDlgComp/LblAttrs`（y −82..−40），描述区下沿相应收至 −116 | `Src/mod/global/Ui/CardDetailsDlg.tscn` |
 | 标题键 | `UI_CARD_DETAILS_DECK_ATTRS` = 「卡组属性加成」/「Deck Attribute Bonus」 | `Resource/Locale/strings.csv` |

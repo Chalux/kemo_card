@@ -69,7 +69,7 @@ public sealed class EventBinding : IDisposable
     /// 本次登记的全部监听器是否仍然激活（用于决定能否复用缓存句柄）。
     /// 已触发的 Once 会让句柄失效，下次 BindDecorated 会重装；部分监听器被移除时也返回 false。
     /// </summary>
-    internal bool AllListenersActive
+    public bool AllListenersActive
     {
         get
         {
@@ -116,6 +116,29 @@ public sealed class EventBinding : IDisposable
                 return false;
             }
         }
+    }
+
+    internal void CopyListenersTo(List<IEventListener> destination)
+    {
+        lock (_gate)
+        {
+            destination.AddRange(_listeners);
+        }
+    }
+
+    internal void AddPreAcquired(IEventListener listener)
+    {
+        lock (_gate)
+        {
+            if (_active)
+            {
+                _listeners.Add(listener);
+                return;
+            }
+        }
+
+        // 绑定过程中被并发取消：按引用计数释放，不误杀其他绑定持有者。
+        listener.ReleaseBinding();
     }
 
     internal void Add(IEventListener listener)

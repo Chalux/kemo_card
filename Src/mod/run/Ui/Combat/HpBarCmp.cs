@@ -1,3 +1,4 @@
+using KemoCard.Domain.Presentation;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.UI;
@@ -19,6 +20,20 @@ public partial class HpBarCmp : BaseCmp
     [Export] private ColorRect? _trailOverlay;
     [Export] private Label? _lblValue;
 
+    private struct BreakShard
+    {
+        public Vector2 Pos;
+        public Vector2 Vel;
+        public float Size;
+        public float Age;
+        public float Duration;
+        public Color Color;
+    }
+
+    private const int ShardCount = 12;
+    private readonly BreakShard[] _shards = new BreakShard[ShardCount];
+    private bool _shardsActive;
+
     private int _current;
     private int _max;
     private double _trailValue;
@@ -34,6 +49,7 @@ public partial class HpBarCmp : BaseCmp
     protected override void OnReady()
     {
         UpdateTrailRect();
+        SetProcess(false);
     }
 
     public override void _Notification(int what)
@@ -49,6 +65,8 @@ public partial class HpBarCmp : BaseCmp
         _forecastTween = null;
         _trailTween?.Kill();
         _trailTween = null;
+        _shardsActive = false;
+        SetProcess(false);
     }
 
     #region 血条颜色与数值
@@ -184,13 +202,92 @@ public partial class HpBarCmp : BaseCmp
         RefreshLabel();
     }
 
-    public Task PlayLifeBarBreakFlashAsync()
+    public Task PlayLifeBarBreakFlashAsync(Color? brokenColor = null)
     {
         if (!IsInsideTree())
             return Task.CompletedTask;
 
         UiJuice.PlayPop(this, 1.09f, PresentationSettings.ScaleDuration(0.22f), new Color(1.6f, 1.4f, 0.9f, 1f));
+        SpawnBreakShards(brokenColor ?? _fillColor ?? KemoPalette.Accent);
         return Task.CompletedTask;
+    }
+
+    private void SpawnBreakShards(Color color)
+    {
+        var w = MathF.Max(24f, Size.X);
+        var h = MathF.Max(10f, Size.Y);
+        var shardCol = PresentationSettings.HighVisualEffectsEnabled
+            ? new Color(color.R * 1.25f, color.G * 1.25f, color.B * 1.25f, 1f)
+            : color;
+        for (var i = 0; i < ShardCount; i++)
+        {
+            var t = (i + 0.5f) / ShardCount;
+            var spread = (t - 0.5f) * 2f;
+            var pseudo = ((i * 73 + 17) % 11) / 10f;
+            _shards[i] = new BreakShard
+            {
+                Pos = new Vector2(t * w, h * (0.25f + pseudo * 0.5f)),
+                Vel = new Vector2(spread * (75f + pseudo * 65f), -90f - pseudo * 110f),
+                Size = 4f + (i % 3) * 2f,
+                Age = 0f,
+                Duration = 0.34f + pseudo * 0.14f,
+                Color = shardCol,
+            };
+        }
+
+        _shardsActive = true;
+        SetProcess(true);
+        QueueRedraw();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_shardsActive)
+        {
+            SetProcess(false);
+            return;
+        }
+
+        var dt = (float)Math.Clamp(delta, 0d, 0.05d);
+        var anyAlive = false;
+        for (var i = 0; i < ShardCount; i++)
+        {
+            if (_shards[i].Age >= _shards[i].Duration)
+                continue;
+
+            _shards[i].Age += dt;
+            _shards[i].Vel.Y += 460f * dt;
+            _shards[i].Pos += _shards[i].Vel * dt;
+            if (_shards[i].Age < _shards[i].Duration)
+                anyAlive = true;
+        }
+
+        QueueRedraw();
+        if (!anyAlive)
+        {
+            _shardsActive = false;
+            SetProcess(false);
+        }
+    }
+
+    public override void _Draw()
+    {
+        if (!_shardsActive)
+            return;
+
+        for (var i = 0; i < ShardCount; i++)
+        {
+            var s = _shards[i];
+            if (s.Age >= s.Duration)
+                continue;
+
+            var life = 1f - s.Age / s.Duration;
+            var sz = s.Size * (0.45f + 0.55f * life);
+            DrawRect(
+                new Rect2(s.Pos.X - sz * 0.5f, s.Pos.Y - sz * 0.5f, sz, sz),
+                new Color(s.Color.R, s.Color.G, s.Color.B, life * life),
+                true);
+        }
     }
 
     public async Task AnimateToAsync(int current, int max, float duration)

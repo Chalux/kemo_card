@@ -44,17 +44,19 @@ public sealed class UIOpenStateHandler : IStateHandler<EUIState, IUIStateContext
         bool IsCurrentRequest() => vo.StateMachine.CurrentState == EUIState.Open && requestFlag == vo.Load.PreLoadFlag;
         // 打开成功已交付给调用方（Task 完成）后，任何异常都不再把界面打成失败。
         bool published = false;
+        manager.OpenCoordinator.MarkDispatchingOpen(vo);
 
         try
         {
+            vo.Lifecycle.ReopeningCache = false;
+            vo.Lifecycle.EnteredOpen = true;
             vo.Lifecycle.OpenTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
             // 规格 ui-manager §HideBelow：全屏界面（HideBelow = true）打开时自动压入导航栈，
-            // 供 BackAsync 关闭当前并恢复上一层。此前 NavStack.Push 全仓无调用者，BackAsync 恒返回 null。
-            // 重开已打开窗口也必须提顶：先移除旧位置再压栈，BackAsync 才能按最新层级回退。
+            // 供 BackAsync 关闭当前并恢复上一层。重开已打开窗口也必须提顶；若改以 HideBelow=false 重开则移出。
+            manager.NavStack.Remove(vo.Id);
             if (vo.OpenOpt.EffectiveHideBelow)
             {
-                manager.NavStack.Remove(vo.Id);
                 manager.NavStack.Push(vo.Id);
             }
 
@@ -80,13 +82,13 @@ public sealed class UIOpenStateHandler : IStateHandler<EUIState, IUIStateContext
             // 进缓存时 RemoveChild 会触发 _ExitTree → Binder.UnbindAll 卸掉 OnClicks；重开也必须重新 InitEvent。
             // 先 ResetBindings 再 InitEvent：**已打开状态下的再次 Open** 不经过离场，旧订阅还活着，
             // 不清账就会重复订阅（Godot: "Signal 'pressed' is already connected"，账本还会留下解不掉的条目）。
-            if (vo.Runtime.Mask is IUILifecycleInvoker maskInvoker)
+            if (vo.Runtime.Mask is IMaskLifecycleInvoker maskInvoker)
             {
                 maskInvoker.InvokeResetBindings();
                 maskInvoker.InvokeInitEvent();
             }
 
-            IUILifecycleInvoker winInvoker = (IUILifecycleInvoker)win;
+            IWindowLifecycleInvoker winInvoker = (IWindowLifecycleInvoker)win;
             winInvoker.InvokeResetBindings();
             winInvoker.InvokeInitEvent();
 
@@ -98,11 +100,11 @@ public sealed class UIOpenStateHandler : IStateHandler<EUIState, IUIStateContext
             if (vo.Runtime.Mask != null)
             {
                 vo.Anim.StartMaskOpenAnim(vo.Runtime.Mask, () => { });
-                ((IUILifecycleInvoker)vo.Runtime.Mask).InvokeMaskOpen();
+                ((IMaskLifecycleInvoker)vo.Runtime.Mask).InvokeMaskOpen();
             }
 
-            ((IUILifecycleInvoker)win).InvokeOpen();
-            ((IUILifecycleInvoker?)vo.Runtime.Mask)?.InvokeMaskUIOpen();
+            ((IWindowLifecycleInvoker)win).InvokeOpen();
+            ((IMaskLifecycleInvoker?)vo.Runtime.Mask)?.InvokeMaskUIOpen();
 
             if (!IsCurrentRequest())
             {
@@ -129,6 +131,11 @@ public sealed class UIOpenStateHandler : IStateHandler<EUIState, IUIStateContext
             // published 之后界面已交付成功，回调异常不得再销毁它（见 ui 框架审查 H1）。
             if (!published && IsCurrentRequest()) vo.StateMachine.TransitionTo(EUIState.Destroy, context);
         }
-        finally { context.OpenNext(); }
+        finally
+        {
+            manager.OpenCoordinator.ClearDispatchingOpen(vo);
+            manager.OpenCoordinator.ResetCurrentOpening(vo, requestFlag);
+            context.OpenNext();
+        }
     }
 }

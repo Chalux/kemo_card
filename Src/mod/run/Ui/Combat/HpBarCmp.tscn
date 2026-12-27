@@ -34,16 +34,6 @@ anchor_bottom = 1.0
 grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 0.94, 0.78, 0.9)
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-max_value = 1.0
-value = 1.0
-show_percentage = false
 
 [node name="Value" type="Label" parent="."]
 layout_mode = 1

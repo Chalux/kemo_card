@@ -3,7 +3,8 @@ namespace KemoCard.Ui.Tests;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 
 internal static class ContentModTestHelper
 {

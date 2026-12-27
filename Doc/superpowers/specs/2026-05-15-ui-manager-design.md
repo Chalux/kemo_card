@@ -1,4 +1,4 @@
-﻿# UI 与运行时规格（框架域基础：UI 框架 / 订阅生命周期 / 事件分发 / 条件引擎 / 脚本宿主）
+# UI 与运行时规格（框架域基础：UI 框架 / 订阅生命周期 / 事件分发 / 条件引擎 / 脚本宿主）
 
 **（原「UI 管理器与 BaseUI」规格；2026-09-21 并入界面归属/订阅生命周期、事件分发器、条件系统、Mod 脚本运行时规格）**
 
@@ -16,6 +16,20 @@
 **关系**：本文承载 `Src/frame/` 跨域基础的权威规格，服从 [2026-05-11 总规格](2026-05-11-kemo-card-design.md)；战斗相关服从 [2026-07-21 战斗系统规格](2026-07-21-combat-system-design.md)；内容侧条件字段（`StoryDto.unlock` 等）与内容 Mod 管道见 [2026-05-17 内容 Mod 管道规格](2026-05-17-content-mod-manager-design.md)；Combat 域条件接入见 [2026-07-21 战斗规格](2026-07-21-combat-system-design.md) §14.7。
 
 **范围**：Godot 4.x Mono（C#）下，除 `MainRoot` 启动场景外，以 **UI 管理器** 为唯一 UI 打开入口；`BaseUI` / `BaseWin` / `BaseDlg` / `BasePge` / `BasePop` 生命周期、层级、注册表与强类型载荷；**界面归属功能 Mod 与统一订阅生命周期**（`BindingScope` / 框架级 `OnExitTree` / `IUiFacadeProvider` / `CloseByOwner`）；**类型安全事件分发**（`EventDispatcher` / `EventKey<TPayload>` / Source Generator 声明式事件表 / `GlobalEvents.Bus` / Mod 内部 `InternalBus`）；**可扩展条件求值引擎**与 Persistent / Combat 双域 CondType 注册、JSON 组合语法、Explain 结构化结果与提示模板约定；**单一 `Puerts.ScriptEnv`** 的 Mod 脚本运行时、预编译 JS 加载、窄面板沙箱与 Rebuild 重建。
+
+### 跨项目接入（2026-12-27）
+
+复制 `Src/frame`，排除 `bin`、`obj`。纯 .NET 项目可直接引用 `build/Core/Frame.Core.csproj`。Godot Mono 项目使用 .NET 8 或以上并开启隐式 using 和可空引用，在宿主项目中导入以下构建文件，路径按实际放置位置调整。
+
+```xml
+<Import Project="Src/frame/Frame.Godot.props" />
+```
+
+基础接入包含 Core 与 Godot 源码适配层，保留场景脚本路径。需要扩展时在导入前将 `FrameScripting`、`FrameLuban` 或 `FrameEventGenerator` 设为 `true`。PuerTS 内置脚本嵌入 `Frame.Scripting`，unsafe 编译仅在 `Frame.Luban` 开启。宿主无需引用本游戏的领域程序集。迁移验证入口为 `Tests/FrameSmoke/run.ps1`。
+
+宿主通过 `LocaleRegistry.Configure` 设置语言和首选回退项，通过 `AudioBusRegistry` 提供音频线路。红点可手动 `Flush`，或在 Godot 中成对调用 `RedDotUpdateNode.Attach` 和 `Detach`。条件判断仅需布尔值时用 `ConditionEvaluator.Pass` 短路求值，需要完整报告时用 `Evaluate`。框架通过 `IConditionRefs` 透传引用，物品和标记类型由领域定义。
+
+脚本宿主使用 `Seed` 和 `StreamKey`。本项目通过 `GameScriptCallContext` 保留脚本的 `runSeed`、`layer` 和大写别名。回调中请求释放会在最外层调用退出后执行。跨线程请求交还所属同步上下文，未安装调度器的宿主应在所属线程继续调用 `Tick` 或 `Dispose` 完成释放。
 
 **非范围**（各章 YAGNI 细目见 §1.2 / §14.1.2 / §15.1.2 / §16.1.2 / §17.1.2，此处只列跨域总纲）：
 - **UI**：多 `SubViewport` 套嵌与复杂对象池（首版可直接 `QueueFree`，后续可扩展池）；全项目 i18n、主题系统；编辑器内可视化「连线」注册；跨 Mod 界面复用（需要复用的部分下沉到 `frame` 组件）。
@@ -160,6 +174,13 @@ Wait → Load → PreLoad → Create → Open → Close → CloseDone → Cache 
 - **CloseDone**：从层级移除、决定缓存或销毁。
 - **Cache**：节点保持存在但移出场景树，`CacheTime = -1` 为永久缓存，`> 0` 为定时销毁，`0` 为立即销毁。
 - **Destroy**：清理资源、`QueueFree`、从 `UIVoRegistry` 移除。
+
+加载与重开的生命周期约定（2026-12-27）
+
+- 单项 C# 场景始终在主线程加载。批量额外资源按 `UIManagerInitOpt.ResourcesPerFrame` 分帧，每个请求默认每批 8 项。可用 `PrewarmAsync` 提前取得场景引用，由调用方持有。成功冷加载耗时记录在 `UILifecycleState.LastColdLoadDuration`，包括分帧等待。
+- 缓存重开在预加载中取消时，按当前缓存策略归还或销毁，避免重复播放关闭动画。首次加载尚未完成时取消则销毁。生命周期由 `EnteredOpen` 和 `ReopeningCache` 区分，时间戳仅用于计时。
+- 退出先结束待处理请求，再卸载同步上下文并排空续体。卸载后到达的续体转交宿主上下文。临时管理器退出时恢复上一个有效管理器。
+- `BaseDlg` 通过 `DialogPresentationFactory` 取得可选的每实例表现组件。项目的材质、节点路径、入场动画和音效由 `Src/domain/presentation/DialogPresentation.cs` 实现。
 
 每个 `UIVo` 持有一个 `StateMachine<EUIState, IUIStateContext>`，通过注入的 `IStateHandler` 列表驱动流转。
 
@@ -794,7 +815,7 @@ protected TFacade Facade<TFacade>() where TFacade : class;
 // 类型不符（试图拿别的功能的门面）→ 抛 InvalidOperationException，消息含 owner 与期望类型
 ```
 
-**迁移口径（实测）**：UI 目录下的 `AppRoot.Services` 访问绝大多数是读 `ContentModPipeline.Registry.Store` / 内容管线（**内容定义，属 frame 级共享数据，不是跨功能取数**）；`BaseCardItem` / `BaseCharacterItem` / 立绘加载器等组件无 `UIVo`、性质相同——这些一律**保留**，强行走门面反而是错的抽象。真正属于「本功能取数」的改为 `Facade<GlobalModController>()`（如 `SettingDlg`、`CodexDlg` 的内容仓库）。**唯一的跨功能读是 `StorySelectDlg`**（run 的界面取 `AppRoot.Services.GlobalController` 构造 `GlobalPersistentCondContext`），需要 frame 级 `IPersistentCondContext` 提供者才能干净解决，**未实现**、已在代码处注明，见 §14.12.2.1。
+**迁移口径（实测）**：UI 目录下的 `AppRoot.Services` 访问绝大多数是读 `ContentModPipeline.Registry.Store` / 内容管线（**内容定义，属 domain 级共享数据，不是跨功能取数**）；`BaseCardItem` / `BaseCharacterItem` / 立绘加载器等组件无 `UIVo`、性质相同——这些一律**保留**，强行走门面反而是错的抽象。真正属于「本功能取数」的改为 `Facade<GlobalModController>()`（如 `SettingDlg`、`CodexDlg` 的内容仓库）。**唯一的跨功能读是 `StorySelectDlg`**（run 的界面取 `AppRoot.Services.GlobalController` 构造 `GlobalPersistentCondContext`），需要 domain 级 `IPersistentCondContext` 提供者才能干净解决，**未实现**、已在代码处注明，见 §14.12.2.1。
 
 > **结论修正**：决策 3 的实际价值主要在「同一功能的取数改为类型化门面」，而不是"消灭所有 `AppRoot.Services`"。
 > **不追求一次性删掉 `AppRoot.Services`**：它仍是组合根的合法出口（`MainRoot`、`RunRuntime` 等非界面路径继续用）。本项只约束**界面**不得跨功能直取。
@@ -935,7 +956,7 @@ Mod 卸载: CloseByOwner(destroy) → 各界面走上述 Close 流程 → Unregi
 
 ##### 14.12.2.1 已知未处理的跨功能读（原 §12.2 末节）
 
-`StorySelectDlg.OnOpen` 直接取 `AppRoot.Services.GlobalController` 构造 `GlobalPersistentCondContext`（run 的界面读 global 的解锁账本）。干净解法是 frame 级 `IPersistentCondContext` 提供者；**未实现**，代码处已标注，见 §5.4。
+`StorySelectDlg.OnOpen` 直接取 `AppRoot.Services.GlobalController` 构造 `GlobalPersistentCondContext`（run 的界面读 global 的解锁账本）。干净解法是 domain 级 `IPersistentCondContext` 提供者；**未实现**，代码处已标注，见 §5.4。
 
 #### 14.12.1 实施中修正的规格问题（记录，避免重蹈）（原 §12.1）
 
@@ -963,7 +984,7 @@ Mod 卸载: CloseByOwner(destroy) → 各界面走上述 Close 流程 → Unregi
 
 - **类型安全**：每个事件 Id 绑定唯一的 `TPayload` 类型，编译期 + 运行期双重校验。
 - **调用方可追踪**：每个监听器关联 `caller` 对象，支持按 `caller` 批量取消订阅（典型场景：控制器 `Dispose` 时自动清理其所订阅）。
-- **低分配**：单监听器 `Send` 零分配且不经装箱；多监听器仅快照数组一次分配。
+- **低分配**：单监听器 `Send` 零分配且不经装箱；多监听器复用只读快照，仅在订阅集合发生变化后的首次多播重建数组。
 - **声明式注册**：通过 Source Generator 从枚举 + Attribute 生成 `EventKey` 静态字段及 `OnXxx`/`NotifyXxx` 包装方法。
 - **分层隔离**：每 Mod 独立 `InternalBus`（`BaseMod` 内），全局跨功能通信走 `GlobalEvents.Bus`。
 

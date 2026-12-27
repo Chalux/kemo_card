@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace KemoCard.Frame.Content;
 
 /// <summary>内容参数的统一解析；JSON 与内存参数使用同一文化和范围检查。</summary>
-internal static class ContentParameters
+public static class ContentParameters
 {
     #region 参数解析与合并
     public static IReadOnlyDictionary<string, object> Merge(

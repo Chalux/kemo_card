@@ -1,3 +1,4 @@
+using KemoCard.Domain.Presentation;
 using System.Linq;
 using KemoCard.Frame.Display;
 using NUnit.Framework;
@@ -5,10 +6,14 @@ using NUnit.Framework;
 namespace KemoCard.Ui.Tests;
 
 [TestFixture]
+[NonParallelizable]
 public sealed class ResolutionRegistryTests
 {
     [SetUp]
-    public void SetUp() => ResolutionRegistry.ResetToBuiltinsForTests();
+    public void SetUp() => GamePresentationDefaults.ConfigureDisplay();
+
+    [TearDown]
+    public void TearDown() => GamePresentationDefaults.ConfigureDisplay();
 
     [Test]
     public void Builtins_four_entries_labeled_as_wxh()

@@ -1,5 +1,6 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 
 namespace KemoCard.Mod.Combat;
 
@@ -309,7 +310,7 @@ public static class CombatContentValidator
             definitions.Store.TryGetGameplayEffect(raw.ToString() ?? string.Empty, out var ge) &&
             ge.DurationPolicy == EDurationPolicy.Instant &&
             ge.Modifiers.Any(m =>
-                string.Equals(m.AttributeId, KemoCard.Frame.Gas.AttributeIds.Health, StringComparison.Ordinal) &&
+                string.Equals(m.AttributeId, KemoCard.Domain.Gas.AttributeIds.Health, StringComparison.Ordinal) &&
                 m.Operation == KemoCard.Frame.Gas.EAttributeModifierOp.Add &&
                 m.Magnitude.Kind == EMagnitudeKind.Scalar &&
                 m.Magnitude.Scalar > 0f))

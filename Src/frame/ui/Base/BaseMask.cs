@@ -8,10 +8,10 @@ namespace KemoCard.Frame.UI.Base;
 /// 遮罩基类，管理遮罩的动画和事件。
 /// </summary>
 /// <remarks>
-/// 遮罩不是 <see cref="BaseUI"/> 子类（需继承 <c>Control</c>），因此按 ui-mod-binding 规格 §4.3
+/// 遮罩不是 <see cref="BaseUI"/> 子类（需继承 <c>Control</c>），因此
 /// 自行组合 <see cref="BindingScope"/> 并收敛 <c>_ExitTree</c>，语义与 <see cref="BaseUI"/> 一致。
 /// </remarks>
-public abstract partial class BaseMask : Control, IUILifecycleInvoker
+public abstract partial class BaseMask : Control, IMaskLifecycleInvoker
 {
     /// <summary>订阅登记簿：任何订阅都必须经此登记，离场统一解绑。</summary>
     protected BindingScope Binder { get; } = new();
@@ -20,35 +20,16 @@ public abstract partial class BaseMask : Control, IUILifecycleInvoker
     public EUIAnimState AnimState { get; set; } = EUIAnimState.None;
 
     /// <summary>
-    /// 取「本遮罩所属功能」的门面。语义与 <c>BaseWin.Facade&lt;T&gt;()</c> 一致（见 ui-mod-binding 规格 §5.4）。
+    /// 取「本遮罩所属功能」的门面。语义与 <c>BaseWin.Facade&lt;T&gt;()</c> 一致。
     /// </summary>
     protected TFacade Facade<TFacade>() where TFacade : class
     {
-        if (UIVo is null || string.IsNullOrEmpty(UIVo.OwnerModId))
+        if (UIVo is null)
         {
             throw new InvalidOperationException("遮罩尚未绑定 UIVo，无法解析归属门面。");
         }
 
-        var provider = UIVo.Manager.FacadeProvider;
-        if (provider is null)
-        {
-            throw new InvalidOperationException("遮罩取门面失败：组合根未注入 IUiFacadeProvider。");
-        }
-
-        var facade = provider.ResolveUiFacade(UIVo.OwnerModId);
-        if (facade is null)
-        {
-            throw new InvalidOperationException($"遮罩取门面失败：功能 '{UIVo.OwnerModId}' 未提供门面。");
-        }
-
-        if (facade is not TFacade typed)
-        {
-            throw new InvalidOperationException(
-                $"遮罩取门面类型不匹配：功能 '{UIVo.OwnerModId}' 提供的是 {facade.GetType().Name}，"
-                + $"期望 {typeof(TFacade).Name}。");
-        }
-
-        return typed;
+        return UIVo.ResolveFacade<TFacade>("遮罩");
     }
 
     public virtual void Init(UIVo uiVo) { }
@@ -83,30 +64,22 @@ public abstract partial class BaseMask : Control, IUILifecycleInvoker
     protected virtual Action? OnCloseAnim(Action done) { done(); return null; }
     protected virtual void OnUIDestroy() { }
 
-    #region IUILifecycleInvoker 显式实现
-    void IUILifecycleInvoker.InvokePreLoad(Action done, Action fail) => done();
-    void IUILifecycleInvoker.InvokeCreate() { }
-    void IUILifecycleInvoker.InvokeResetBindings() => Binder.UnbindAll();
-    void IUILifecycleInvoker.InvokeInitEvent()
+    #region IMaskLifecycleInvoker 显式实现
+    void IMaskLifecycleInvoker.InvokeResetBindings() => Binder.UnbindAll();
+    void IMaskLifecycleInvoker.InvokeInitEvent()
     {
         InitEvent();
         // 与 BaseWin 同一收口：遮罩上的装饰器订阅也随 InitEvent 绑定、随离场解绑。
         Binder.BindOwnerDecorated(UIVo, this);
         BindingScopeEvents.RebindDescendantDecoratedEvents(this);
     }
-    void IUILifecycleInvoker.InvokeOpen() => OnOpen();
-    Action? IUILifecycleInvoker.InvokeOpenAnim(Action done) => OnOpenAnim(done);
-    Action? IUILifecycleInvoker.InvokeCloseAnim(Action done) => OnCloseAnim(done);
-    void IUILifecycleInvoker.InvokeClose() => OnClose();
-    void IUILifecycleInvoker.InvokeLayerVisibleUpdate() { }
-    void IUILifecycleInvoker.InvokeOpenAnimDone() => OnOpenAnimDone();
-    void IUILifecycleInvoker.InvokeMaskOpen() => OnOpen();
-    void IUILifecycleInvoker.InvokeMaskUIOpen() => OnUIOpen();
-    void IUILifecycleInvoker.InvokeMaskOpenAnimDone() => OnOpenAnimDone();
-    void IUILifecycleInvoker.InvokeMaskClose() => OnClose();
-    void IUILifecycleInvoker.InvokeMaskUIClose() => OnUIClose();
-    void IUILifecycleInvoker.InvokeMaskUIDestroy() => OnUIDestroy();
-    Action? IUILifecycleInvoker.InvokeMaskOpenAnim(Action done) => OnOpenAnim(done);
-    Action? IUILifecycleInvoker.InvokeMaskCloseAnim(Action done) => OnCloseAnim(done);
+    void IMaskLifecycleInvoker.InvokeMaskOpen() => OnOpen();
+    void IMaskLifecycleInvoker.InvokeMaskUIOpen() => OnUIOpen();
+    void IMaskLifecycleInvoker.InvokeMaskOpenAnimDone() => OnOpenAnimDone();
+    void IMaskLifecycleInvoker.InvokeMaskClose() => OnClose();
+    void IMaskLifecycleInvoker.InvokeMaskUIClose() => OnUIClose();
+    void IMaskLifecycleInvoker.InvokeMaskUIDestroy() => OnUIDestroy();
+    Action? IMaskLifecycleInvoker.InvokeMaskOpenAnim(Action done) => OnOpenAnim(done);
+    Action? IMaskLifecycleInvoker.InvokeMaskCloseAnim(Action done) => OnCloseAnim(done);
     #endregion
 }

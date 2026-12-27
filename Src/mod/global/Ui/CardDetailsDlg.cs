@@ -1,9 +1,11 @@
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui.Comp;

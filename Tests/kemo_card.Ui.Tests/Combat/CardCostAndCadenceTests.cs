@@ -1,8 +1,11 @@
 using System.Text.Json;
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Condition;
@@ -100,6 +103,75 @@ public sealed class CardCostAndCadenceTests
         // 跳费打出 5 费：打破严格 +1 连续序列，重置为 1
         Assert.That(sim.TryApply(new PlayCardCommand(0, SlotOf("c.5"), target, "i3")).Success, Is.True);
         Assert.That(sim.CrescendoLevel, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void EvaluateHandCard_reports_crescendo_cost_reduced_and_none_for_unaffordable_or_non_interactable()
+    {
+        CardDto MakeCard(string id, int cost) => new()
+        {
+            Id = id,
+            CostType = ECostType.Energy,
+            Cost = cost,
+            TargetSide = ETargetSide.Enemy,
+            TargetScope = ETargetScope.Single,
+            TargetCount = 1,
+            SkillRefs = [new SkillRefDto { SkillId = "skill.noop" }],
+        };
+
+        var c1 = MakeCard("c.1", 1);
+        var c2 = MakeCard("c.2", 2);
+        var c3 = MakeCard("c.3", 3);
+        var registry = CombatTestHelper.CreateFullRegistry(
+            cards: new Dictionary<string, CardDto>
+            {
+                ["c.1"] = c1,
+                ["c.2"] = c2,
+                ["c.3"] = c3,
+            },
+            skills: new Dictionary<string, SkillDto> { ["skill.noop"] = new() { Id = "skill.noop" } });
+
+        var deck = new[]
+        {
+            new CardRuntimeEntry("c.1", "i1"),
+            new CardRuntimeEntry("c.2", "i2"),
+            new CardRuntimeEntry("c.3", "i3"),
+        };
+        var chars = new[]
+        {
+            CharacterBattleInstance.CreateForTests("c0", DefaultAttrs(energy: 3f), drawPile: deck),
+            CharacterBattleInstance.CreateForTests("c1", DefaultAttrs()),
+            CharacterBattleInstance.CreateForTests("c2", DefaultAttrs()),
+            CharacterBattleInstance.CreateForTests("c3", DefaultAttrs()),
+        };
+
+        using var sim = new CombatSimulation(
+            new PlayerTeamState(chars, 400),
+            new EnemyTeamState([new EnemyUnit("e0", "slime", maxHp: 500)]),
+            new CombatRuleEngine([]),
+            registry,
+            initialPhase: ECombatPhase.Player,
+            runSeed: 1);
+
+        sim.BeginNextTurn(incrementTurnsIntoWave: true);
+        chars[0].DrawCards(3);
+        var slot1 = chars[0].HandSlots.First(s => s.CardId == "c.1");
+        var slot2 = chars[0].HandSlots.First(s => s.CardId == "c.2");
+        var slot3 = chars[0].HandSlots.First(s => s.CardId == "c.3");
+
+        // 打出 1 费后，剩余能量 2；2 费卡为 CrescendoContinuation，3 费卡因能量不足为 None。
+        Assert.That(sim.TryApply(new PlayCardCommand(0, slot1.SlotIndex, [new CombatTargetRef(ECombatSide.Enemy, 0)], "i1")).Success, Is.True);
+        var info2 = CardCostCalculator.EvaluateHandCard(sim, 0, slot2, c2, canInteract: true);
+        Assert.That(info2, Is.EqualTo(new HandCardCostInfo(2, EHandCardSynergy.CrescendoContinuation)));
+        var info2Disabled = CardCostCalculator.EvaluateHandCard(sim, 0, slot2, c2, canInteract: false);
+        Assert.That(info2Disabled, Is.EqualTo(new HandCardCostInfo(2, EHandCardSynergy.None)));
+        var info3Unaffordable = CardCostCalculator.EvaluateHandCard(sim, 0, slot3, c3, canInteract: true);
+        Assert.That(info3Unaffordable, Is.EqualTo(new HandCardCostInfo(3, EHandCardSynergy.None)));
+
+        // 给 3 费卡临时减费 -2（实际 1 费 <= 剩余 2 费且 != 1+1）=> CostReduced。
+        sim.AddTempCardModifier("i3", new CombatSimulation.TempCardModifier(CostDelta: -2));
+        var info3Reduced = CardCostCalculator.EvaluateHandCard(sim, 0, slot3, c3, canInteract: true);
+        Assert.That(info3Reduced, Is.EqualTo(new HandCardCostInfo(1, EHandCardSynergy.CostReduced)));
     }
 
     [Test]

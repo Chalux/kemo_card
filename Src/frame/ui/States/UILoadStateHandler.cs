@@ -35,14 +35,39 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
             && (!GodotObject.IsInstanceValid(cachedMask) || cachedMask.IsQueuedForDeletion()))
         {
             vo.Runtime.Mask = null;
+            vo.Runtime.LoadedMaskPath = null;
         }
 
-        // 需要遮罩但缓存遮罩缺失/失效时，不能走“只挂载旧 UI”的缓存快路径，转为冷加载重建。
-        bool maskExpected = vo.OpenOpt.Mask != null && !string.IsNullOrEmpty(vo.OpenOpt.Mask.Runtime);
-        bool maskMissing = maskExpected
+        string? expectedMaskPath = null;
+        if (vo.OpenOpt.Mask != null && !string.IsNullOrEmpty(vo.OpenOpt.Mask.Runtime))
+        {
+            expectedMaskPath = context?.UIManager.GetPath(vo.OpenOpt.Mask.Runtime);
+            if (string.IsNullOrEmpty(expectedMaskPath))
+            {
+                expectedMaskPath = null;
+            }
+        }
+
+        // 遮罩被取消时及时释放旧遮罩；遮罩路径变化或缺失时走冷加载重建。
+        if (hasCache && expectedMaskPath == null && vo.Runtime.Mask != null)
+        {
+            var oldMask = vo.Runtime.Mask;
+            vo.Runtime.Mask = null;
+            vo.Runtime.LoadedMaskPath = null;
+            if (GodotObject.IsInstanceValid(oldMask))
+            {
+                oldMask.GetParent()?.RemoveChild(oldMask);
+                if (!oldMask.IsQueuedForDeletion())
+                    oldMask.QueueFree();
+            }
+        }
+
+        bool maskExpected = expectedMaskPath != null;
+        bool maskMismatch = maskExpected
             && (vo.Runtime.Mask == null || !GodotObject.IsInstanceValid(vo.Runtime.Mask)
-                || vo.Runtime.Mask.IsQueuedForDeletion());
-        if (hasCache && maskMissing)
+                || vo.Runtime.Mask.IsQueuedForDeletion()
+                || !string.Equals(vo.Runtime.LoadedMaskPath, expectedMaskPath, StringComparison.Ordinal));
+        if (hasCache && maskMismatch)
         {
             BaseWin? staleUi = vo.Runtime.UI;
             if (staleUi != null && GodotObject.IsInstanceValid(staleUi))
@@ -51,10 +76,26 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
                 if (!staleUi.IsQueuedForDeletion())
                     staleUi.QueueFree();
             }
+            if (vo.Runtime.Mask is { } staleMask && GodotObject.IsInstanceValid(staleMask))
+            {
+                staleMask.GetParent()?.RemoveChild(staleMask);
+                if (!staleMask.IsQueuedForDeletion())
+                    staleMask.QueueFree();
+            }
             vo.Runtime.UI = null;
+            vo.Runtime.Mask = null;
+            vo.Runtime.LoadedMaskPath = null;
             hasCache = false;
         }
 
+        vo.Lifecycle.ReopeningCache = hasCache &&
+            (fromState == EUIState.Cache || vo.Lifecycle.ReopeningCache);
+        // 被新请求替代的首次预加载已持有节点，但尚未执行 Create，不能跳过初始化。
+        if (hasCache && fromState == EUIState.PreLoad && !vo.Lifecycle.ReopeningCache && !vo.Lifecycle.EnteredOpen)
+        {
+            vo.StateMachine.TransitionTo(EUIState.PreLoad, context, OpenTransitionData.FirstOpen);
+            return;
+        }
         switch (fromState)
         {
             case EUIState.Cache:
@@ -81,10 +122,12 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
                 break;
         }
 
-        _ = LoadAsync(context, fromState);
+        vo.Lifecycle.EnteredOpen = false;
+        vo.Lifecycle.OpenTime = 0;
+        _ = LoadAsync(context);
     }
 
-    private static async Task LoadAsync(IUIStateContext? context, EUIState fromState)
+    private static async Task LoadAsync(IUIStateContext? context)
     {
         UIVo? vo = context?.UIVo;
         if (vo == null) return;
@@ -92,13 +135,14 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
         UIManager? manager = context?.UIManager;
         if (manager == null) return;
 
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
         int loadFlag = vo.Load.IncrementLoadFlag();
         var token = vo.Load.LoadToken.Token;
 
         try
         {
             List<string> scenePaths = [manager.GetPath(vo.Id)];
-            List<string>? preloadPaths = null;
+            string[]? preloadPaths = null;
             vo.Load.HasMaskLoaded = false;
             // 真正走冷加载时替换上一轮预加载资源引用；缓存命中不经过这里，保留旧引用供复用。
             vo.Load.PreloadedResources.Clear();
@@ -118,7 +162,7 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
                 string[]? extra = vo.OpenOpt.PreLoadResList(vo);
                 if (extra is not null && extra.Length > 0)
                 {
-                    preloadPaths = [.. extra];
+                    preloadPaths = extra;
                 }
             }
 
@@ -138,7 +182,7 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
 
             if (preloadPaths is not null)
             {
-                Resource?[] preloads = await UIResourceLoader.LoadResourcesAsync(preloadPaths, token);
+                Resource?[] preloads = await UIResourceLoader.LoadBatchesAsync(preloadPaths, manager.ResourcesPerFrame, manager.NextLoadFrame, token);
                 if (loadFlag != vo.Load.LoadFlag || vo.StateMachine.CurrentState != EUIState.Load)
                 {
                     return;
@@ -173,17 +217,22 @@ public sealed class UILoadStateHandler : IStateHandler<EUIState, IUIStateContext
                 if (maskNode is BaseMask mask)
                 {
                     vo.Runtime.Mask = mask;
+                    vo.Runtime.LoadedMaskPath = scenePaths[1];
                 }
                 else
                 {
+                    vo.Runtime.LoadedMaskPath = null;
                     maskNode?.QueueFree();
                 }
             }
+            else
+            {
+                vo.Runtime.LoadedMaskPath = null;
+            }
 
-            OpenTransitionData transitionData = fromState == EUIState.Close
-                ? OpenTransitionData.CloseOpen
-                : OpenTransitionData.FirstOpen;
-            vo.StateMachine.TransitionTo(EUIState.PreLoad, context, transitionData);
+            vo.Lifecycle.LastColdLoadDuration = System.Diagnostics.Stopwatch.GetElapsedTime(started);
+            // 冷加载实例化了全新的 BaseWin/BaseMask，必须走 FirstOpen → Create 完成 OnCreate 与 mask.Init。
+            vo.StateMachine.TransitionTo(EUIState.PreLoad, context, OpenTransitionData.FirstOpen);
         }
         catch (OperationCanceledException)
         {

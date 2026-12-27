@@ -1,7 +1,9 @@
+using KemoCard.Domain.Presentation;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Audio;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Audio;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Frame.UI.Def;
@@ -39,6 +41,7 @@ public partial class HandSlotCmp : BaseCmp
     private CombatTargetRef? _previewTarget;
     private Vector2 _home;
     private float _angle;
+    private float _spreadOffsetX;
     private bool _hasFanPose;
     private bool _dragging;
     private bool _hovered;
@@ -76,10 +79,23 @@ public partial class HandSlotCmp : BaseCmp
         UpdateLift(false);
     }
 
+    /// <summary>邻牌悬停时由 <see cref="HandFan"/> 驱动的水平让位偏移（纯视觉，不改布局坐标）。</summary>
+    public void SetFanSpreadOffset(float offsetX)
+    {
+        if (MathF.Abs(_spreadOffsetX - offsetX) <= 0.01f)
+            return;
+
+        _spreadOffsetX = offsetX;
+        if (!_dragging && _returnTween?.IsRunning() != true)
+            UpdateLift(true);
+    }
+
     private void UpdateLift(bool animate)
     {
         var lifted = _hovered || _dragging;
-        var offset = lifted ? new Vector2(0f, -40f).Rotated(-Rotation) : Vector2.Zero;
+        var offset = lifted
+            ? new Vector2(0f, -40f).Rotated(-Rotation)
+            : MathF.Abs(_spreadOffsetX) > 0.01f ? new Vector2(_spreadOffsetX, 0f).Rotated(-Rotation) : Vector2.Zero;
         var rotation = lifted ? -Rotation : 0f;
         var scale = Vector2.One * (lifted ? 1.28f : 1f);
         var bright = lifted ? 1.06f : 1f;
@@ -112,6 +128,9 @@ public partial class HandSlotCmp : BaseCmp
         _poseTween?.Kill();
         _returnTween?.Kill();
         _dragging = true;
+        _spreadOffsetX = 0f;
+        (GetParent() as HandFan)?.SetHoveredSlot(null);
+        _card?.SetExternalHoverFx(false);
         Position = _home;
         Rotation = _angle;
         Sound.PlayCue(SoundCues.CardDragStart);
@@ -153,7 +172,7 @@ public partial class HandSlotCmp : BaseCmp
         _card.EnableHoverTip = true;
         _card.EnableLongPress = true;
         _card.EnableHoverJuice = false;
-        _card.PreferTipSide = Frame.Content.Keywords.TipSide.Right;
+        _card.PreferTipSide = Domain.Content.Keywords.TipSide.Right;
     }
 
     protected override void InitEvent()
@@ -171,7 +190,11 @@ public partial class HandSlotCmp : BaseCmp
             if (_hovered && !wasHovered && !_dragging && HasCard)
                 Sound.PlayCue(SoundCues.CardHover, pitchScale: 0.94f + Math.Clamp(SlotIndex, 0, 8) * 0.025f);
             if (!_dragging)
+            {
+                (GetParent() as HandFan)?.SetHoveredSlot(_hovered && HasCard ? this : null);
+                _card?.SetExternalHoverFx(_hovered && HasCard);
                 UpdateLift(true);
+            }
         };
     }
 
@@ -180,10 +203,12 @@ public partial class HandSlotCmp : BaseCmp
         if (_card == null)
             return;
 
+        (GetParent() as HandFan)?.SetHoveredSlot(null);
         _card.Clicked = null;
         _card.LongPressed = null;
         _card.Hovered = null;
         _hovered = _dragging = false;
+        _spreadOffsetX = 0f;
         _hasFanPose = false;
         _liftTween?.Kill();
         _returnTween?.Kill();
@@ -193,15 +218,17 @@ public partial class HandSlotCmp : BaseCmp
     public void Clear()
     {
         _hasFanPose = false;
+        _spreadOffsetX = 0f;
         _poseTween?.Kill();
         Bind(-1, -1, null, null, false, false);
     }
 
-    public void Bind(int characterIndex, int slotIndex, string? runtimeInstanceId, CardDto? card, bool pending, bool interactable, string ownerName = "", int? costOverride = null, CombatSimulation? simulation = null)
+    public void Bind(int characterIndex, int slotIndex, string? runtimeInstanceId, CardDto? card, bool pending, bool interactable, string ownerName = "", int? costOverride = null, CombatSimulation? simulation = null, Color? synergyColor = null)
     {
         if (RuntimeInstanceId != runtimeInstanceId)
         {
             _dragging = _hovered = false;
+            _spreadOffsetX = 0f;
             _returnTween?.Kill();
             SetFanPose(_home, _angle);
         }
@@ -227,6 +254,10 @@ public partial class HandSlotCmp : BaseCmp
             _card.SetData(HasCard ? card : null, resolver);
             if (HasCard && card is not null && costOverride.HasValue && card.CostType == ECostType.Energy)
                 _card.SetCostOverride(card.CostType, costOverride.Value);
+            if (HasCard && interactable && synergyColor is { } col)
+                _card.SetSynergyHighlight(col, 1f);
+            else
+                _card.SetSynergyHighlight(Colors.Transparent, 0f);
             _card.Modulate = _card.Modulate with { A = interactable || !HasCard ? 1f : 0.7f };
         }
 
@@ -316,7 +347,13 @@ public partial class HandSlotCmp : BaseCmp
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         tween.TweenProperty(_card, Control.PropertyName.Rotation.ToString(), originRotation + 0.22f, duration)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-        tween.TweenProperty(_card, CanvasItem.PropertyName.Modulate.ToString(), originModulate with { A = 0f }, duration);
+        var flashColor = PresentationSettings.HighVisualEffectsEnabled
+            ? new Color(1.45f, 1.35f, 1.15f, originModulate.A)
+            : originModulate;
+        tween.TweenProperty(_card, CanvasItem.PropertyName.Modulate.ToString(), flashColor, duration * 0.22f)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(_card, CanvasItem.PropertyName.Modulate.ToString(), originModulate with { A = 0f }, duration * 0.78f)
+            .SetDelay(duration * 0.22f);
         try
         {
             await UnitTweens.AwaitTweenAsync(this, tween);

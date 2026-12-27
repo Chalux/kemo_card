@@ -1,0 +1,24 @@
+<Project>
+  <!--
+    Godot 适配层随宿主编译以保留 res:// 脚本绑定。模块按需引用，默认只启用 Core 和 Godot。
+    宿主前提：
+      1. 保留 Src/frame 内部相对目录布局；
+      2. 默认启用 ImplicitUsings 与 Nullable（未显式设置时由下方默认值兜底）；
+      3. 事件源生成器约定 MVC 核心命名空间为 KemoCard.Frame.Mvc；
+      4. FrameScripting / FrameLuban / FrameEventGenerator 开关仅针对纯框架宿主可选关闭。
+  -->
+  <PropertyGroup>
+    <ImplicitUsings Condition="'$(ImplicitUsings)' == ''">enable</ImplicitUsings>
+    <Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="$(MSBuildThisFileDirectory)**/*.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ui/**/*.cs" Exclude="$(MSBuildThisFileDirectory)ui/BindingScope.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)audio/IAudioCueSynth.cs;$(MSBuildThisFileDirectory)audio/SoundManager.cs;$(MSBuildThisFileDirectory)locale/LocaleSettingsApplier.cs;$(MSBuildThisFileDirectory)display/DisplaySettingsApplier.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)notification/RedDotCmp.cs;$(MSBuildThisFileDirectory)notification/RedDotUpdateNode.cs;$(MSBuildThisFileDirectory)util/UIResourceLoader.cs" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)build/Core/Frame.Core.csproj" />
+    <ProjectReference Condition="'$(FrameScripting)' == 'true'" Include="$(MSBuildThisFileDirectory)build/Scripting/Frame.Scripting.csproj" />
+    <ProjectReference Condition="'$(FrameLuban)' == 'true'" Include="$(MSBuildThisFileDirectory)build/Luban/Frame.Luban.csproj" />
+    <ProjectReference Condition="'$(FrameEventGenerator)' == 'true'" Include="$(MSBuildThisFileDirectory)mvc/Generators/KemoCard.Mvc.Generators/KemoCard.Mvc.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

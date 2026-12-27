@@ -1,7 +1,9 @@
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests;
@@ -31,7 +33,7 @@ public sealed class DomainLoggerAppLogAdapterTests
     public void ContentModLogger_uses_ContentMod_category_without_duplicate_prefix()
     {
         var recording = new RecordingAppLog();
-        var logger = new GodotContentModLogger(recording);
+        var logger = new AppLogContentModLogger(recording);
 
         logger.LogSkipped(new ModSkipEntry("mod.a", ModSkipReason.InvalidManifest, "bad"));
         logger.LogConflict(new ContentIdConflictEntry(EContentCategory.Card, "strike", "winner", "loser"));

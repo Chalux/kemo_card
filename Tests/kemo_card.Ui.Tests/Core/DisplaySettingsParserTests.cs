@@ -1,3 +1,4 @@
+using KemoCard.Domain.Presentation;
 using System.Collections.Generic;
 using KemoCard.Frame.Display;
 using KemoCard.Frame.Locale;
@@ -6,20 +7,21 @@ using NUnit.Framework;
 namespace KemoCard.Ui.Tests;
 
 [TestFixture]
+[NonParallelizable]
 public sealed class DisplaySettingsParserTests
 {
     [SetUp]
     public void SetUp()
     {
-        ResolutionRegistry.ResetToBuiltinsForTests();
-        LocaleRegistry.ResetToBuiltinsForTests();
+        GamePresentationDefaults.ConfigureDisplay();
+        GamePresentationDefaults.ConfigureLocales();
     }
 
     [TearDown]
     public void TearDown()
     {
-        ResolutionRegistry.ResetToBuiltinsForTests();
-        LocaleRegistry.ResetToBuiltinsForTests();
+        GamePresentationDefaults.ConfigureDisplay();
+        GamePresentationDefaults.ConfigureLocales();
     }
 
     [Test]

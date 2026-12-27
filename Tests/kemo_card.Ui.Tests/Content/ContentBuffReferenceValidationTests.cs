@@ -1,6 +1,8 @@
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Mod.Combat.Condition;
 using NUnit.Framework;
 

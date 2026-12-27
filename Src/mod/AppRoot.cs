@@ -58,6 +58,15 @@ public static class AppRoot
 
         try
         {
+            KemoCard.Mod.Run.RunRuntime.ClearCurrent();
+        }
+        catch (Exception)
+        {
+            // 退出/热重载路径上忽略会话清理异常
+        }
+
+        try
+        {
             services.TranslationLoader?.ClearRegistered();
         }
         catch (Exception)

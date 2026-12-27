@@ -2,6 +2,15 @@ namespace KemoCard.Frame.Condition;
 
 public static class ConditionEvaluator
 {
+    private const int MaxDepth = 64;
+
+    /// <summary>仅判断通过与否，短路求值，不生成提示和叶子报告。</summary>
+    public static bool Pass<TContext>(ConditionNode root, TContext context, ConditionRegistry<TContext> registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        return EvalNode(root, context, registry, null, 0);
+    }
+
     public static ConditionEvalResult Evaluate<TContext>(
         ConditionNode root,
         TContext context,
@@ -11,7 +20,7 @@ public static class ConditionEvaluator
         ArgumentNullException.ThrowIfNull(registry);
 
         var leaves = new List<LeafResult>();
-        var passed = EvalNode(root, context, registry, leaves);
+        var passed = EvalNode(root, context, registry, leaves, depth: 0);
         return new ConditionEvalResult { Passed = passed, Leaves = leaves };
     }
 
@@ -19,17 +28,26 @@ public static class ConditionEvaluator
         ConditionNode node,
         TContext context,
         ConditionRegistry<TContext> registry,
-        List<LeafResult> leaves)
+        List<LeafResult>? leaves,
+        int depth)
     {
+        ArgumentNullException.ThrowIfNull(node);
+        if (depth > MaxDepth)
+        {
+            throw new InvalidOperationException($"条件树深度超过上限 {MaxDepth}（可能存在循环引用）。");
+        }
+
         switch (node)
         {
             case AndNode and:
             {
+                ArgumentNullException.ThrowIfNull(and.Children);
                 var ok = true;
-                foreach (var child in and.Children)
+                for (int i = 0; i < and.Children.Count; i++)
                 {
-                    if (!EvalNode(child, context, registry, leaves))
+                    if (!EvalNode(and.Children[i], context, registry, leaves, depth + 1))
                     {
+                        if (leaves is null) return false;
                         ok = false;
                     }
                 }
@@ -38,11 +56,13 @@ public static class ConditionEvaluator
             }
             case OrNode or:
             {
+                ArgumentNullException.ThrowIfNull(or.Children);
                 var ok = false;
-                foreach (var child in or.Children)
+                for (int i = 0; i < or.Children.Count; i++)
                 {
-                    if (EvalNode(child, context, registry, leaves))
+                    if (EvalNode(or.Children[i], context, registry, leaves, depth + 1))
                     {
+                        if (leaves is null) return true;
                         ok = true;
                     }
                 }
@@ -57,7 +77,7 @@ public static class ConditionEvaluator
                 }
 
                 var data = handler.Check(leaf.Args, context);
-                leaves.Add(new LeafResult
+                leaves?.Add(new LeafResult
                 {
                     CondType = handler.Id,
                     Passed = data.Passed,

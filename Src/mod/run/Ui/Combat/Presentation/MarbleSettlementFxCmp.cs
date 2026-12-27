@@ -1,7 +1,8 @@
+using KemoCard.Domain.Presentation;
 using KemoCard.Frame.Locale;
 using Godot;
 using KemoCard.Fixed.Godot;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Global.Ui.Themes;
@@ -72,7 +73,7 @@ public partial class MarbleSettlementFxCmp : BaseCmp
     private static float T6 => T5 + CombatAnimationTiming.MarbleSettlementExit;
 
     /// <summary>结算卡片的小数保留一位，缩写保留两位。</summary>
-    public static string FormatNumber(float value, string locale = LocaleSettingKeys.DefaultLanguage) =>
+    public static string FormatNumber(float value, string locale = GamePresentationDefaults.Language) =>
         StringsUtil.FormatNumber(Math.Round(Math.Max(0d, value), 1), locale);
 
     public Task PlayAsync(Vector2 fromGlobal, MarbleSettlementRevealEvent evt, AudioStreamPlayer? sfx = null) =>

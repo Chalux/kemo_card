@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
-using KemoCard.Frame.Gas.Executions;
+using KemoCard.Domain.Gas;
+using KemoCard.Domain.Gas.Executions;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Gas;
 using KemoCard.Mod.Combat.Marble;
@@ -957,7 +959,7 @@ public sealed class SkillActionExecutor
     /// 点选出的目标；buff 钩子缺省落在持有者自身）。
     /// </summary>
     /// <remarks>
-    /// 写属性 <b>base</b> 值（<see cref="KemoCard.Frame.Gas.AbilitySystemComponent.SetBaseValue"/>）：
+    /// 写属性 <b>base</b> 值（<see cref="KemoCard.Domain.Gas.AbilitySystemComponent.SetBaseValue"/>）：
     /// 增加基础授予量，聚合后的可用余额由 Aggregator 的消耗记录扣减；不能把 current 的修饰值再写入 base。
     /// </remarks>
     private static void ApplyGainShield(

@@ -1,7 +1,10 @@
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Presentation;
@@ -157,7 +160,7 @@ public sealed class CombatTauntMarkTests
     }
 
     private static CombatSimulation CreateCoreTauntSim(
-        KemoCard.Frame.Content.GameDefinitionRegistry registry,
+        KemoCard.Domain.Content.GameDefinitionRegistry registry,
         IReadOnlyList<EnemyUnit> enemies,
         BattleDto? battle = null,
         int characterCount = 1,

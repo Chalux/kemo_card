@@ -1,9 +1,12 @@
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Frame.UI;
 using KemoCard.Mod.Combat.Condition;
 using KemoCard.Mod.Global;
@@ -165,7 +168,7 @@ public sealed class ModFactory
 
     /// <summary>
     /// 内容加载报告有异常（跳过 / 冲突 / 校验剔除 / 脚本错误）时汇总一条告警日志；
-    /// 明细由 <see cref="GodotContentModLogger"/> 逐条输出，这里只给一行可读摘要。
+    /// 明细由 <see cref="AppLogContentModLogger"/> 逐条输出，这里只给一行可读摘要。
     /// </summary>
     private static void LogContentReportIssues(IAppLog appLog, ContentLoadReport report)
     {
@@ -203,7 +206,7 @@ public sealed class ModFactory
         var appLog = new StaticAppLogBridge();
         var registry = new GameDefinitionRegistry();
         var catalog = new ModScriptCatalog();
-        var scriptRuntime = new ModScriptRuntime(catalog, registry, new AppLogModScriptLogger(appLog));
+        var scriptRuntime = new ModScriptRuntime(catalog, new AppLogModScriptLogger(appLog));
         try
         {
             var prewarmer = new ModScriptPrewarmer(scriptRuntime, registry);
@@ -211,7 +214,7 @@ public sealed class ModFactory
             var pipeline = new ContentModPipeline(
                 context.ContentModRootDirectory,
                 registry,
-                new GodotContentModLogger(appLog),
+                new AppLogContentModLogger(appLog),
                 new NullContentModUserNotifier(),
                 scriptRuntime,
                 catalog,
@@ -236,10 +239,10 @@ public sealed class ModFactory
                 pipeline,
                 scriptRuntime,
                 new PuertsContentEffectScriptHost(scriptRuntime, registry),
-                new StoryScriptInvoker(scriptRuntime, registry),
-                new EventScriptInvoker(scriptRuntime, registry),
-                new BattleScriptInvoker(scriptRuntime, registry),
-                new EnemyAiScriptInvoker(scriptRuntime, registry),
+                new StoryScriptInvoker(scriptRuntime),
+                new EventScriptInvoker(scriptRuntime),
+                new BattleScriptInvoker(scriptRuntime),
+                new EnemyAiScriptInvoker(scriptRuntime),
                 translationLoader);
         }
         catch

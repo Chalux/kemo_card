@@ -1,7 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using KemoCard.Frame.Condition;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Condition;
+using KemoCard.Domain.Content.Definitions;
 
 namespace KemoCard.Mod.Combat.Condition;
 

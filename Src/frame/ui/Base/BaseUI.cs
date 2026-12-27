@@ -5,7 +5,7 @@ using KemoCard.Frame.UI.Def;
 namespace KemoCard.Frame.UI.Base;
 
 /// <summary>
-/// 基础 UI 类：所有界面都应继承自此类（无法继承的节点类型见 ui-mod-binding 规格 §4.3 的 6 行模式）。
+/// 基础 UI 类：所有界面都应继承自此类（无法继承的节点类型可自行组合 BindingScope）。
 /// </summary>
 /// <remarks>
 /// 订阅生命周期由框架统一负责：子类把订阅登记进 <see cref="Binder"/>，框架在离场时一次解绑。
@@ -77,18 +77,18 @@ public abstract partial class BaseUI : Control, IUIMeta
 
     /// <summary>
     /// 框架级离场生命周期：子类只做<b>非订阅类</b>清理。
-    /// 订阅一律走 <see cref="Binder"/>，否则会漏出框架之外（ui-mod-binding 规格 §2.2 缺陷的成因）。
+    /// 订阅一律走 <see cref="Binder"/>，否则会漏出框架之外（否则重开缓存时易遗漏解绑/重绑）。
     /// </summary>
     protected virtual void OnExitTree()
     {
     }
 
     /// <summary>
-    /// 清空订阅账本，供框架在重新 <see cref="IUILifecycleInvoker.InvokeInitEvent"/> 之前调用。
+    /// 清空订阅账本，供框架在重新 <see cref="IWindowLifecycleInvoker.InvokeInitEvent"/> 之前调用。
     /// </summary>
     /// <remarks>
     /// 与离场解绑（<see cref="_ExitTree"/>）语义相同，差别只在于**调用时机**：界面已打开时被再次
-    /// Open 不会离场，此时不清账就会重复订阅。见 <see cref="IUILifecycleInvoker.InvokeResetBindings"/>。
+    /// Open 不会离场，此时不清账就会重复订阅。见 <see cref="IWindowLifecycleInvoker.InvokeResetBindings"/>。
     /// </remarks>
     internal void ResetBindings() => Binder.UnbindAll();
 

@@ -1,4 +1,5 @@
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Gas;
@@ -69,5 +70,19 @@ public sealed class GameplayTagTests
         container.AddGrantedTag("debuff.weak");
 
         Assert.That(container.HasAll(["state", "debuff"]), Is.True);
+    }
+
+    [Test]
+    public void HasAncestorTag_matches_exact_and_ancestor_tags_only()
+    {
+        var container = new GameplayTagContainer();
+        container.AddTag("a.b");
+        container.AddGrantedTag("x.y.z");
+
+        Assert.That(container.HasAncestorTag("a.b"), Is.True);
+        Assert.That(container.HasAncestorTag("a.b.c"), Is.True);
+        Assert.That(container.HasAncestorTag("a"), Is.False);
+        Assert.That(container.HasAncestorTag("x.y.z"), Is.True);
+        Assert.That(container.HasAncestorTag("x.y"), Is.False);
     }
 }

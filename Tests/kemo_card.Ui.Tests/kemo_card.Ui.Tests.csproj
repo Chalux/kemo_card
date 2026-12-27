@@ -13,5 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\kemo_card.csproj" />
+    <ProjectReference Include="..\..\Src\frame\mvc\Generators\KemoCard.Mvc.Generators\KemoCard.Mvc.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

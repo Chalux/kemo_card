@@ -1,7 +1,8 @@
 using Godot;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Frame.UI;
 using KemoCard.Mod.Global.Condition;
 using KemoCard.Mod.Global.Def;
@@ -258,5 +259,12 @@ public static class RunRuntime
         _current?.Dispose();
         _current = null;
         SaveService.Delete();
+    }
+
+    /// <summary>退出或场景卸载时清理当前内存会话（不删除磁盘存档）。</summary>
+    public static void ClearCurrent()
+    {
+        _current?.Dispose();
+        _current = null;
     }
 }

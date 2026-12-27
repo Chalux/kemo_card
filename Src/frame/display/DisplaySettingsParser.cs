@@ -27,9 +27,10 @@ public static class DisplaySettingsParser
     private static string ReadWindowMode(IReadOnlyDictionary<string, string> settings)
     {
         if (settings.TryGetValue(DisplaySettingKeys.WindowMode, out var raw)
-            && !string.IsNullOrWhiteSpace(raw)
-            && WindowModeIds.IsKnown(raw))
-            return raw;
+            && WindowModeIds.TryNormalize(raw, out var canonical))
+        {
+            return canonical;
+        }
         return WindowModeIds.Windowed;
     }
 
@@ -37,22 +38,26 @@ public static class DisplaySettingsParser
     {
         if (settings.TryGetValue(DisplaySettingKeys.Resolution, out var raw)
             && !string.IsNullOrWhiteSpace(raw)
-            && ResolutionRegistry.TryGet(raw, out _))
-            return raw;
-        return DisplaySettingKeys.DefaultResolutionId;
+            && ResolutionRegistry.TryGet(raw.Trim(), out var entry))
+            return entry.Id;
+        var configuredDefault = ResolutionRegistry.DefaultId;
+        return string.IsNullOrEmpty(configuredDefault)
+            ? DisplaySettingKeys.DefaultResolutionId
+            : configuredDefault;
     }
 
     private static bool ReadVSync(IReadOnlyDictionary<string, string> settings)
     {
         if (!settings.TryGetValue(DisplaySettingKeys.VSync, out var raw) || string.IsNullOrWhiteSpace(raw))
             return DisplaySettingKeys.DefaultVSync;
-        if (raw.Equals("1", StringComparison.OrdinalIgnoreCase)
-            || raw.Equals("true", StringComparison.OrdinalIgnoreCase)
-            || raw.Equals("yes", StringComparison.OrdinalIgnoreCase))
+        var trimmed = raw.Trim();
+        if (trimmed.Equals("1", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("true", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("yes", StringComparison.OrdinalIgnoreCase))
             return true;
-        if (raw.Equals("0", StringComparison.OrdinalIgnoreCase)
-            || raw.Equals("false", StringComparison.OrdinalIgnoreCase)
-            || raw.Equals("no", StringComparison.OrdinalIgnoreCase))
+        if (trimmed.Equals("0", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("false", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("no", StringComparison.OrdinalIgnoreCase))
             return false;
         return DisplaySettingKeys.DefaultVSync;
     }
@@ -60,19 +65,19 @@ public static class DisplaySettingsParser
     private static int ReadMaxFps(IReadOnlyDictionary<string, string> settings)
     {
         if (settings.TryGetValue(DisplaySettingKeys.MaxFps, out var raw)
-            && int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var fps)
+            && int.TryParse(raw?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var fps)
             && fps >= 0
             && MaxFpsRegistry.TryGet(fps, out _))
             return fps;
-        return DisplaySettingKeys.DefaultMaxFps;
+        return MaxFpsRegistry.All.Count > 0 ? MaxFpsRegistry.DefaultLimit : DisplaySettingKeys.DefaultMaxFps;
     }
 
     private static string ReadLanguage(IReadOnlyDictionary<string, string> settings)
     {
         if (settings.TryGetValue(LocaleSettingKeys.Language, out var raw)
             && !string.IsNullOrWhiteSpace(raw)
-            && LocaleRegistry.TryGet(raw, out _))
-            return raw;
+            && LocaleRegistry.TryGet(raw.Trim(), out var entry))
+            return entry.Code;
         return LocaleSettingKeys.DefaultLanguage;
     }
 }

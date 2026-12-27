@@ -1,5 +1,6 @@
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Run;
 using KemoCard.Mod.Run.Save;

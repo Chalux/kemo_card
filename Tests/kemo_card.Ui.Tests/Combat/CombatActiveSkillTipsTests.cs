@@ -1,4 +1,4 @@
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Run.Ui.CombatUi;
 using NUnit.Framework;

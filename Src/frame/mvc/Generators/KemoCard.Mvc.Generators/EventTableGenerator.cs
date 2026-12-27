@@ -14,12 +14,16 @@ namespace KemoCard.Mvc.Generators;
 /// 解析带 <c>[EventTable]</c> 的 partial 表类与其枚举上的 <c>[EventPayload]</c> 标注，
 /// 生成 <c>EventKey</c> 静态字段以及对应 Mod 的 On*/Notify* 包装方法。
 /// </summary>
+/// <remarks>
+/// 固定约定：框架 MVC 核心命名空间为 <c>KemoCard.Frame.Mvc</c>（重命名该命名空间时需同步更新本常量）。
+/// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class EventTableGenerator : IIncrementalGenerator
 {
-    private const string EventTableAttributeName = "KemoCard.Frame.Mvc.EventTableAttribute";
-    private const string EventPayloadAttributeName = "KemoCard.Frame.Mvc.EventPayloadAttribute";
-    private const string BaseModFullName = "KemoCard.Frame.Mvc.BaseMod";
+    private const string MvcNamespace = "KemoCard.Frame.Mvc";
+    private const string EventTableAttributeName = MvcNamespace + ".EventTableAttribute";
+    private const string EventPayloadAttributeName = MvcNamespace + ".EventPayloadAttribute";
+    private const string BaseModFullName = MvcNamespace + ".BaseMod";
 
     private static readonly DiagnosticDescriptor NotPartial = new(
         "KMV001",
@@ -40,7 +44,7 @@ public sealed class EventTableGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor NotBaseMod = new(
         "KMV003",
         "EventTable 的 ModType 必须派生自 BaseMod",
-        "事件表 '{0}' 的 ModType 参数 '{1}' 不是 KemoCard.Frame.Mvc.BaseMod 的子类",
+        "事件表 '{0}' 的 ModType 参数 '{1}' 不是 BaseMod 的子类",
         "KemoCard.Mvc",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -93,6 +97,14 @@ public sealed class EventTableGenerator : IIncrementalGenerator
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    private static readonly DiagnosticDescriptor CrossAssemblyMod = new(
+        "KMV010",
+        "EventTable 的 ModType 必须与事件表在同一程序集",
+        "事件表 '{0}' 的 ModType '{1}' 定义在程序集 '{2}'，与事件表程序集 '{3}' 不同，无法生成 partial 扩展方法",
+        "KemoCard.Mvc",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var models = context.SyntaxProvider.ForAttributeWithMetadataName(
@@ -117,12 +129,11 @@ public sealed class EventTableGenerator : IIncrementalGenerator
             string hintPrefix = string.IsNullOrEmpty(model.TableNamespace)
                 ? string.Empty
                 : model.TableNamespace + ".";
-            spc.AddSource(
-                $"{hintPrefix}{model.TableName}.EventKeys.g.cs",
-                SourceText.From(BuildTableSource(model), Encoding.UTF8));
-            spc.AddSource(
-                $"{hintPrefix}{model.TableName}.{model.ModName}.ModEvents.g.cs",
-                SourceText.From(BuildModSource(model), Encoding.UTF8));
+            string tableHint = $"{hintPrefix}{model.TableName}.EventKeys.g.cs";
+            string modHint = $"{hintPrefix}{model.TableName}.{model.ModName}.ModEvents.g.cs";
+
+            spc.AddSource(tableHint, SourceText.From(BuildTableSource(model), Encoding.UTF8));
+            spc.AddSource(modHint, SourceText.From(BuildModSource(model), Encoding.UTF8));
         });
     }
 
@@ -164,36 +175,70 @@ public sealed class EventTableGenerator : IIncrementalGenerator
             structuralValid = false;
         }
 
-        var enumSymbol = attribute.ConstructorArguments[0].Value as INamedTypeSymbol;
-        var modSymbol = attribute.ConstructorArguments[1].Value as INamedTypeSymbol;
+        if (tableSymbol.Arity > 0)
+        {
+            diagnostics.Add(new DiagnosticInfo(InvalidPayload, location, tableDisplay, "事件表类不能是泛型类"));
+            structuralValid = false;
+        }
+
+        var enumArgSymbol = attribute.ConstructorArguments[0].Value as ITypeSymbol;
+        var enumSymbol = enumArgSymbol as INamedTypeSymbol;
+        var modArgSymbol = attribute.ConstructorArguments[1].Value as ITypeSymbol;
+        var modSymbol = modArgSymbol as INamedTypeSymbol;
 
         if (enumSymbol is null || enumSymbol.TypeKind != TypeKind.Enum)
         {
-            diagnostics.Add(new DiagnosticInfo(NotEnum, location, tableDisplay, enumSymbol?.ToDisplayString() ?? "<null>"));
+            diagnostics.Add(new DiagnosticInfo(NotEnum, location, tableDisplay, enumArgSymbol?.ToDisplayString() ?? "<null>"));
             return new TableGen(diagnostics);
         }
 
         if (modSymbol is null || !DerivesFromBaseMod(modSymbol))
         {
-            diagnostics.Add(new DiagnosticInfo(NotBaseMod, location, tableDisplay, modSymbol?.ToDisplayString() ?? "<null>"));
+            diagnostics.Add(new DiagnosticInfo(
+                NotBaseMod,
+                modSymbol is not null ? DiagnosticInfo.From(modSymbol) : location,
+                tableDisplay,
+                modArgSymbol?.ToDisplayString() ?? "<null>"));
             return new TableGen(diagnostics);
+        }
+
+        if (modSymbol.Arity > 0)
+        {
+            diagnostics.Add(new DiagnosticInfo(
+                InvalidPayload,
+                DiagnosticInfo.From(modSymbol),
+                modSymbol.ToDisplayString(),
+                "ModType 不能是泛型类"));
+            structuralValid = false;
         }
 
         if (modSymbol.ContainingType is not null)
         {
             diagnostics.Add(new DiagnosticInfo(
-                NestedType, location, tableDisplay, "ModType", modSymbol.ToDisplayString()));
+                NestedType, DiagnosticInfo.From(modSymbol), tableDisplay, "ModType", modSymbol.ToDisplayString()));
             structuralValid = false;
         }
 
         if (!IsPartialDeclaration(modSymbol, cancellationToken))
         {
-            diagnostics.Add(new DiagnosticInfo(ModNotPartial, location, tableDisplay, modSymbol.ToDisplayString()));
+            diagnostics.Add(new DiagnosticInfo(ModNotPartial, DiagnosticInfo.From(modSymbol), tableDisplay, modSymbol.ToDisplayString()));
+            structuralValid = false;
+        }
+
+        if (!SymbolEqualityComparer.Default.Equals(modSymbol.ContainingAssembly, tableSymbol.ContainingAssembly))
+        {
+            diagnostics.Add(new DiagnosticInfo(
+                CrossAssemblyMod,
+                DiagnosticInfo.From(modSymbol),
+                tableDisplay,
+                modSymbol.ToDisplayString(),
+                modSymbol.ContainingAssembly.Name,
+                tableSymbol.ContainingAssembly.Name));
             structuralValid = false;
         }
 
         var events = new List<EventEntry>();
-        var payloadByValue = new Dictionary<object, (string FieldName, ITypeSymbol Payload)>();
+        var payloadByValue = new Dictionary<int, (string FieldName, ITypeSymbol Payload)>();
         var invalidPayloadSeen = false;
         var enumFq = enumSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         foreach (var member in enumSymbol.GetMembers())
@@ -204,6 +249,7 @@ public sealed class EventTableGenerator : IIncrementalGenerator
                 continue;
             }
 
+            var fieldLocation = DiagnosticInfo.From(field);
             EventPayloadAttributeInfo? payloadInfo = null;
             foreach (var attr in field.GetAttributes())
             {
@@ -214,14 +260,16 @@ public sealed class EventTableGenerator : IIncrementalGenerator
 
                 if (attr.ConstructorArguments.Length != 1
                     || attr.ConstructorArguments[0].Value is not ITypeSymbol payloadSymbol
-                    || payloadSymbol.TypeKind == TypeKind.Error)
+                    || !IsValidPayloadType(payloadSymbol, out var payloadReason))
                 {
                     invalidPayloadSeen = true;
                     diagnostics.Add(new DiagnosticInfo(
                         InvalidPayload,
-                        location,
+                        fieldLocation,
                         $"{enumSymbol.ToDisplayString()}.{field.Name}",
-                        "需要一个有效的 CLR 类型参数"));
+                        attr.ConstructorArguments.Length == 1 && attr.ConstructorArguments[0].Value is ITypeSymbol badSym
+                            ? GetInvalidPayloadReason(badSym)
+                            : "需要一个有效的 CLR 类型参数"));
                     payloadInfo = null;
                     break;
                 }
@@ -235,14 +283,14 @@ public sealed class EventTableGenerator : IIncrementalGenerator
                 continue;
             }
 
-            var rawValue = field.ConstantValue ?? field.Name;
-            if (payloadByValue.TryGetValue(rawValue, out var existingPayload))
+            var eventId = ConvertToEventId(field.ConstantValue);
+            if (payloadByValue.TryGetValue(eventId, out var existingPayload))
             {
                 if (!SymbolEqualityComparer.Default.Equals(existingPayload.Payload, payload.Payload))
                 {
                     diagnostics.Add(new DiagnosticInfo(
                         DuplicatePayloadConflict,
-                        location,
+                        fieldLocation,
                         enumSymbol.ToDisplayString(),
                         field.Name,
                         existingPayload.FieldName));
@@ -251,13 +299,15 @@ public sealed class EventTableGenerator : IIncrementalGenerator
             }
             else
             {
-                payloadByValue[rawValue] = (field.Name, payload.Payload);
+                payloadByValue[eventId] = (field.Name, payload.Payload);
             }
 
+            var escapedName = EscapeIdentifier(field.Name);
             events.Add(new EventEntry(
                 field.Name,
+                escapedName,
                 payload.Payload.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-                $"{enumFq}.{field.Name}"));
+                $"{enumFq}.{escapedName}"));
         }
 
         if (events.Count == 0)
@@ -292,6 +342,46 @@ public sealed class EventTableGenerator : IIncrementalGenerator
             Events = events.ToImmutableArray(),
             HasSources = true,
         };
+    }
+
+    private static bool IsValidPayloadType(ITypeSymbol type, out string reason)
+    {
+        reason = GetInvalidPayloadReason(type);
+        return reason.Length == 0;
+    }
+
+    private static string GetInvalidPayloadReason(ITypeSymbol type)
+    {
+        if (type.TypeKind == TypeKind.Error)
+            return "无法解析该类型";
+        if (type.SpecialType == SpecialType.System_Void)
+            return "载荷类型不能为 void";
+        if (type.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer)
+            return "载荷类型不能为指针";
+        if (type.IsRefLikeType)
+            return "载荷类型不能为 ref struct";
+        if (type is INamedTypeSymbol { IsUnboundGenericType: true })
+            return "载荷类型不能为开放泛型类型";
+        return string.Empty;
+    }
+
+    private static int ConvertToEventId(object? value) => value switch
+    {
+        byte b => b,
+        sbyte sb => sb,
+        short s => s,
+        ushort us => us,
+        int i => i,
+        uint ui => unchecked((int)ui),
+        long l => unchecked((int)l),
+        ulong ul => unchecked((int)ul),
+        _ => 0,
+    };
+
+    private static string EscapeIdentifier(string name)
+    {
+        var kind = Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetKeywordKind(name);
+        return kind != Microsoft.CodeAnalysis.CSharp.SyntaxKind.None ? "@" + name : name;
     }
 
     private static bool IsPartialDeclaration(INamedTypeSymbol symbol, CancellationToken cancellationToken)
@@ -329,7 +419,7 @@ public sealed class EventTableGenerator : IIncrementalGenerator
         sb.AppendLine($"{indent}{{");
         foreach (var e in model.Events)
         {
-            sb.AppendLine($"{indent}    public static readonly global::KemoCard.Frame.Mvc.EventKey<{e.PayloadFq}> {e.Name}");
+            sb.AppendLine($"{indent}    public static readonly global::{MvcNamespace}.EventKey<{e.PayloadFq}> {e.EscapedName}");
             sb.AppendLine($"{indent}        = new(unchecked((int){e.EnumMemberFq}));");
         }
         sb.AppendLine($"{indent}}}");
@@ -347,14 +437,14 @@ public sealed class EventTableGenerator : IIncrementalGenerator
         sb.AppendLine($"{indent}{{");
         foreach (var e in model.Events)
         {
-            var listener = $"global::KemoCard.Frame.Mvc.IEventListener<{e.PayloadFq}>";
-            sb.AppendLine($"{indent}    public {listener} On{e.Name}(");
+            var listener = $"global::{MvcNamespace}.IEventListener<{e.PayloadFq}>";
+            sb.AppendLine($"{indent}    public {listener} On{e.RawName}(");
             sb.AppendLine($"{indent}        global::System.Action<{e.PayloadFq}, {listener}> handler,");
             sb.AppendLine($"{indent}        object? caller = null)");
-            sb.AppendLine($"{indent}        => InternalBus.On({model.TableFq}.{e.Name}, handler, caller);");
+            sb.AppendLine($"{indent}        => InternalBus.On({model.TableFq}.{e.EscapedName}, handler, caller);");
             sb.AppendLine();
-            sb.AppendLine($"{indent}    public void Notify{e.Name}({e.PayloadFq} payload)");
-            sb.AppendLine($"{indent}        => InternalBus.Send({model.TableFq}.{e.Name}, payload);");
+            sb.AppendLine($"{indent}    public void Notify{e.RawName}({e.PayloadFq} payload)");
+            sb.AppendLine($"{indent}        => InternalBus.Send({model.TableFq}.{e.EscapedName}, payload);");
             sb.AppendLine();
         }
         sb.AppendLine($"{indent}}}");
@@ -386,14 +476,16 @@ public sealed class EventTableGenerator : IIncrementalGenerator
         public ITypeSymbol Payload { get; } = payload;
     }
 
-    private readonly struct EventEntry(string name, string payloadFq, string enumMemberFq) : IEquatable<EventEntry>
+    private readonly struct EventEntry(string rawName, string escapedName, string payloadFq, string enumMemberFq) : IEquatable<EventEntry>
     {
-        public string Name { get; } = name;
+        public string RawName { get; } = rawName;
+        public string EscapedName { get; } = escapedName;
         public string PayloadFq { get; } = payloadFq;
         public string EnumMemberFq { get; } = enumMemberFq;
 
         public bool Equals(EventEntry other) =>
-            string.Equals(Name, other.Name, StringComparison.Ordinal)
+            string.Equals(RawName, other.RawName, StringComparison.Ordinal)
+            && string.Equals(EscapedName, other.EscapedName, StringComparison.Ordinal)
             && string.Equals(PayloadFq, other.PayloadFq, StringComparison.Ordinal)
             && string.Equals(EnumMemberFq, other.EnumMemberFq, StringComparison.Ordinal);
 
@@ -403,7 +495,8 @@ public sealed class EventTableGenerator : IIncrementalGenerator
         {
             unchecked
             {
-                int hash = Name?.GetHashCode() ?? 0;
+                int hash = RawName?.GetHashCode() ?? 0;
+                hash = (hash * 397) ^ (EscapedName?.GetHashCode() ?? 0);
                 hash = (hash * 397) ^ (PayloadFq?.GetHashCode() ?? 0);
                 hash = (hash * 397) ^ (EnumMemberFq?.GetHashCode() ?? 0);
                 return hash;

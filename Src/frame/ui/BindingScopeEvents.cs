@@ -107,12 +107,12 @@ public static class BindingScopeEvents
 
     internal static bool HasAnyDecoratedMethods(object target)
     {
-        return EventDecoratorBinder.HasDecoratedMethods(target.GetType());
+        return EventDispatcher.HasDecoratedMethods(target.GetType());
     }
 
     private static void WarnUnresolvedOwner(object target, string reason)
     {
-        if (!EventDecoratorBinder.HasDecoratedMethods(target.GetType(), EventBusScope.Owner))
+        if (!EventDispatcher.HasDecoratedMethods(target.GetType(), EventBusScope.Owner))
         {
             return;
         }
@@ -122,6 +122,8 @@ public static class BindingScopeEvents
             "UI");
     }
 
+    private static List<BaseCmp>? _rebindScratch;
+
     /// <summary>
     /// 重建 <paramref name="root"/> 子树内所有 <see cref="BaseCmp"/> 的装饰器订阅。
     /// 由窗口在每次 <c>InitEvent</c> 后调用：已挂载窗口再次 Open 时子组件不会重走
@@ -129,22 +131,59 @@ public static class BindingScopeEvents
     /// </summary>
     internal static void RebindDescendantDecoratedEvents(Node root)
     {
-        // 不分配 GetChildren() 数组；在子窗口/遮罩边界停止递归（它们自己的 InitEvent 负责子树）。
+        UIVo? ownerVo = root switch
+        {
+            BaseWin win => win.UIVo,
+            BaseMask mask => mask.UIVo,
+            _ => FindOwnerVo(root),
+        };
+        EventDispatcher? ownerBus = ResolveOwnerBus(ownerVo);
+
+        // 复用扁平收集列表，避免在每个容器节点上分配 Node[]；重入时临时分配独立列表。
+        var borrowed = _rebindScratch;
+        _rebindScratch = null;
+        var targets = borrowed ?? [];
+        try
+        {
+            CollectDescendantComponents(root, targets);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                BaseCmp component = targets[i];
+                if (!GodotObject.IsInstanceValid(component))
+                {
+                    continue;
+                }
+
+                component.RebindForOwnerChange(ownerVo, ownerBus);
+            }
+        }
+        finally
+        {
+            targets.Clear();
+            _rebindScratch ??= targets;
+        }
+    }
+
+    private static void CollectDescendantComponents(Node root, List<BaseCmp> targets)
+    {
         int childCount = root.GetChildCount();
         for (int i = 0; i < childCount; i++)
         {
             Node child = root.GetChild(i);
-            if (child is BaseWin or BaseMask)
+            if (!GodotObject.IsInstanceValid(child) || child is BaseWin or BaseMask)
             {
                 continue;
             }
 
             if (child is BaseCmp component)
             {
-                component.RebindForOwnerChange(FindOwnerVo(component));
+                targets.Add(component);
             }
 
-            RebindDescendantDecoratedEvents(child);
+            if (child.GetChildCount() > 0)
+            {
+                CollectDescendantComponents(child, targets);
+            }
         }
     }
 

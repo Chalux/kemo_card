@@ -2,16 +2,46 @@ using Godot;
 
 namespace KemoCard.Frame.Notification;
 
-/// <summary>
-/// 内部辅助 Node，挂到 SceneTree.Root 上，提供 _FlushAll 方法
-/// 作为 CallDeferred 的载体，实现延迟一帧批处理。
-/// 无需 _Process；重复调度由 RedDotService 的 _flushScheduled 标志去重
-/// （Godot 4 的 CallDeferred 不会按方法名自动去重）。
-/// </summary>
-internal sealed partial class RedDotUpdateNode : Node
+/// <summary>将纯托管红点图的批处理提交到 Godot 主线程。</summary>
+public sealed partial class RedDotUpdateNode : Node
 {
-    public void _FlushAll()
+    private static RedDotUpdateNode? _current;
+
+    public static void Attach(SceneTree tree)
     {
-        RedDotService.InternalFlushAll();
+        Detach();
+        var node = new RedDotUpdateNode();
+        _current = node;
+        Callable.From(() =>
+        {
+            if (ReferenceEquals(_current, node)
+                && IsInstanceValid(node)
+                && !node.IsQueuedForDeletion()
+                && IsInstanceValid(tree.Root))
+            {
+                tree.Root.AddChild(node);
+            }
+        }).CallDeferred();
+        RedDotService.SetScheduler(node.RequestFlush);
+    }
+
+    public static void Detach()
+    {
+        RedDotService.SetScheduler(null);
+        var node = _current;
+        _current = null;
+        if (IsInstanceValid(node) && !node!.IsQueuedForDeletion()) node.QueueFree();
+    }
+
+    private bool RequestFlush()
+    {
+        if (!IsInstanceValid(this) || IsQueuedForDeletion()) return false;
+        CallDeferred(MethodName.FlushPending);
+        return true;
+    }
+
+    private void FlushPending()
+    {
+        if (ReferenceEquals(_current, this)) RedDotService.Flush();
     }
 }

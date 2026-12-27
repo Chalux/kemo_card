@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Godot;
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 
 namespace KemoCard.Mod.Global.Ui;
 

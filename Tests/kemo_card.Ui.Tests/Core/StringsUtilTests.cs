@@ -14,6 +14,8 @@ public sealed class StringsUtilTests
     [TestCase(99_999_999, "zh_CN", "9999.99万")]
     [TestCase(100_000_000, "zh_CN", "1亿")]
     [TestCase(100_000_000, "zh-Hant", "1億")]
+    [TestCase(100_000_000, "zh_TW.UTF-8", "1億")]
+    [TestCase(100_000_000, "zh_CN.UTF-8", "1亿")]
     [TestCase(12.5, "en", "12.5")]
     [TestCase(999, "en", "999")]
     [TestCase(1000, "en", "1k")]

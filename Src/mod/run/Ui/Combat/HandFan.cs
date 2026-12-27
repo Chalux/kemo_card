@@ -11,8 +11,41 @@ public partial class HandFan : Container
     [Export] private float _arcDropFactor = 1.1f;
 
     private readonly List<HandSlotCmp> _visibleCards = [];
+    private HandSlotCmp? _hoveredSlot;
     private int _lastVisibleCount;
     private Vector2 _lastSize;
+
+    /// <summary>由手牌槽悬停状态通知，让两侧邻牌轻柔让位，降低拥挤扇形的遮挡。</summary>
+    public void SetHoveredSlot(HandSlotCmp? slot)
+    {
+        if (ReferenceEquals(_hoveredSlot, slot))
+            return;
+
+        _hoveredSlot = slot;
+        ApplySpreadOffsets();
+    }
+
+    private void ApplySpreadOffsets()
+    {
+        var count = _visibleCards.Count;
+        if (count == 0)
+            return;
+
+        var hoveredIndex = _hoveredSlot is null ? -1 : _visibleCards.IndexOf(_hoveredSlot);
+        for (var i = 0; i < count; i++)
+        {
+            if (hoveredIndex < 0 || i == hoveredIndex)
+            {
+                _visibleCards[i].SetFanSpreadOffset(0f);
+                continue;
+            }
+
+            var dir = i < hoveredIndex ? -1f : 1f;
+            var dist = Math.Abs(i - hoveredIndex);
+            var push = dist == 1 ? 22f : dist == 2 ? 10f : 4f;
+            _visibleCards[i].SetFanSpreadOffset(dir * push);
+        }
+    }
 
     public override void _Notification(int what)
     {
@@ -29,6 +62,7 @@ public partial class HandFan : Container
 
         if (_visibleCards.Count == 0)
         {
+            _hoveredSlot = null;
             _lastVisibleCount = 0;
             _lastSize = Size;
             return;
@@ -53,5 +87,7 @@ public partial class HandFan : Container
             _visibleCards[i].Size = size;
             _visibleCards[i].SetFanPose(new Vector2(x, y), Mathf.DegToRad(side * angle), animate);
         }
+
+        ApplySpreadOffsets();
     }
 }

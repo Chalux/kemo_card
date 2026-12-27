@@ -32,22 +32,6 @@ internal sealed class DiagnosticInfo : IEquatable<DiagnosticInfo>
         }
     }
 
-    private DiagnosticInfo(
-        DiagnosticDescriptor descriptor,
-        object[] messageArgs,
-        string? filePath,
-        TextSpan textSpan,
-        LinePositionSpan lineSpan,
-        bool hasLocation)
-    {
-        _descriptor = descriptor;
-        _messageArgs = messageArgs;
-        _filePath = filePath;
-        _textSpan = textSpan;
-        _lineSpan = lineSpan;
-        _hasLocation = hasLocation;
-    }
-
     public Diagnostic ToDiagnostic()
     {
         Location location = _hasLocation && _filePath is not null

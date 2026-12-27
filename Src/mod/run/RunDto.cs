@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Mod.Run.Adventure;
 
 namespace KemoCard.Mod.Run;

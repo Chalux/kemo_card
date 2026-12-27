@@ -16,7 +16,7 @@
 **审阅范围：**
 - 核心战斗模拟与即时出牌：`Src/mod/combat/**`（状态机、共享牌堆与弃牌配额、指令/目标/嘲讽、多生命条/召唤/机制、效果/动作/伤害管线、Buff、充能球、条件、表现事件）
 - 弹珠物理与轮值普攻：`Src/mod/combat/marble/**`、`Src/mod/combat/normalattack/**`、`Src/mod/combat/runtime/CombatSimulation.Marble.cs`、`Src/mod/run/Ui/Combat/Marble*.cs`
-- GAS 与内容准入：`Src/frame/gas/**`、`Src/frame/content/{ContentDefinitionValidator,ContentSynchronousCycleValidator,GameDefinitionRegistry}.cs`、`Src/mod/combat/CombatContentValidator.cs`
+- GAS 与内容准入：`Src/domain/gas/**`、`Src/domain/content/{validation/ContentDefinitionValidator,validation/ContentSynchronousCycleValidator,GameDefinitionRegistry}.cs`、`Src/mod/combat/CombatContentValidator.cs`
 - 战斗 UI 与 Run 接线：`Src/mod/run/Ui/Combat/**`、`Src/mod/run/Ui/Items/**`、`Src/mod/run/{RunController,RunMod,RunDto,PlayerRunState,RingBattleSelector}.cs`、`Src/mod/run/adventure/RunAdventureService.cs`
 - 出货内容全量核查：`Config/mods/base-game/content/**` 与 `Config/mods/base-game/content/translations/strings.csv`
 
@@ -107,7 +107,7 @@
   5. L275 `RecordOrbsTriggered` 晚于 `FireOrbTriggered`/`FireOrbAutoTriggered`。
 - **P1-18（`CombatEffectLifecycle.ExecutePeriodic` 4 处缺陷）**：`Src/mod/combat/runtime/CombatEffectLifecycle.cs:12,21,30-42,55-85,100-107` — 周期 GE 保留过期卡牌 `SetByCaller`；忽略 `effect.Stacks`；跨波后旧敌人 `SourceAsc → (Enemy, i)` 别名命中新波第 `i` 号敌人；批内已死敌人继续执行周期与钩子。
 - **P1-19（`AbilitySystemComponent` 与 `TeamDomainManager` 生命周期缺陷）**：
-  - `Src/frame/gas/AbilitySystemComponent.cs:58-96,141-142,172-180,245-261`：`OnTurnEnd` 先减时长再派发 `OnTurnEnd` 钩子致末回合跳过；`OnTurnStart` 延迟 `RecalculateAll` 使周期/钩子读旧值；回合内标签变化不刷新 `OngoingRequiredTags` 休眠；`RegisterEffectModifiers`/`ExecuteInstantValues` 忽略 `OrbDamageScale` 的 `ElementMask`。
+  - `Src/domain/gas/AbilitySystemComponent.cs:58-96,141-142,172-180,245-261`：`OnTurnEnd` 先减时长再派发 `OnTurnEnd` 钩子致末回合跳过；`OnTurnStart` 延迟 `RecalculateAll` 使周期/钩子读旧值；回合内标签变化不刷新 `OngoingRequiredTags` 休眠；`RegisterEffectModifiers`/`ExecuteInstantValues` 忽略 `OrbDamageScale` 的 `ElementMask`。
   - `Src/mod/combat/runtime/TeamDomainManager.cs:136-188,204-249`、`SkillActionExecutor.cs:257-274`：跨波后移除旧敌领域 Buff 发生 `(Enemy, i)` 索引别名；替换新域失败前已销毁旧域；敌方 `SetDomain` 写玩家领域；外部 `RemoveGameplayEffect` 孤立领域状态；`AddDomainBuff` 重入可重复挂 Buff；`BuildInfiniteDomainEffect` 漏复制 `LifestealScale`。
 - **P1-20（`DamagePipeline` / `ShieldLifecycle` / `TeamMaxHealthCoordinator` / `AttributeAggregator` 边界）**：
   - `DamagePipeline.cs:45-54,229-255` + `ShieldLifecycle.cs:17-26`：`onShieldDepleted` 在 `RunBefore` 破盾瞬间同步触发，事件早于 `EnemyAttackHitEvent`/`DamageDealtEvent` 且若新授护盾会污染 `ShieldAbsorbed`；`SharedHpLocked` 或已阵亡后仍消耗护盾。
@@ -122,8 +122,8 @@
 
 #### E. 内容准入校验与出货内容
 - **P1-23（内容校验与注册表 5 处缺口）**：
-  1. `Src/frame/content/GameDefinitionRegistry.cs:46-53`：`Rebuild` 单轮校验移除，缺迭代级联移除，父定义保留悬空引用。
-  2. `Src/frame/content/ContentDefinitionValidator.cs:179-196`、`CombatContentValidator.cs:16-38`：两处均未校验 `CharacterDto.ActiveSkillChain[].SkillId` 在 `Store` 中存在。
+  1. `Src/domain/content/GameDefinitionRegistry.cs:46-53`：`Rebuild` 单轮校验移除，缺迭代级联移除，父定义保留悬空引用。
+  2. `Src/domain/content/validation/ContentDefinitionValidator.cs:179-196`、`CombatContentValidator.cs:16-38`：两处均未校验 `CharacterDto.ActiveSkillChain[].SkillId` 在 `Store` 中存在。
   3. `ContentDefinitionValidator.cs:544-607,764-774`：`ApplyGameplayEffect`/`RemoveGameplayEffect` 与 `SetDomain` 均未校验 `gameplayEffectId` 在 `Store` 中存在。
   4. `CombatContentValidator.cs:50-109`：`TryValidateHealTargeting` 遗漏 `ItemDto.UseSkillRefs`/`BattleStartSkillRefs` 与所有 `ActionRefs` 通道治疗。
   5. 缺少对交互式弃牌/纯出牌期主动技是否标注 `cardPhaseOnly: true` 的内容校验；多处数字校验未防 `NaN`/`±Infinity`；引用级 `Params` 覆盖校验覆盖不全。
@@ -186,7 +186,7 @@
 
 ### 全局工程约束（须严格遵循 `Doc/AGENT.md`）
 - **纯 C#**，不写 GDScript，不创建 `.uid`。
-- **单向依赖**：`Src/mod/` → `Src/frame/` / `Src/utils/` / `Src/fixed/`，严禁反向引用。
+- **单向依赖**：`Src/mod/` → `Src/domain/` → `Src/frame/` / `Src/fixed/`，严禁反向引用。
 - **逻辑 / 表现分离**：`Src/mod/combat` 只发射纯值 `CombatPresentationEvent`，不得引用 Godot 或活对象；动画仅在 `CombatAnimator` 中编排，播完以 `SyncFromState` 对账。
 - **UI 订阅生命周期**：订阅/回调一律走 `BindingScope` / `[EventSubscribe]`，登记在 `InitEvent()`、清理在 `OnExitTree()`，禁止写在 `OnReady()`；界面取数走 `Facade<T>()`，禁直访 `AppRoot.Services`。
 - **格式化与验证**：每个文件确认定稿后再定向执行 `dotnet format kemo_card.csproj --include <File>`；每个任务完成后跑通全量测试：
@@ -358,7 +358,7 @@
 
 #### T9：GAS、周期 GE、领域管理、聚合器与护盾管线加固（解 P1-18、P1-19、P1-20）
 - **涉及文件**：
-  - Modify: `Src/frame/gas/AbilitySystemComponent.cs`
+  - Modify: `Src/domain/gas/AbilitySystemComponent.cs`
   - Modify: `Src/frame/gas/AttributeAggregator.cs`
   - Modify: `Src/mod/combat/gas/CombatAscFactory.cs`
   - Modify: `Src/mod/combat/gas/TeamMaxHealthCoordinator.cs`
@@ -424,8 +424,8 @@
 
 #### T12：内容校验与 `GameDefinitionRegistry` 级联移除（解 P1-23）
 - **涉及文件**：
-  - Modify: `Src/frame/content/GameDefinitionRegistry.cs`
-  - Modify: `Src/frame/content/ContentDefinitionValidator.cs`
+  - Modify: `Src/domain/content/GameDefinitionRegistry.cs`
+  - Modify: `Src/domain/content/validation/ContentDefinitionValidator.cs`
   - Modify: `Src/mod/combat/CombatContentValidator.cs`
   - Test: `Tests/kemo_card.Ui.Tests/Content/ContentValidationTighteningTests.cs`（新增）
 - **核心改动契约**：
@@ -498,7 +498,7 @@ flowchart LR
 |---|---|---|---|
 | **Phase 1** | T1、T2、T3 | P0-1、P0-2、P1-1、P1-2、P1-3、P1-4 | 主控串行落地，跑绿基线 |
 | **Phase 2** | T4、T5、T6 | P1-6 ~ P1-11、P2-5 | Codex Worker A 负责 `Src/mod/combat/marble/**` 与 `NormalAttackRuntime.Marble.cs` |
-| **Phase 3** | T7、T8、T9 | P1-12 ~ P1-20、P2-4 | Codex Worker B 负责 `buffs/`、`orbs/`、`effects/`、`Src/frame/gas/` |
+| **Phase 3** | T7、T8、T9 | P1-12 ~ P1-20、P2-4 | Codex Worker B 负责 `buffs/`、`orbs/`、`effects/`、`Src/domain/gas/` |
 | **Phase 4** | T10、T11 | P0-3、P1-5(UI)、P1-21、P1-22、P2-1 ~ P2-3、P2-6 | Codex Worker C 负责 `Src/mod/run/**` 与 `Ui/Combat/**` |
 | **Phase 5** | T12、T13 | P1-5(数据)、P1-23 ~ P1-25 | Codex Worker D 负责校验器与 `Config/mods/base-game/content/**` |
 | **Phase 6** | T14、T15 | 文档对齐、P3 卫生清理与全量回归 | 主控收口、逐文件 `dotnet format` 并跑全量测试 |

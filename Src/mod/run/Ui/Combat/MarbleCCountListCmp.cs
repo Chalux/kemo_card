@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using KemoCard.Fixed.Godot;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global.Def;
 using KemoCard.Mod.Global.Ui;

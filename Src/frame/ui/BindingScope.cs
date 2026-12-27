@@ -9,10 +9,10 @@ namespace KemoCard.Frame.UI;
 /// <remarks>
 /// <para><b>为什么需要它：</b>此前订阅分散在 <c>BaseUI</c> 的 <c>OnClicks</c>/<c>Bind</c> 与各组件手搓的
 /// <c>_bound</c> 守卫两套实现里，裸 <c>+=</c> 不在覆盖范围内；界面各自写的 <c>_eventsBound</c> 守卫一旦忘记复位，
-/// 缓存重开时 <c>InitEvent</c> 提前返回，已解绑的控件就再也不会重新绑定（见 ui-mod-binding 规格 §2.2）。
+/// 缓存重开时 <c>InitEvent</c> 提前返回，已解绑的控件就再也不会重新绑定。
 /// 账本式登记不需要守卫，因此该缺陷类别从根上消失。</para>
 /// <para><b>非 Godot 依赖：</b>本类刻意不引用任何 Godot 类型，因此可被现有「不依赖场景树」的测试直接覆盖。
-/// Godot 信号的语义化糖见 <see cref="BindingScopeSignals"/>。</para>
+/// Godot 信号的语义化扩展方法见 <c>BindingScopeSignals</c>。</para>
 /// <para><b>可重入登记：</b><see cref="UnbindAll"/> 之后本对象<b>仍可继续登记</b>。关闭走缓存时节点只是
 /// <c>RemoveChild</c>（未释放），重开会再次 <c>InitEvent</c> 重新订阅；若解绑后禁止订阅，重开必然失败。</para>
 /// </remarks>
@@ -47,16 +47,28 @@ public sealed class BindingScope
         ArgumentNullException.ThrowIfNull(subscribe);
         ArgumentNullException.ThrowIfNull(unsubscribe);
 
+        bool newlyTracked = _tracked.Add(unsubscribe);
         _unbinders.Add(unsubscribe);
-        _tracked.Add(unsubscribe);
         try
         {
             subscribe();
         }
         catch
         {
-            _unbinders.Remove(unsubscribe);
-            _tracked.Remove(unsubscribe);
+            // 按尾部索引回滚刚压入的条目，保证 LIFO 顺序且不误删此前已登记的同委托条目。
+            if (_unbinders.Count > 0 && ReferenceEquals(_unbinders[^1], unsubscribe))
+            {
+                _unbinders.RemoveAt(_unbinders.Count - 1);
+            }
+            else
+            {
+                var lastIdx = _unbinders.LastIndexOf(unsubscribe);
+                if (lastIdx >= 0) _unbinders.RemoveAt(lastIdx);
+            }
+            if (newlyTracked)
+            {
+                _tracked.Remove(unsubscribe);
+            }
             throw;
         }
     }

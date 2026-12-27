@@ -40,7 +40,7 @@ public sealed class UIDestroyStateHandler : IStateHandler<EUIState, IUIStateCont
         {
             vo.Runtime.RemoveFromNode();
             if (GodotObject.IsInstanceValid(mask))
-                UIManager.InvokeCallback(() => ((IUILifecycleInvoker)mask!).InvokeMaskUIDestroy(), vo.Id, "遮罩销毁回调");
+                UIManager.InvokeCallback(() => ((IMaskLifecycleInvoker)mask!).InvokeMaskUIDestroy(), vo.Id, "遮罩销毁回调");
         }
         finally
         {

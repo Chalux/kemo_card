@@ -13,9 +13,9 @@ public static class ContentModBootstrap
     /// 把随包分发的 Mod 拷贝到用户可写目录。<b>版本号相同即跳过</b>（发布语义：不每次启动都重拷）。
     /// </summary>
     /// <param name="forceRefresh">
-    /// 调试构建用：忽略版本号，总是重新拷贝。开发期改内容（新增角色/卡牌/翻译……）常常忘了抬
+    /// 调试构建用：忽略版本号，总是重新拷贝。开发期修改内容资源常常忘了抬
     /// <c>mod.json</c> 版本号，导致游戏里看不到——打开它即可让每次启动都同步最新内容。
-    /// 由调用方注入（<c>ModStartupContext.ForceContentModRefresh</c>），本类<b>不</b>直接读 Godot 的构建标记，
+    /// 由调用方显式注入，本类<b>不</b>直接读 Godot 的构建标记，
     /// 以便逻辑层测试不依赖引擎。
     /// </param>
     public static void EnsureDefaultModsCopied(
@@ -113,7 +113,15 @@ public static class ContentModBootstrap
                 throw;
             }
 
-            DeleteDirectoryIfExists(backupDir);
+            // 替换成功后清理 .bak 属于 best-effort：临时文件占用不得中断后续随包 Mod 安装。
+            try
+            {
+                DeleteDirectoryIfExists(backupDir);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // 留待下次启动清理
+            }
         }
         catch
         {

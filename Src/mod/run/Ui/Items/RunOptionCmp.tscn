@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Items/RunOptionCmp.cs" id="1"]
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Comp/BaseKemoButton.cs" id="2"]
-[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/UiPanelSurface.gdshader" id="3_surface"]
+[ext_resource type="Shader" path="res://Src/domain/presentation/Shaders/UiPanelSurface.gdshader" id="3_surface"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_btn_surface"]
 resource_local_to_scene = true

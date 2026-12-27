@@ -57,7 +57,7 @@ public sealed partial class MarbleBoard
     /// <summary>场上活跃的扇形浪潮（水族机制）。</summary>
     public IReadOnlyList<MarbleActiveWave> ActiveWaves => _waves;
 
-    /// <summary>全队浪潮档位加成（由 <see cref="KemoCard.Frame.Gas.AttributeIds.MarbleWaveTierBonus"/> 同步）。</summary>
+    /// <summary>全队浪潮档位加成（由 <see cref="KemoCard.Domain.Gas.AttributeIds.MarbleWaveTierBonus"/> 同步）。</summary>
     public int WaveTierBonus { get; set; }
 
     /// <summary>本轮累计普攻点数（保留小数，每轮从 0 开始，不跨波继承；达到 <see cref="int.MaxValue"/> 后饱和）。</summary>

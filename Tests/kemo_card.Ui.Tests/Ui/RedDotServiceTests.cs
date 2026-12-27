@@ -95,7 +95,7 @@ public sealed class RedDotServiceTests
         Assert.That(RedDotService.IsActive("A"), Is.False);
         checkReturn = true;
         RedDotService.Refresh("A");
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
         Assert.That(RedDotService.IsActive("A"), Is.True);
     }
 
@@ -108,7 +108,7 @@ public sealed class RedDotServiceTests
         var node = RedDotService.InternalGetNode("A");
         node!.LastEvaluated = true;
         RedDotService.MarkDirty(node);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
 
         Assert.That(events, Has.Count.EqualTo(1), "无父无子的节点只有一条自身变更事件");
         Assert.That(events[0].Id, Is.EqualTo("A"));
@@ -124,7 +124,7 @@ public sealed class RedDotServiceTests
         using var listener = Subscribe(events);
         RedDotService.RegisterNode("A", () => false);
         RedDotService.Refresh("A");
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
         Assert.That(events, Is.Empty);
     }
 
@@ -143,7 +143,7 @@ public sealed class RedDotServiceTests
         var child = RedDotService.InternalGetNode("Root/Parent/Child")!;
         child.LastEvaluated = true;
         RedDotService.MarkDirty(child);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
 
         Assert.Multiple(() =>
         {
@@ -175,7 +175,7 @@ public sealed class RedDotServiceTests
         var b = RedDotService.InternalGetNode("P/B")!;
         b.LastEvaluated = true;
         RedDotService.MarkDirty(b);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
 
         Assert.Multiple(() =>
         {
@@ -198,7 +198,7 @@ public sealed class RedDotServiceTests
         using var listener = Subscribe(events);
 
         RedDotService.SetOverride("P", RedDotOverride.ForceInactive);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
 
         Assert.Multiple(() =>
         {
@@ -578,7 +578,7 @@ public sealed class RedDotServiceTests
         Assert.That(RedDotService.IsActive("B"), Is.False);
         val = true;
         RedDotService.Nudge("B");
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
         Assert.That(RedDotService.IsActive("B"), Is.True);
     }
 
@@ -586,12 +586,12 @@ public sealed class RedDotServiceTests
     public void Nudge_skips_when_override_active()
     {
         RedDotService.RegisterNode("A", RedDotOverride.ForceInactive, () => true);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
         Assert.That(RedDotService.IsActive("A"), Is.False);
         RedDotService.Nudge("A");
         var node = RedDotService.InternalGetNode("A");
         Assert.That(node!.LastEvaluated, Is.True);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
         Assert.That(RedDotService.IsActive("A"), Is.False);
     }
 
@@ -608,7 +608,7 @@ public sealed class RedDotServiceTests
         RedDotService.MarkDirty(node);
 
         // 直接调 InternalFlushAll 验证脏标记 -> 评估的链（不依赖 CallDeferred 的帧延迟）
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
 
         Assert.That(RedDotService.IsActive("A"), Is.True);
     }
@@ -620,7 +620,7 @@ public sealed class RedDotServiceTests
         RedDotService.RegisterNode("A", () => initial);
         Assert.That(RedDotService.IsActive("A"), Is.EqualTo(initial));
         RedDotService.SetOverride("A", value);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
         Assert.That(RedDotService.IsActive("A"), Is.EqualTo(expected));
     }
 
@@ -631,7 +631,7 @@ public sealed class RedDotServiceTests
         Assert.That(RedDotService.IsActive("A"), Is.False);
 
         RedDotService.SetOverride("A", RedDotOverride.None);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
 
         Assert.That(RedDotService.IsActive("A"), Is.True, "Override 期间也必须执行并缓存 checkFunc");
     }
@@ -641,10 +641,10 @@ public sealed class RedDotServiceTests
     {
         RedDotService.RegisterNode("A", () => true);
         RedDotService.SetOverride("A", RedDotOverride.ForceInactive);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
         Assert.That(RedDotService.IsActive("A"), Is.False);
         RedDotService.SetOverride("A", RedDotOverride.None);
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
         Assert.That(RedDotService.IsActive("A"), Is.True);
     }
 
@@ -673,7 +673,7 @@ public sealed class RedDotServiceTests
         Assert.That(RedDotService.IsActive("Parent"), Is.True);
 
         RedDotService.UnregisterParent("Parent/Child", "Parent");
-        RedDotService.InternalFlushAll();
+        RedDotService.Flush();
 
         Assert.That(RedDotService.IsActive("Parent"), Is.True);
         Assert.That(RedDotService.IsActive("Parent/Child"), Is.True);

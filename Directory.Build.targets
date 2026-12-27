@@ -1,0 +1,6 @@
+<Project>
+  <!-- 仅本仓库的测试可见内部成员。迁走框架时无需附带此文件。 -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Frame.Core' Or '$(MSBuildProjectName)' == 'Frame.Scripting'">
+    <InternalsVisibleTo Include="kemo_card.Ui.Tests" />
+  </ItemGroup>
+</Project>

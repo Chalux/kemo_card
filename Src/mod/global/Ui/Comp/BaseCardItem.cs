@@ -1,8 +1,10 @@
+using KemoCard.Domain.Presentation;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Def;
 using KemoCard.Mod.Global.Def;
@@ -59,6 +61,7 @@ public partial class BaseCardItem : Control
     [Export] private Label _effect = null!;
 
     [Export] private Control? _body;
+    [Export] private Control? _cardFacePanel;
     [Export] private TextureRect? _trArt;
     [Export] private TextureRect? _trCardFrame;
     [Export] private Label? _txtCardCost;
@@ -102,11 +105,13 @@ public partial class BaseCardItem : Control
 
     private Tween? _longPressTween;
     private Tween? _juiceTween;
+    private Tween? _sheenTween;
     private bool _hoveredVisual;
     private bool _pressed;
     private bool _longPressFired;
 
     private ShaderMaterial? _faceMaterial;
+    private ShaderMaterial? _shellMaterial;
     private ShaderMaterial? _badgeMaterial;
     private bool _enableTilt = true;
     private Vector2 _tilt;
@@ -133,7 +138,9 @@ public partial class BaseCardItem : Control
         MouseFilter = Interactive ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
         IgnoreMouseOnDescendants(this);
         _faceMaterial = _body?.Material as ShaderMaterial;
+        _shellMaterial = _cardFacePanel?.Material as ShaderMaterial;
         _badgeMaterial = _crAttr?.Material as ShaderMaterial;
+        ApplyShellEnableFx();
         ApplyBodyFit();
         ApplyTiltState();
         PushShaderState();
@@ -149,6 +156,10 @@ public partial class BaseCardItem : Control
     {
         base._EnterTree();
         _binder.OnMouseEnterExit(this, OnHoverTipEntered, OnHoverTipExited);
+        _binder.Bind(
+            () => PresentationSettings.HighVisualEffectsChanged += OnHighVisualEffectsChanged,
+            () => PresentationSettings.HighVisualEffectsChanged -= OnHighVisualEffectsChanged);
+        ApplyShellEnableFx();
         SetProcess(EnableTilt);
         if (_owner is not null && _owner.Visible && _ownerName is not null)
             ApplyOwnerBadge();
@@ -377,6 +388,7 @@ public partial class BaseCardItem : Control
         // 遮罩属于"宿主给的临时状态"（如"已在卡组内"），数据一换就必须复位：
         // 列表项是对象池复用的，不清会让上一张牌的遮罩留到下一张牌上。
         SetOverlay(null);
+        SetSynergyHighlight(Colors.Transparent, 0f);
         _effect.Text = "";
         _ownerName = null;
         _owner.Visible = false;
@@ -512,6 +524,7 @@ public partial class BaseCardItem : Control
         if (EnableTilt)
             _tiltActive = true;
         RefreshHoverJuice();
+        PlayShellHoverFx(true);
         Hovered?.Invoke(this, _card);
 
         if (!EnableHoverTip || _card == null)
@@ -529,6 +542,7 @@ public partial class BaseCardItem : Control
         _pressed = false;
         CancelLongPressDelay();
         RefreshHoverJuice();
+        PlayShellHoverFx(false);
         _tiltTarget = Vector2.Zero;
         Hovered?.Invoke(this, null);
 
@@ -679,8 +693,84 @@ public partial class BaseCardItem : Control
         _badgeMaterial?.SetShaderParameter(name, value);
     }
 
-    /// <summary>镭射强度（0 关闭）：由稀有度决定，让高稀有卡面在倾斜时泛彩虹。</summary>
-    public void SetFoil(float strength) => _faceMaterial?.SetShaderParameter("foil_strength", strength);
+    /// <summary>镭射强度（0 关闭）：由稀有度决定，同时驱动伪 3D 材质与平铺卡壳表面材质。</summary>
+    public void SetFoil(float strength)
+    {
+        _faceMaterial?.SetShaderParameter("foil_strength", strength);
+        _shellMaterial?.SetShaderParameter("foil_strength", strength);
+    }
+
+    /// <summary>设置联动/减费等可交互状态呼吸边框色；strength=0 关闭。</summary>
+    public void SetSynergyHighlight(Color color, float strength)
+    {
+        if (_shellMaterial is null || !GodotObject.IsInstanceValid(_shellMaterial))
+            return;
+
+        _shellMaterial.SetShaderParameter("synergy_color", color);
+        _shellMaterial.SetShaderParameter("synergy_glow", strength);
+    }
+
+    /// <summary>供宿主（如手牌扇形槽）显式触发平铺卡壳的悬停扫光与边缘高亮。</summary>
+    public void SetExternalHoverFx(bool hovered) => PlayShellHoverFx(hovered);
+
+    private void OnHighVisualEffectsChanged() => ApplyShellEnableFx();
+
+    private void ApplyShellEnableFx()
+    {
+        if (_shellMaterial is null || !GodotObject.IsInstanceValid(_shellMaterial))
+            return;
+
+        _shellMaterial.SetShaderParameter("enable_fx", PresentationSettings.HighVisualEffectsEnabled ? 1f : 0f);
+    }
+
+    private void PlayShellHoverFx(bool hovered)
+    {
+        if (_shellMaterial is null || !GodotObject.IsInstanceValid(_shellMaterial))
+            return;
+
+        _sheenTween?.Kill();
+        _sheenTween = null;
+
+        if (!IsInsideTree() || !PresentationSettings.HighVisualEffectsEnabled || !UiJuice.CanAnimate(this))
+        {
+            _shellMaterial.SetShaderParameter("hover_amount", hovered ? 1f : 0f);
+            _shellMaterial.SetShaderParameter("sheen_phase", -1.5f);
+            return;
+        }
+
+        var sm = _shellMaterial;
+        var currentHover = sm.GetShaderParameter("hover_amount").AsSingle();
+        _sheenTween = CreateTween().SetParallel(true);
+        _sheenTween.TweenMethod(
+                Callable.From<float>(v =>
+                {
+                    if (GodotObject.IsInstanceValid(sm))
+                        sm.SetShaderParameter("hover_amount", v);
+                }),
+                currentHover,
+                hovered ? 1f : 0f,
+                hovered ? 0.14f : 0.18f)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+
+        if (hovered)
+        {
+            sm.SetShaderParameter("sheen_phase", -1.2f);
+            _sheenTween.TweenMethod(
+                    Callable.From<float>(v =>
+                    {
+                        if (GodotObject.IsInstanceValid(sm))
+                            sm.SetShaderParameter("sheen_phase", v);
+                    }),
+                    -1.2f,
+                    2.2f,
+                    0.42f)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        }
+        else
+        {
+            sm.SetShaderParameter("sheen_phase", -1.5f);
+        }
+    }
 
     #endregion
 
@@ -688,6 +778,13 @@ public partial class BaseCardItem : Control
     {
         _juiceTween?.Kill();
         _juiceTween = null;
+        _sheenTween?.Kill();
+        _sheenTween = null;
+        if (_shellMaterial is not null && GodotObject.IsInstanceValid(_shellMaterial))
+        {
+            _shellMaterial.SetShaderParameter("hover_amount", 0f);
+            _shellMaterial.SetShaderParameter("sheen_phase", -1.5f);
+        }
         _hoveredVisual = false;
         if (EnableHoverJuice)
         {
@@ -931,6 +1028,7 @@ public partial class BaseCardItem : Control
         if (_crAttr != null)
             _crAttr.Visible = false;
         SetFoil(0f);
+        SetSynergyHighlight(Colors.Transparent, 0f);
         SetArt(null);
         SetCardFrame(null);
     }

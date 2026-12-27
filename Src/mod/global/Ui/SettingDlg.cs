@@ -1,9 +1,11 @@
+using KemoCard.Domain.Presentation;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Audio;
+using KemoCard.Domain.Audio;
 using KemoCard.Frame.Display;
 using KemoCard.Frame.Locale;
 using KemoCard.Frame.Logging;
@@ -121,7 +123,7 @@ public partial class SettingDlg : BaseDlg
                 () => _highVisualEffectsRow.ValueChanged -= OnHighVisualEffectsChanged);
         }
 
-        foreach (var bus in AudioBusRegistry.All)
+        foreach (var bus in GamePresentationDefaults.Audio.All)
         {
             if (!_audioRows.TryGetValue(bus.BusIndex, out var pair))
                 continue;
@@ -171,7 +173,7 @@ public partial class SettingDlg : BaseDlg
         _combatSpeedRow?.SetSelectedId(combatSpeedId, notify: false);
         _screenShakeRow?.SetValue(screenShake, animate: false, notify: false);
         _highVisualEffectsRow?.SetValue(highVisualEffects, animate: false, notify: false);
-        foreach (var bus in AudioBusRegistry.All)
+        foreach (var bus in GamePresentationDefaults.Audio.All)
         {
             var volume = ReadIntSetting(settings, bus.SettingKey, AudioSettingKeys.DefaultVolumePercent);
             _pendingBusVolumes[bus.BusIndex] = volume;
@@ -212,7 +214,7 @@ public partial class SettingDlg : BaseDlg
         if (_rowsBuilt || _rowContainer == null)
             return;
 
-        var created = new List<Control>(5 + AudioBusRegistry.All.Count * 2);
+        var created = new List<Control>(5 + GamePresentationDefaults.Audio.All.Count * 2);
         var windowModeRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_WINDOW_MODE", created);
         var resolutionRow = CreateRow<SettingDropdownRow>(_dropdownRowScene, "UI_SETTING_RESOLUTION", created);
         var vsyncRow = CreateRow<SettingToggleRow>(_toggleRowScene, "UI_SETTING_VSYNC", created);
@@ -226,8 +228,8 @@ public partial class SettingDlg : BaseDlg
         var highVisualEffectsRow = CreateRow<SettingToggleRow>(
             _toggleRowScene, "UI_SETTING_HIGH_EFFECTS", created);
 
-        var audioRows = new List<(int BusIndex, SettingToggleRow Mute, SettingSliderRow Volume)>(AudioBusRegistry.All.Count);
-        foreach (var bus in AudioBusRegistry.All)
+        var audioRows = new List<(int BusIndex, SettingToggleRow Mute, SettingSliderRow Volume)>(GamePresentationDefaults.Audio.All.Count);
+        foreach (var bus in GamePresentationDefaults.Audio.All)
         {
             var muteRow = CreateRow<SettingToggleRow>(_toggleRowScene, bus.MuteLabelKey, created);
             var volumeRow = CreateRow<SettingSliderRow>(_sliderRowScene, bus.VolumeLabelKey, created);
@@ -240,7 +242,7 @@ public partial class SettingDlg : BaseDlg
         if (windowModeRow is null || resolutionRow is null || vsyncRow is null || maxFpsRow is null
             || suppressMarbleEndPromptRow is null || combatSpeedRow is null || screenShakeRow is null
             || highVisualEffectsRow is null || languageRow is null
-            || audioRows.Count != AudioBusRegistry.All.Count)
+            || audioRows.Count != GamePresentationDefaults.Audio.All.Count)
         {
             // 任一行创建失败时不留下孤儿节点，也不锁存 _rowsBuilt：下次打开设置会重试。
             foreach (var row in created)
@@ -343,7 +345,7 @@ public partial class SettingDlg : BaseDlg
 
         var maxFpsOptions = new List<(string id, string label)>(MaxFpsRegistry.All.Count);
         foreach (var entry in MaxFpsRegistry.All)
-            maxFpsOptions.Add((entry.Id, entry.LabelKey ?? entry.FallbackLabel));
+            maxFpsOptions.Add((entry.Id, entry.Limit == 0 ? "UI_SETTING_FPS_UNLIMITED" : entry.LabelKey ?? entry.FallbackLabel));
         _maxFpsRow?.SetOptions(maxFpsOptions);
 
         var combatSpeedOptions = new List<(string id, string label)>(GameSettingKeys.CombatSpeedOptions.Length);
@@ -636,7 +638,7 @@ public partial class SettingDlg : BaseDlg
         SetSettingLogged(gc, GameSettingKeys.CombatSpeed, _pendingCombatSpeed, changes);
         SetSettingLogged(gc, GameSettingKeys.ScreenShake, _pendingScreenShake ? "1" : "0", changes);
         SetSettingLogged(gc, GameSettingKeys.HighVisualEffects, _pendingHighVisualEffects ? "1" : "0", changes);
-        foreach (var bus in AudioBusRegistry.All)
+        foreach (var bus in GamePresentationDefaults.Audio.All)
         {
             var volume = _pendingBusVolumes.GetValueOrDefault(bus.BusIndex, AudioSettingKeys.DefaultVolumePercent);
             SetSettingLogged(gc, bus.SettingKey, volume.ToString(), changes);

@@ -35,8 +35,17 @@ public sealed class UICloseStateHandler : IStateHandler<EUIState, IUIStateContex
             vo.StateMachine.TransitionTo(EUIState.Destroy, context);
             return;
         }
-        // 首次打开尚未完成就关闭：保留有效 UI 引用交给 Destroy 统一离树/释放，避免节点成孤儿泄漏。
-        if (vo.Lifecycle.OpenTime == 0)
+        // 取消复用请求时仅退回缓存，不重复发关闭事件或播放关闭动画。
+        if (vo.Lifecycle.ReopeningCache)
+        {
+            vo.Lifecycle.ReopeningCache = false;
+            vo.Runtime.RemoveFromNode();
+            if (vo.StateMachine.CurrentState == EUIState.Close)
+                UICloseDoneStateHandler.CacheOrDestroy(vo, vo.Manager, context);
+            return;
+        }
+        // 首次打开尚未完成：由 Destroy 统一离树并释放节点。
+        if (!vo.Lifecycle.EnteredOpen)
         {
             vo.StateMachine.TransitionTo(EUIState.Destroy, context);
             return;

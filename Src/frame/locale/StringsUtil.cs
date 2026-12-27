@@ -12,6 +12,14 @@ public static class StringsUtil
     /// <summary>小数默认保留至多两位。缩写时向零截断，避免未满一亿的生命被显示为一亿。</summary>
     public static string FormatNumber(double value, string? locale, int decimals = 2)
     {
+        var format = decimals switch
+        {
+            0 => "0",
+            1 => "0.#",
+            2 => "0.##",
+            _ => throw new ArgumentOutOfRangeException(nameof(decimals)),
+        };
+
         if (!double.IsFinite(value) || value == 0)
             return "0";
 
@@ -20,19 +28,20 @@ public static class StringsUtil
             || locale.StartsWith("zh_", StringComparison.OrdinalIgnoreCase)
             || locale.StartsWith("zh-", StringComparison.OrdinalIgnoreCase);
         var step = chinese ? 10_000 : 1_000;
-        var format = decimals switch
-        {
-            0 => "0",
-            1 => "0.#",
-            2 => "0.##",
-            _ => throw new ArgumentOutOfRangeException(nameof(decimals)),
-        };
         if (Math.Abs(value) < step)
         {
             // 与缩写分支同口径：按 decimals 向零截断后再格式化，避免 999.999 被四舍五入成 1000。
             // 该分支内 |value| < 10000，转 decimal 可规避二进制浮点乘法误差（如 0.29 * 100）。
             var smallPrecision = decimals switch { 0 => 1m, 1 => 10m, _ => 100m };
-            var truncated = Math.Truncate((decimal)value * smallPrecision) / smallPrecision;
+            var decValue = (decimal)value;
+            // Math.BitDecrement(1000.0) 转 decimal 会舍入到 1000m；钳制在最大未满 step 的可表示小数，
+            // 严守“未满 step 不得显示为 step”的不变量。
+            var maxBelowStep = step - (1m / smallPrecision);
+            if (Math.Abs(decValue) >= step)
+            {
+                decValue = decValue < 0m ? -maxBelowStep : maxBelowStep;
+            }
+            var truncated = Math.Truncate(decValue * smallPrecision) / smallPrecision;
             if (truncated == 0m)
                 truncated = 0m;
             return truncated.ToString(format, CultureInfo.InvariantCulture);
@@ -41,10 +50,12 @@ public static class StringsUtil
         var units = English;
         if (chinese)
         {
-            var traditional = locale.Contains("Hant", StringComparison.OrdinalIgnoreCase)
-                || locale.EndsWith("TW", StringComparison.OrdinalIgnoreCase)
-                || locale.EndsWith("HK", StringComparison.OrdinalIgnoreCase)
-                || locale.EndsWith("MO", StringComparison.OrdinalIgnoreCase);
+            var dotIndex = locale.IndexOf('.');
+            var baseLocale = dotIndex >= 0 ? locale.AsSpan(0, dotIndex) : locale.AsSpan();
+            var traditional = baseLocale.Contains("Hant".AsSpan(), StringComparison.OrdinalIgnoreCase)
+                || baseLocale.EndsWith("TW".AsSpan(), StringComparison.OrdinalIgnoreCase)
+                || baseLocale.EndsWith("HK".AsSpan(), StringComparison.OrdinalIgnoreCase)
+                || baseLocale.EndsWith("MO".AsSpan(), StringComparison.OrdinalIgnoreCase);
             units = traditional ? Traditional : Chinese;
         }
 

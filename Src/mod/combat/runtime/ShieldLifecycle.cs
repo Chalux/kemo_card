@@ -1,4 +1,5 @@
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 
 namespace KemoCard.Mod.Combat.Runtime;
 

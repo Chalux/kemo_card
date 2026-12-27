@@ -2,7 +2,7 @@ using KemoCard.Frame.UI.Def;
 
 namespace KemoCard.Frame.UI.Base;
 
-public abstract partial class BaseWin : BaseUI, IUILifecycleInvoker
+public abstract partial class BaseWin : BaseUI, IWindowLifecycleInvoker
 {
     public UIVo? UIVo { get; set; }
     public object? Payload { get; set; }
@@ -14,38 +14,18 @@ public abstract partial class BaseWin : BaseUI, IUILifecycleInvoker
     /// 取「本界面所属功能」的门面（通常是该功能的 Controller）。
     /// </summary>
     /// <remarks>
-    /// 界面必须通过这里取数，不得直接访问 <c>AppRoot.Services</c> 跨功能取数
-    /// （见 ui-mod-binding 规格 §5.4）。类型不符时明确抛错，而不是静默拿到别的功能的对象。
+    /// 界面必须通过这里取数，避免直接依赖组合根服务跨功能取数
+    /// 类型不符时明确抛错，而不是静默拿到别的功能的对象。
     /// </remarks>
     /// <exception cref="InvalidOperationException">未绑定 UIVo / 组合根未注入提供者 / 功能无门面 / 类型不匹配。</exception>
     protected TFacade Facade<TFacade>() where TFacade : class
     {
-        if (UIVo is null || string.IsNullOrEmpty(UIVo.OwnerModId))
+        if (UIVo is null)
         {
             throw new InvalidOperationException($"界面<{UIId}> 尚未绑定 UIVo，无法解析归属门面。");
         }
 
-        var provider = UIVo.Manager.FacadeProvider;
-        if (provider is null)
-        {
-            throw new InvalidOperationException($"界面<{UIId}> 取门面失败：组合根未注入 IUiFacadeProvider。");
-        }
-
-        var facade = provider.ResolveUiFacade(UIVo.OwnerModId);
-        if (facade is null)
-        {
-            throw new InvalidOperationException(
-                $"界面<{UIId}> 取门面失败：功能 '{UIVo.OwnerModId}' 未提供门面。");
-        }
-
-        if (facade is not TFacade typed)
-        {
-            throw new InvalidOperationException(
-                $"界面<{UIId}> 取门面类型不匹配：功能 '{UIVo.OwnerModId}' 提供的是 "
-                + $"{facade.GetType().Name}，期望 {typeof(TFacade).Name}；界面只能访问自己归属功能的门面。");
-        }
-
-        return typed;
+        return UIVo.ResolveFacade<TFacade>($"界面<{UIId}> ");
     }
 
     /// <summary>
@@ -98,11 +78,11 @@ public abstract partial class BaseWin : BaseUI, IUILifecycleInvoker
     protected virtual void OnLayerVisibleUpdate() { }
     #endregion
 
-    #region IUILifecycleInvoker 显式实现
-    void IUILifecycleInvoker.InvokePreLoad(Action done, Action fail) => OnPreLoad(done, fail);
-    void IUILifecycleInvoker.InvokeCreate() => OnCreate();
-    void IUILifecycleInvoker.InvokeResetBindings() => ResetBindings();
-    void IUILifecycleInvoker.InvokeInitEvent()
+    #region IWindowLifecycleInvoker 显式实现
+    void IWindowLifecycleInvoker.InvokePreLoad(Action done, Action fail) => OnPreLoad(done, fail);
+    void IWindowLifecycleInvoker.InvokeCreate() => OnCreate();
+    void IWindowLifecycleInvoker.InvokeResetBindings() => ResetBindings();
+    void IWindowLifecycleInvoker.InvokeInitEvent()
     {
         InitEvent();
         // 装饰器订阅由框架统一收口：跟随本次 InitEvent 绑定，离场/重开时随 Binder 一起解绑。
@@ -110,22 +90,12 @@ public abstract partial class BaseWin : BaseUI, IUILifecycleInvoker
         // 已挂载窗口再次 Open 不会让子组件重走 _EnterTree；显式把它们切到当前总线。
         BindingScopeEvents.RebindDescendantDecoratedEvents(this);
     }
-    void IUILifecycleInvoker.InvokeOpen() => OnOpen();
-    Action? IUILifecycleInvoker.InvokeOpenAnim(Action done) => OnOpenAnim(done);
-    Action? IUILifecycleInvoker.InvokeCloseAnim(Action done) => OnCloseAnim(done);
-    void IUILifecycleInvoker.InvokeClose() => OnClose();
-    void IUILifecycleInvoker.InvokeLayerVisibleUpdate() => OnLayerVisibleUpdate();
-    void IUILifecycleInvoker.InvokeOpenAnimDone() => OnOpenAnimDone();
-
-    // Mask 生命周期（Win 不支持，空实现）
-    void IUILifecycleInvoker.InvokeMaskOpen() { }
-    void IUILifecycleInvoker.InvokeMaskUIOpen() { }
-    void IUILifecycleInvoker.InvokeMaskOpenAnimDone() { }
-    void IUILifecycleInvoker.InvokeMaskClose() { }
-    void IUILifecycleInvoker.InvokeMaskUIClose() { }
-    void IUILifecycleInvoker.InvokeMaskUIDestroy() { }
-    Action? IUILifecycleInvoker.InvokeMaskOpenAnim(Action done) { done(); return null; }
-    Action? IUILifecycleInvoker.InvokeMaskCloseAnim(Action done) { done(); return null; }
+    void IWindowLifecycleInvoker.InvokeOpen() => OnOpen();
+    Action? IWindowLifecycleInvoker.InvokeOpenAnim(Action done) => OnOpenAnim(done);
+    Action? IWindowLifecycleInvoker.InvokeCloseAnim(Action done) => OnCloseAnim(done);
+    void IWindowLifecycleInvoker.InvokeClose() => OnClose();
+    void IWindowLifecycleInvoker.InvokeLayerVisibleUpdate() => OnLayerVisibleUpdate();
+    void IWindowLifecycleInvoker.InvokeOpenAnimDone() => OnOpenAnimDone();
     #endregion
 
     public void Close()

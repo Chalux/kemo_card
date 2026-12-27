@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Godot;
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Frame.Logging;
 
 namespace KemoCard.Mod.Global.Ui;

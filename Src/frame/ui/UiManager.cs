@@ -40,13 +40,23 @@ public interface IUIManager
 /// </summary>
 public partial class UIManager : Node, IUIManager
 {
-    public static UIManager? Instance { get; private set; }
+    // 工具视口、临时场景可以嵌套创建管理器，离场必须恢复仍存活的宿主。
+    private static readonly List<UIManager> ActiveManagers = [];
+    public static UIManager? Instance => ActiveManagers.Count == 0 ? null : ActiveManagers[^1];
+
+    private void Activate()
+    {
+        if (ReferenceEquals(Instance, this)) return;
+        ActiveManagers.Remove(this);
+        ActiveManagers.Add(this);
+    }
 
     /// <summary>
-    /// 归属门面提供者：界面通过它取「自己功能」的门面（见 ui-mod-binding 规格 §5.4）。
+    /// 归属门面提供者：界面通过它取所属功能模块的门面。
     /// 由组合根注入；未注入时 <see cref="UIVo.OwnerModId"/> 相关取数会明确失败而非静默返回 null。
     /// </summary>
     public IUiFacadeProvider? FacadeProvider { get; private set; }
+    internal Func<BaseDlg, IDialogPresentation>? DialogPresentationFactory { get; private set; }
 
     public EventDispatcher EventDispatcher { get; } = new();
     public UIStack NavStack { get; } = new();
@@ -57,6 +67,8 @@ public partial class UIManager : Node, IUIManager
 
     private UIRuntimeRegistry _registry = null!;
     private bool _inited;
+    private TaskCompletionSource? _nextLoadFrame;
+    internal int ResourcesPerFrame { get; private set; }
     private bool _updatingLayers;
     private bool _layersDirty;
     private GodotMainThreadSyncContext? _syncContext;
@@ -67,77 +79,94 @@ public partial class UIManager : Node, IUIManager
 
     public override void _Ready()
     {
-        Instance = this;
+        Activate();
         // 子组件（打开队列 / 缓存回收 / 同步上下文泵）都挂在 _Process 上：
-        // 即使场景树暂停也要继续跑，否则暂停菜单、存档确认里的 await 会一起冻住。
+        // 即使场景树暂停也要继续跑，否则暂停态界面中的 await 会一起冻住。
         ProcessMode = ProcessModeEnum.Always;
     }
 
     public override void _ExitTree()
     {
-        _syncContext?.Uninstall();
+        var wasInited = _inited;
+        _inited = false;
+        ActiveManagers.Remove(this);
+
+        var frame = _nextLoadFrame;
+        _nextLoadFrame = null;
+        frame?.TrySetCanceled();
+        var sync = _syncContext;
         _syncContext = null;
-
-        if (_inited)
+        try
         {
-            _inited = false;
+            if (wasInited) ReleaseWindows();
+        }
+        finally
+        {
+            // 待处理请求先完成，随后在主线程排空续体。
+            sync?.Uninstall();
+        }
+    }
 
-            // 先清理 VO 引用的界面/遮罩与缓存节点，避免脱树缓存节点成为 ObjectDB 孤儿。
-            foreach (var vo in SnapshotAllVos())
+    private void ReleaseWindows()
+    {
+        // 先清理 VO 引用的界面/遮罩与缓存节点，避免脱树缓存节点成为 ObjectDB 孤儿。
+        foreach (var vo in SnapshotAllVos())
+        {
+            var ui = vo.Runtime.UI;
+            var mask = vo.Runtime.Mask;
+            try
             {
-                var ui = vo.Runtime.UI;
-                var mask = vo.Runtime.Mask;
-                try
-                {
-                    FailPendingOpen(vo);
-                    vo.Load.Dispose();
-                    vo.Anim.ClearAnim();
-                    vo.Anim.ClearMaskAnim();
-                    vo.Runtime.HideBool.Destroy();
-                    vo.Runtime.RemoveFromNode();
-                }
-                catch (Exception ex)
-                {
-                    AppLog.Error($"UI 管理器退出时清理UI<{vo.Id}> 失败（已继续清理）：{ex.Message}", "UI");
-                }
-                finally
-                {
-                    vo.Runtime.UI = null;
-                    vo.Runtime.Mask = null;
-                    if (GodotObject.IsInstanceValid(mask) && !mask!.IsQueuedForDeletion())
-                        mask.QueueFree();
-                    if (GodotObject.IsInstanceValid(ui) && !ui!.IsQueuedForDeletion())
-                        ui.QueueFree();
-                }
+                FailPendingOpen(vo);
+                vo.Load.Dispose();
+                vo.Anim.ClearAnim();
+                vo.Anim.ClearMaskAnim();
+                vo.Runtime.HideBool.Destroy();
+                vo.Runtime.RemoveFromNode();
             }
-
-            VoRegistry?.Clear();
-            OpenCoordinator?.Clear();
-            NavStack.Clear();
-            EventDispatcher.OffAll();
-            LayerManager.Clear();
-
-            if (_ownsUiRoot && GodotObject.IsInstanceValid(_uiRoot) && !_uiRoot!.IsQueuedForDeletion())
-                _uiRoot.QueueFree();
-            if (_ownsUiTopRoot && GodotObject.IsInstanceValid(_uiTopRoot) && !_uiTopRoot!.IsQueuedForDeletion())
-                _uiTopRoot.QueueFree();
-            _uiRoot = null;
-            _uiTopRoot = null;
-            _ownsUiRoot = false;
-            _ownsUiTopRoot = false;
-            _updatingLayers = false;
-            _layersDirty = false;
+            catch (Exception ex)
+            {
+                AppLog.Error($"UI 管理器退出时清理UI<{vo.Id}> 失败（已继续清理）：{ex.Message}", "UI");
+            }
+            finally
+            {
+                vo.Runtime.UI = null;
+                vo.Runtime.Mask = null;
+                if (GodotObject.IsInstanceValid(mask) && !mask!.IsQueuedForDeletion())
+                    mask.QueueFree();
+                if (GodotObject.IsInstanceValid(ui) && !ui!.IsQueuedForDeletion())
+                    ui.QueueFree();
+            }
         }
 
-        if (Instance == this) Instance = null;
+        VoRegistry?.Clear();
+        OpenCoordinator?.Clear();
+        NavStack.Clear();
+        EventDispatcher.OffAll();
+        LayerManager.Clear();
+
+        if (_ownsUiRoot && GodotObject.IsInstanceValid(_uiRoot) && !_uiRoot!.IsQueuedForDeletion())
+            _uiRoot.QueueFree();
+        if (_ownsUiTopRoot && GodotObject.IsInstanceValid(_uiTopRoot) && !_uiTopRoot!.IsQueuedForDeletion())
+            _uiTopRoot.QueueFree();
+        FacadeProvider = null;
+        DialogPresentationFactory = null;
+        _uiRoot = null;
+        _uiTopRoot = null;
+        _ownsUiRoot = false;
+        _ownsUiTopRoot = false;
+        _updatingLayers = false;
+        _layersDirty = false;
     }
 
     public override void _Process(double delta)
     {
+        var frame = _nextLoadFrame;
+        _nextLoadFrame = null;
+        frame?.TrySetResult();
         _syncContext?.Pump();
         if (!_inited) return;
 
-        OpenCoordinator.CheckLoadTimeout();
+        OpenCoordinator.Tick(delta);
         VoRegistry.Tick(delta);
     }
 
@@ -176,21 +205,49 @@ public partial class UIManager : Node, IUIManager
         _ownsUiTopRoot = opt.UITopRoot is null;
 
         _registry = opt.Registry;
+        ResourcesPerFrame = Math.Max(1, opt.ResourcesPerFrame);
         FacadeProvider = opt.FacadeProvider;
+        DialogPresentationFactory = opt.DialogPresentationFactory;
 
         var handlers = opt.StateHandlers ?? CreateDefaultStateHandlers();
         VoRegistry = new UIVoRegistry(this, handlers);
         OpenCoordinator = new UIOpenCoordinator(this);
         LayerManager.Init(uiRoot, uiTopRoot, [.. opt.Layers], [.. opt.TopLayers], opt.LayerOpenOpts);
 
-        // 归属校验需要组合根的已装配功能 Mod 清单（见 ui-mod-binding 规格 §5.3）。
+        // 归属校验需要组合根的已装配功能 Mod 清单。
         _registry.Validate(opt.KnownOwnerModIds);
 
-        _syncContext = new GodotMainThreadSyncContext();
+        if (!IsInsideTree())
+        {
+            AppLog.Warning(
+                "UI 管理器在加入场景树前调用了 Init：分帧预加载将退化为同步加载，超时检查与缓存Tick需待入树后运行。",
+                "UI");
+        }
+
+        _syncContext = new GodotMainThreadSyncContext(static (callback, state) =>
+            Callable.From(() => callback(state)).CallDeferred());
         _syncContext.Install();
-        Instance = this;
+        Activate();
         // 最后才置位：初始化中途失败不会留下「已初始化但子组件缺失」的半成品状态。
         _inited = true;
+    }
+
+    internal Task NextLoadFrame(CancellationToken token)
+    {
+        if (!_inited) return Task.FromCanceled(new CancellationToken(true));
+        if (token.IsCancellationRequested) return Task.FromCanceled(token);
+        if (!IsInsideTree() || !IsProcessing()) return Task.CompletedTask;
+        _nextLoadFrame ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        return _nextLoadFrame.Task.WaitAsync(token);
+    }
+
+    /// <summary>按路由预热场景。由调用方持有返回数组，释放后允许引擎回收资源。</summary>
+    public Task<Resource?[]> PrewarmAsync(IEnumerable<string> ids, CancellationToken token = default)
+    {
+        if (!_inited) throw new InvalidOperationException("请先初始化 UI 管理器。");
+        ArgumentNullException.ThrowIfNull(ids);
+        return UIResourceLoader.LoadBatchesAsync(ids.Distinct(StringComparer.Ordinal).Select(GetPath),
+            ResourcesPerFrame, NextLoadFrame, token);
     }
 
     #region 打开/关闭
@@ -263,6 +320,7 @@ public partial class UIManager : Node, IUIManager
         if (hadPendingOpen && (vo.Load.PreLoadFlag != preLoadFlagBefore
             || vo.OpenTaskSource != null || !ReferenceEquals(VoRegistry.Get(id), vo)))
         {
+            InvokeCallback(finalOpt.OnFail, id, "打开失败回调");
             return Task.FromResult<UIVo?>(null);
         }
         vo.Load.BeginRequest();
@@ -347,9 +405,9 @@ public partial class UIManager : Node, IUIManager
             if (curMeta?.ParentOpenPayload is Dictionary<string, object?> sharedPayload)
             {
                 Dictionary<string, object?> voDict = new(sharedPayload);
-                if (voDict.ContainsKey("pgeId"))
+                if (voDict.ContainsKey(UIConsts.RoutePageIdKey))
                 {
-                    voDict["pgeId"] = cur;
+                    voDict[UIConsts.RoutePageIdKey] = cur;
                 }
                 voForCur = voDict;
             }
@@ -378,7 +436,7 @@ public partial class UIManager : Node, IUIManager
         if (vo == null) return;
 
         OpenCoordinator.ResetCurrentOpening(vo);
-        OpenCoordinator.RemoveFromQueue(vo);
+        bool removedFromQueue = OpenCoordinator.RemoveFromQueue(vo);
 
         int preLoadFlagBefore = vo.Load.PreLoadFlag;
         bool hadPendingOpen = vo.OpenTaskSource != null;
@@ -397,9 +455,15 @@ public partial class UIManager : Node, IUIManager
 
         // 已在关闭流程（Close / CloseDone / Cache / Destroy）时不得再次 Load.Cancel：
         // 否则 PreLoadFlag 变化会让关闭动画回调 IsCurrentClose() 失配，界面卡在 Close 直到超时强杀。
+        // 例外：若该 VO 刚刚从待重开队列被移除且处于 Close 态，其原关闭动画已在 OpenAsync 排队前被取消，
+        // 必须直接收尾转入 CloseDone，避免在屏幕上冻结直至看门狗强杀。
         if (vo.IsClose)
         {
-            if (vo.StateMachine.CurrentState != EUIState.Close)
+            if (vo.StateMachine.CurrentState == EUIState.Close && removedFromQueue)
+            {
+                vo.StateMachine.TransitionTo(EUIState.CloseDone, vo);
+            }
+            else if (vo.StateMachine.CurrentState != EUIState.Close)
             {
                 vo.Load.Cancel();
             }
@@ -442,7 +506,10 @@ public partial class UIManager : Node, IUIManager
         HashSet<string> excludes = new(excludeIds, StringComparer.Ordinal);
         foreach (var vo in SnapshotOpenVos())
         {
-            if (vo.Runtime.Layer?.IsTop == true) continue;
+            bool isTop = vo.Runtime.Layer?.IsTop == true
+                || (vo.Runtime.Layer is null && vo.OpenOpt.Layer.HasValue
+                    && LayerManager.GetLayer(vo.OpenOpt.Layer.Value)?.IsTop == true);
+            if (isTop) continue;
             if (excludes.Contains(vo.Id)) continue;
             Close(vo.Id);
         }
@@ -522,11 +589,11 @@ public partial class UIManager : Node, IUIManager
     }
 
     /// <summary>
-    /// 关闭某功能 Mod 的全部界面（见 ui-mod-binding 规格 §6.1）。
+    /// 关闭某功能模块的全部界面。
     /// </summary>
     /// <param name="ownerModId">功能 Mod id。</param>
     /// <param name="destroy">
-    /// <c>true</c> 表示关闭即销毁、不留缓存（决策 1：Run 结束时销毁其界面）；
+    /// <c>true</c> 表示关闭即销毁、不留缓存（例如会话结束时释放界面）；
     /// <c>false</c> 走常规缓存语义。
     /// </param>
     public void CloseByOwner(string ownerModId, bool destroy = false)
@@ -536,7 +603,7 @@ public partial class UIManager : Node, IUIManager
 
         foreach (var vo in SnapshotVosByOwner(ownerModId))
         {
-            // 已关闭缓存按自身期限保留（如 StorySelect）；卸载用 UnregisterOwner 清除。
+            // 已关闭缓存按自身期限保留；卸载用 UnregisterOwner 清除。
             if (vo.StateMachine.CurrentState is EUIState.Cache or EUIState.Destroy)
             {
                 continue;
@@ -598,13 +665,23 @@ public partial class UIManager : Node, IUIManager
 
         if (currentId != null) Close(currentId);
 
-        UIVo? existing = VoRegistry.Get(prevId!);
-        if (existing != null && existing.IsOpen) return existing;
+        while (prevId != null)
+        {
+            UIVo? existing = VoRegistry.Get(prevId);
+            if (existing != null && existing.IsOpen) return existing;
 
-        UIRuntimeEntry? entry = _registry.Get(prevId!);
-        if (entry == null) return null;
+            UIRuntimeEntry? entry = _registry.Get(prevId);
+            if (entry != null)
+            {
+                return await OpenAsync(prevId, null, null);
+            }
 
-        return await OpenAsync(prevId!, null, null);
+            // 已注销的栈项直接弹出跳过，避免永久卡在栈顶。
+            NavStack.Remove(prevId);
+            prevId = NavStack.Top;
+        }
+
+        return null;
     }
     #endregion
 
@@ -675,7 +752,7 @@ public partial class UIManager : Node, IUIManager
     /// <summary>界面标识统一取 UIVo.Id；未绑定 UIVo 时才退回 BaseUI.UIId。</summary>
     private static string IdOf(BaseWin ui) => ui.UIVo?.Id ?? ui.UIId;
 
-    public string GetPath(string id) => _inited ? (_registry.Get(id)?.ScenePath ?? "") : "";
+    public string GetPath(string id) => _inited ? _registry.ResolveScenePath(id) : "";
     #endregion
 
     #region 内部方法
@@ -779,10 +856,17 @@ public partial class UIManager : Node, IUIManager
                         failReason = $"UI 管理器: 打开UI<{entry.Id}> 失败，气泡参数Target不存在。";
                         return null;
                     }
-                    EUILayer? layerId = openOpt.Layer ?? entry.OpenOpt?.Layer ?? entry.BaseOpenOpt?.Layer;
-                    if (layerId != null)
-                        return LayerManager.GetLayer((EUILayer)layerId);
-                    return UILayerManager.FindLayerForNode(openOpt.Pop.Target) ?? LayerManager.GetLayer(EUILayer.Pop);
+                    // 调用方显式指定 Layer 时优先；否则按 Target 所在层级解析，最后回退注册表配置/Pop 层。
+                    EUILayer? explicitLayer = openOpt.Layer ?? entry.OpenOpt?.Layer;
+                    UILayer? layer = explicitLayer != null
+                        ? LayerManager.GetLayer(explicitLayer.Value)
+                        : UILayerManager.FindLayerForNode(openOpt.Pop.Target)
+                            ?? LayerManager.GetLayer(entry.BaseOpenOpt?.Layer ?? EUILayer.Pop);
+                    if (layer == null)
+                    {
+                        failReason = $"UI 管理器: 打开UI<{entry.Id}> 失败，气泡层级不存在。";
+                    }
+                    return layer;
                 }
             default:
                 failReason = $"UI 管理器: 打开UI<{entry.Id}> 失败，类型<{entry.Type}> 不支持打开。";
@@ -817,6 +901,7 @@ public partial class UIManager : Node, IUIManager
 
 public sealed class UIManagerInitOpt
 {
+    public int ResourcesPerFrame { get; init; } = 8;
     public required UIRuntimeRegistry Registry { get; init; }
     public Control? StageRoot { get; init; }
     public Control? UIRoot { get; init; }
@@ -826,10 +911,11 @@ public sealed class UIManagerInitOpt
     public Dictionary<EUILayer, UIOpenOpt>? LayerOpenOpts { get; init; }
     public IEnumerable<IStateHandler<EUIState, IUIStateContext>>? StateHandlers { get; init; }
 
-    /// <summary>归属门面提供者（组合根注入；见 ui-mod-binding 规格 §5.4）。</summary>
+    /// <summary>归属门面提供者（组合根注入）。</summary>
     public IUiFacadeProvider? FacadeProvider { get; init; }
+    public Func<BaseDlg, IDialogPresentation>? DialogPresentationFactory { get; init; }
 
-    /// <summary>组合根已装配的功能 Mod id 清单，用于归属校验（见规格 §5.3 ②）。传 null 跳过该项校验。</summary>
+    /// <summary>组合根已装配的功能模块 id 清单，用于归属校验。传 null 跳过该项校验。</summary>
     public IReadOnlyCollection<string>? KnownOwnerModIds { get; init; }
 }
 

@@ -1,7 +1,10 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Effects;
@@ -39,18 +42,18 @@ public sealed class UndeadDiscoveryTests
             sim.Buffs.Apply(sim, new(ECombatSide.Player, sim.PlayerTeam.Characters.ToList().IndexOf(character)), "test.mechanism-immunity");
         }
         sim.RunBattleStart();
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp * 0.75));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp * 0.80));
         var events = sim.Presentation.Drain();
         Assert.That(events.OfType<BattleMechanismDamageEvent>().Count(), Is.EqualTo(1));
         Assert.That(events.OfType<EnemyActionStartedEvent>(), Is.Empty);
         Assert.That(events.OfType<DamageDealtEvent>(), Is.Empty);
         sim.Mechanisms.WaveEntry();
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp * 0.75));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp * 0.80));
         sim.PlayerTeam.HealShared(sim.PlayerTeam.MaxHp);
         foreach (var enemy in sim.EnemyTeam.Enemies)
             enemy.ApplyDamage(100000);
         sim.CheckEndConditions();
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp * 0.2));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp * 0.65));
         Assert.That(probe.Before, Is.Zero);
         Assert.That(probe.After, Is.Zero);
         Assert.That(sim.PlayerTeam.Characters.All(character => character.Asc.GetCurrentValue(AttributeIds.Shield) == 99999), Is.True);
@@ -63,7 +66,8 @@ public sealed class UndeadDiscoveryTests
     public void Wave_two_mechanism_can_defeat_the_party_before_turn_start_healing()
     {
         using var sim = Start();
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp * 0.75));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(sim.PlayerTeam.MaxHp * 0.80));
+        sim.PlayerTeam.ApplySharedDamage(sim.PlayerTeam.MaxHp * 0.50f);
         Hit(sim, 0);
         Hit(sim, 1);
         sim.CheckEndConditions();
@@ -83,7 +87,7 @@ public sealed class UndeadDiscoveryTests
         using var sim = Start();
         var hp = sim.PlayerTeam.SharedHp;
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "ghost_strike", "ghost_seal_twice" }));
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 140));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 80));
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "ghost_seal_twice", "ghost_strike" }));
         EnterSecondWave(sim);
         Assert.That(Turn(sim).Select(evt => evt.SkillId), Is.EqualTo(new[] { "ghost_strike", "evil_thought_double", "ghost_strike" }));
@@ -98,13 +102,13 @@ public sealed class UndeadDiscoveryTests
         Turn(sim);
         foreach (var character in sim.PlayerTeam.Characters)
         {
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(-10));
-            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(-10));
+            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(-8));
+            Assert.That(character.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(-8));
             Assert.That(character.Buffs.Find("evil_thought_attack_down")!.RemainingTurns, Is.EqualTo(1));
         }
         var hp = sim.PlayerTeam.SharedHp;
         Turn(sim);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - (140 * 2 + 75 * CombatConstants.SlotCount))); // 两只幽灵各 140，恶念攻击全队 75。
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - (80 * 2 + 52 * CombatConstants.SlotCount))); // 两只幽灵各 80，恶念攻击全队 52。
         Assert.That(sim.PlayerTeam.Characters.All(character => character.Buffs.Find("evil_thought_attack_down") is null), Is.True);
     }
 
@@ -124,7 +128,7 @@ public sealed class UndeadDiscoveryTests
         Assert.That(events.Any(evt => evt.SkillId == "evil_thought_summon_1"), Is.True);
         Assert.That(events.Any(evt => evt.EnemyIndex == summonedIndex), Is.False);
         Assert.That(sim.EnemyTeam.Enemies[1].ActionSequenceIndex, Is.EqualTo(1));
-        Assert.That(sim.EnemyTeam.Enemies[summonedIndex].MaxHp, Is.EqualTo(1200));
+        Assert.That(sim.EnemyTeam.Enemies[summonedIndex].MaxHp, Is.EqualTo(1400));
         Assert.That(sim.EnemyTeam.Enemies.Select(enemy => enemy.RuntimeId).Distinct().Count(), Is.EqualTo(sim.EnemyTeam.Enemies.Count));
         events = Turn(sim);
         Assert.That(events.Single(evt => evt.EnemyIndex == 1).SkillId, Is.EqualTo("evil_thought_weaken"));

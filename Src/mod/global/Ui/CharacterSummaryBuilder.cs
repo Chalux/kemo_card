@@ -1,6 +1,7 @@
 using System.Text;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 
 namespace KemoCard.Mod.Global.Ui;
 

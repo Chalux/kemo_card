@@ -1,6 +1,7 @@
 using Godot;
 using KemoCard.Frame.Audio;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Audio;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Runtime;
@@ -227,7 +228,43 @@ public partial class CombatWin
         if (!drag.Aimed)
         {
             var rect = (toLocal * _battlefield.GetGlobalTransformWithCanvas()) * new Rect2(Vector2.Zero, _battlefield.Size);
-            surface.DrawRect(rect, color with { A = _dropValid ? 0.85f : 0.35f }, false, _dropValid ? 3f : 2f);
+            var pulse = 0.5f + 0.5f * MathF.Sin(_aimFlowTime * 5.2f);
+            surface.DrawRect(rect, color with { A = _dropValid ? 0.08f + 0.04f * pulse : 0.025f }, true);
+            surface.DrawRect(rect, color with { A = _dropValid ? 0.42f + 0.18f * pulse : 0.28f }, false, 1.5f);
+
+            var inset = _dropValid ? 2f * (1f - pulse) : 0f;
+            var r = rect.Grow(-inset);
+            const float leg = 22f;
+            var bracketColor = color with { A = _dropValid ? 0.95f : 0.55f };
+            var bw = _dropValid ? 3.5f : 2.5f;
+            // 四角 L 型能量框。
+            surface.DrawLine(r.Position, r.Position + new Vector2(leg, 0f), bracketColor, bw);
+            surface.DrawLine(r.Position, r.Position + new Vector2(0f, leg), bracketColor, bw);
+            var tr = new Vector2(r.End.X, r.Position.Y);
+            surface.DrawLine(tr, tr + new Vector2(-leg, 0f), bracketColor, bw);
+            surface.DrawLine(tr, tr + new Vector2(0f, leg), bracketColor, bw);
+            var bl = new Vector2(r.Position.X, r.End.Y);
+            surface.DrawLine(bl, bl + new Vector2(leg, 0f), bracketColor, bw);
+            surface.DrawLine(bl, bl + new Vector2(0f, -leg), bracketColor, bw);
+            surface.DrawLine(r.End, r.End + new Vector2(-leg, 0f), bracketColor, bw);
+            surface.DrawLine(r.End, r.End + new Vector2(0f, -leg), bracketColor, bw);
+
+            if (_dropValid)
+            {
+                const float dash = 14f;
+                const float gap = 14f;
+                const float stride = dash + gap;
+                var travel = (_aimFlowTime * 48f) % stride;
+                var dashCol = color with { A = 0.7f };
+                for (var x = r.Position.X + leg + travel; x < r.End.X - leg; x += stride)
+                {
+                    var xEnd = MathF.Min(x + dash, r.End.X - leg);
+                    surface.DrawLine(new Vector2(x, r.Position.Y), new Vector2(xEnd, r.Position.Y), dashCol, 2f);
+                    var bx = r.End.X - (x - r.Position.X);
+                    var bxEnd = MathF.Max(bx - dash, r.Position.X + leg);
+                    surface.DrawLine(new Vector2(bx, r.End.Y), new Vector2(bxEnd, r.End.Y), dashCol, 2f);
+                }
+            }
             return;
         }
 

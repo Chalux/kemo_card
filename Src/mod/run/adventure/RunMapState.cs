@@ -7,7 +7,7 @@ public enum EVisibleEventKind { Gold, RolePack, AllRolesPack, RelicChoice }
 public sealed record RunVisibleReward
 {
     public EVisibleEventKind Kind { get; init; }
-    public KemoCard.Frame.Content.Definitions.ERole Role { get; init; }
+    public KemoCard.Domain.Content.Definitions.ERole Role { get; init; }
     public bool Prepared { get; set; }
     public List<string> CardIds { get; set; } = [];
     public List<string> RelicIds { get; set; } = [];

@@ -1,5 +1,6 @@
 using System.Text.Json;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Frame.Content;
+using KemoCard.Domain.Content.Definitions;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests;

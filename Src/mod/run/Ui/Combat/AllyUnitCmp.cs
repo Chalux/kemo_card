@@ -1,7 +1,8 @@
 using Godot;
 using KemoCard.Fixed.Godot;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Global.Def;
@@ -35,6 +36,7 @@ public partial class AllyUnitCmp : BaseCmp
     /// <summary>视觉中心锚点（供弹道/受击动画定位，不依赖外部硬编码子节点名）。</summary>
     public Control VisualAnchor => (Control?)_presenter ?? this;
 
+    private bool _controlled;
     private bool _targetable;
     private CharacterBattleInstance? _boundCharacter;
     private CharacterDto? _boundDefinition;
@@ -58,11 +60,15 @@ public partial class AllyUnitCmp : BaseCmp
 
     public void Bind(int slotIndex, CharacterBattleInstance character, CharacterDto? definition, int cCount = 0)
     {
+        var shield = character.Asc.GetCurrentValue(AttributeIds.Shield);
         if (_lblShield != null)
         {
             _lblShield.Text = CombatUnitFormat.ShieldLabel(character.Asc);
-            _lblShield.Visible = character.Asc.GetCurrentValue(AttributeIds.Shield) > 0f;
+            _lblShield.Visible = shield > 0f;
+            if (shield > 0f)
+                _lblShield.SelfModulate = new Color(0.62f, 0.96f, 1.25f, 1f);
         }
+        _presenter?.SetShieldVisual(shield > 0f);
         SetCCount(cCount, character.Element);
         _energyBar?.SetEnergy(character.AvailableEnergy, character.MaxEnergy);
         SlotIndex = slotIndex;
@@ -126,9 +132,18 @@ public partial class AllyUnitCmp : BaseCmp
                 var color = CardUiDefinitions.TryGetElementColor(element, out var elementColor)
                     ? elementColor
                     : KemoPalette.Accent;
+                var hdrColor = new Color(color.R * 1.35f, color.G * 1.35f, color.B * 1.35f, 0.95f);
+                _presenter?.SetOutline(hdrColor, 2.2f);
                 _cSkillGlow.SelfModulate = new Color(color.R, color.G, color.B, 0.42f);
                 _cSkillGlow.Visible = true;
                 _ = UnitTweens.PulseAsync(_cSkillGlow, 1.04f, 0.45f, throwOnCancellation: false);
+            }
+            else
+            {
+                var color = CardUiDefinitions.TryGetElementColor(element, out var elementColor)
+                    ? elementColor
+                    : KemoPalette.Accent;
+                _presenter?.SetOutline(new Color(color.R * 1.35f, color.G * 1.35f, color.B * 1.35f, 0.95f), 2.2f);
             }
 
             if (_lblCCount is not null)
@@ -143,6 +158,7 @@ public partial class AllyUnitCmp : BaseCmp
                 _cSkillHighlighting = false;
                 if (_cSkillGlow is not null)
                     _cSkillGlow.Visible = false;
+                RefreshOutline();
             }
         }
     }
@@ -171,16 +187,41 @@ public partial class AllyUnitCmp : BaseCmp
             _ = UnitTweens.PulseAsync(_lblCCount, 1.28f, 0.16f, throwOnCancellation: false);
     }
 
-    /// <summary>当前操控和可选目标分别使用强调色和警示色描边。</summary>
+    /// <summary>当前操控和可选目标分别使用强调色和警示色脚底光条与剪影描边。</summary>
     public void SetHighlight(bool controlled, bool targetable)
     {
+        _controlled = controlled;
         _targetable = targetable;
-        if (_highlight == null)
+        if (_highlight != null)
+        {
+            _highlight.Visible = controlled || targetable;
+            _highlight.SelfModulate = targetable ? KemoPalette.Danger : KemoPalette.Accent;
+        }
+
+        if (!_cSkillHighlighting)
+            RefreshOutline();
+        MouseDefaultCursorShape = targetable ? CursorShape.PointingHand : CursorShape.Arrow;
+    }
+
+    private void RefreshOutline()
+    {
+        if (_presenter is null)
             return;
 
-        _highlight.Visible = controlled || targetable;
-        _highlight.SelfModulate = targetable ? KemoPalette.Danger : KemoPalette.Accent;
-        MouseDefaultCursorShape = targetable ? CursorShape.PointingHand : CursorShape.Arrow;
+        if (_targetable)
+        {
+            var c = KemoPalette.Danger;
+            _presenter.SetOutline(new Color(c.R * 1.35f, c.G * 1.35f, c.B * 1.35f, 0.95f), 1.8f);
+        }
+        else if (_controlled)
+        {
+            var c = KemoPalette.Accent;
+            _presenter.SetOutline(new Color(c.R * 1.25f, c.G * 1.25f, c.B * 1.25f, 0.82f), 1.6f);
+        }
+        else
+        {
+            _presenter.SetOutline(Colors.Transparent);
+        }
     }
 
     /// <summary>嘲讽标识：是否显示 Crosshair（判定见 <see cref="CombatTauntMarks"/>）。</summary>

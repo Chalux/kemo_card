@@ -12,9 +12,34 @@ namespace KemoCard.Frame.UI;
 public sealed class UIOpenCoordinator(UIManager manager)
 {
     private readonly List<UIVo> _openQueue = [];
+    private readonly Dictionary<UIVo, int> _dispatchingCounts = [];
     private UIVo? _currOpening;
 
     public UIVo? CurrentOpening => _currOpening;
+
+    internal void MarkDispatchingOpen(UIVo vo)
+    {
+        _dispatchingCounts[vo] = _dispatchingCounts.TryGetValue(vo, out var count) ? count + 1 : 1;
+    }
+
+    internal void ClearDispatchingOpen(UIVo vo)
+    {
+        if (!_dispatchingCounts.TryGetValue(vo, out var count))
+        {
+            return;
+        }
+
+        if (count <= 1)
+        {
+            _dispatchingCounts.Remove(vo);
+        }
+        else
+        {
+            _dispatchingCounts[vo] = count - 1;
+        }
+    }
+
+    private bool IsDispatchingOpen(UIVo vo) => _dispatchingCounts.ContainsKey(vo);
 
     /// <summary>该 VO 是否正在排队或当前打开中（供缓存到期校验跳过在途请求）。</summary>
     public bool IsPending(UIVo vo)
@@ -54,6 +79,9 @@ public sealed class UIOpenCoordinator(UIManager manager)
             {
                 case EUIState.Load:
                 case EUIState.PreLoad:
+                case EUIState.Create:
+                    return;
+                case EUIState.Open when IsDispatchingOpen(_currOpening):
                     return;
                 default:
                     _currOpening = null;
@@ -72,9 +100,19 @@ public sealed class UIOpenCoordinator(UIManager manager)
         }
     }
 
-    public void RemoveFromQueue(UIVo vo)
+    public bool RemoveFromQueue(UIVo vo)
     {
-        _openQueue.Remove(vo);
+        return _openQueue.Remove(vo);
+    }
+
+    private double _timeoutElapsed;
+
+    internal void Tick(double delta)
+    {
+        _timeoutElapsed += delta;
+        if (_timeoutElapsed < 0.2) return;
+        _timeoutElapsed = 0;
+        CheckLoadTimeout();
     }
 
     public void CheckLoadTimeout()
@@ -85,10 +123,10 @@ public sealed class UIOpenCoordinator(UIManager manager)
             return;
         }
 
+        // 先做无分配扫描：常规帧几乎没有 Load/PreLoad 中的界面，避免每帧分配快照数组。
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        // 覆盖全部处于 Load / PreLoad 的 VO（含 Pge/Pop 直通打开，它们不经过 _currOpening 队列）。
-        UIVo[] snapshot = [.. uiManager.VoRegistry.Map.Values];
-        foreach (var vo in snapshot)
+        List<UIVo>? timedOut = null;
+        foreach (var vo in uiManager.VoRegistry.Map.Values)
         {
             if (vo.StateMachine.CurrentState is not (EUIState.Load or EUIState.PreLoad))
             {
@@ -105,6 +143,22 @@ public sealed class UIOpenCoordinator(UIManager manager)
                 continue;
             }
 
+            (timedOut ??= []).Add(vo);
+        }
+
+        if (timedOut is null)
+        {
+            return;
+        }
+
+        foreach (var vo in timedOut)
+        {
+            if (vo.StateMachine.CurrentState is not (EUIState.Load or EUIState.PreLoad))
+            {
+                continue;
+            }
+
+            long elapsed = now - vo.Lifecycle.LoadTime;
             AppLog.Error($"UI 管理器: 加载UI<{vo.Id}> 超时（{elapsed}ms），强制销毁。", "UI");
             vo.StateMachine.TransitionTo(EUIState.Destroy, vo);
             ResetCurrentOpening(vo);
@@ -112,15 +166,26 @@ public sealed class UIOpenCoordinator(UIManager manager)
         }
     }
 
+    internal void ResetCurrentOpening(UIVo vo, int expectedPreLoadFlag)
+    {
+        if (ReferenceEquals(_currOpening, vo) && vo.Load.PreLoadFlag == expectedPreLoadFlag)
+        {
+            _currOpening = null;
+        }
+    }
+
     public void ResetCurrentOpening(UIVo vo)
     {
+        _dispatchingCounts.Remove(vo);
         if (ReferenceEquals(_currOpening, vo)) _currOpening = null;
     }
 
     /// <summary>清空打开队列与当前项（管理器离场时避免残留引用）。</summary>
     public void Clear()
     {
+        _timeoutElapsed = 0;
         _openQueue.Clear();
         _currOpening = null;
+        _dispatchingCounts.Clear();
     }
 }

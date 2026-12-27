@@ -1,5 +1,6 @@
 using System.Text.Json;
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 
 namespace KemoCard.Mod.Global.Condition;
 

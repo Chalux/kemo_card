@@ -40,8 +40,8 @@ function Invoke-Luban {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
-$jsonCodeDir = Join-Path $repoRoot "Src\frame\content\LubanGenerated\Json"
-$binCodeDir = Join-Path $repoRoot "Src\frame\content\LubanGenerated\Bin"
+$jsonCodeDir = Join-Path $repoRoot "Src\domain\content\LubanGenerated\Json"
+$binCodeDir = Join-Path $repoRoot "Src\domain\content\LubanGenerated\Bin"
 $jsonDataDir = Join-Path $repoRoot "Config\mods\base-game\content\tables\json"
 $binDataDir = Join-Path $repoRoot "Config\mods\base-game\content\tables\bin"
 

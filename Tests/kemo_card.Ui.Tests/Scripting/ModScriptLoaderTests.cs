@@ -1,5 +1,7 @@
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests;
@@ -97,10 +99,11 @@ public sealed class ModScriptLoaderTests
     [Test]
     public void Embedded_puerts_js_covers_the_runtime_files()
     {
+        var prefix = ModScriptLoader.EmbeddedPrefix;
         var names = typeof(ModScriptLoader).Assembly
             .GetManifestResourceNames()
-            .Where(name => name.StartsWith("KemoCard.PuertsJs.", StringComparison.Ordinal))
-            .Select(name => name["KemoCard.PuertsJs.".Length..])
+            .Where(name => name.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(name => name[prefix.Length..])
             .ToHashSet(StringComparer.Ordinal);
 
         Assert.That(
@@ -127,5 +130,29 @@ public sealed class ModScriptLoaderTests
         Assert.That(init, Is.Not.Empty);
 
         Assert.That(ModScriptLoader.TryGetEmbedded("puerts/not_a_real_file.js", out _), Is.False);
+    }
+
+    [Test]
+    public void Cache_invalidates_on_catalog_rebuild_and_InvalidateCache()
+    {
+        using var root = new TempTestDirectory("kemo_script_cache");
+        var modV1 = ContentModTestHelper.CreateModFolder(root, "mod-v1", "mod.x");
+        var modV2 = ContentModTestHelper.CreateModFolder(root, "mod-v2", "mod.x");
+        ContentModTestHelper.AddScript(modV1, "effects/a.js", "export const V = 1;");
+        ContentModTestHelper.AddScript(modV2, "effects/a.js", "export const V = 2;");
+
+        var catalog = new ModScriptCatalog();
+        catalog.Rebuild([new DiscoveredModEntry(modV1, new ContentModManifestDto { ModId = "mod.x", ContentRoot = "content" })]);
+        var loader = new ModScriptLoader(catalog);
+
+        Assert.That(loader.FileExists("mod.x/effects/a.js"), Is.True);
+        Assert.That(loader.ReadFile("mod.x/effects/a.js", out _), Does.Contain("V = 1"));
+
+        catalog.Rebuild([new DiscoveredModEntry(modV2, new ContentModManifestDto { ModId = "mod.x", ContentRoot = "content" })]);
+        Assert.That(loader.ReadFile("mod.x/effects/a.js", out _), Does.Contain("V = 2"));
+
+        File.WriteAllText(Path.Combine(modV2, "scripts", "effects", "a.js"), "export const V = 3;");
+        loader.InvalidateCache();
+        Assert.That(loader.ReadFile("mod.x/effects/a.js", out _), Does.Contain("V = 3"));
     }
 }

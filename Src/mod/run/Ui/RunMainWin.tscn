@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="6_atmo"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Icon/Hud/hud_ring.svg" id="7_ring"]
 [ext_resource type="Texture2D" path="res://Resource/Asset/Icon/Hud/hud_gold.svg" id="8_gold"]
-[ext_resource type="Shader" path="res://Src/frame/ui/Shaders/UiPanelSurface.gdshader" id="9_surface"]
+[ext_resource type="Shader" path="res://Src/domain/presentation/Shaders/UiPanelSurface.gdshader" id="9_surface"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Comp/RunPartyStripCmp.tscn" id="10_party"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_header_surface"]

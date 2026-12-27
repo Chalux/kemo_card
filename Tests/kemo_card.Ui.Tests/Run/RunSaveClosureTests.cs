@@ -1,4 +1,5 @@
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Run;
 using KemoCard.Mod.Run.Save;
 using NUnit.Framework;

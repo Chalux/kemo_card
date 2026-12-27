@@ -2,6 +2,7 @@ namespace KemoCard.Frame.Audio;
 
 public interface ISoundService
 {
+    AudioBusRegistry Buses => AudioBusRegistry.Default;
     void PlayBgm(string resourcePath);
     void StopBgm();
     void PlayAmbient(string resourcePath);

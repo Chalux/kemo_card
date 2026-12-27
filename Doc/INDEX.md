@@ -17,7 +17,7 @@
 | [2026-06-22-run-mod-design.md](superpowers/specs/2026-06-22-run-mod-design.md) | **Run 规格**（`Src/mod/run`） |
 | [2026-09-21-global-mod-design.md](superpowers/specs/2026-09-21-global-mod-design.md) | **Global 规格**（`Src/mod/global`） |
 | [2026-05-17-content-mod-manager-design.md](superpowers/specs/2026-05-17-content-mod-manager-design.md) | **内容与数据规格**：内容 Mod 管道 + 内容定义 DTO + 角色/战斗实例 |
-| [2026-05-15-ui-manager-design.md](superpowers/specs/2026-05-15-ui-manager-design.md) | **UI 与运行时规格**（`Src/frame`）：UI 管理器与 BaseUI / 界面归属 + `BindingScope` / 事件分发器 / 条件系统 / Mod 脚本运行时 |
+| [2026-05-15-ui-manager-design.md](superpowers/specs/2026-05-15-ui-manager-design.md) | **UI 与运行时规格**（`Src/frame` + `Src/domain`）：UI 管理器与 BaseUI / 界面归属 + `BindingScope` / 事件分发器 / 条件系统（引擎在 `frame`，域契约在 `domain`） / Mod 脚本运行时（宿主在 `frame`，调用器在 `domain`） |
 
 被并入章节的原段号保留在标题里（「（原 §N）」），代码注释按旧段号引用时扫描标题即可定位。
 

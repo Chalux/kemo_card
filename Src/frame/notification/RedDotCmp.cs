@@ -1,5 +1,4 @@
 using Godot;
-using KemoCard.Frame.Mvc;
 using KemoCard.Frame.UI;
 
 namespace KemoCard.Frame.Notification;
@@ -8,8 +7,8 @@ namespace KemoCard.Frame.Notification;
 /// 红点视觉组件。Node2D + TextureRect 子节点，通过 WatchRed 订阅指定红点 ID，
 /// 状态变更时自动驱动显示/隐藏。
 /// <para>默认不可见，仅当 WatchRed 订阅的节点激活时显示（_Ready 与 _EnterTree 都会按当前状态对账）。</para>
-/// <para>订阅经 <see cref="BindingScope"/> + <see cref="EventSubscribeAttribute"/> 收口：
-/// 进树登记、离场统一解绑，不再手写静态事件增减。</para>
+/// <para>订阅经 <see cref="BindingScope"/> + <see cref="RedDotService.Subscribe"/> 按 ID 分桶定向收口：
+/// 进树登记、离场统一解绑，避免无关红点变化引发全屏广播。</para>
 /// </summary>
 public partial class RedDotCmp : Node2D
 {
@@ -19,17 +18,13 @@ public partial class RedDotCmp : Node2D
     public override void _EnterTree()
     {
         base._EnterTree();
-        // 只有真正 watch 了红点 id 的节点才订阅事件总线，避免大量未使用的红点组件参与全局广播。
         if (_watchedId is not null && !_binder.HasBindings)
         {
-            _binder.BindDecorated(RedDotService.Events, this);
+            BindChangedEvent(_watchedId);
         }
 
         // 离场期间状态可能已变化：重新进树时主动对账一次。
-        if (_watchedId is not null)
-        {
-            Visible = RedDotService.IsActive(_watchedId);
-        }
+        Visible = _watchedId is not null && RedDotService.IsActive(_watchedId);
     }
 
     /// <summary>
@@ -57,29 +52,43 @@ public partial class RedDotCmp : Node2D
     }
 
     /// <summary>
-    /// 订阅指定红点节点。传入 null 取消监听效果并隐藏。
+    /// 订阅指定红点节点。传入 null 或空白取消监听效果并隐藏。
     /// </summary>
     public void WatchRed(string? redDotId)
     {
-        if (_watchedId == redDotId)
+        var normalized = string.IsNullOrWhiteSpace(redDotId) ? null : redDotId;
+        if (normalized is null)
         {
-            return;
-        }
-
-        _watchedId = redDotId;
-        if (redDotId is null)
-        {
+            _watchedId = null;
             if (_binder.HasBindings)
             {
                 _binder.UnbindAll();
             }
-        }
-        else if (IsInsideTree() && !_binder.HasBindings)
-        {
-            _binder.BindDecorated(RedDotService.Events, this);
+            Visible = false;
+            return;
         }
 
-        Visible = redDotId != null && RedDotService.IsActive(redDotId);
+        if (_watchedId == normalized)
+        {
+            if (IsInsideTree() && !_binder.HasBindings)
+            {
+                BindChangedEvent(normalized);
+            }
+            Visible = RedDotService.IsActive(normalized);
+            return;
+        }
+
+        _watchedId = normalized;
+        if (_binder.HasBindings)
+        {
+            _binder.UnbindAll();
+        }
+        if (IsInsideTree())
+        {
+            BindChangedEvent(normalized);
+        }
+
+        Visible = RedDotService.IsActive(normalized);
     }
 
     /// <summary>
@@ -88,11 +97,14 @@ public partial class RedDotCmp : Node2D
     /// </summary>
     public void ResetWatch() => WatchRed(null);
 
-    /// <remarks>
-    /// 事件总线会把「自身变化」以及「父级 / 子级变化」都投递给本节点；
-    /// 这里只按目标 id 过滤，重复通知是幂等赋值。
-    /// </remarks>
-    [EventSubscribe(ERedDotEvent.Changed)]
+    private void BindChangedEvent(string id)
+    {
+        IDisposable? subscription = null;
+        _binder.Bind(
+            () => subscription = RedDotService.Subscribe(id, OnRedChanged),
+            () => subscription?.Dispose());
+    }
+
     protected void OnRedChanged(RedDotChangedPayload payload)
     {
         if (payload.Id == _watchedId)

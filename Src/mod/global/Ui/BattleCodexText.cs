@@ -1,3 +1,4 @@
+using KemoCard.Domain.Presentation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -50,7 +51,7 @@ public static class BattleCodexText
     /// <summary>多值（标签 / 战斗规则 / 入场技）之间的连接符。</summary>
     private const string ListSeparator = "、";
 
-    public static string Render(BattleCodexDetail detail, Func<string, string> translate, string locale = LocaleSettingKeys.DefaultLanguage)
+    public static string Render(BattleCodexDetail detail, Func<string, string> translate, string locale = GamePresentationDefaults.Language)
     {
         ArgumentNullException.ThrowIfNull(detail);
         ArgumentNullException.ThrowIfNull(translate);

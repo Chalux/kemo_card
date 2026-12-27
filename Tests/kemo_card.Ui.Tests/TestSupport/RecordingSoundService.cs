@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using KemoCard.Frame.Audio;
+using KemoCard.Domain.Audio;
 
 namespace KemoCard.Ui.Tests;
 

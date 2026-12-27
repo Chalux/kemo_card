@@ -41,14 +41,15 @@ public abstract partial class BaseCmp : BaseUI
         base._EnterTree();
         InitEvent();
         // 组件没有自己的 UIVo：沿父链取所属界面，把装饰器订阅挂到该界面的总线上。
-        RebindDecoratedEvents(BindingScopeEvents.FindOwnerVo(this));
+        var ownerVo = BindingScopeEvents.FindOwnerVo(this);
+        RebindDecoratedEvents(ownerVo, BindingScopeEvents.ResolveOwnerBus(ownerVo));
     }
 
     /// <summary>
     /// 仅重建装饰器订阅（不动 <see cref="BaseUI.Binder"/> 里的其他订阅）。
-    /// 由组件进树或所属窗口再次 InitEvent 时调用，确保 QuickLoad 换 RunController 后仍监听新总线。
+    /// 由组件进树或所属窗口再次 InitEvent 时调用，确保宿主替换归属控制器后仍监听新总线。
     /// </summary>
-    internal void RebindDecoratedEvents(UIVo? ownerVo)
+    internal void RebindDecoratedEvents(UIVo? ownerVo, EventDispatcher? ownerBus)
     {
         bool hasDecorated = _hasDecoratedMethods
             ??= BindingScopeEvents.HasAnyDecoratedMethods(this);
@@ -56,11 +57,10 @@ public abstract partial class BaseCmp : BaseUI
         {
             _decoratedBinder.UnbindAll();
             _boundOwnerVo = ownerVo;
-            _boundOwnerBus = null;
+            _boundOwnerBus = ownerBus;
             return;
         }
 
-        EventDispatcher? ownerBus = BindingScopeEvents.ResolveOwnerBus(ownerVo);
         if (_decoratedBinder.Count > 0
             && ReferenceEquals(_boundOwnerVo, ownerVo)
             && ReferenceEquals(_boundOwnerBus, ownerBus)
@@ -79,7 +79,7 @@ public abstract partial class BaseCmp : BaseUI
     }
 
     /// <summary>
-    /// 所属功能总线可能已切换（例如 QuickLoad 替换 RunController）时的重绑钩子。
+    /// 所属功能总线已切换（例如宿主重新创建归属控制器）时的重绑钩子。
     /// 普通 <see cref="BaseUI.Binder"/> 总线订阅不会自动迁移；需要跟随 owner 重建的组件
     /// 可 override 本方法（在确认 <see cref="InitEvent"/> 可重复执行后，可先 Binder.UnbindAll() 再 InitEvent()）。
     /// </summary>
@@ -98,16 +98,23 @@ public abstract partial class BaseCmp : BaseUI
         return true;
     }
 
-    internal void RebindForOwnerChange(UIVo? ownerVo)
+    internal void RebindForOwnerChange(UIVo? ownerVo, EventDispatcher? ownerBus)
     {
-        RebindDecoratedEvents(ownerVo);
-        OnOwnerRebind();
+        bool ownerChanged = !ReferenceEquals(_boundOwnerVo, ownerVo)
+            || !ReferenceEquals(_boundOwnerBus, ownerBus);
+        RebindDecoratedEvents(ownerVo, ownerBus);
+        if (ownerChanged)
+        {
+            OnOwnerRebind();
+        }
     }
 
     protected sealed override void OnExitTreeComplete()
     {
         _decoratedBinder.UnbindAll();
         _decoratedBindings.Clear();
+        _boundOwnerVo = null;
+        _boundOwnerBus = null;
         base.OnExitTreeComplete();
     }
 }

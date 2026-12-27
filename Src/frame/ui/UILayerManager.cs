@@ -11,7 +11,7 @@ namespace KemoCard.Frame.UI;
 public sealed class UILayerManager
 {
     /// <summary>
-    /// 层级基准 z 间隔：界面内部会用 z_index 做局部叠放（战斗窗口的弹珠主盘 / 预览 / 结算过场最高到 10），
+    /// 层级基准 z 间隔：界面内部会用 z_index 做局部叠放（例如局部覆层/过场节点），
     /// 层级必须整体压过这些局部值，否则后开的弹窗、Toast 会被下层窗口的局部 z_index 盖住。
     /// </summary>
     private const int LayerZStep = 20;
@@ -52,6 +52,7 @@ public sealed class UILayerManager
             {
                 continue;
             }
+            layer.HideBool.Destroy();
             layer.GetParent()?.RemoveChild(layer);
             if (!layer.IsQueuedForDeletion())
             {
@@ -86,6 +87,7 @@ public sealed class UILayerManager
 
             layer.HideBool.Set(hideKey, hide);
             if (version != _visibilityVersion) return;
+            if (layer.UISort.Count == 0) continue;
 
             // 可见性 hook 可以关闭或重开界面；当前遍历不能持有可变列表。
             IReadOnlyList<BaseWin> uis = [.. layer.UISort];

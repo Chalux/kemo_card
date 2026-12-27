@@ -1,6 +1,8 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat.Runtime;
 
 namespace KemoCard.Mod.Combat.Ai;
@@ -40,9 +42,9 @@ public sealed class EnemyAiController
 
         if (!string.IsNullOrWhiteSpace(def.ScriptPath) && _scriptInvoker is not null)
         {
-            var callContext = new ScriptCallContext
+            var callContext = new GameScriptCallContext
             {
-                RunSeed = _runSeed,
+                Seed = _runSeed,
                 StreamKey = $"combat.ai:{enemy.RuntimeId}:{++_scriptCallSequence}",
                 Registry = _registry,
                 CallerId = enemy.RuntimeId,

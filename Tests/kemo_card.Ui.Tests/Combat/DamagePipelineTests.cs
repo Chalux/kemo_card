@@ -1,11 +1,15 @@
 using System.Globalization;
 using System.Text.Json;
 using KemoCard.Frame.Condition;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Condition;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Gas.Executions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Gas.Executions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Commands;
 using KemoCard.Mod.Combat.Condition;
@@ -368,7 +372,7 @@ public sealed class DamagePipelineTests
     }
 
     private static CombatSimulation CreateCoreSim(
-        KemoCard.Frame.Content.GameDefinitionRegistry registry,
+        KemoCard.Domain.Content.GameDefinitionRegistry registry,
         IReadOnlyList<EnemyUnit> enemies,
         BattleDto? battle = null,
         int characterCount = 1,

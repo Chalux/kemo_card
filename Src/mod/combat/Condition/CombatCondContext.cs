@@ -1,4 +1,5 @@
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Runtime;
@@ -135,7 +136,7 @@ internal sealed class CombatCondContext : ICombatCondContext
     {
         get
         {
-            var maxHp = _simulation.PlayerTeam.Asc.GetCurrentValue(KemoCard.Frame.Gas.AttributeIds.MaxHealth);
+            var maxHp = _simulation.PlayerTeam.Asc.GetCurrentValue(KemoCard.Domain.Gas.AttributeIds.MaxHealth);
             return maxHp > 0f ? _simulation.PlayerTeam.SharedHpExact / maxHp : 0f;
         }
     }
@@ -159,8 +160,8 @@ internal sealed class CombatCondContext : ICombatCondContext
         }
 
         var character = _simulation.PlayerTeam.Characters[_subject.Index];
-        return character.Asc.GetCurrentValue(KemoCard.Frame.Gas.AttributeIds.Shield) > 0f ||
-               character.Asc.GetCurrentValue(KemoCard.Frame.Gas.AttributeIds.Taunt) > 0f;
+        return character.Asc.GetCurrentValue(KemoCard.Domain.Gas.AttributeIds.Shield) > 0f ||
+               character.Asc.GetCurrentValue(KemoCard.Domain.Gas.AttributeIds.Taunt) > 0f;
     }
 
     public bool SubjectHasTaunt()
@@ -173,7 +174,7 @@ internal sealed class CombatCondContext : ICombatCondContext
         }
 
         return _simulation.PlayerTeam.Characters[_subject.Index].Asc
-            .GetCurrentValue(KemoCard.Frame.Gas.AttributeIds.Taunt) > 0f;
+            .GetCurrentValue(KemoCard.Domain.Gas.AttributeIds.Taunt) > 0f;
     }
 
     public bool ActiveSkillCastThisTurn(bool selfOnly) =>
@@ -252,7 +253,7 @@ internal sealed class CombatCondContext : ICombatCondContext
         }
 
         return _simulation.PlayerTeam.Characters[_subject.Index].Buffs
-            .HasTag(KemoCard.Frame.Content.Definitions.BuiltinBuffTags.TraitFollowUp);
+            .HasTag(KemoCard.Domain.Content.Definitions.BuiltinBuffTags.TraitFollowUp);
     }
 
     public bool TargetEnemyHasDebuffCountAtLeast(int minCount)
@@ -332,7 +333,7 @@ internal sealed class CombatCondContext : ICombatCondContext
         var count = 0;
         foreach (var inst in buffs)
         {
-            if (!inst.IsDormant && inst.Def.EffectiveTags.Any(KemoCard.Frame.Content.Definitions.BuiltinBuffTags.IsDebuffTag))
+            if (!inst.IsDormant && inst.Def.EffectiveTags.Any(KemoCard.Domain.Content.Definitions.BuiltinBuffTags.IsDebuffTag))
                 count++;
         }
 

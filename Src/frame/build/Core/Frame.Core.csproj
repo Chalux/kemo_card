@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../condition/**/*.cs;../../content/**/*.cs;../../gas/**/*.cs;../../logging/**/*.cs;../../mvc/**/*.cs;../../stateMachine/**/*.cs"
+             Exclude="../../content/LubanRuntime/**/*.cs;../../mvc/Generators/**/*.cs;**/bin/**/*.cs;**/obj/**/*.cs" />
+    <Compile Include="../../audio/**/*.cs" Exclude="../../audio/IAudioCueSynth.cs;../../audio/SoundManager.cs;**/bin/**/*.cs;**/obj/**/*.cs" />
+    <Compile Include="../../display/**/*.cs" Exclude="../../display/DisplaySettingsApplier.cs;**/bin/**/*.cs;**/obj/**/*.cs" />
+    <Compile Include="../../locale/**/*.cs" Exclude="../../locale/LocaleSettingsApplier.cs;**/bin/**/*.cs;**/obj/**/*.cs" />
+    <Compile Include="../../notification/**/*.cs" Exclude="../../notification/RedDotCmp.cs;../../notification/RedDotUpdateNode.cs;**/bin/**/*.cs;**/obj/**/*.cs" />
+    <Compile Include="../../util/**/*.cs" Exclude="../../util/UIResourceLoader.cs;**/bin/**/*.cs;**/obj/**/*.cs" />
+    <Compile Include="../../ui/BindingScope.cs" />
+  </ItemGroup>
+</Project>

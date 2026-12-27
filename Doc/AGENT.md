@@ -3,7 +3,7 @@
 > 项目地图与**项目级规则唯一权威**。玩法与框架细节以 §4 规格为准，本文不复制规格正文。
 > 新增或修改项目约定：直接改本文，不要往 `.cursor/rules/` 堆叠重复规则。
 
-**最后修订**：2026-12-11（移除已不存在的 `Src/utils`、像素动画制作约定等过时内容，精简全文）
+**最后修订**：2026-12-27（独立核心库、按需适配模块、宿主配置与迁移测试）
 
 ---
 
@@ -17,7 +17,8 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 
 | 路径 | 用途 |
 |------|------|
-| `Src/frame/` | 框架：UI、内容 Mod、GAS、音频、日志、MVC 事件、红点、条件、脚本宿主、状态机、`util`（可引用 Godot；**不得**依赖 `Src/mod/`） |
+| `Src/frame/` | 纯通用框架：UI、内容 Mod 发现/暂存/激活、属性聚合/标签底座、音频播放引擎、日志、MVC 事件、红点、通用条件引擎、PuerTS 脚本宿主、状态机、`util`（仅 Godot 适配代码可引用 Godot；**不得**依赖 `Src/domain/` 或 `Src/mod/`） |
+| `Src/domain/` | 游戏共享领域层：内容 DTO/校验/Luban 生成表/随包暂存与翻译加载（`content/`，校验器在 `content/validation/`）、条件域与引用（`condition/`）、项目表现策略（`presentation/`）、GAS 能力系统与伤害执行（`gas/`）、脚本调用器与结果解析（`scripting/`）、业务音效线索与程序合成（`audio/`）（**不得**依赖 `Src/mod/`） |
 | `Src/mod/` | 业务：`combat` / `run` / `global`；新增文件不确定时优先放此处 |
 | `Src/fixed/` | 引擎补丁 / Godot workaround（`Localization`、`GodotAppLog` 等） |
 | `Src/typescript/` | PuerTS TS 工程：构建脚本 + agent builtins（`src/builtins/`）；**mod 脚本源不在此** |
@@ -29,7 +30,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 | `.cursor/rules/` | 仅保留指向本文的薄指针 |
 | `.cursor/skills/` | 项目 Agent skills |
 
-依赖方向：**`mod` → `frame` / `fixed`**，禁止反向。`fixed` 仅引擎补丁；通用可复用运行时优先放 `frame`。
+依赖方向：**`mod` → `domain` → `frame` / `fixed`**，禁止反向。`fixed` 仅引擎补丁；跨项目通用运行时放 `frame`，游戏共享定义与规则放 `domain`（由 `LayerBoundaryTests` 守卫）。
 
 ---
 
@@ -73,7 +74,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 | 3 | **Run** — [run-mod-design](superpowers/specs/2026-06-22-run-mod-design.md) | `Src/mod/run`：Run 环、奖励、存档 v5、队伍编辑、ESC 系统菜单、战斗界面 `CombatWin` 与表现管线（§14）、五槽共享消耗品与商店/事件结算 |
 | 4 | **Global** — [global-mod-design](superpowers/specs/2026-09-21-global-mod-design.md) | `Src/mod/global`：主菜单、图鉴、卡牌/角色详情、设置、词典、界面主题、Toast、关键词提示、界面清单 |
 | 5 | **内容与数据** — [content-mod-manager-design](superpowers/specs/2026-05-17-content-mod-manager-design.md) | 内容 Mod 管道 + 内容定义 DTO（卡/技能/效果/Buff + 角色/敌人/战斗/事件/道具）+ 角色与战斗实例 |
-| 6 | **UI 与运行时** — [ui-manager-design](superpowers/specs/2026-05-15-ui-manager-design.md) | `Src/frame`：UI 管理器与 BaseUI、界面归属 + `BindingScope` 统一订阅生命周期、事件分发器、条件判断（Persistent/Combat 双域）、Mod 脚本运行时（PuerTS） |
+| 6 | **UI 与运行时** — [ui-manager-design](superpowers/specs/2026-05-15-ui-manager-design.md) | `Src/frame` + `Src/domain`：UI 管理器与 BaseUI、界面归属 + `BindingScope` 统一订阅生命周期、事件分发器、条件判断（通用引擎在 `frame`，Persistent/Combat 双域在 `domain`）、Mod 脚本运行时（PuerTS 宿主在 `frame`，游戏调用器在 `domain`） |
 
 被并入章节的**原段号保留在标题里**（「（原 §N）」），按旧段号引用规格的代码注释扫描标题即可定位。完整索引与归档入口：[INDEX.md](INDEX.md)。
 
@@ -89,22 +90,24 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 | 战斗伤害 / 执行保护 | `effects/DamagePipeline.cs`、`effects/EffectExecutionBudget.cs` | 统一实际损血与命中记账；同步钩子、动作与脚本提案共用预算 |
 | Run 编排 | `Src/mod/run/` | 环模型、奖励、存档；`RunRuntime` 会话门面 + `Ui/` 选故事与 Run 主界面壳 |
 | 全局 UI / 图鉴 / 设置 | `Src/mod/global/` | Menu、Codex、卡牌/角色 UI 组件 |
-| 内容管道 | `Src/frame/content/` | 发现、Luban 表加载（开发 JSON / 打包二进制）、合并、校验；`ContentParameters` 统一数值与覆盖解析，`GameDefinitionStore` 为定义权威 |
-| 条件判断 | `Src/frame/condition/` + `Src/mod/global/Condition/` | 引擎在 frame；Persistent CondType 与 `GlobalPersistentCondContext` 在 mod |
-| GAS | `Src/frame/gas/`（含 `AttributeAggregator.cs`）+ `Src/mod/combat/gas/` | 属性聚合、资源消耗、GE 与战斗桥接 |
+| 内容管道 | `Src/frame/content/` + `Src/domain/content/`（校验器在 `validation/`） | 通用发现/激活/暂存留在 `frame`；DTO、Luban 生成表、`GameDefinitionStore`/`Registry`、校验器与同步环检测在 `domain` |
+| 框架装配 | `Src/frame/build/`、`Src/frame/Frame.Godot.props` | Frame.Core 是纯 .NET 程序集，Godot 节点随宿主编译，Luban、PuerTS 和事件生成器按需启用 |
+| 项目表现 | `Src/domain/presentation/` | MainRoot 注入弹窗表现、语言和音频配置。战斗倍速、项目着色器、窗口翻译键由领域层维护 |
+| 条件判断 | `Src/frame/condition/` + `Src/domain/condition/` + `Src/mod/global/Condition/` | 通用解析/求值引擎在 `frame`；`IPersistentCondContext`、`ICombatCondContext`、`ConditionRefs` 和 `ConditionDomains` 在 `domain`；Persistent 实现在 `mod` |
+| GAS | `Src/frame/gas/` + `Src/domain/gas/` + `Src/mod/combat/gas/` | 纯属性聚合/标签底座在 `frame`；ASC/GE/`AttributeIds`/`DamageExecution` 在 `domain`；战斗桥接在 `mod` |
 | UI 框架 | `Src/frame/ui/` | `UiManager`、Base*、生命周期状态机、`UiNodePool<T>`、`TabContainerLocalization`、`BindingScope.cs` |
 | 界面归属 | `Src/mod/FeatureModCatalog.cs`，`Src/frame/ui/IUiFacadeProvider.cs` | 功能 Mod 界面声明与门面解析（唯一登记处） |
 | 事件 | `Src/frame/mvc/` | `EventDispatcher`、源生成器 |
-| 音频 / 日志 | `Src/frame/audio/`（`Sound` 门面 + `SoundManager`）、`Src/frame/logging/` + `Src/fixed/godot/GodotAppLog.cs`（`AppLog` 门面） | |
-| 红点 | `Src/frame/notification/` | `RedDotService` 持有独立 `EventDispatcher`；`RedDotCmp` 用 `[EventSubscribe]` + `BindingScope` |
-| 脚本宿主 | `Src/frame/scripting/` | PuerTS；agent builtins 在 `Src/typescript/src/builtins/`，mod 脚本源在 `Config/mods/<mod>/scripts-src/` |
+| 音频 / 日志 | `Src/frame/audio/` + `Src/domain/audio/`（`Sound` 门面 + `SoundManager` + `IAudioCueSynth`），`Src/frame/logging/` + `Src/fixed/godot/GodotAppLog.cs`（`AppLog` 门面） | 业务 `SoundCues`/`UiCombatAudioSynth` 在 `domain` |
+| 红点 | `Src/frame/notification/` | `RedDotGraph`（纯托管图）+ `RedDotService`（调度/广播门面）+ `RedDotCmp`（显式订阅） |
+| 脚本宿主 | `Src/frame/scripting/` + `Src/domain/scripting/` | PuerTS 沙箱运行时/加载器在 `frame`；`GameScriptCallContext`、调用器、预热与结果解析在 `domain`；agent builtins 在 `Src/typescript/src/builtins/`，mod 脚本源在 `Config/mods/<mod>/scripts-src/` |
 | 显示 / 语言 | `Src/frame/display/`，`Src/frame/locale/` | |
 
 ---
 
 ## 6. 不要做
 
-- 不在 `Src/frame/` 引用 `KemoCard.Mod.*` 或业务场景路径。
+- 不在 `Src/frame/` 引用 `KemoCard.Domain.*`、`KemoCard.Mod.*` 或业务场景路径；不在 `Src/domain/` 引用 `KemoCard.Mod.*`。
 - 不在 `.tscn` 里手动摆放重复预制体充当列表，不在业务代码里 `new Control/Container/Label` 拼 UI，不按当前数值写死槽位/人数/分支/上限。
 - 不把通用运行时塞进 `Src/fixed/`（fixed 仅引擎补丁）。
 - 不把玩法权威写进本文；改规则先改规格再改代码。
@@ -118,6 +121,10 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 ```powershell
 $env:DOTNET_CLI_UI_LANGUAGE="en"; $env:VSLANG="1033"
 dotnet test Tests\kemo_card.Ui.Tests\kemo_card.Ui.Tests.csproj --nologo -v q
+# 需在仓库根目录执行，并要求 PowerShell 7（按本机安装位置指定 Godot Mono 可执行文件）
+$godot = "../../Godot_v4.7.2-stable_mono_win64_console.exe"
+./Tests/FrameSmoke/run.ps1 -GodotPath $godot
+./Tests/kemo_card.Ui.Headless/run.ps1 -GodotPath $godot
 ```
 
 格式化仅针对改过的文件，例如：`dotnet format kemo_card.csproj --include Src/mod/combat/SomeFile.cs`

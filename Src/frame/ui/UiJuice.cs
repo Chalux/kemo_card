@@ -3,17 +3,17 @@ using Godot;
 namespace KemoCard.Frame.UI;
 
 /// <summary>
-/// 全项目通用的轻量 UI 动效原语（借鉴 100bcards.com 的 <c>cubic-bezier(.2,.8,.2,1)</c> 脆快起手与丝滑减速、
-/// 弹层滑入、数值跳动与卡片/按钮按压微动）。
+/// 全项目通用的轻量 UI 动效原语（使用 <c>cubic-bezier(.2,.8,.2,1)</c> 风格脆快起手与丝滑减速、
+/// 弹层滑入、数值跳动与控件按压微动）。
 /// 位移与旋转一律走 Godot 4.7 纯视觉 <see cref="Control.OffsetTransformPosition"/>，
 /// 不干扰容器排版与点击命中区域。
 /// </summary>
 public static class UiJuice
 {
-    private static readonly string OffsetPositionProperty = Control.PropertyName.OffsetTransformPosition.ToString();
-    private static readonly string OffsetScaleProperty = Control.PropertyName.OffsetTransformScale.ToString();
-    private static readonly string ScaleProperty = Control.PropertyName.Scale.ToString();
-    private static readonly string ModulateProperty = CanvasItem.PropertyName.Modulate.ToString();
+    private static readonly NodePath OffsetPositionProperty = new(Control.PropertyName.OffsetTransformPosition.ToString());
+    private static readonly NodePath OffsetScaleProperty = new(Control.PropertyName.OffsetTransformScale.ToString());
+    private static readonly NodePath ScaleProperty = new(Control.PropertyName.Scale.ToString());
+    private static readonly NodePath ModulateProperty = new(CanvasItem.PropertyName.Modulate.ToString());
 
     public static bool CanAnimate(Node? node) =>
         node is not null && GodotObject.IsInstanceValid(node) && node.IsInsideTree();
@@ -99,7 +99,7 @@ public static class UiJuice
         return tween;
     }
 
-    /// <summary>短促过冲弹跳（适合计数变化、徽章、充能球入队等反馈）。</summary>
+    /// <summary>短促过冲弹跳（适合计数变化、徽章、元素入队等反馈）。</summary>
     public static Tween? PlayPop(
         Control target,
         float peakScale = 1.15f,
@@ -129,7 +129,7 @@ public static class UiJuice
         return tween;
     }
 
-    /// <summary>卡片 / 槽位通用的悬停轻浮与按压压缩反馈（纯视觉变换，不改布局）。</summary>
+    /// <summary>控件通用的悬停轻浮与按压压缩反馈（纯视觉变换，不改布局）。</summary>
     public static Tween? PlayInteractiveState(
         Control target,
         bool hovered,
@@ -186,7 +186,7 @@ public static class UiJuice
             .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
         tween.TweenProperty(target, OffsetScaleProperty, destScale, duration)
             .SetTrans(scaleTrans).SetEase(scaleEase);
-        // 宿主另有 Modulate 动画（如充能球触发闪光）时关闭提亮，避免两条 tween 抢同一通道。
+        // 宿主另有 Modulate 动画时关闭提亮，避免两条 tween 抢同一通道。
         if (animateModulate)
         {
             tween.TweenProperty(target, ModulateProperty, destModulate, duration)

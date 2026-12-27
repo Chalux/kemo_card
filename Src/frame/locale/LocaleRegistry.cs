@@ -1,3 +1,5 @@
+using KemoCard.Frame.Logging;
+
 namespace KemoCard.Frame.Locale;
 
 public readonly record struct LocaleEntry(string Code, string DisplayNameKey);
@@ -7,7 +9,10 @@ public static class LocaleRegistry
     private static readonly List<LocaleEntry> Entries = [];
     private static readonly object Gate = new();
 
-    static LocaleRegistry() => ResetToBuiltinsForTests();
+    public static string DefaultLanguage
+    {
+        get { lock (Gate) return Entries.Count > 0 ? Entries[0].Code : string.Empty; }
+    }
 
     public static IReadOnlyList<LocaleEntry> All
     {
@@ -19,11 +24,24 @@ public static class LocaleRegistry
         ArgumentException.ThrowIfNullOrWhiteSpace(entry.Code);
         ArgumentException.ThrowIfNullOrWhiteSpace(entry.DisplayNameKey);
 
+        var normalizedCode = entry.Code.Trim();
+        var normalized = entry with { Code = normalizedCode };
         lock (Gate)
         {
-            if (Entries.Any(e => e.Code == entry.Code))
-                return;
-            Entries.Add(entry);
+            foreach (var existing in Entries)
+            {
+                if (string.Equals(existing.Code, normalizedCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!string.Equals(existing.DisplayNameKey, normalized.DisplayNameKey, StringComparison.Ordinal))
+                    {
+                        AppLog.Warning(
+                            $"重复注册语言 {normalizedCode}：已存在 {existing.DisplayNameKey}，忽略新配置 {normalized.DisplayNameKey}。",
+                            "Locale");
+                    }
+                    return;
+                }
+            }
+            Entries.Add(normalized);
         }
     }
 
@@ -35,11 +53,12 @@ public static class LocaleRegistry
             return false;
         }
 
+        var trimmed = code.Trim();
         lock (Gate)
         {
             foreach (var e in Entries)
             {
-                if (e.Code == code)
+                if (string.Equals(e.Code, trimmed, StringComparison.OrdinalIgnoreCase))
                 {
                     entry = e;
                     return true;
@@ -50,14 +69,24 @@ public static class LocaleRegistry
         return false;
     }
 
-    /// <summary>测试专用：恢复内置语言列表（通过 InternalsVisibleTo 暴露给测试程序集）。</summary>
-    internal static void ResetToBuiltinsForTests()
+    /// <summary>首个条目为回退语言。完整校验后再替换，避免启动失败时只应用半张表。</summary>
+    public static void Configure(params LocaleEntry[] locales)
     {
+        ArgumentNullException.ThrowIfNull(locales);
+        var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var validated = new List<LocaleEntry>(locales.Length);
+        foreach (var entry in locales)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(entry.Code);
+            ArgumentException.ThrowIfNullOrWhiteSpace(entry.DisplayNameKey);
+            var code = entry.Code.Trim();
+            if (!codes.Add(code)) throw new ArgumentException($"重复语言 {code}", nameof(locales));
+            validated.Add(entry with { Code = code });
+        }
         lock (Gate)
         {
             Entries.Clear();
-            Entries.Add(new LocaleEntry("zh_CN", "UI_LOCALE_ZH_CN"));
-            Entries.Add(new LocaleEntry("en", "UI_LOCALE_EN"));
+            Entries.AddRange(validated);
         }
     }
 }

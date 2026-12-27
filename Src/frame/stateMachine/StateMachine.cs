@@ -88,6 +88,7 @@ public sealed class StateMachine<TState, TContext> : IStateMachine<TState, TCont
     /// </summary>
     public void Enter(TState from, TContext? context = default, object? data = null)
     {
+        _version++;
         _lastEnteredState = _currentState;
         _hasState = true;
         _entered = true;
@@ -107,19 +108,21 @@ public sealed class StateMachine<TState, TContext> : IStateMachine<TState, TCont
     /// <summary>清理全部配置与当前状态；已进入状态会先收到一次 OnExit 回调。</summary>
     public void ClearState()
     {
-        if (_hasState && _entered
-            && _configs.TryGetValue(_currentState, out var config)
-            && config.OnExit is not null)
+        Action<TState, TContext?>? onExit = null;
+        if (_hasState && _entered && _configs.TryGetValue(_currentState, out var config))
         {
-            config.OnExit(default!, default);
+            onExit = config.OnExit;
         }
 
+        // 先复位内部状态再触发 OnExit，确保 OnExit 抛异常或重入时不会重复清理或残留脏状态。
         _version++;
         _currentState = default!;
         _lastEnteredState = default!;
         _hasState = false;
         _entered = false;
         _configs.Clear();
+
+        onExit?.Invoke(default!, default);
     }
 
     public IEnumerable<IStateHandler<TState, TContext>> GetConfigHandlers()

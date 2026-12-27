@@ -1,8 +1,12 @@
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Condition;
@@ -441,7 +445,25 @@ public sealed class Batch2ReworkEnginePrimitivesTests
     [Test]
     public void Destruction_hook_dispatch_is_bounded_by_effect_execution_budget()
     {
-        using var sim = BuildDestructionHookSim(out _, out _, loopHook: true);
+        // 内容准入现已拒绝未守卫的同步广播死循环；效仿 ContentChainCycleTests 直接向 Store 注入，
+        // 专门验证运行期 EffectExecutionBudget 的兜底拦截。
+        using var sim = BuildDestructionHookSim(out _, out _, loopHook: false);
+        var loopEffect = new EffectDto
+        {
+            Id = "effect.destruction_loop",
+            Kind = EEffectKind.Destruction,
+            Params = new Dictionary<string, object> { ["amount"] = 1 },
+        };
+        sim.Definitions.Store.EffectsMutable[loopEffect.Id] = loopEffect;
+        sim.Definitions.Store.BuffsMutable["buff.dest_loop_probe"] = new BuffDto
+        {
+            Id = "buff.dest_loop_probe",
+            DurationType = EBuffDurationType.Permanent,
+            Hooks = new BuffEffectHooksDto
+            {
+                OnDestructionTriggered = [new EffectRefDto { EffectId = loopEffect.Id }],
+            },
+        };
         sim.Buffs.Apply(sim, Player(0), "buff.dest_loop_probe");
 
         var effectId = sim.PlayerTeam.Characters[0].Buffs.Find("buff.dest_loop_probe")!.Def.Hooks

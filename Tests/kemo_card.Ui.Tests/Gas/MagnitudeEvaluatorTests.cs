@@ -1,6 +1,7 @@
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
-using KemoCard.Frame.Gas.Magnitude;
+using KemoCard.Domain.Gas;
+using KemoCard.Domain.Gas.Magnitude;
 using NUnit.Framework;
 
 namespace KemoCard.Ui.Tests.Gas;

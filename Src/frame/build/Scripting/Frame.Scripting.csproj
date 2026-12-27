@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PuertsVersion>3.0.2</PuertsVersion>
+    <PuertsEmbeddedPrefix>PuertsJs.</PuertsEmbeddedPrefix>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Frame.Core.csproj" />
+    <Compile Include="../../scripting/**/*.cs" Exclude="**/bin/**/*.cs;**/obj/**/*.cs" />
+    <PackageReference Include="Puerts.V8.Complete" Version="$(PuertsVersion)" />
+    <PackageReference Include="Puerts.Core" Version="$(PuertsVersion)" GeneratePathProperty="true" />
+    <!-- 导出包没有 OutDir/puerts，随脚本适配器嵌入运行时。前缀经 AssemblyMetadata 暴露给 ModScriptLoader。 -->
+    <EmbeddedResource Include="$(PkgPuerts_Core)/contentFiles/puerts/*" LogicalName="$(PuertsEmbeddedPrefix)%(Filename)%(Extension)" />
+    <AssemblyMetadata Include="PuertsEmbeddedPrefix" Value="$(PuertsEmbeddedPrefix)" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,6 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Mod.Combat;
 
 namespace KemoCard.Mod.Run.Team;

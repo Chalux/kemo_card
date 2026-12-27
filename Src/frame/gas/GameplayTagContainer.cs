@@ -5,7 +5,7 @@ public sealed class GameplayTagContainer
     private readonly HashSet<string> _inherentTags = new(StringComparer.Ordinal);
     private readonly HashSet<string> _grantedTags = new(StringComparer.Ordinal);
 
-    internal event Action? InherentTagsChanged;
+    public event Action? InherentTagsChanged;
 
     public void AddTag(string tag)
     {
@@ -36,6 +36,9 @@ public sealed class GameplayTagContainer
     {
         if (string.IsNullOrWhiteSpace(queryTag))
             return false;
+
+        if (_inherentTags.Contains(queryTag) || _grantedTags.Contains(queryTag))
+            return true;
 
         foreach (var ownedTag in _inherentTags)
         {
@@ -75,31 +78,26 @@ public sealed class GameplayTagContainer
     }
 
     /// <summary>
-    /// 目标是否对 <paramref name="categoryTag"/> 免疫。
+    /// 当前是否持有 <paramref name="queryTag"/> 本身或其任意祖先标签
+    /// （如持有 <c>a.b</c> 可匹配查询 <c>a.b.c</c>，持有窄标签不会误匹配广义分类 <c>a</c>）。
     /// </summary>
-    /// <remarks>
-    /// 规范化查询为 <c>immunity.&lt;category&gt;</c>，并反向匹配「已持有标签是查询本身或其祖先」：
-    /// 持有 <c>immunity.debuff</c> 可拦 <c>immunity.debuff.poison</c>，但持有窄标签不会误拦广义分类；
-    /// 目标自身获得的 <c>debuff.*</c> 标签不构成免疫。
-    /// </remarks>
-    internal bool HasImmunityTo(string categoryTag)
+    public bool HasAncestorTag(string queryTag)
     {
-        if (string.IsNullOrWhiteSpace(categoryTag))
+        if (string.IsNullOrWhiteSpace(queryTag))
             return false;
 
-        var immunityTag = categoryTag.StartsWith("immunity.", StringComparison.Ordinal)
-            ? categoryTag
-            : $"immunity.{categoryTag}";
+        if (_inherentTags.Contains(queryTag) || _grantedTags.Contains(queryTag))
+            return true;
 
         foreach (var ownedTag in _inherentTags)
         {
-            if (GameplayTag.Matches(immunityTag, ownedTag))
+            if (GameplayTag.Matches(queryTag, ownedTag))
                 return true;
         }
 
         foreach (var ownedTag in _grantedTags)
         {
-            if (GameplayTag.Matches(immunityTag, ownedTag))
+            if (GameplayTag.Matches(queryTag, ownedTag))
                 return true;
         }
 

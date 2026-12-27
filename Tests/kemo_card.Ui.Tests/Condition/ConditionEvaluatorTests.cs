@@ -1,4 +1,5 @@
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using NUnit.Framework;
 using System.Text.Json;
 

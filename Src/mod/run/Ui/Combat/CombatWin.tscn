@@ -22,8 +22,17 @@
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Comp/UiAtmosphereRig.tscn" id="20_atmo"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/CombatTutorialOverlayCmp.tscn" id="21_tutorial"]
 [ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/OrbFlightFx.tscn" id="22_orb_fx"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/CrescendoMeterCmp.tscn" id="23_crescendo"]
+[ext_resource type="Shader" path="res://Src/mod/run/Ui/Combat/Shaders/PhaseBannerRibbon.gdshader" id="24_ribbon"]
 
-[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_btnLog", "_orbs", "_lblCrescendo", "_actor", "_deck", "_hand", "_handSpacer", "_arena", "_atmosphere", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground", "_btnCombatDebug", "_tutorialOverlay")]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_phase_ribbon"]
+resource_local_to_scene = true
+shader = ExtResource("24_ribbon")
+shader_parameter/accent_color = Color(0.95, 0.72, 0.3, 1)
+shader_parameter/sweep_progress = 0.0
+shader_parameter/enable_fx = 1.0
+
+[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_btnLog", "_orbs", "_crescendoMeter", "_actor", "_deck", "_hand", "_handSpacer", "_arena", "_atmosphere", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBannerRibbon", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground", "_btnCombatDebug", "_tutorialOverlay")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -44,7 +53,7 @@ _btnPause = NodePath("FitScale/Root/Header/Row/BtnPause")
 _btnLog = NodePath("FitScale/Root/Header/Row/BtnLog")
 _btnCombatDebug = NodePath("FitScale/Root/Header/Row/BtnCombatDebug")
 _orbs = NodePath("FitScale/Root/Middle/RightRail/Orbs")
-_lblCrescendo = NodePath("FitScale/Root/Middle/RightRail/Crescendo")
+_crescendoMeter = NodePath("FitScale/Root/Middle/RightRail/Crescendo")
 _actor = NodePath("FitScale/Root/Middle/PartyRail/Actor")
 _deck = NodePath("FitScale/Root/BottomBar/Piles/Deck")
 _hand = NodePath("FitScale/Root/BottomBar/Hand")
@@ -63,6 +72,7 @@ _damageNumberScene = ExtResource("12_number")
 _waterBubbleScene = ExtResource("18_bubble")
 _marbleSettlementFxScene = ExtResource("19_settle_fx")
 _orbFlightFxScene = ExtResource("22_orb_fx")
+_phaseBannerRibbon = NodePath("PhaseBannerRibbon")
 _phaseBanner = NodePath("PhaseBanner")
 _animator = NodePath("Animator")
 _combatLayout = NodePath("FitScale/Root")
@@ -198,6 +208,7 @@ layout_mode = 2
 size_flags_vertical = 8
 
 [node name="Arena" type="PanelContainer" parent="FitScale/Root/Middle"]
+clip_contents = true
 texture_filter = 1
 layout_mode = 2
 size_flags_horizontal = 3
@@ -246,13 +257,8 @@ custom_minimum_size = Vector2(198, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Crescendo" type="Label" parent="FitScale/Root/Middle/RightRail"]
-visible = false
+[node name="Crescendo" parent="FitScale/Root/Middle/RightRail" instance=ExtResource("23_crescendo")]
 layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 12
-horizontal_alignment = 1
 
 [node name="Orbs" parent="FitScale/Root/Middle/RightRail" instance=ExtResource("8_orbs")]
 layout_mode = 2
@@ -332,6 +338,19 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+
+[node name="PhaseBannerRibbon" type="ColorRect" parent="."]
+visible = false
+material = SubResource("ShaderMaterial_phase_ribbon")
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_top = 82.0
+offset_bottom = 158.0
+grow_horizontal = 2
 mouse_filter = 2
 
 [node name="PhaseBanner" type="Label" parent="."]

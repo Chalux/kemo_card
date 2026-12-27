@@ -1,5 +1,6 @@
 using System.Text.Json;
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Mod.Global.Condition;
 using NUnit.Framework;
 
@@ -38,7 +39,7 @@ public sealed class PersistentCondTypeTests
         Assert.That(parsed, Is.True);
         Assert.That(result.Passed, Is.True);
         Assert.That(result.Leaves[0].Progress, Is.EqualTo(new ConditionProgress(1, 1)));
-        Assert.That(result.Leaves[0].Refs!.FlagIds, Is.EqualTo(new[] { "x" }));
+        Assert.That(((ConditionRefs)result.Leaves[0].Refs!).FlagIds, Is.EqualTo(new[] { "x" }));
         Assert.That(result.Leaves[0].Fill, Is.EqualTo(new[] { "x" }));
     }
 
@@ -74,7 +75,7 @@ public sealed class PersistentCondTypeTests
         Assert.That(parsed, Is.True);
         Assert.That(result.Passed, Is.False);
         Assert.That(result.Leaves[0].Progress, Is.EqualTo(new ConditionProgress(1, 2)));
-        Assert.That(result.Leaves[0].Refs!.ItemIds, Is.EqualTo(new[] { "wood", "stone" }));
+        Assert.That(((ConditionRefs)result.Leaves[0].Refs!).ItemIds, Is.EqualTo(new[] { "wood", "stone" }));
     }
 
     [Test]
@@ -94,7 +95,7 @@ public sealed class PersistentCondTypeTests
         Assert.That(parsed, Is.True);
         Assert.That(result.Passed, Is.True);
         Assert.That(result.Leaves[0].Progress, Is.EqualTo(new ConditionProgress(1, 1)));
-        Assert.That(result.Leaves[0].Refs!.ItemIds, Is.EqualTo(new[] { "wood", "stone" }));
+        Assert.That(((ConditionRefs)result.Leaves[0].Refs!).ItemIds, Is.EqualTo(new[] { "wood", "stone" }));
     }
 
     [TestCase(true)]

@@ -1,4 +1,4 @@
-﻿using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 
 namespace KemoCard.Mod.Combat.Orbs;
 

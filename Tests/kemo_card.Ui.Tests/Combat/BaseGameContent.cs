@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Mod.Combat.Condition;
 using KemoCard.Mod.Global.Condition;
 using NUnit.Framework;

@@ -5,29 +5,18 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**;Src\frame\mvc\Generators\**;Tools\**</DefaultItemExcludes>
   </PropertyGroup>
   <!-- 真实 Godot 节点回归按需编译；正常游戏构建不包含测试脚本。 -->
   <ItemGroup Condition="'$(IncludeUiHeadlessTests)' == 'true'">
     <Compile Include="Tests/kemo_card.Ui.Headless/**/*.cs" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="Src\frame\mvc\Generators\KemoCard.Mvc.Generators\KemoCard.Mvc.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="Puerts.V8.Complete" Version="3.0.2" />
-    <!--
-      直接引用 Puerts.Core 只为拿 $(PkgPuerts_Core)（GeneratePathProperty 只对直接引用生效）。
-      内置 JS（puerts/*.mjs、esm_bootstrap.cjs）要嵌进程序集：Puerts.Core.targets 只在 Build 之后
-      把 contentFiles/puerts/ 拷到 OutDir，编辑器跑在 OutDir 上能读到，但**导出产物里没有**这些文件，
-      导出后启动会 DirectoryNotFoundException。升级 Puerts.V8.Complete 时两处版本必须同步（否则 NU1605）。
-    -->
-    <PackageReference Include="Puerts.Core" Version="3.0.2" GeneratePathProperty="true" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="$(PkgPuerts_Core)/contentFiles/puerts/*" LogicalName="KemoCard.PuertsJs.%(Filename)%(Extension)" />
-  </ItemGroup>
+  <PropertyGroup>
+    <FrameScripting>true</FrameScripting>
+    <FrameLuban>true</FrameLuban>
+    <FrameEventGenerator>true</FrameEventGenerator>
+  </PropertyGroup>
+  <Import Project="Src/frame/Frame.Godot.props" />
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>kemo_card.Ui.Tests</_Parameter1>

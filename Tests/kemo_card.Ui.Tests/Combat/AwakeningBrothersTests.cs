@@ -1,7 +1,10 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Buffs;
 using KemoCard.Mod.Combat.Commands;
@@ -36,7 +39,7 @@ public sealed class AwakeningBrothersTests
         store.EffectsMutable["test.break_bar"] = new()
         {
             Id = "test.break_bar", Kind = EEffectKind.Damage,
-            Params = new Dictionary<string, object> { ["amount"] = 450 }
+            Params = new Dictionary<string, object> { ["amount"] = 750 }
         };
         store.SkillsMutable["test.double_hit"] = new()
         {
@@ -59,7 +62,7 @@ public sealed class AwakeningBrothersTests
         Assert.That(boss.CurrentHp, Is.Zero);
         Assert.That(boss.IsAwaitingLifeBar, Is.True);
         Assert.That(sim.Phase, Is.EqualTo(ECombatPhase.Player));
-        Assert.That(sim.Presentation.Drain().OfType<DamageDealtEvent>().Sum(hit => hit.Amount), Is.EqualTo(400f));
+        Assert.That(sim.Presentation.Drain().OfType<DamageDealtEvent>().Sum(hit => hit.Amount), Is.EqualTo(700f));
 
         var second = sim.TryApply(new PlayCardCommand(0, 1, [Boss], "hit-2"));
         Assert.That(second.Success, Is.True, second.Error);
@@ -71,7 +74,7 @@ public sealed class AwakeningBrothersTests
         Assert.That(sim.TryApply(new EndMarbleCommand()).Success, Is.True, "Boss 已受换条保护，允许立即结束弹珠");
         sim.AdvanceAutomaticPhases();
         Assert.That(boss.LifeBarIndex, Is.EqualTo(1));
-        Assert.That(boss.CurrentHp, Is.EqualTo(400));
+        Assert.That(boss.CurrentHp, Is.EqualTo(750));
         Assert.That(boss.IsAwaitingLifeBar, Is.False);
     }
 
@@ -84,7 +87,7 @@ public sealed class AwakeningBrothersTests
         sim.Presentation.Clear();
         var turn = sim.TurnNumber;
         var first = Hit(sim, 999);
-        Assert.That(first.HealthLoss, Is.EqualTo(400));
+        Assert.That(first.HealthLoss, Is.EqualTo(700));
         Assert.That(enemy.CurrentHp, Is.Zero);
         Assert.That(enemy.IsAwaitingLifeBar, Is.True);
         Assert.That(enemy.IsAlive, Is.True);
@@ -101,10 +104,10 @@ public sealed class AwakeningBrothersTests
         var hp = sim.PlayerTeam.SharedHp;
         EnemyTurn(sim);
         Assert.That(enemy.LifeBarIndex, Is.EqualTo(1));
-        Assert.That(enemy.CurrentHp, Is.EqualTo(400));
+        Assert.That(enemy.CurrentHp, Is.EqualTo(750));
         Assert.That(enemy.IsAwaitingLifeBar, Is.False);
         Assert.That(enemy.Buffs.All, Is.Empty);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 95));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - 80));
         Assert.That(enemy.ActionSequenceIndex, Is.EqualTo(1));
     }
 
@@ -123,7 +126,7 @@ public sealed class AwakeningBrothersTests
         Assert.Multiple(() =>
         {
             Assert.That(enemy.LifeBarIndex, Is.EqualTo(1));
-            Assert.That(enemy.CurrentHp, Is.EqualTo(400));
+            Assert.That(enemy.CurrentHp, Is.EqualTo(750));
             Assert.That(enemy.IsAwaitingLifeBar, Is.False);
             Assert.That(enemy.Buffs.HasTag(BuiltinBuffTags.TraitImmuneDamage), Is.False);
             Assert.That(sim.TurnNumber, Is.EqualTo(turn));
@@ -191,7 +194,7 @@ public sealed class AwakeningBrothersTests
         Assert.That(extra[1].CurrentHp, Is.Zero);
         sim.AdvancePhase();
         Assert.That(extra[1].LifeBarIndex, Is.EqualTo(1));
-        Assert.That(extra[1].CurrentHp, Is.EqualTo(400));
+        Assert.That(extra[1].CurrentHp, Is.EqualTo(750));
         Assert.That(extra[1].ActionSequenceIndex, Is.EqualTo(1));
     }
 
@@ -243,21 +246,21 @@ public sealed class AwakeningBrothersTests
         sim.CheckEndConditions();
         Hit(sim, 999);
         var enemy = sim.EnemyTeam.Enemies[0];
-        Assert.That(enemy.MaxHp, Is.EqualTo(500));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10));
+        Assert.That(enemy.MaxHp, Is.EqualTo(900));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(8));
         var hp = sim.PlayerTeam.SharedHp;
         EnemyTurn(sim);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 40));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 38));
         EnemyTurn(sim);
         EnemyTurn(sim);
         Assert.That(enemy.Buffs.Find("george_chant")!.Stacks, Is.EqualTo(1));
         hp = sim.PlayerTeam.SharedHp;
         EnemyTurn(sim);
-        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 50));
+        Assert.That(sim.PlayerTeam.SharedHp, Is.EqualTo(hp - CombatConstants.SlotCount * 48));
         for (var i = 0; i < 20; i++)
             sim.Buffs.Apply(sim, Boss, "george_chant");
         Assert.That(enemy.Buffs.Find("george_chant")!.Stacks, Is.EqualTo(15));
-        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(160));
+        Assert.That(enemy.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(158));
         Assert.That(sim.Buffs.Dispel(sim, Boss, "george_chant"), Is.Zero);
         Hit(sim, 999);
         sim.CheckEndConditions();
@@ -274,11 +277,11 @@ public sealed class AwakeningBrothersTests
         EnemyTurn(sim);
         sim.Buffs.Apply(sim, Hero, buffId);
         Assert.That(character.Buffs.All.Count(instance => instance.Def.Id == buffId), Is.EqualTo(2));
-        Assert.That(character.Asc.GetCurrentValue(attribute), Is.EqualTo(-12));
+        Assert.That(character.Asc.GetCurrentValue(attribute), Is.EqualTo(-10));
         EnemyTurn(sim);
         EnemyTurn(sim);
         Assert.That(character.Buffs.All.Count(instance => instance.Def.Id == buffId), Is.EqualTo(1));
-        Assert.That(character.Asc.GetCurrentValue(attribute), Is.EqualTo(-6));
+        Assert.That(character.Asc.GetCurrentValue(attribute), Is.EqualTo(-5));
         EnemyTurn(sim);
         Assert.That(character.Buffs.Find(buffId), Is.Null);
         Assert.That(character.Asc.GetCurrentValue(attribute), Is.Zero);

@@ -32,13 +32,13 @@ public sealed class UICloseDoneStateHandler : IStateHandler<EUIState, IUIStateCo
         BaseWin? ui = vo.Runtime.UI;
         if (ui != null && GodotObject.IsInstanceValid(ui))
         {
-            UIManager.InvokeCallback(() => ((IUILifecycleInvoker)ui).InvokeClose(), vo.Id, "关闭回调");
+            UIManager.InvokeCallback(() => ((IWindowLifecycleInvoker)ui).InvokeClose(), vo.Id, "关闭回调");
         }
 
         BaseMask? mask = vo.Runtime.Mask;
         if (mask != null && GodotObject.IsInstanceValid(mask))
         {
-            UIManager.InvokeCallback(() => ((IUILifecycleInvoker)mask).InvokeMaskUIClose(), vo.Id, "遮罩界面关闭回调");
+            UIManager.InvokeCallback(() => ((IMaskLifecycleInvoker)mask).InvokeMaskUIClose(), vo.Id, "遮罩界面关闭回调");
         }
 
         if (vo.StateMachine.CurrentState != EUIState.CloseDone)
@@ -55,15 +55,22 @@ public sealed class UICloseDoneStateHandler : IStateHandler<EUIState, IUIStateCo
             return;
         }
 
-        if (vo.OpenOpt.EffectiveCacheTime == -1)
+        CacheOrDestroy(vo, manager, context);
+        UIManager.InvokeCallback(
+            () => manager.EventDispatcher.Send(UIEvent.Close, new UIClosePayload(vo)),
+            vo.Id,
+            "关闭事件派发");
+    }
+
+    internal static void CacheOrDestroy(UIVo vo, UIManager manager, IUIStateContext? context)
+    {
+        vo.Lifecycle.CloseTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var cacheTime = vo.OpenOpt.EffectiveCacheTime;
+        vo.Lifecycle.EnteredOpen = false;
+        if (cacheTime == -1 || cacheTime > 0)
         {
-            vo.Lifecycle.DestroyTime = -1;
-            vo.StateMachine.TransitionTo(EUIState.Cache, context);
-            manager.UpdateLayers();
-        }
-        else if (vo.OpenOpt.EffectiveCacheTime > 0)
-        {
-            vo.Lifecycle.DestroyTime = vo.Lifecycle.CloseTime + vo.OpenOpt.EffectiveCacheTime;
+            vo.Lifecycle.DestroyTime = cacheTime == -1 ? -1 : vo.Lifecycle.CloseTime + cacheTime;
+            vo.Lifecycle.OpenTime = 0;
             vo.StateMachine.TransitionTo(EUIState.Cache, context);
             manager.UpdateLayers();
         }
@@ -73,10 +80,5 @@ public sealed class UICloseDoneStateHandler : IStateHandler<EUIState, IUIStateCo
             vo.Lifecycle.DestroyTime = vo.Lifecycle.CloseTime;
             vo.StateMachine.TransitionTo(EUIState.Destroy, context);
         }
-
-        UIManager.InvokeCallback(
-            () => manager.EventDispatcher.Send(UIEvent.Close, new UIClosePayload(vo)),
-            vo.Id,
-            "关闭事件派发");
     }
 }

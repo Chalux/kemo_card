@@ -4,13 +4,15 @@ using KemoCard.Frame.Mvc;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Frame.UI.Def;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Notification;
 using KemoCard.Mod.Global.Ui.Comp;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Run.Ui.CombatUi;
 using KemoCard.Frame.Content;
+using KemoCard.Domain.Content;
 using KemoCard.Frame.Gas;
+using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat.Effects;
 using KemoCard.Mod.Combat.Presentation;
 using KemoCard.Mod.Combat.Rules;
@@ -44,10 +46,11 @@ public partial class UiFrameworkHeadlessTests : Node
         AddChild(_manager);
         _manager.Init(new UIManagerInitOpt
         {
-            Registry = _registry, StageRoot = _stage,
+            Registry = _registry, StageRoot = _stage, ResourcesPerFrame = 1,
             Layers = [EUILayer.Win, EUILayer.Dlg, EUILayer.Pop],
             TopLayers = [EUILayer.Debug], KnownOwnerModIds = ["tests", "other", "remove"],
             FacadeProvider = new HeadlessFacadeProvider(_events),
+            DialogPresentationFactory = static view => new KemoCard.Domain.Presentation.DialogPresentation(view),
         });
         (string Name, Func<Task> Run)[] cases =
         [
@@ -57,6 +60,7 @@ public partial class UiFrameworkHeadlessTests : Node
             (nameof(VisibilityCallbackCanCloseWindows), () => Run(VisibilityCallbackCanCloseWindows)),
             (nameof(TopLayerQueries), () => Run(TopLayerQueries)),
             (nameof(DialogsCoexist), () => Run(DialogsCoexist)),
+            (nameof(ExitCompletesAwaitersAsync), ExitCompletesAwaitersAsync),
             (nameof(MaskCacheAsync), MaskCacheAsync),
             ("close waits for window animation", () => Run(() => CloseWaitsForBothAnimations(false))),
             ("close waits for mask animation", () => Run(() => CloseWaitsForBothAnimations(true))),
@@ -75,6 +79,7 @@ public partial class UiFrameworkHeadlessTests : Node
             (nameof(UnregisterOwnerAdvancesQueue), () => Run(UnregisterOwnerAdvancesQueue)),
             (nameof(CachedPreloadGetsFreshDeadline), () => Run(CachedPreloadGetsFreshDeadline)),
             (nameof(TimeoutCallbackReentry), () => Run(TimeoutCallbackReentry)),
+            (nameof(PrewarmScenesAsync), PrewarmScenesAsync),
             (nameof(ColdSceneLifecycle), () => Run(ColdSceneLifecycle)),
             (nameof(ColdMaskLifecycleAsync), ColdMaskLifecycleAsync),
             (nameof(FailedResourceFactory), () => Run(FailedResourceFactory)),
@@ -162,9 +167,12 @@ public partial class UiFrameworkHeadlessTests : Node
             Id = id, OwnerModId = owner, Dir = "Tests/kemo_card.Ui.Headless", Type = type,
             BaseOpenOpt = DefaultUIOpenOpt.ForType(type),
         });
-    private static TestMask AttachMask(UIVo vo)
+    private TestMask AttachMask(UIVo vo)
     {
         var mask = new TestMask { UIVo = vo };
+        Register("headless.mask", EUIType.Dlg);
+        _registry.Get(vo.Id)!.BaseOpenOpt!.Mask = new UIMaskOpt { Runtime = "headless.mask" };
+        vo.Runtime.LoadedMaskPath = _manager.GetPath("headless.mask");
         vo.Runtime.Mask = mask;
         return mask;
     }
@@ -373,7 +381,7 @@ public partial class UiFrameworkHeadlessTests : Node
         _stage.AddChild(banner);
         _stage.AddChild(map);
         _stage.AddChild(nodeDlg);
-        ((KemoCard.Frame.UI.Base.IUILifecycleInvoker)nodeDlg).InvokeInitEvent();
+        ((KemoCard.Frame.UI.Base.IWindowLifecycleInvoker)nodeDlg).InvokeInitEvent();
         try
         {
             var registry = new GameDefinitionRegistry();
@@ -922,6 +930,26 @@ public partial class UiFrameworkHeadlessTests : Node
 
     #region 缓存和动画
 
+    private async Task ExitCompletesAwaitersAsync()
+    {
+        var manager = new UIManager();
+        AddChild(manager);
+        var routes = new UIRuntimeRegistry();
+        routes.Register(new UIRuntimeEntry { Id = "pending", Dir = "test", OwnerModId = "tests", Type = EUIType.Dlg });
+        manager.Init(new UIManagerInitOpt
+        {
+            Registry = routes, StageRoot = _stage, Layers = [EUILayer.Dlg], TopLayers = [], StateHandlers = [],
+        });
+        static async Task<UIVo?> AwaitOpen(UIManager owner) => await owner.OpenAsync("pending");
+        var outer = AwaitOpen(manager);
+        Require(!outer.IsCompleted, "test requires a pending request");
+        RemoveChild(manager);
+        manager.QueueFree();
+        Require(ReferenceEquals(UIManager.Instance, _manager), "temporary manager lost the parent host");
+        await NextFramesAsync();
+        Require(outer.IsCompletedSuccessfully && await outer == null, "manager exit lost an await continuation");
+    }
+
     private async Task MaskCacheAsync()
     {
         var s = Seed();
@@ -1042,14 +1070,29 @@ public partial class UiFrameworkHeadlessTests : Node
     private void CallbackReentryPreservesRequest()
     {
         var s = Seed();
+        var second = Seed();
         s.Win.DelayPreload = true;
+        second.Win.DelayPreload = true;
         Task<UIVo?>? latest = null;
-        var first = _manager.OpenAsync(s.Vo.Id, openOpt: new UIOpenOpt { OnOpen = _ => latest = _manager.OpenAsync(s.Vo.Id) });
+        Task<UIVo?>? queued = null;
+        var first = _manager.OpenAsync(s.Vo.Id, openOpt: new UIOpenOpt
+        {
+            OnOpen = _ =>
+            {
+                latest = _manager.OpenAsync(s.Vo.Id);
+                queued = _manager.OpenAsync(second.Vo.Id);
+            }
+        });
         s.Win.Preloads[0].Done();
         Opened(first, s.Vo);
         Require(latest != null && !latest.IsCompleted && s.Vo.OpenTaskSource != null, "old callback cleared reentrant request");
+        Require(ReferenceEquals(_manager.OpenCoordinator.CurrentOpening, s.Vo), "old callback cleared CurrentOpening of reentrant request");
+        Require(queued != null && !queued.IsCompleted && second.Win.Preloads.Count == 0, "queued window started while reentrant request still pending");
         s.Win.Preloads[1].Done();
         Opened(latest!, s.Vo);
+        Require(second.Win.Preloads.Count == 1, "queued window did not start after reentrant request finished");
+        second.Win.Preloads[0].Done();
+        Opened(queued!, second.Vo);
     }
 
     private void CloseFromOpenBefore()
@@ -1163,7 +1206,7 @@ public partial class UiFrameworkHeadlessTests : Node
             // 缓存重开：_Ready 不会再跑，_EnterTree 必须用保留的 watch id 重新对账。
             _stage.RemoveChild(dot);
             RedDotService.SetOverride("headless.dot", RedDotOverride.ForceInactive);
-            RedDotService.InternalFlushAll();
+            RedDotService.Flush();
             _stage.AddChild(dot);
             Require(!dot.Visible, "re-entering the tree did not reconcile the retained watched id");
         }
@@ -1251,6 +1294,15 @@ public partial class UiFrameworkHeadlessTests : Node
 
     #region 冷加载与自定义父节点
 
+    private async Task PrewarmScenesAsync()
+    {
+        Register("headless.window");
+        Register("headless.mask", EUIType.Dlg);
+        var loaded = await _manager.PrewarmAsync(["headless.window", "headless.mask", "headless.window"]);
+        Require(loaded.Length == 2 && loaded.All(r => r is PackedScene), "prewarm missed a scene");
+        Require(_manager.GetUIVo("headless.window") == null, "prewarm created a live window");
+    }
+
     private void ColdSceneLifecycle()
     {
         Register("headless.window");
@@ -1258,6 +1310,7 @@ public partial class UiFrameworkHeadlessTests : Node
         var vo = _manager.GetUIVo("headless.window")!;
         Opened(task, vo);
         var win = (TestWindow)vo.UI!;
+        Require(vo.Lifecycle.LastColdLoadDuration > TimeSpan.Zero, "missing cold load timing");
         Require(win.Creates == 1, "cold scene did not create exactly once");
         _manager.Close(vo.Id);
         Opened(_manager.OpenAsync(vo.Id), vo);

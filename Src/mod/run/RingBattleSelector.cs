@@ -1,6 +1,8 @@
 using KemoCard.Frame.Content;
-using KemoCard.Frame.Content.Definitions;
+using KemoCard.Domain.Content;
+using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Scripting;
+using KemoCard.Domain.Scripting;
 
 namespace KemoCard.Mod.Run;
 

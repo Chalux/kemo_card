@@ -1,4 +1,5 @@
 using KemoCard.Frame.Condition;
+using KemoCard.Domain.Condition;
 using KemoCard.Mod.Global;
 
 namespace KemoCard.Mod.Global.Condition;

@@ -1,4 +1,4 @@
-using KemoCard.Frame.Content.Keywords;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.Logging;
 
 namespace KemoCard.Mod.Global.Def;

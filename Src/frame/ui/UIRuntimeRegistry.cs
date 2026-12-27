@@ -19,7 +19,7 @@ public sealed class UIRouteMeta
 /// </summary>
 public sealed class UIRuntimeEntry
 {
-    /// <summary>归属功能 Mod 的 id（必填，见 ui-mod-binding 规格 §5.2）。</summary>
+    /// <summary>界面归属标签 / 功能模块 id（必填）。</summary>
     public required string OwnerModId { get; init; }
     public required string Id { get; init; }
     public required string Dir { get; init; }
@@ -35,14 +35,16 @@ public sealed class UIRuntimeEntry
 /// <summary>
 /// UI 运行时注册表，含路由注册、父子路由解析与校验。
 /// </summary>
-public sealed class UIRuntimeRegistry
+public sealed class UIRuntimeRegistry(Func<UIRuntimeEntry, string>? scenePathResolver = null)
 {
+    private readonly Func<UIRuntimeEntry, string> _scenePathResolver =
+        scenePathResolver ?? (static entry => entry.ScenePath);
     private readonly Dictionary<string, UIRuntimeEntry> _map = [];
     private readonly Dictionary<string, string> _parentMap = [];
     private readonly Dictionary<string, string> _conflictOwners = [];
     private Dictionary<string, List<string>>? _childrenMap;
     private IReadOnlyList<string>? _ownerModIds;
-    private IReadOnlyCollection<string>? _knownOwnerModIds;
+    private HashSet<string>? _knownOwnerModIds;
 
     /// <summary>
     /// 上次 <see cref="Validate"/> / 当前注册表是否发现致命问题
@@ -107,16 +109,19 @@ public sealed class UIRuntimeRegistry
     /// <summary>移除某功能的声明与父路由关系，阻止卸载后的界面再次打开。</summary>
     public void UnregisterOwner(string ownerModId)
     {
+        HashSet<string> removedIds = new(StringComparer.Ordinal);
         foreach (var entry in GetByOwner(ownerModId))
         {
             _map.Remove(entry.Id);
             _parentMap.Remove(entry.Id);
+            removedIds.Add(entry.Id);
         }
 
         List<string>? clearedConflicts = null;
         foreach (var pair in _conflictOwners)
         {
-            if (string.Equals(pair.Value, ownerModId, StringComparison.Ordinal))
+            // 原归属者或抢占者任一方注销后，该 id 的冲突记录都不再成立。
+            if (removedIds.Contains(pair.Key) || string.Equals(pair.Value, ownerModId, StringComparison.Ordinal))
             {
                 (clearedConflicts ??= []).Add(pair.Key);
             }
@@ -161,6 +166,12 @@ public sealed class UIRuntimeRegistry
         return _map.TryGetValue(id, out var entry) ? entry : null;
     }
 
+    /// <summary>解析指定界面的场景路径（允许宿主在构造注册表时注入自定义路由解析器）。</summary>
+    public string ResolveScenePath(string id)
+    {
+        return _map.TryGetValue(id, out var entry) ? _scenePathResolver(entry) : string.Empty;
+    }
+
     public IEnumerable<UIRuntimeEntry> GetAll()
     {
         return _map.Values;
@@ -183,15 +194,17 @@ public sealed class UIRuntimeRegistry
     }
 
     /// <summary>
-    /// 校验全部注册项：归属合法性（ui-mod-binding 规格 §5.3 三条硬校验）+ 路由循环引用与注册一致性。
+    /// 校验全部注册项：归属合法性（三条硬校验）+ 路由循环引用与注册一致性。
     /// </summary>
     /// <param name="knownOwnerModIds">
-    /// 组合根已装配的功能 Mod id 清单（<c>FeatureModCatalog</c>）。传 null 表示跳过该项校验。
+    /// 组合根已装配的功能模块 id 清单。传 null 表示跳过该项校验。
     /// </param>
     /// <returns>是否发现致命问题（同时见 <see cref="HasErrors"/>）。</returns>
     public bool Validate(IReadOnlyCollection<string>? knownOwnerModIds = null)
     {
-        _knownOwnerModIds = knownOwnerModIds;
+        _knownOwnerModIds = knownOwnerModIds is null
+            ? null
+            : new HashSet<string>(knownOwnerModIds, StringComparer.Ordinal);
         HasErrors = ComputeErrors(out List<string> errors);
         foreach (var error in errors)
         {
@@ -213,10 +226,10 @@ public sealed class UIRuntimeRegistry
                 errors.Add($"UIRoute: 界面 {id} 未声明归属 Mod（OwnerModId），无法按功能管理其生命周期");
                 hasErrors = true;
             }
-            // ② 归属必须是已装配的功能 Mod（防拼写错误）
+            // ② 归属必须是已装配的功能模块（防拼写错误）
             else if (_knownOwnerModIds is not null && !_knownOwnerModIds.Contains(entry.OwnerModId))
             {
-                errors.Add($"UIRoute: 界面 {id} 声明的归属 Mod {entry.OwnerModId} 未在 FeatureModCatalog 登记");
+                errors.Add($"UIRoute: 界面 {id} 声明的归属 Mod {entry.OwnerModId} 未在已装配功能 Mod 清单登记");
                 hasErrors = true;
             }
 

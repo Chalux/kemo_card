@@ -8,6 +8,6 @@ public enum ModSkipReason
     CyclicDependency,
     LoadFailed,
 
-    /// <summary>Run 进行中误调用 <c>ContentModPipeline.Rebuild</c>，整次重建被拒绝（内容 Mod 规格 §5）。</summary>
+    /// <summary>宿主策略拒绝本次重建（例如活动会话进行中禁止热重载）。</summary>
     RebuildRejected,
 }
