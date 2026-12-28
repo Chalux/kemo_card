@@ -2,7 +2,7 @@
 
 **（原「UI 管理器与 BaseUI」规格；2026-09-21 并入界面归属/订阅生命周期、事件分发器、条件系统、Mod 脚本运行时规格）**
 
-> 本文是 `Src/frame/` **跨域基础**（UI 框架、订阅生命周期、事件分发、条件引擎、脚本宿主）的**唯一权威文档**。四份已实装的下级规格已整篇并入本文 **§14–§17**，原文归档（路径见下），此后只在本文维护。
+> 本文是 `Src/frame/` + `Src/domain/` **跨域基础**（UI 框架、订阅生命周期、事件分发、条件引擎、脚本宿主）的**唯一权威文档**。四份已实装的下级规格已整篇并入本文 **§14–§17**，原文归档（路径见下），此后只在本文维护。
 
 **日期**：2026-05-15（原「UI 管理器与 BaseUI」规格首次定稿）  
 **最后修订**：2026-12-11（精简：删除合并期记账与过程性记录——段号索引、迁移步骤、风险与兼容、自检记录、后续步骤、已修复缺陷的证据细节；现行规则与实现映射保持不变）  
@@ -13,7 +13,7 @@
 - **§16**（原 condition-system，2026-07-30 / 原文最后修订 2026-07-31）：原状态「引擎与 Persistent 四件套已实现；首个内容接入 `StoryDto.unlock`（2026-07-31）；Combat CondType / 其余内容 DTO 字段未接」；Combat 域自 2026-09-21 起已接入，见 §16.7 注。
 - **§17**（原 jsenv-mod-scripting，2026-06-17）：原状态「已定稿（brainstorming 确认）」。
 
-**关系**：本文承载 `Src/frame/` 跨域基础的权威规格，服从 [2026-05-11 总规格](2026-05-11-kemo-card-design.md)；战斗相关服从 [2026-07-21 战斗系统规格](2026-07-21-combat-system-design.md)；内容侧条件字段（`StoryDto.unlock` 等）与内容 Mod 管道见 [2026-05-17 内容 Mod 管道规格](2026-05-17-content-mod-manager-design.md)；Combat 域条件接入见 [2026-07-21 战斗规格](2026-07-21-combat-system-design.md) §14.7。
+**关系**：本文承载 `Src/frame/` + `Src/domain/` 跨域基础的权威规格，服从 [2026-05-11 总规格](2026-05-11-kemo-card-design.md)；战斗相关服从 [2026-07-21 战斗系统规格](2026-07-21-combat-system-design.md)；内容侧条件字段（`StoryDto.unlock` 等）与内容 Mod 管道见 [2026-05-17 内容 Mod 管道规格](2026-05-17-content-mod-manager-design.md)；Combat 域条件接入见 [2026-07-21 战斗规格](2026-07-21-combat-system-design.md) §14.7。
 
 **范围**：Godot 4.x Mono（C#）下，除 `MainRoot` 启动场景外，以 **UI 管理器** 为唯一 UI 打开入口；`BaseUI` / `BaseWin` / `BaseDlg` / `BasePge` / `BasePop` 生命周期、层级、注册表与强类型载荷；**界面归属功能 Mod 与统一订阅生命周期**（`BindingScope` / 框架级 `OnExitTree` / `IUiFacadeProvider` / `CloseByOwner`）；**类型安全事件分发**（`EventDispatcher` / `EventKey<TPayload>` / Source Generator 声明式事件表 / `GlobalEvents.Bus` / Mod 内部 `InternalBus`）；**可扩展条件求值引擎**与 Persistent / Combat 双域 CondType 注册、JSON 组合语法、Explain 结构化结果与提示模板约定；**单一 `Puerts.ScriptEnv`** 的 Mod 脚本运行时、预编译 JS 加载、窄面板沙箱与 Rebuild 重建。
 
@@ -150,7 +150,7 @@
 
 - **UI 管理器**：注册校验、`OpenAsync`/`Close` 调度、层级管理、Dlg 叠放与同 Id 重开、导航栈 `Push`/`Back`、层级可见性更新。
 - **状态处理器**：7 个 `IStateHandler<EUIState, IUIStateContext>` 分别驱动每个状态的进入/退出逻辑。
-- **BaseUI**：自身 **状态** 与 **可覆盖钩子**（`IUILifecycleInvoker` 接口实现）；**不**自行决定挂在哪个层（由管理器传入或查询已注入的层引用）。
+- **BaseUI**：自身 **状态** 与 **可覆盖钩子**（`BaseWin` 实现 `IWindowLifecycleInvoker`，`BaseMask` 实现 `IMaskLifecycleInvoker`）；**不**自行决定挂在哪个层（由管理器传入或查询已注入的层引用）。
 
 ### 5.2 状态枚举
 
@@ -285,7 +285,7 @@ UIStack NavStack { get; }
 - **强类型载荷**：编译期通过 `UiId<TPayload>` 覆盖，运行时通过 `TypedPayload` 属性校验。
 - **缓存超时**：`UIVoRegistry.Tick(delta)` 每秒检查 `Cache` 状态 UIVo 是否超时。
 - **加载超时**：`UIOpenCoordinator.CheckLoadTimeout` 每帧检查（10s）。
-- **自动化**：`Tests/kemo_card.Ui.Tests/UiFrameworkTests.cs` 覆盖无 Godot 节点实例化的逻辑。
+- **自动化**：`Tests/kemo_card.Ui.Tests/Ui/UiFrameworkTests.cs` 覆盖无 Godot 节点实例化的逻辑。
 - **引擎集成**：`Tests/kemo_card.Ui.Headless/run.ps1 -GodotPath <Mono Godot 可执行文件>` 验证真实节点、场景和原生信号；测试源码按需编译，脚本结束时恢复正常程序集。详见该目录 README。
 - **手动测试**：层级叠放、遮罩点击关闭、动画流程以编辑器运行验证。
 
@@ -299,7 +299,7 @@ UIStack NavStack { get; }
 
 ## 11. 后续步骤
 
-> 历史后续步骤已删除（实现计划见 `Doc/superpowers/plans/2026-05-15-ui-manager-implementation-plan.md`）；持续迭代时随代码变更同步更新 §12 实现备注。
+> 历史后续步骤已删除（实现计划已归档至 `Doc/archive/superpowers/plans/2026-05-15-ui-manager-implementation-plan.md`）；持续迭代时随代码变更同步更新 §12 实现备注。
 
 ---
 
@@ -341,7 +341,8 @@ Src/frame/ui/
 │   ├── BasePop.cs            # 气泡基类
 │   ├── BaseCmp.cs            # 组件基类
 │   ├── BaseMask.cs           # 遮罩基类
-│   └── IUILifecycleInvoker.cs # 生命周期调用接口
+│   ├── IWindowLifecycleInvoker.cs # 窗口生命周期调用接口
+│   └── IMaskLifecycleInvoker.cs   # 遮罩生命周期调用接口
 ├── States/
 │   ├── IUIStateContext.cs    # 状态上下文接口
 │   ├── UILoadStateHandler.cs # Load -> PreLoad
@@ -358,7 +359,7 @@ Src/frame/ui/
 │   ├── DefaultUIOpenOpt.cs
 │   ├── UiId.cs / EmptyPayload.cs / OpenTransitionData.cs
 │   └── IUIMeta.cs / IUIVoHandle.cs
-└── （主线程同步上下文在 Src/frame/util/GodotMainThreadSyncContext.cs）
+└── （主线程同步上下文在 Src/frame/util/GodotMainThreadSyncContext.cs，零 Godot 依赖，编入 Frame.Core）
 ```
 
 > 载荷读取按 `BaseWin.GetTypedPayload<TPayload>()` / `SetTypedPayload<TPayload>()` 走（**不**使用泛型 Godot 子类，避免 ScriptManagerBridge 热重载重复注册）；`UiId<TPayload>` 仍负责把字符串 Id 与载荷类型在编译期绑定。
@@ -415,7 +416,7 @@ Src/frame/ui/
 
 ### 12.6 生命周期接口
 
-`IUILifecycleInvoker` 由 `BaseWin` 和 `BaseMask` 显式实现，确保生命周期钩子仅对框架（状态处理器）可见：
+`IWindowLifecycleInvoker` 由 `BaseWin`、`IMaskLifecycleInvoker` 由 `BaseMask` 显式实现，确保生命周期钩子仅对框架（状态处理器）可见：
 
 - **Win 侧**：`InvokePreLoad` / `InvokeCreate` / `InvokeInitEvent` / `InvokeOpen` / `InvokeOpenAnim` / `InvokeCloseAnim` / `InvokeClose` / `InvokeLayerVisibleUpdate`
 - **Mask 侧**：`InvokeMaskOpen` / `InvokeMaskUIOpen` / `InvokeMaskOpenAnimDone` / `InvokeMaskClose` / `InvokeMaskUIClose` / `InvokeMaskUIDestroy` / `InvokeMaskOpenAnim` / `InvokeMaskCloseAnim`
@@ -433,9 +434,9 @@ Src/frame/ui/
 
 ### 12.9 测试
 
-- **自动化**：`Tests/kemo_card.Ui.Tests/UiFrameworkTests.cs` 覆盖 `UIRuntimeRegistry.Get` 等无 Godot 节点实例化的逻辑。
+- **自动化**：`Tests/kemo_card.Ui.Tests/Ui/UiFrameworkTests.cs` 覆盖 `UIRuntimeRegistry.Get` 等无 Godot 节点实例化的逻辑。
 - **Godot 树与输入**：层级叠放、遮罩点击关闭、动画流程等以编辑器运行 + 手测为主。
-- **场景布局约定**：`Tests/kemo_card.Ui.Tests/UiSceneLayoutTests.cs` 扫描 `Src/**/*.tscn`，强制 §13.1 的折行 Label 约定。
+- **场景布局约定**：`Tests/kemo_card.Ui.Tests/Ui/UiSceneLayoutTests.cs` 扫描 `Src/**/*.tscn`，强制 §13.1 的折行 Label 约定。
 
 ## 13. 场景编写约定（评审中踩过的坑）
 
@@ -495,7 +496,7 @@ ScrollArea = NodePath("Scroll")     # ← 相对**该节点自身**，不是场�
 （行长度 0）时先按每行 1 个渲染，`Resized` 回调会立刻重算——所以首帧不会错位。
 注意滚动条会占用可视区边缘：格子尺寸刚好塞满时建议留 ~14px 余量，否则最后一列会被滚动条压住几像素。
 布局计算抽在 `VirtualListFlowLayout`（纯函数，不碰节点），由
-`Tests/kemo_card.Ui.Tests/VirtualListFlowLayoutTests.cs` 覆盖；
+`Tests/kemo_card.Ui.Tests/Ui/VirtualListFlowLayoutTests.cs` 覆盖；
 节点级接线用真实模板 + `ScrollContainer` 的探针核实（位置/内容尺寸/自动测量三处）。
 模板/主题尺寸变化后调用 `InvalidateFlowMeasurement()` 重新测量。
 
@@ -514,7 +515,7 @@ ScrollArea = NodePath("Scroll")     # ← 相对**该节点自身**，不是场�
 - 安全留白放 `FitScaleBox` 自身的锚点偏移（如战斗界面的 16/12 四边），子节点锚点由组件在运行时接管。
 - 仍要把常态内容的合并最小尺寸压在设计区内，缩放只作兜底（战斗界面把常态缩放压到约 0.99）。
 - 检查/回归：用探针打印根容器 `get_combined_minimum_size()` 与关键控件 `get_global_rect()`，确认都在可见区内；
-  缩放计算抽在 `FitScaleMath`（纯函数，由 `Tests/kemo_card.Ui.Tests/FitScaleMathTests.cs` 覆盖）。
+  缩放计算抽在 `FitScaleMath`（纯函数，由 `Tests/kemo_card.Ui.Tests/Ui/FitScaleMathTests.cs` 覆盖）。
 
 ---
 
@@ -815,7 +816,7 @@ protected TFacade Facade<TFacade>() where TFacade : class;
 // 类型不符（试图拿别的功能的门面）→ 抛 InvalidOperationException，消息含 owner 与期望类型
 ```
 
-**迁移口径（实测）**：UI 目录下的 `AppRoot.Services` 访问绝大多数是读 `ContentModPipeline.Registry.Store` / 内容管线（**内容定义，属 domain 级共享数据，不是跨功能取数**）；`BaseCardItem` / `BaseCharacterItem` / 立绘加载器等组件无 `UIVo`、性质相同——这些一律**保留**，强行走门面反而是错的抽象。真正属于「本功能取数」的改为 `Facade<GlobalModController>()`（如 `SettingDlg`、`CodexDlg` 的内容仓库）。**唯一的跨功能读是 `StorySelectDlg`**（run 的界面取 `AppRoot.Services.GlobalController` 构造 `GlobalPersistentCondContext`），需要 domain 级 `IPersistentCondContext` 提供者才能干净解决，**未实现**、已在代码处注明，见 §14.12.2.1。
+**迁移口径（实测）**：UI 目录下的 `AppRoot.Services` 访问绝大多数是读 `ContentModPipeline.Registry.Store` / 内容管线（**内容定义，属 domain 级共享数据，不是跨功能取数**）；`BaseCardItem` / `BaseCharacterItem` / 立绘加载器等组件无 `UIVo`、性质相同——这些一律**保留**，强行走门面反而是错的抽象。真正属于「本功能取数」的改为 `Facade<GlobalModController>()`（如 `SettingDlg`、`CodexDlg` 的内容仓库）。`IPersistentCondContext` 已落位 `Src/domain/condition/IPersistentCondContext.cs`，`StorySelectDlg` 现已改为调用 `RunRuntime.CreateStorySelectService()`，不再直接访问 `AppRoot.Services.GlobalController`。
 
 > **结论修正**：决策 3 的实际价值主要在「同一功能的取数改为类型化门面」，而不是"消灭所有 `AppRoot.Services`"。
 > **不追求一次性删掉 `AppRoot.Services`**：它仍是组合根的合法出口（`MainRoot`、`RunRuntime` 等非界面路径继续用）。本项只约束**界面**不得跨功能直取。
@@ -956,7 +957,7 @@ Mod 卸载: CloseByOwner(destroy) → 各界面走上述 Close 流程 → Unregi
 
 ##### 14.12.2.1 已知未处理的跨功能读（原 §12.2 末节）
 
-`StorySelectDlg.OnOpen` 直接取 `AppRoot.Services.GlobalController` 构造 `GlobalPersistentCondContext`（run 的界面读 global 的解锁账本）。干净解法是 domain 级 `IPersistentCondContext` 提供者；**未实现**，代码处已标注，见 §5.4。
+**已收敛（2026-12）**：`IPersistentCondContext` 已迁入 `Src/domain/condition/IPersistentCondContext.cs`，`StorySelectDlg` 现经 `RunRuntime.CreateStorySelectService()` 取得故事选择服务，不再在界面层直接访问 `AppRoot.Services.GlobalController`。
 
 #### 14.12.1 实施中修正的规格问题（记录，避免重蹈）（原 §12.1）
 
@@ -1234,7 +1235,7 @@ public static class RedDotService
 }
 ```
 
-- 示例：红点状态变化通过 `RedDotService.Events` 上的 `RedDotEvents.Changed` 发布，通知目标节点自身及其父级 / 子级。
+- 示例：红点系统由纯托管 `RedDotGraph` 与门面 `RedDotService` 组成；除 `RedDotService.Events` 上的 `RedDotEvents.Changed` 广播外，还提供 `RedDotService.Subscribe(id, handler)` 按节点 ID 分桶定向订阅（`RedDotCmp` 使用该定向订阅，派发时经 `IdSubscription.Invoke` 检查活跃性）。
 - 消费方用 `bus.On(key, handler, caller: this)` 或 `Binder.BindDecorated(bus, this)` 订阅，离场统一 `Off` / `OffCaller`。
 - 总线监听由订阅方（`BindingScope` / `EventBinding`）负责解绑；`Configure()` 等重启入口**不得**无条件 `OffAll`，否则会静默断开仍挂载的 `RedDotCmp`（它只在 `_EnterTree` 订阅，重配后不会重新进树）。
 
@@ -1392,7 +1393,9 @@ InternalBus.Once(SomeEvent, (payload, listener) =>
 
 ```
 Src/frame/mvc/
-├── EventDispatcher.cs           # EventKey + EventListener + EventDispatcher + EventConst
+├── EventKey.cs                  # EventKey 句柄
+├── EventListener.cs             # EventListener 订阅节点
+├── EventDispatcher.cs           # EventDispatcher + EventConst（生成器含 DiagnosticInfo.cs）
 ├── EventBinding.cs              # 装饰器批量绑定的取消句柄
 ├── EventDecoratorBinder.cs      # [EventSubscribe] 扫描 / 校验 / 注册
 ├── EventSubscribeAttribute.cs   # 装饰器事件订阅 Attribute
@@ -1476,8 +1479,9 @@ UI：按模板键 + fill/progress/refs 自行拼展示（引擎无默认聚合�
 | 层 | 位置 | 职责 |
 |---|---|---|
 | 引擎 | `Src/frame/condition/` | JSON 解析、表达式树、求值、结果结构、域注册表容器 |
+| 域契约 | `Src/domain/condition/` | `IPersistentCondContext`、`ICombatCondContext`、`ConditionDomains`、`ConditionRefs` |
 | Persistent CondType + Context 适配 | `Src/mod/`（如 `global` / `run` 下条件目录） | 具体类型、背包/旗标等只读查询 |
-| Combat CondType + Context 适配 | `Src/mod/combat/`（后续） | v1 仅保留空注册表入口 |
+| Combat CondType + Context 适配 | `Src/mod/combat/Condition/` | 已落地（含 `BuiltinCombatConditions` 等） |
 | 启动注册 | `ModFactory` / 对应 Mod Bootstrap | 向域表 `Register` 内置类型（同 KeywordCatalog 模式） |
 
 `frame` 不引用 `KemoCard.Mod.*`。Context 为**接口**；游戏侧提供适配器实例，求值时由调用方传入。
@@ -1659,7 +1663,7 @@ Combat 域：v1 建立空注册表与 Context 接口占位，**不注册**业务
 ## 17. Mod 脚本运行时（PuerTS ScriptEnv）（原 jsenv-mod-scripting 规格 §1–§10）
 
 > **来源**：`Doc/archive/superpowers/specs/2026-06-17-jsenv-mod-scripting-design.md`（原标题《Mod 脚本运行时（PuerTS ScriptEnv）设计规格》，原日期 2026-06-17，原状态「已定稿（brainstorming 确认）」），2026-09-21 整篇并入本文。范围见 §17.1。
-> **段号约定**：本章内出现的 `§N` / `§N.M` 一律是**原 jsenv-mod-scripting 规格段号**（保留原样：`Src/frame/scripting/HostRng.cs` 等注释按旧段号引用仍可定位）；本章新段号一律写作 `§17.N`。
+> **段号约定**：本章内出现的 `§N` / `§N.M` 一律是**原 jsenv-mod-scripting 规格段号**（保留原样：`Src/frame/util/HostRng.cs` 等注释按旧段号引用仍可定位）；本章新段号一律写作 `§17.N`。
 
 ---
 
@@ -1689,7 +1693,7 @@ Combat 域：v1 建立空注册表与 Context 接口占位，**不注册**业务
 ```
 ModFactory.Bootstrap
   → ModScriptRuntime (IScriptRuntimeResetter)
-  → ModScriptCatalog (modId → folderPath)
+  → ModScriptCatalog (modId → folderPath，纯宿主侧在 Src/frame/scripting/，游戏调用器/结果解析/预热在 Src/domain/scripting/)
   → ModScriptLoader (ILoader)
   → ContentModPipeline.Rebuild → catalog.Rebuild + runtime.Recreate + optional Prewarm
 
@@ -1728,8 +1732,8 @@ ModFactory.Bootstrap
 
 | 成员 | 说明 |
 |------|------|
-| `Contains(category, id)` | 只读查询全部内容注册表（`EContentCategory` 当前 15 类） |
-| `NextInt(min, max)` | 宿主 RNG，由 `RunSeed + StreamKey` 派生，保证可复现 |
+| `Contains(category, id)` | 经 `IContentLookup` 只读查询内容注册表（领域实现严格校验枚举名称，当前 15 类） |
+| `NextInt(min, max)` | 宿主 RNG，由 `Seed + StreamKey` 派生（`GameScriptCallContext` 保留 `runSeed` 别名），保证可复现 |
 | `Log(message)` | 白名单日志 |
 
 #### 17.5.2 入口约定（原 §5.2）
@@ -1821,7 +1825,7 @@ PuerTS 3.0 无法在 JS 全局彻底移除 `CS.*`。工程级隔离策略：仅�
   - 消耗品槽位读 `inventory.Consumables.Count`，不写死 `CombatItemInventory.ConsumableCapacity`。
   - 充能球容量与阈值读 `queue.MaxCapacity` / `queue.TriggerThreshold`，不写死 `7` / `3`。
   - 冒险地图按 `map.Nodes` 实际 `Branch` 与 `Step` 分组动态构建分支和步骤按钮，`RunMapLinesCmp` 按注入的分支组件列表计算连线与边框，不硬编码 `Branch0/1` 或 `Node0..2` 路径。
-  - 图鉴筛选值（如费用上限、标签列表）、设置页选项（`WindowModeRegistry`、`ResolutionRegistry`、`MaxFpsRegistry`、`LocaleRegistry`）、业务规则禁用态（如 `RunTeamEditService.CanEdit`）一律从内容库、服务或注册表获取，禁止在 UI 脚本里写死枚举选项表或复制业务上限判断。
+  - 图鉴筛选值（如费用上限、标签列表）、设置页选项（`WindowModeRegistry` 位于 `Src/domain/presentation/`；`ResolutionRegistry`、`MaxFpsRegistry`、`LocaleRegistry` 位于 `Src/frame/` 并由宿主注入配置）、业务规则禁用态（如 `RunTeamEditService.CanEdit`）一律从内容库、服务或注册表获取，禁止在 UI 脚本里写死枚举选项表或复制业务上限判断。
 - **页签与下拉框抗重排**：
   - `TabContainer` 本地化标题一律调用 `Src/frame/ui/TabContainerLocalization.cs`（`TabContainerLocalization.ApplyTitles`），读取页签节点的 `metadata/tab_title_key` 或节点名；判断当前页签或隐藏页签使用控件引用与 `GetTabIdxFromControl(control)`，禁止维护与场景顺序强耦合的 `string[]` 数组或整数索引枚举强转。
   - `OptionButton` 映射枚举值时必须通过 `AddItem(label, (int)value)` + `GetItemIndex` / `GetSelectedId()`（或 `SetItemMetadata`），禁止假设枚举值与下拉索引 1:1 对应。
@@ -1829,7 +1833,7 @@ PuerTS 3.0 无法在 JS 全局彻底移除 `CS.*`。工程级隔离策略：仅�
 
 ### 18.3 存盘预制体与主题优先（禁止纯代码生成 UI 与散落样式覆盖）
 
-- **场景存盘优先**：除 `Src/frame/ui/` 内部通用层管理基础设施（如 `UIManager` / `UILayerManager` / `VirtualList`）外，业务 UI（含顶层提示层如 `ToastLayer.tscn`、`KeywordTipLayer.tscn`、单项预制体如 `OrbSlotCmp.tscn`、`RunMapBranchCmp.tscn`）必须以 `.tscn` 存盘并通过 `[Export] PackedScene` 引用，**禁止**在业务 C# 中用 `new VBoxContainer()` / `new Label()` / `new Button()` 手动构建节点树，也避免在 C# 中硬编码 `res://...tscn` 字符串路径（导致场景改名/移动时脱离 Godot UID 依赖追踪）。
+- **场景存盘优先**：除 `Src/frame/ui/` 内部通用层管理基础设施（如 `UIManager` / `UILayerManager`）外，业务 UI（含顶层提示层如 `ToastLayer.tscn`、`KeywordTipLayer.tscn`、单项预制体如 `OrbSlotCmp.tscn`、`RunMapBranchCmp.tscn`）必须以 `.tscn` 存盘并通过 `[Export] PackedScene` 引用，**禁止**在业务 C# 中用 `new VBoxContainer()` / `new Label()` / `new Button()` 手动构建节点树，也避免在 C# 中硬编码 `res://...tscn` 字符串路径（导致场景改名/移动时脱离 Godot UID 依赖追踪）。
 - **全游戏只允许一个卡牌预制体**。唯一卡面为 `res://Src/mod/global/Ui/Comp/BaseCardItem.tscn`，由 `BaseCardItem.cs` 管理。战斗、卡组总览、队伍、图鉴、详情、奖励和菜单装饰等所有卡牌展示均须复用它。禁止复制、继承或另建包装场景作为第二个卡牌预制体，也禁止用代码另拼一套卡面。新增效果正文、专属角标、数值显隐等需求统一扩展该组件的公开接口。列表、手牌槽等宿主负责排列和交互编排，不得自行定义卡面。所有真实卡牌均由 `BaseCardItem.SetData` 统一绑定费用、卡名、插画、专属角标、效果正文和类型，不单独显示底部数值。卡片固定为 160 × 208，宿主只允许通过 `Scale` 等比缩放，不得改写 `Size`、设计尺寸或单独切换卡面布局。
 - **禁止破坏预制体封装**：父场景不得使用 `[editable path]` + `index="N"` 覆写子预制体内部节点；子预制体应通过脚本 `[Export]` 属性或公开方法（如 `BaseCardItem.SetData` / `SetCost`）暴露配置点。
 - **主题变体与色板收口**：

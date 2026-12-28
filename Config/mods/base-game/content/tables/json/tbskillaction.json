@@ -554,13 +554,13 @@
   {
     "id": "eta_bj_orbs",
     "kind": "GainOrb",
-    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":2}",
+    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":1}",
     "actionRefs": []
   },
   {
     "id": "eta_c_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"green_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.07,\"hookTargets\":\"allEnemies\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"green_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.08,\"hookTargets\":\"allEnemies\"}",
     "actionRefs": []
   },
   {
@@ -1994,7 +1994,7 @@
   {
     "id": "morpheus_illusion_shell_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"amount\":15,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"amount\":12,\"hookTargets\":\"allies\",\"blessingCostThreshold\":3,\"blessingMultiplier\":2}",
     "actionRefs": []
   },
   {
@@ -2012,7 +2012,7 @@
   {
     "id": "morpheus_active_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"amount\":25,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"amount\":20,\"hookTargets\":\"allies\"}",
     "actionRefs": []
   },
   {
@@ -2024,13 +2024,13 @@
   {
     "id": "morpheus_c_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_c_def_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.1}",
     "actionRefs": []
   },
   {
     "id": "morpheus_c_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":1}",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":0,\"perCCount\":0.5,\"cap\":12,\"floor\":true}",
     "actionRefs": []
   },
   {
@@ -2505,6 +2505,66 @@
     "id": "xuanming_abyss_walk_ghost",
     "kind": "ModifyMarbleBoard",
     "paramsJson": "{\"op\":\"applyballtraits\",\"traits\":\"GhostThroughPegs\",\"scope\":\"queued\",\"count\":2}",
+    "actionRefs": []
+  },
+  {
+    "id": "eta_ce_erosion",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"stacks\":12,\"hookTargets\":\"allEnemies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "eta_c_orb",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"green\",\"baseCount\":1,\"perCCountDivisor\":15,\"maxCount\":2}",
+    "actionRefs": []
+  },
+  {
+    "id": "eta_cr_amplify_erosion",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"stackScalePercent\":0.5}",
+    "actionRefs": []
+  },
+  {
+    "id": "eta_na_in_faction",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_na_atk_up\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Green\"],\"raceAny\":[\"Astronomy\",\"Calamity\"]}}}}",
+    "actionRefs": []
+  },
+  {
+    "id": "eta_na_out_faction",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_na_atk_down\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Green\"],\"raceAny\":[\"Astronomy\",\"Calamity\"],\"negate\":true}}}}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_active_mirror",
+    "kind": "ModifyCardCost",
+    "paramsJson": "{\"scope\":\"handrandom\",\"count\":1,\"grantMirror\":true}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_active_atk_down",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"morpheus_active_atk_debuff\",\"hookTargets\":\"allEnemies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_dv_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":3}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_dv_cost_up",
+    "kind": "ModifyCardCost",
+    "paramsJson": "{\"scope\":\"handrandom\",\"count\":1,\"delta\":1,\"expiresTurnEnd\":true}",
+    "actionRefs": []
+  },
+  {
+    "id": "morpheus_ss_def_up",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"morpheus_spindle_def\",\"hookTargets\":\"allies\"}",
     "actionRefs": []
   }
 ]

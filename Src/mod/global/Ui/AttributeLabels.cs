@@ -71,7 +71,8 @@ public static class AttributeLabels
     /// </summary>
     public static string FormatContributions(
         IReadOnlyDictionary<string, float> values,
-        Func<string, string> translate)
+        Func<string, string> translate,
+        bool compact = false)
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(translate);
@@ -82,11 +83,24 @@ public static class AttributeLabels
             return "";
         }
 
-        return string.Join(
-            Separator,
-            entries.Select(pair =>
-                $"{Name(pair.Key, translate)} {pair.Value.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture)}"));
+        return string.Join(compact ? " " : Separator, entries.Select(pair =>
+        {
+            var name = compact ? CardStatName(pair.Key, translate) : Name(pair.Key, translate);
+            var value = SignedValue(pair.Value);
+            return compact ? name + value : $"{name} {value}";
+        }));
     }
+
+    internal static string SignedValue(float value) => value.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture);
+
+    internal static string CardStatName(string id, Func<string, string> translate) => id switch
+    {
+        AttributeIds.MaxHealth => translate("UI_CARD_STAT_HP"),
+        AttributeIds.Attack => translate("UI_CARD_STAT_ATK"),
+        AttributeIds.Defense => translate("UI_CARD_STAT_DEF"),
+        AttributeIds.HealPower => translate("UI_CARD_STAT_HEAL"),
+        _ => Name(id, translate),
+    };
 
     private static int PreferredIndexOf(string attributeId)
     {

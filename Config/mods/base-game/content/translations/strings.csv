@@ -303,13 +303,13 @@ buff.cupid_passive_p3.name,天使颂歌,Seraphic Hymn
 buff.cupid_passive_p4.name,爱神恩典,Cupid's Grace
 buff.cupid_peace.name,铅矢止战,Leaden Peace
 buff.cupid_peace.desc,造成伤害-25%。,Deals 25% less damage.
-card.cupid_love_nectar.name,爱之甘露,Nectar of Love
+card.cupid_love_nectar.name,甘露,Nectar
 skill.cupid_love_nectar.desc,队伍恢复4+50%回复量点生命。随机1张手牌直到打出前费用-1。,Heal the team for 4 + 50% Heal Power. Reduce the cost of 1 random card in hand by 1 until played.
-card.cupid_golden_blessing.name,金矢祝福,Golden Arrow Blessing
+card.cupid_golden_blessing.name,金羽箭,Gilded Plume Arrow
 skill.cupid_golden_blessing.desc,己方全体获得1点能量，神·天使角色技能进度+1。,All allies gain 1 Energy; God and Angel allies gain +1 Skill Progress.
-card.cupid_leaden_peace.name,铅矢止战,Leaden Arrow Truce
+card.cupid_leaden_peace.name,铅箭息争,Leaden Truce
 skill.cupid_leaden_peace.desc,敌方全体2回合[造成伤害-25%]。随机1张手牌本回合费用+1。,All enemies deal [25% less damage] for 2 turns. Increase the cost of 1 random card in hand by 1 this turn.
-card.cupid_united_guard.name,同心守护,United Hearts
+card.cupid_united_guard.name,双翼交叠的誓言,Vow of Folded Wings
 skill.cupid_united_guard.desc,队伍恢复16+200%回复量点生命。[url=kw:blessing][祝福][/url]（4）：治疗效果翻倍。,Heal the team for 16 + 200% Heal Power. [url=kw:blessing]Blessing[/url] (4): double the healing.
 attr.card_damage_dealt_scale.name,卡牌伤害增加,Card Damage Increase
 char.anubis.name,阿努比斯,Anubis
@@ -325,17 +325,17 @@ buff.anubis_passive_p4.name,葬仪连奏,Funerary Frenzy
 buff.anubis_passive_p4.desc,红元素·动物·神友方技能伤害常驻+50%。,"Red, Animal, and God allies gain permanent +50% Skill damage."
 ge.anubis_physical_damage.name,冥界伤害,Underworld Damage
 ge.anubis_magic_damage.name,冥界伤害,Underworld Damage
-card.anubis_underworld_fang.name,冥界牙刃,Underworld Fang
-skill.anubis_underworld_fang.name,冥界牙刃,Underworld Fang
+card.anubis_underworld_fang.name,冥牙,Duat Fang
+skill.anubis_underworld_fang.name,冥牙,Duat Fang
 skill.anubis_underworld_fang.desc,敌方单体{dmg}点红元素伤害，同时视为技能伤害。,Deal {dmg} Red damage to one enemy; also counts as Skill damage.
-card.anubis_tomb_rite.name,墓门启仪,Tomb Gate Rite
-skill.anubis_tomb_rite.name,墓门启仪,Tomb Gate Rite
+card.anubis_tomb_rite.name,启墓礼,Tomb Opening Rite
+skill.anubis_tomb_rite.name,启墓礼,Tomb Opening Rite
 skill.anubis_tomb_rite.desc,自身技能进度+2（若场上有其他神·动物队友，全队神·动物额外+1）。,Self skill progress +2 (+1 extra for God/Animal allies if any other God/Animal ally is deployed).
-card.anubis_underworld_decree.name,冥神敕令,Underworld Decree
-skill.anubis_underworld_decree.name,冥神敕令,Underworld Decree
+card.anubis_underworld_decree.name,天平倾向之时,When the Scales Tip
+skill.anubis_underworld_decree.name,天平倾向之时,When the Scales Tip
 skill.anubis_underworld_decree.desc,自身2回合技能伤害+50%。,Self +50% Skill damage for 2 turns.
-card.anubis_soul_guidance.name,亡灵引渡,Guidance of Souls
-skill.anubis_soul_guidance.name,亡灵引渡,Guidance of Souls
+card.anubis_soul_guidance.name,引魂明灯,Soul-Guiding Lamp
+skill.anubis_soul_guidance.name,引魂明灯,Soul-Guiding Lamp
 skill.anubis_soul_guidance.desc,本回合弹珠每累计25点Count结算时返还1点技能进度（上限+4）。,"At marble settlement, refund 1 skill progress per 25 Count (max +4)."
 char.alpha_centauri.name,南门二,Alpha Centauri
 buff.alpha_centauri_passive_p1.name,星光治愈,Starlight Mend
@@ -345,13 +345,13 @@ buff.alpha_centauri_passive_p4.name,超新星续航,Supernova Sustain
 skill.alpha_centauri_centaur_alpha.name,半人马α,Alpha Centauri
 skill.alpha_centauri_centaur_alpha.desc,获得3个黄充能球；队伍回复{heal}的生命。,Gain 3 Yellow Charge Orbs; heal the team for {heal}.
 skill.alpha_centauri_southern_light.desc,队伍恢复{heal}点生命。,Heal the team for {heal}.
-card.alpha_centauri_southern_light.name,南天星光,Southern Starlight
+card.alpha_centauri_southern_light.name,比邻星的微光,Proxima's Glimmer
 skill.alpha_centauri_binary_resonance.desc,己方全体2回合[+6攻击，充能球伤害+25%]。,"All allies gain [+6 Attack, +25% Charge Orb damage] for 2 turns."
-card.alpha_centauri_binary_resonance.name,双星共鸣,Binary Resonance
+card.alpha_centauri_binary_resonance.name,双星协鸣,Binary Harmony
 skill.alpha_centauri_centaur_guidance.desc,己方1人技能进度+2。,1 ally gains +2 Skill Progress.
-card.alpha_centauri_centaur_guidance.name,半人马引航,Centaur Guidance
+card.alpha_centauri_centaur_guidance.name,领航星,Guiding Star
 skill.alpha_centauri_stellar_guard.desc,获得2个黄充能球。,Gain 2 Yellow Charge Orbs.
-card.alpha_centauri_stellar_guard.name,星轨汇聚,Stellar Convergence
+card.alpha_centauri_stellar_guard.name,聚星,Star Gathering
 char.fomalhaut.name,北落师门,Fomalhaut
 buff.fomalhaut_passive_p1.name,深蓝星核,Cobalt Star Core
 buff.fomalhaut_passive_p2.name,连耀余晖,Radiant Follow-Up
@@ -377,15 +377,15 @@ buff.eta_carinae_passive_p2.name,灾厄排他光环,Exclusive Calamity Aura
 buff.eta_carinae_passive_p3.name,灾厄共鸣,Calamity Resonance
 buff.eta_carinae_passive_p4.name,星尘再生,Stardust Rebirth
 skill.eta_carinae_carina_eta.name,船底座η,Eta Carinae
-skill.eta_carinae_carina_eta.desc,自身2回合[获得充能球时额外获得1颗绿充能球（每回合限2次）]。对敌方全体施加2层[url=kw:calamity_erosion][灾厄侵蚀][/url]。,"Self for 2 turns [whenever gaining a Charge Orb, gain 1 extra Green Charge Orb (up to 2 times per turn)]. Apply 2 stacks of [url=kw:calamity_erosion]Calamity Erosion[/url] to all enemies."
-skill.eta_carinae_carina_nova.desc,获得1颗绿充能球（队列中已有至少4颗充能球时改为2颗）。,Gain 1 Green Charge Orb (2 if the queue already has 4 or more orbs).
-card.eta_carinae_carina_nova.name,船底新星,Carina Nova
+skill.eta_carinae_carina_eta.desc,自身2回合[获得充能球时额外获得1颗绿充能球（每回合限2次）]。对敌方全体施加12层[url=kw:calamity_erosion][灾厄侵蚀][/url]。,"Self for 2 turns [whenever gaining a Charge Orb, gain 1 extra Green Charge Orb (up to 2 times per turn)]. Apply 12 stacks of [url=kw:calamity_erosion]Calamity Erosion[/url] to all enemies."
+skill.eta_carinae_carina_nova.desc,获得1颗绿充能球（队列中充能球不多于4颗时改为2颗）。,Gain 1 Green Charge Orb (2 if the queue has at most 4 orbs).
+card.eta_carinae_carina_nova.name,伪新星,Supernova Impostor
 skill.eta_carinae_bipolar_jet.desc,获得1颗绿充能球。对敌方全体施加2层[url=kw:calamity_erosion][灾厄侵蚀][/url]。,Gain 1 Green Charge Orb. Apply 2 stacks of [url=kw:calamity_erosion]Calamity Erosion[/url] to all enemies.
-card.eta_carinae_bipolar_jet.name,双极喷流,Bipolar Jet
-skill.eta_carinae_cataclysm_ring.desc,自身获得16点护盾。将盘面1枚特殊以外的撞钉变为燃烧撞钉（3回合）。,Gain 16 Shield. Convert 1 non-special peg on the board into a Burning Peg (3 turns).
-card.eta_carinae_cataclysm_ring.name,灾变尘环,Cataclysm Ring
-skill.eta_carinae_nebula_afterglow.desc,队伍恢复8+100%回复量点生命。立即结算1次敌方全体[url=kw:calamity_erosion][灾厄侵蚀][/url]（不消耗层数）。,Heal the team for 8 + 100% Heal Power. Immediately trigger [url=kw:calamity_erosion]Calamity Erosion[/url] once on all enemies without consuming stacks.
-card.eta_carinae_nebula_afterglow.name,星云余辉,Nebula Afterglow
+card.eta_carinae_bipolar_jet.name,双极蚀流,Bipolar Erosion
+skill.eta_carinae_cataclysm_ring.desc,使敌方单体[url=kw:calamity_erosion][灾厄侵蚀][/url]的层数+50%。,Increase [url=kw:calamity_erosion]Calamity Erosion[/url] stacks on one enemy by 50%.
+card.eta_carinae_cataclysm_ring.name,大爆发,Great Eruption
+skill.eta_carinae_nebula_afterglow.desc,绿元素·天文·灾厄友方2回合[+12攻击]；其余友方2回合[-6攻击]。,"Green, Astronomy, and Calamity allies gain [+12 Attack] for 2 turns; other allies suffer [-6 Attack] for 2 turns."
+card.eta_carinae_nebula_afterglow.name,不容他者的星辉,Unforgiving Starlight
 char.Kagi.name,嘉极,Kagi
 buff.kagi_passive_p1.name,赤兽镭射,Crimson Beast Laser
 buff.kagi_passive_p1.desc,己方全体[每2颗弹珠结算后，发射红元素镭射（左斜下+右斜下）]。,"All allies [after every 2 marbles settle, fire Red lasers (bottom-left and bottom-right diagonals)]."
@@ -403,18 +403,18 @@ buff.kagi_roar_weakness.name,威慑压制,Intimidation
 buff.kagi_roar_weakness.desc,2回合【攻击-12】。,Attack -12 for 2 turns.
 skill.kagi_target_lock.name,目标锁定,Target Lock
 skill.kagi_target_lock.desc,敌方单体3回合[受到普攻伤害+100%，防御变为0]；己方全体1回合[所有弹珠结算完毕后，发射激烈镭射（正下）]。,"Inflict 3-turn [Normal Attack damage taken +100%, Defense set to 0] on target enemy; all allies 1-turn [after all marbles settle, fire an XXLarge Red laser (Bottom)]."
-skill.kagi_hunters_mark.name,血踪烙印,Bloodtrail Brand
+skill.kagi_hunters_mark.name,嗅血,Scent of Blood
 skill.kagi_hunters_mark.desc,敌方单体2回合[受到普攻伤害+25%]。,Inflict 2-turn [Normal Attack damage taken +25%] on target enemy.
-card.kagi_hunters_mark.name,血踪烙印,Bloodtrail Brand
-skill.kagi_lockon_pursuit.name,猩红装填,Scarlet Reload
+card.kagi_hunters_mark.name,嗅血,Scent of Blood
+skill.kagi_lockon_pursuit.name,赤弹上膛,Crimson Chambered
 skill.kagi_lockon_pursuit.desc,己方全体1回合[获得额外1颗红元素弹珠]。,Enqueue 1 Red marble this turn.
-card.kagi_lockon_pursuit.name,猩红装填,Scarlet Reload
-skill.kagi_intimidating_roar.name,狂牙连噬,Feral Rend
+card.kagi_lockon_pursuit.name,赤弹上膛,Crimson Chambered
+skill.kagi_intimidating_roar.name,不死不休的撕咬,Relentless Maul
 skill.kagi_intimidating_roar.desc,自身3回合[200%追打]。,Self gains [200% Follow-Up] for 3 turns.
-card.kagi_intimidating_roar.name,狂牙连噬,Feral Rend
-skill.kagi_ambush_preparation.name,湮灭咆哮,Ruinous Roar
+card.kagi_intimidating_roar.name,不死不休的撕咬,Relentless Maul
+skill.kagi_ambush_preparation.name,裂空咆哮,Skyrend Howl
 skill.kagi_ambush_preparation.desc,毁灭30。,Destruction 30.
-card.kagi_ambush_preparation.name,湮灭咆哮,Ruinous Roar
+card.kagi_ambush_preparation.name,裂空咆哮,Skyrend Howl
 ge.kagi_physical_damage.name,嘉极红元素伤害,Kagi Red Damage
 buff.slot_timer.name,手牌槽定时,Hand-Slot Timer
 buff.slot_timer.desc,己方回合结束倒计时减1；归零时受到定值伤害，然后扩散到左右相邻槽，沿用初始回合数与伤害量。已有定时的槽位不覆盖。,"At allied turn end, count down by 1. At zero, take fixed damage and spread to adjacent slots using the original duration and damage. Existing timers are retained."
@@ -927,17 +927,17 @@ buff.fh_p4_orb_surge.desc,元素球伤害 +30%。,Orb damage +30%.
 buff.eta_calamity_erosion.name,灾厄侵蚀,Calamity Erosion
 buff.eta_calamity_erosion.desc,受元素球伤害 +8%/层；回合末按层数受到绿色无视防御伤害。,Orb damage taken +8%/stack; takes Green pierce dmg at turn end.
 skill.eta_carinae_c_skill.name,超新星余烬,Supernova Embers
-skill.eta_carinae_c_skill.desc,对敌方全体造成8%攻击力*C-Count点绿元素C伤，并施加1层[url=kw:calamity_erosion][灾厄侵蚀][/url]（C-Count达到15时改为2层）。,Deal 8% of Attack * C-Count as Green C-Skill damage to all enemies and apply 1 stack of [url=kw:calamity_erosion]Calamity Erosion[/url] (2 stacks if C-Count reaches 15).
+skill.eta_carinae_c_skill.desc,对敌方全体造成8%攻击力*C-Count点绿元素C伤，并获得1颗绿充能球（C-Count达到15时改为2颗）。,Deal 8% of Attack * C-Count as Green C-Skill damage to all enemies and gain 1 Green Charge Orb (2 orbs if C-Count reaches 15).
 buff.eta_supernova_omen.name,超新星前兆,Supernova Omen
-buff.eta_supernova_omen.desc,获得任何元素球时额外复制 1 颗绿球（每回合最多 4 颗）。,Gaining any orb duplicates +1 Green orb (max 4/turn).
-buff.eta_carinae_p1.desc,[url=kw:starburst][星爆][/url]伤害+50%；每次触发绿充能球时，对随机敌方施加1层[url=kw:calamity_erosion][灾厄侵蚀][/url]。,"[url=kw:starburst]Starburst[/url] damage +50%; whenever a Green Charge Orb triggers, apply 1 stack of [url=kw:calamity_erosion]Calamity Erosion[/url] to a random enemy."
+buff.eta_supernova_omen.desc,获得充能球时额外获得1颗绿充能球（每回合限2次）。,"Whenever gaining a Charge Orb, gain 1 extra Green Charge Orb (up to 2 times per turn)."
+buff.eta_carinae_p1.desc,[url=kw:starburst][星爆][/url]伤害+50%；每次触发绿充能球时，对随机敌方施加2层[url=kw:calamity_erosion][灾厄侵蚀][/url]。,"[url=kw:starburst]Starburst[/url] damage +50%; whenever a Green Charge Orb triggers, apply 2 stacks of [url=kw:calamity_erosion]Calamity Erosion[/url] to a random enemy."
 buff.eta_carinae_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，绿元素·天文·灾厄队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Green, Astronomy, and Calamity allies each gain +1 (stacking)."
-buff.eta_carinae_p2.desc,绿元素·天文·灾厄友方[+6攻击，充能球伤害+50%]；其余友方[-4攻击，-4回复量]。,"Green, Astronomy, and Calamity allies [+6 Attack, Charge Orb damage +50%]; other allies [-4 Attack, -4 Heal Power]."
+buff.eta_carinae_p2.desc,绿元素·天文·灾厄友方[+12攻击，充能球伤害+50%]；其余友方[-6攻击，-6防御]。,"Green, Astronomy, and Calamity allies [+12 Attack, Charge Orb damage +50%]; other allies [-6 Attack, -6 Defense]."
 buff.eta_p2_in_faction.name,灾厄眷顾,Calamity Favor
-buff.eta_p2_in_faction.desc,元素球伤害 +40%，攻击 +6。,"Orb damage +40%, Attack +6."
+buff.eta_p2_in_faction.desc,充能球伤害+50%，攻击+12。,"Charge Orb damage +50%, Attack +12."
 buff.eta_p2_out_faction.name,灾厄排斥,Calamity Rejection
-buff.eta_p2_out_faction.desc,攻击 -4，回复量 -3，回合开始技能进度 -1。,"Attack -4, HealPower -3, -1 Skill Progress at turn start."
-buff.eta_carinae_p4.desc,[url=kw:starburst][星爆][/url]后自身获得24点护盾；自身护盾被击破时，获得2颗绿充能球且自身2回合[充能球伤害+25%]。,"Gain 24 Shield after [url=kw:starburst]Starburst[/url]; when self Shield breaks, gain 2 Green Charge Orbs and [+25% Charge Orb damage] for 2 turns."
+buff.eta_p2_out_faction.desc,攻击-6，防御-6。,"Attack -6, Defense -6."
+buff.eta_carinae_p4.desc,[url=kw:starburst][星爆][/url]后获得2颗绿充能球；自身充能球伤害+50%。,Gain 2 Green Charge Orbs after [url=kw:starburst]Starburst[/url]; self Charge Orb damage +50%.
 buff.eta_p4_surge.name,余晖爆发,Afterglow Surge
 buff.eta_p4_surge.desc,元素球伤害 +35%。,Orb damage +35%.
 skill.zeus_c_skill.name,神王裁决,Judgment of Olympus
@@ -1079,13 +1079,13 @@ skill.enigma_charge_three.name,密文打击·充能III,Cipher Strike III
 skill.enigma_charge_three.desc,将盘面3枚特殊以外的撞钉转化为红元素连锁撞钉[下1次被弹珠命中时对最多5个红元素撞钉1倍连锁]。己方全体1回合[所有弹珠结算完毕后，发射镭射（横->左下->正下->右下）]。,"Convert 3 non-special pegs on the board into Red Chain Pegs [on the next marble hit, 1x Chain to up to 5 Red pegs]. All allies for 1 turn [after all marbles settle, fire Lasers (Horizontal -> Bottom-Left -> Bottom -> Bottom-Right)]."
 skill.enigma_c_skill.name,破译终局,Decode Finale
 skill.enigma_c_skill.desc,对敌方单体造成(10%+1%*盘面红元素撞钉数/2)攻击力*C-Count点红元素C伤。,Deal (10% + 1% * floor(Red pegs on board / 2)) of Attack * C-Count as Red C-Skill damage to one enemy.
-card.enigma_cipher_blade.name,密文之刃,Cipher Blade
+card.enigma_cipher_blade.name,密刃,Cipher Edge
 skill.enigma_cipher_blade.desc,对敌方单体造成4+50%攻击力点红元素伤害。将盘面1枚撞钉转化为红元素。,Deal 4 + 50% of Attack as Red damage to one enemy. Convert 1 peg on the board to Red.
-card.enigma_red_override.name,赤色覆写,Crimson Override
+card.enigma_red_override.name,回波反制,Reflector Counter
 skill.enigma_red_override.desc,自身3回合[+6攻击，受击时对攻击者造成20倍攻击力点红元素反击伤害]。,"Self for 3 turns [+6 Attack, counter attackers for 20x Attack as Red damage when hit]."
-card.enigma_signal_burst.name,信号爆发,Signal Burst
+card.enigma_signal_burst.name,红频段,Red Frequency
 skill.enigma_signal_burst.desc,己方全体1回合[获得额外1颗红元素弹珠]。将盘面1枚撞钉转化为红元素。,All allies gain [1 extra Red marble] for 1 turn. Convert 1 peg on the board to Red.
-card.enigma_execution_code.name,处决指令,Execution Code
+card.enigma_execution_code.name,三转子同步超频,Triple-Rotor Overclock
 skill.enigma_execution_code.desc,对敌方单体造成12+150%攻击力点红元素伤害。己方全体1回合[红元素撞钉数值强化50%]。,Deal 12 + 150% of Attack as Red damage to one enemy. All allies for 1 turn [Red peg score +50%].
 buff.enigma_passive_p1.name,未知核心,Unknown Core
 buff.enigma_p1.desc,盘面每有5枚红元素撞钉，自身+4攻击（上限+12攻击）。,Gain +4 Attack per 5 Red pegs on the board (max +12 Attack).
@@ -1163,13 +1163,13 @@ skill.dracula_blood_pact.name,血之契约,Blood Pact
 skill.dracula_blood_pact.desc,自身获得2层[url=kw:crimson_pact][猩红血契][/url]。队伍恢复16+200%回复量点生命。己方全体2回合[+8攻击，治疗效果+50%]。,"Gain 2 stacks of [url=kw:crimson_pact]Crimson Pact[/url]. Heal the team for 16 + 200% Heal Power. All allies for 2 turns [+8 Attack, Healing +50%]."
 skill.dracula_c_skill.name,德古拉·猩红盛宴,Dracula's Crimson Feast
 skill.dracula_c_skill.desc,队伍恢复6%回复量*C-Count点生命。1回合红元素·龙·恶魔角色回复量+0.5*C-Count（向下取整）。,"Heal the team for 6% Heal Power * C-Count. For 1 turn, Red, Dragon, and Demon allies gain +floor(0.5 * C-Count) Heal Power."
-card.dracula_blood_lance.name,血之枪,Blood Lance
+card.dracula_blood_lance.name,穿刺,Impalement
 skill.dracula_blood_lance.desc,[url=kw:sacrifice][献祭][/url]25。敌方单体2回合[受到伤害+25%]。,[url=kw:sacrifice]Sacrifice[/url] 25. One enemy takes [25% more damage] for 2 turns.
-card.dracula_crimson_feast.name,猩红血宴,Crimson Feast
+card.dracula_crimson_feast.name,猩红圣餐,Crimson Communion
 skill.dracula_crimson_feast.desc,队伍恢复12+150%回复量点生命。,Heal the team for 12 + 150% Heal Power.
-card.dracula_bat_swarm.name,蝠群夜袭,Bat Swarm
+card.dracula_bat_swarm.name,血蝠群,Bloodbat Swarm
 skill.dracula_bat_swarm.desc,治疗毁灭20，发射粉元素细镭射（正上）。,"Heal Destruction 20, fire a Thin Pink Laser (Top)."
-card.dracula_night_sovereign.name,暗夜君王,Night Sovereign
+card.dracula_night_sovereign.name,龙之子的加冕,Coronation of the Dragon's Son
 skill.dracula_night_sovereign.desc,己方全体获得24点护盾，2回合[+8攻击]。自身获得1层[url=kw:crimson_pact][猩红血契][/url]。,All allies gain 24 Shield and [+8 Attack] for 2 turns. Gain 1 stack of [url=kw:crimson_pact]Crimson Pact[/url].
 buff.dracula_passive_p1.name,血之契约,Blood Pact
 buff.dracula_p1.desc,每回合结束时，自身获得1层[url=kw:crimson_pact][猩红血契][/url]；每回合首次触发治疗毁灭时，额外触发毁灭30。,"At turn end, gain 1 stack of [url=kw:crimson_pact]Crimson Pact[/url]; the first time Heal Destruction triggers each turn, also trigger Destruction 30."
@@ -1184,13 +1184,13 @@ skill.crocell_geometric_ward.name,几何法阵,Geometric Ward
 skill.crocell_geometric_ward.desc,己方全体获得20点护盾，2回合[+8防御]。将2枚特殊以外的撞钉变为法阵充能撞钉Ⅲ[获得8点护盾，触发毁灭15]。,All allies gain 20 Shield and [+8 Defense] for 2 turns. Turn 2 non-special pegs into Ward Charge Pegs III [gain 8 Shield and trigger Destruction 15].
 skill.crocell_c_skill.name,克罗塞尔·寒水壁垒,Crocell's Barrier
 skill.crocell_c_skill.desc,己方全体获得0.5*C-Count点护盾（向下取整，上限15）。对敌方单体造成10%防御*C-Count点蓝元素C伤。,"All allies gain 0.5 * C-Count Shield (rounded down, max 15). Deal 10% of Defense * C-Count as Blue C-Skill damage to one enemy."
-card.crocell_ward_script.name,护阵手稿,Ward Script
+card.crocell_ward_script.name,引理,Lemma
 skill.crocell_ward_script.desc,自身获得16点护盾。抽1张牌。,Gain 16 Shield. Draw 1 card.
-card.crocell_frost_theorem.name,寒霜定理,Frost Theorem
+card.crocell_frost_theorem.name,寒水归谬法,Coldwater Reductio
 skill.crocell_frost_theorem.desc,对敌方单体造成12+150%防御点蓝元素伤害。抽2张牌。,Deal 12 + 150% of Defense as Blue damage to one enemy. Draw 2 cards.
-card.crocell_arcane_lattice.name,秘法晶格,Arcane Lattice
+card.crocell_arcane_lattice.name,多面晶格,Polyhedral Lattice
 skill.crocell_arcane_lattice.desc,己方全体2回合[+6防御]。将1枚特殊以外的撞钉变为法阵充能撞钉Ⅲ[获得8点护盾，触发毁灭15]。,All allies gain [+6 Defense] for 2 turns. Turn 1 non-special peg into a Ward Charge Peg III [gain 8 Shield and trigger Destruction 15].
-card.crocell_abyssal_proof.name,深渊证论,Abyssal Proof
+card.crocell_abyssal_proof.name,深渊几何的终证,Final Proof of the Abyss
 skill.crocell_abyssal_proof.desc,敌方单体2回合[造成伤害-25%]。己方全体1回合[获得额外2颗蓝元素弹珠]。,One enemy deals [25% less damage] for 2 turns. All allies gain [2 extra Blue marbles] for 1 turn.
 buff.crocell_passive_p1.name,几何法阵,Geometric Array
 buff.crocell_p1.desc,每回合限1次，触发充能撞钉时[获得16点护盾，毁灭30]。,"Once per turn, when a Charge Peg triggers, [gain 16 Shield and trigger Destruction 30]."
@@ -1226,13 +1226,13 @@ skill.arion_dolphin_song.name,海豚之歌,Dolphin Song
 skill.arion_dolphin_song.desc,渐强+1，减弱+1。队伍恢复{heal}点生命。,"Crescendo +1, Decrescendo +1. Heal the team for {heal}."
 skill.arion_c_skill.name,阿里翁·潮汐合唱,Arion's Chorus
 skill.arion_c_skill.desc,队伍恢复6%*C-Count回复量点生命。C-Count超过12点时，下回合获得渐强1，黄元素·天文·学术角色技能进度+1。,"Heal team for 6% * C-Count Heal Power. If C-Count > 12, next turn Crescendo +1 and Yellow/Astronomy/Academic allies gain +1 Skill Progress."
-card.arion_sea_verse.name,海韵诗篇,Sea Verse
+card.arion_sea_verse.name,弦上涟漪,Ripples on Strings
 skill.arion_sea_verse.desc,1回合[弹珠前三次撞击时，对盘面最多5个蓝元素撞钉连锁]。,"For 1 turn, marbles chain to up to 5 Blue pegs on their first 3 strikes."
-card.arion_dolphin_aria.name,海豚咏叹,Dolphin Aria
+card.arion_dolphin_aria.name,跃浪咏叹调,Leaping Wave Aria
 skill.arion_dolphin_aria.desc,队伍恢复{heal}点生命。渐强(X)：恢复效果提高X倍。,Heal the team for {heal}. Crescendo(X): healing increased by X×.
-card.arion_tidal_chorus.name,潮汐合唱,Tidal Chorus
+card.arion_tidal_chorus.name,涌潮,Surging Tide
 skill.arion_tidal_chorus.desc,己方全体1回合[获得额外1颗蓝元素弹珠]。,All allies gain [1 extra Blue marble] for 1 turn.
-card.arion_heroic_anthem.name,英雄赞歌,Heroic Anthem
+card.arion_heroic_anthem.name,爱琴海的赞美诗,Hymn of the Aegean
 skill.arion_heroic_anthem.desc,己方全体6回合[循环：+3，+5，+6攻击]。,"All allies gain [Cycle: +3, +5, +6 Attack] for 6 turns."
 buff.arion_passive_p1.name,海豚之歌,Dolphin Song
 buff.arion_p1.desc,连锁获得的Count增加1倍。,Count gained from Chains is increased by 100%.
@@ -1265,25 +1265,39 @@ buff.yinglong_passive_p4.name,甘霖降世,Heaven's Rain
 buff.yinglong_p4.desc,己方连锁获得的Count+50%；队伍每有1名不同元素的队友，自身[普攻伤害+25%]（上限+75%）。,Allies gain +50% Count from Chains; self gains [+25% normal attack damage] per distinct element among allies (max +75%).
 char.morpheus.name,墨菲斯,Morpheus
 skill.morpheus_dream_barrier.name,梦境屏障,Dream Barrier
-skill.morpheus_dream_barrier.desc,己方全体获得32点护盾。随机1张手牌获得[url=kw:mirror][镜面][/url]。敌方全体2回合[-8攻击]。,All allies gain 32 Shield. Grant [url=kw:mirror]Mirror[/url] to 1 random card in hand. All enemies suffer [-8 Attack] for 2 turns.
+skill.morpheus_dream_barrier.desc,己方全体获得20点护盾。随机1张手牌获得[url=kw:mirror][镜面][/url]。敌方全体2回合[-8攻击]。,All allies gain 20 Shield. Grant [url=kw:mirror]Mirror[/url] to 1 random card in hand. All enemies suffer [-8 Attack] for 2 turns.
 skill.morpheus_c_skill.name,墨菲斯·梦魇结界,Morpheus's Ward
-skill.morpheus_c_skill.desc,对敌方单体造成10%防御力*C-Count点蓝元素C伤。己方全体获得1*C-Count点护盾（上限24）。,Deal 10% of Defense * C-Count as Blue C-Skill damage to one enemy. All allies gain 1 * C-Count Shield (max 24).
-card.morpheus_dream_veil.name,梦幕轻纱,Dream Veil
-skill.morpheus_dream_veil.desc,自身获得16点护盾。随机1张手牌本回合费用+1。,Self gains 16 Shield. Increase the cost of 1 random card in hand by 1 this turn.
-card.morpheus_sleep_spindle.name,沉眠纺锤,Sleep Spindle
-skill.morpheus_sleep_spindle.desc,对敌方单体造成8+100%防御力点蓝元素伤害。[url=kw:blessing][祝福][/url]（3）：额外使目标行动推迟+1（每2回合限1次）。,Deal 8 + 100% of Defense as Blue damage to one enemy. [url=kw:blessing]Blessing[/url] (3): also delay the target's action by +1 (once every 2 turns).
-card.morpheus_illusion_shell.name,幻象之壳,Illusion Shell
-skill.morpheus_illusion_shell.desc,己方全体获得16点护盾，抽1张牌。[url=kw:lightweight][轻盈][/url]（0）：护盾效果翻倍。,All allies gain 16 Shield and draw 1 card. [url=kw:lightweight]Lightweight[/url] (0): double the Shield.
-card.morpheus_nightmare_ward.name,夜魇壁垒,Nightmare Ward
-skill.morpheus_nightmare_ward.desc,自身获得32点护盾，对敌方全体造成8+100%防御力点蓝元素伤害。[url=kw:blessing][祝福][/url]（4）：己方全体技能进度+2。,Self gains 32 Shield and deals 8 + 100% of Defense as Blue damage to all enemies. [url=kw:blessing]Blessing[/url] (4): all allies gain +2 Skill Progress.
+skill.morpheus_c_skill.desc,对敌方单体造成10%防御力*C-Count点蓝元素C伤。己方全体获得0.5*C-Count点护盾（向下取整，上限12）。,"Deal 10% of Defense * C-Count as Blue C-Skill damage to one enemy. All allies gain 0.5 * C-Count Shield (rounded down, max 12)."
+card.morpheus_dream_veil.name,入梦,Into the Dream
+skill.morpheus_dream_veil.desc,抽3张牌。随机1张手牌本回合费用+1。,Draw 3 cards. Increase the cost of 1 random card in hand by 1 this turn.
+card.morpheus_sleep_spindle.name,沉眠钟摆,Slumbering Pendulum
+skill.morpheus_sleep_spindle.desc,己方全体4回合[+3防御]。,All allies gain [+3 Defense] for 4 turns.
+card.morpheus_illusion_shell.name,象牙门,Gate of Ivory
+skill.morpheus_illusion_shell.desc,己方全体获得12点护盾，抽1张牌。\n[url=kw:blessing][祝福][/url]3：护盾效果翻倍。,All allies gain 12 Shield and draw 1 card.\n[url=kw:blessing]Blessing[/url] 3: double the Shield.
+card.morpheus_nightmare_ward.name,角之门的守望,Vigil of the Horn Gate
+skill.morpheus_nightmare_ward.desc,自身获得24点护盾，1回合[+8防御，+1嘲讽]。\n[url=kw:blessing][祝福][/url]4：己方全体技能进度+2。,"Self gains 24 Shield and [+8 Defense, +1 Taunt] for 1 turn.\n[url=kw:blessing]Blessing[/url] 4: all allies gain +2 Skill Progress."
 buff.morpheus_passive_p1.name,梦幕,Dream Veil
-buff.morpheus_p1.desc,己方打出3费及以上牌时，己方全体获得12点护盾；打出0费及以下牌时，自身技能进度+1（每回合限2次）。,"When an ally plays a card costing 3 or more, all allies gain 12 Shield; when playing a card costing 0 or less, self gains +1 Skill Progress (up to 2 times per turn)."
+buff.morpheus_p1.desc,己方打出3费及以上牌时，己方全体获得8点护盾；己方护盾被击破时，该角色技能进度+2（每回合限1次）。,"When an ally plays a card costing 3 or more, all allies gain 8 Shield; when an ally's Shield breaks, that ally gains +2 Skill Progress (once per turn)."
 buff.morpheus_passive_p2.name,沉睡纺锤,Sleep Spindle
 buff.morpheus_p2.desc,每回合限1次：我方首次释放主动技后，使随机1张3费及以上手牌获得[url=kw:mirror][镜面][/url]，并使敌方全体2回合[-6防御]。,"Once per turn: after the first ally active skill cast, grant [url=kw:mirror]Mirror[/url] to 1 random card in hand costing 3 or more and apply [-6 Defense] to all enemies for 2 turns."
 buff.morpheus_passive_p3.name,幻象神性,Divine Illusion
 buff.morpheus_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，蓝元素·幻想·神队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Blue, Fantasy, and God allies each gain +1 (stacking)."
 buff.morpheus_passive_p4.name,夜魇壁垒,Nightmare Ward
-buff.morpheus_p4.desc,蓝元素·幻想·神友方[+6防御，受到伤害-25%]；手牌触发[url=kw:mirror][镜面][/url]翻转时，己方全体获得16点护盾。,"Blue, Fantasy, and God allies [+6 Defense, 25% less damage taken]; whenever a card triggers [url=kw:mirror]Mirror[/url], all allies gain 16 Shield."
+buff.morpheus_p4.desc,蓝元素·幻想·神友方[+6防御]；打出[url=kw:mirror][镜面][/url]手牌时，己方全体获得12点护盾。,"Blue, Fantasy, and God allies [+6 Defense]; when playing a [url=kw:mirror]Mirror[/url] card, all allies gain 12 Shield."
+buff.eta_na_atk_up.name,星辉眷顾,Starlight Favor
+buff.eta_na_atk_up.desc,攻击+12。,Attack +12.
+buff.eta_na_atk_down.name,星辉排斥,Starlight Rejection
+buff.eta_na_atk_down.desc,攻击-6。,Attack -6.
+buff.morpheus_active_atk_debuff.name,梦境压制,Dream Suppression
+buff.morpheus_active_atk_debuff.desc,攻击-8。,Attack -8.
+buff.morpheus_spindle_def.name,沉眠护卫,Slumber Guard
+buff.morpheus_spindle_def.desc,防御+3。,Defense +3.
+buff.morpheus_nw_taunt_def.name,守望姿态,Gate Vigil
+buff.morpheus_nw_taunt_def.desc,防御+8，嘲讽+1。,"Defense +8, Taunt +1."
+buff.morpheus_p2_def_debuff.name,睡意侵蚀,Drowsy Erosion
+buff.morpheus_p2_def_debuff.desc,防御-6。,Defense -6.
+buff.morpheus_p4_aura.name,夜魇庇护,Nightmare Aegis
+buff.morpheus_p4_aura.desc,防御+6。,Defense +6.
 attr.laser_width_bonus.name,镭射宽度等级加成,Laser Width Level Bonus
 buff.kagi_follow_up.name,追打,Follow-Up
 buff.kagi_follow_up_2t.desc,3回合内获得200%追打。,Gain 200% Follow-Up for 3 turns.

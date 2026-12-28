@@ -16,7 +16,7 @@
   |---|---|
   | **本文** | 产品形态、宿主/Mod 分界、Run 环与账本、卡牌双层、角色池与被动、消耗品边界 |
   | [战斗规格](./2026-07-21-combat-system-design.md) | `Src/mod/combat`：阶段机、即时出牌、共享手牌、伤害包管线、SharedHp、弹珠阶段与轮值普攻、充能球、buff 运行时、战斗条件 |
-  | [Run 规格](./2026-06-22-run-mod-design.md) | `Src/mod/run`：Run 环、奖励、存档 v5、队伍编辑、五槽共享消耗品与商店/事件结算、ESC 系统菜单 |
+  | [Run 规格](./2026-06-22-run-mod-design.md) | `Src/mod/run`：Run 环、奖励、存档 v6、队伍编辑、五槽共享消耗品与商店/事件结算、ESC 系统菜单 |
   | [Global 规格](./2026-09-21-global-mod-design.md) | `Src/mod/global`：主菜单、图鉴、卡牌/角色详情、设置、词典、界面主题、Toast、关键词提示 |
   | [内容与数据规格](./2026-05-17-content-mod-manager-design.md) | 内容 Mod 管道、内容定义 DTO、角色/战斗实例 |
   | [UI 与运行时规格](./2026-05-15-ui-manager-design.md) | `Src/frame` + `Src/domain`：UI 管理器、界面归属与订阅生命周期、事件分发器、条件系统（引擎在 `frame`，域契约在 `domain`）、Mod 脚本运行时（宿主在 `frame`，调用器在 `domain`） |
@@ -274,9 +274,9 @@
 - `ExperiencedBattles`（战斗记录）；事件去重使用 `ReservedEventIds`（`ExperiencedEvents` 尚未落地）
 - 角色池（定义级唯一，记录各实例局内星级 `stars`）、上阵槽位、按定位存放的卡牌池、RNG 流状态  
 - 单人共享修饰（含每条 `skillRef` + `charges`）/ 共享金  
-- 全队共享消耗品 5 槽（存档字段沿用 `potions`，保持 v5 兼容；旧 3 槽按原位扩容，第 4、5 槽为空）  
+- 全队共享消耗品 5 槽（存档字段沿用 `potions`，当前 v6 沿用原字段名；旧 3 槽按原位扩容，第 4、5 槽为空）  
 - 地图状态（2×3 节点、当前光标、商店与明文奖励迁移状态）  
-- **存档版本**：schema **v5**（单机三人队）；更早版本直接拒绝加载，不做自动迁移。`RunDto.Normalize()` 只补齐 null 集合与槽位长度，消耗品槽位扩容由 `CombatItemInventory.Restore` 负责。  
+- **存档版本**：schema **v6**（`RunDto.CurrentSchemaVersion = 6`，单机三人队）；更早版本直接拒绝加载，不做自动迁移。`RunDto.Normalize()` 只补齐 null 集合与槽位长度，消耗品槽位扩容由 `CombatItemInventory.Restore` 负责。  
 - **定义版本**：各管理器内容版本 / 哈希；加载不一致须提示风险  
 
 #### 5.3.2 全局存档（跨 Run）
@@ -292,7 +292,7 @@
 
 - **单元测试（C#）**：账本门闩、环阶段流转、升级链投放 / 自动替换 / 构筑门闩与校验、角色定义级唯一与重复保留、修饰 charges / 失败回滚、空 Reward、Fatal vs Recoverable 终局分轨、战斗规格所列即时出牌 / 共享手牌 / 弹珠阶段 / 经济 / 主动计数器性质。
 - **确定性测试**：固定种子下关键路径可复现（含 BattleStart 被动→修饰顺序）。
-- **集成冒烟**：管理器加载 → 开 run → 环闭环 → 不可逆写入 → Run（v5）/ 全局存档读写；覆盖五槽消耗品替换与存档扩容。
+- **集成冒烟**：管理器加载 → 开 run → 环闭环 → 不可逆写入 → Run（v6）/ 全局存档读写；覆盖五槽消耗品替换与存档扩容。
 
 ---
 

@@ -211,9 +211,91 @@ public sealed class XuanmingEnginePrimitivesTests
         Assert.That(bounced, Is.True, "浪潮命中左壁后应反弹");
         Assert.That(hitIds, Does.Not.Contain("origin_peg"), "起点撞钉不应吃本次浪潮");
         Assert.That(hitIds, Contains.Item("back_peg"));
+        Assert.That(hitIds, Contains.Item("bounce_peg"));
         Assert.That(hitIds.Count(id => id == "back_peg"), Is.EqualTo(1), "同一道浪潮对每枚钉最多命中 1 次");
         Assert.That(ballStruckCount, Is.EqualTo(0), "浪潮不应触发钩子 1 / CP / SCP");
         Assert.That(board.Pegs.First(p => p.Id == "back_peg").Radius, Is.EqualTo(10f), "浪潮不应膨胀撞钉");
+    }
+
+    [Test]
+    public void Wave_wings_continue_forward_while_the_center_reflects_at_the_original_curvature()
+    {
+        var origin = new MarbleVec(100, 250);
+        var direction = new MarbleVec(-1, 0);
+        var board = new MarbleBoard(MarblePhysicsConfig.Default,
+        [
+            new MarblePegDefinition("return", new MarbleVec(55, 350), 10, 1, color: MarbleColor.None),
+            new MarblePegDefinition("wing", new MarbleVec(20, 350), 10, 1, color: MarbleColor.None),
+            new MarblePegDefinition("twice", new MarbleVec(60, 250), 10, 1, color: MarbleColor.None),
+        ]);
+        var wave = board.SpawnWave(origin, direction, EMarbleWaveSize.XLarge)!;
+        var hits = new List<(string, int)>();
+        for (var step = 1; step <= 36; step++)
+        {
+            var result = board.Step();
+            foreach (var hit in result.Events.OfType<MarblePegHitEvent>())
+                hits.Add((hit.PegId, step));
+            if (step == 11)
+            {
+                var bounce = result.Events.OfType<MarbleWaveBouncedEvent>().Single();
+                Assert.That(bounce.Position, Is.EqualTo(new MarbleVec(0, 250)));
+                Assert.That(board.ActiveWaves.Single(), Is.SameAs(wave));
+                Assert.That(wave.Origin, Is.EqualTo(origin));
+                Assert.That(wave.Direction, Is.EqualTo(direction));
+                Assert.That(wave.Fronts.Single(f => f.Reflections == 1).Origin, Is.EqualTo(new MarbleVec(-100, 250)));
+            }
+        }
+        // 入射翼在中轴触墙后仍抵达 wing。回浪距离按镜像源计算，twice 不能反复记分。
+        Assert.That(hits, Is.EqualTo(new[] { ("twice", 4), ("wing", 13), ("return", 19) }));
+    }
+
+    [Test]
+    public void Wave_first_wall_contact_can_be_at_the_fan_edge()
+    {
+        var board = new MarbleBoard(MarblePhysicsConfig.Default, []);
+        board.SpawnWave(new MarbleVec(60, 200), new MarbleVec(0, 1), EMarbleWaveSize.Small);
+        for (var i = 1; i < 13; i++)
+            Assert.That(board.Step().Events.OfType<MarbleWaveBouncedEvent>(), Is.Empty);
+        var first = board.Step().Events.OfType<MarbleWaveBouncedEvent>().Single();
+        Assert.That(first.Position.X, Is.EqualTo(0f).Within(0.001f));
+        Assert.That(first.Position.Y, Is.EqualTo(200f + 60f * MathF.Sqrt(3f)).Within(0.001f));
+    }
+
+    [Test]
+    public void Wave_grazing_a_peg_uses_the_fan_edge_intersection()
+    {
+        var edge = MarbleVec.FromAngle(MathF.PI / 6f);
+        var origin = new MarbleVec(150, 250);
+        var center = origin + edge * 100f + new MarbleVec(-edge.Y, edge.X) * 9.95f;
+        var board = new MarbleBoard(MarblePhysicsConfig.Default,
+            [new MarblePegDefinition("edge", center, 10, 1, color: MarbleColor.None)]);
+        board.SpawnWave(origin, new MarbleVec(1, 0), EMarbleWaveSize.Small);
+        for (var i = 0; i < 10; i++)
+            Assert.That(board.Step().Count, Is.Zero);
+        var hit = board.Step().Events.OfType<MarblePegHitEvent>().Single();
+        Assert.That(MarbleVec.Distance(hit.Position, center), Is.EqualTo(10).Within(0.001f));
+        Assert.That(MarbleVec.Distance(hit.Position, origin), Is.EqualTo(99f).Within(0.01f));
+    }
+
+    [Test]
+    public void Wave_corner_and_void_floor_use_only_the_reflected_distance()
+    {
+        var board = new MarbleBoard(MarblePhysicsConfig.Default,
+            [new MarblePegDefinition("corner", new MarbleVec(140, 140), 10, 1, color: MarbleColor.None)]);
+        var wave = board.SpawnWave(new MarbleVec(76, 76), new MarbleVec(-1, -1), EMarbleWaveSize.XLarge)!;
+        for (var i = 0; i < 31; i++)
+            Assert.That(board.Step().Count, Is.Zero);
+        Assert.That(board.Step().Events.OfType<MarblePegHitEvent>().Single().PegId, Is.EqualTo("corner"));
+        Assert.That(wave.BounceCount, Is.EqualTo(2));
+
+        var floor = new MarbleBoard(MarblePhysicsConfig.Default,
+            [new MarblePegDefinition("below", new MarbleVec(260, 520), 10, 1, color: MarbleColor.None),
+             new MarblePegDefinition("above", new MarbleVec(260, 390), 10, 1, color: MarbleColor.None)]);
+        floor.SetVoidField(true, 480, 6);
+        floor.SpawnWave(new MarbleVec(260, 440), new MarbleVec(0, 1), EMarbleWaveSize.Small);
+        for (var i = 0; i < 12; i++)
+            Assert.That(floor.Step().Count, Is.Zero);
+        Assert.That(floor.Step().Events.OfType<MarblePegHitEvent>().Single().PegId, Is.EqualTo("above"));
     }
 
     [Test]
@@ -265,7 +347,7 @@ public sealed class XuanmingEnginePrimitivesTests
     }
 
     [Test]
-    public void Wave_fx_consumes_spawn_bounce_end_and_cleans_up_afterimages()
+    public void Wave_end_does_not_start_a_lingering_effect()
     {
         var fx = new MarbleBoardFx();
         var runtime = new MarbleRuntime(MarblePhysicsConfig.Default, []);
@@ -281,25 +363,14 @@ public sealed class XuanmingEnginePrimitivesTests
             new MarbleWaveBouncedEvent(1, new MarbleVec(0f, 200f), new MarbleVec(1f, 0f), 1),
         ], runtime);
         Assert.That(fx.WallPulses.Count, Is.GreaterThan(0));
-        Assert.That(fx.WaveAfterimages.Count, Is.EqualTo(1));
-        Assert.That(fx.WaveAfterimages[0].IsBounceSplash, Is.True);
-
+        var sparks = fx.Sparks.Count;
+        var rings = fx.Shockwaves.Count;
         fx.ConsumeEvents([new MarbleWaveEndedEvent(1)], runtime);
-        Assert.That(fx.WaveAfterimages.Count, Is.EqualTo(2));
+        Assert.That(fx.Sparks, Has.Count.EqualTo(sparks));
+        Assert.That(fx.Shockwaves, Has.Count.EqualTo(rings));
 
-        // 推进足够时长后残影自动过期
-        for (var i = 0; i < 20; i++)
-            fx.Update(0.05f, runtime, isAiming: false, aimAngleRadians: null);
-        Assert.That(fx.WaveAfterimages.Count, Is.EqualTo(0));
-
-        // Reset 清空全部浪潮残影
-        fx.ConsumeEvents(
-        [
-            new MarbleWaveSpawnedEvent(2, EMarbleWaveSize.Small, new MarbleVec(120f, 200f), new MarbleVec(0f, -1f), 0.52f, 140f),
-            new MarbleWaveEndedEvent(2),
-        ], runtime);
-        Assert.That(fx.WaveAfterimages.Count, Is.EqualTo(1));
         fx.Reset();
-        Assert.That(fx.WaveAfterimages.Count, Is.EqualTo(0));
+        fx.ConsumeEvents([new MarbleWaveEndedEvent(2)], runtime);
+        Assert.That(fx.HasActiveEffects, Is.False);
     }
 }

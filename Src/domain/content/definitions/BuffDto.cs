@@ -151,6 +151,10 @@ public sealed class BuffEffectHooksDto
     [JsonPropertyName("onShieldDepleted")]
     public List<EffectRefDto> OnShieldDepleted { get; init; } = [];
 
+    /// <summary>任意友方护盾值由正数降至零时触发（全队监听；默认目标为碎盾角色）。</summary>
+    [JsonPropertyName("onAnyAllyShieldDepleted")]
+    public List<EffectRefDto> OnAnyAllyShieldDepleted { get; init; } = [];
+
     /// <summary>充能球触发结算后触发（每个参与产球的角色各一次；2026-09-21 新增）。</summary>
     [JsonPropertyName("onOrbTriggered")]
     public List<EffectRefDto> OnOrbTriggered { get; init; } = [];
@@ -262,6 +266,7 @@ public sealed class BuffEffectHooksDto
         yield return ("onOrbAutoTriggered", OnOrbAutoTriggered);
         yield return ("onStarburst", OnStarburst);
         yield return ("onShieldDepleted", OnShieldDepleted);
+        yield return ("onAnyAllyShieldDepleted", OnAnyAllyShieldDepleted);
         yield return ("onOrbTriggered", OnOrbTriggered);
         yield return ("onOrbGranted", OnOrbGranted);
         yield return ("onDamaged", OnDamaged);

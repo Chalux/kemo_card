@@ -3,7 +3,6 @@ using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content;
 using KemoCard.Domain.Content;
 using KemoCard.Domain.Content.Definitions;
-using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.Logging;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Base;
@@ -49,17 +48,8 @@ public partial class CharacterDetailsDlg : BaseDlg
             Binder.OnItemSelected(_optAnim, OnAnimItemSelected);
         }
 
-        if (_rtPassives != null)
-        {
-            Binder.Bind(() => _rtPassives.MetaHoverStarted += OnPassiveMetaHoverStarted, () => _rtPassives.MetaHoverStarted -= OnPassiveMetaHoverStarted);
-            Binder.Bind(() => _rtPassives.MetaHoverEnded += OnMetaHoverEnded, () => _rtPassives.MetaHoverEnded -= OnMetaHoverEnded);
-        }
-
-        if (_rtSkills != null)
-        {
-            Binder.Bind(() => _rtSkills.MetaHoverStarted += OnSkillMetaHoverStarted, () => _rtSkills.MetaHoverStarted -= OnSkillMetaHoverStarted);
-            Binder.Bind(() => _rtSkills.MetaHoverEnded += OnMetaHoverEnded, () => _rtSkills.MetaHoverEnded -= OnMetaHoverEnded);
-        }
+        KeywordTipService.BindKeywordHover(Binder, _rtSkills);
+        KeywordTipService.BindKeywordHover(Binder, _rtPassives);
     }
 
     protected override void OnOpen() => RefreshFromPayload();
@@ -68,7 +58,8 @@ public partial class CharacterDetailsDlg : BaseDlg
 
     protected override void OnClose()
     {
-        HideKeywordTips();
+        if (_rtSkills is not null) KeywordTipService.Current?.HideTips(_rtSkills);
+        if (_rtPassives is not null) KeywordTipService.Current?.HideTips(_rtPassives);
     }
 
     #region 数据绑定
@@ -318,45 +309,6 @@ public partial class CharacterDetailsDlg : BaseDlg
         }
 
         _presenter.Play(_optAnim.GetItemText(i));
-    }
-
-    #endregion
-
-    #region 词条悬停
-
-    private void OnPassiveMetaHoverStarted(Variant meta) => ShowKeywordTip(_rtPassives, meta);
-
-    private void OnSkillMetaHoverStarted(Variant meta) => ShowKeywordTip(_rtSkills, meta);
-
-    private static void ShowKeywordTip(RichTextLabel? anchor, Variant meta)
-    {
-        var metaStr = meta.AsString();
-        if (!CardDescBuilder.TryParseKeywordMeta(metaStr, out var keywordId))
-        {
-            AppLog.Warning($"CharacterDetailsDlg: 非法 keyword meta: {metaStr}", "CharacterDetailsDlg");
-            return;
-        }
-
-        if (anchor == null)
-        {
-            return;
-        }
-
-        var service = KeywordTipService.Current;
-        if (service == null)
-        {
-            AppLog.Warning("CharacterDetailsDlg: KeywordTipService.Current 为空。", "CharacterDetailsDlg");
-            return;
-        }
-
-        service.ShowTips(anchor, [new KeywordTipRequest(keywordId)]);
-    }
-
-    private void OnMetaHoverEnded(Variant _) => HideKeywordTips();
-
-    private void HideKeywordTips()
-    {
-        KeywordTipService.Current?.HideTips();
     }
 
     #endregion

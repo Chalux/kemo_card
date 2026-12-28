@@ -1,5 +1,7 @@
 # 文档与代码一致性审查（2026-12-11）
 
+> **当前状态（2026-12-27）**：仍保留在 `Doc/reviews/`（§1 文档修正与部分 §2 项如牌组编辑移除、`StorySelectDlg` 经 `RunRuntime` 路由已解决；`ERunPhase.Reward`/`RunRewardDistributor`、`onCardExecutionEnd`、`StoryScriptInvoker` 接线等 §2 缺口仍待后续排期）。
+
 > **范围**：`Doc/AGENT.md`、`Doc/INDEX.md`、6 份活规格（总规格 / 战斗 / Run / Global / 内容与数据 / UI 与运行时）与 `Doc/race-design-reference.md`。
 > **方法**：逐条读取规格中的可验证声明，按 `file:line` 核对 `Src/**` 与 `Config/mods/base-game/content/**`；只记录能明确证伪的矛盾，不收录措辞偏好、历史备注或规格已标注为「计划 / 未实现」的内容。
 > **结论**：文档侧共修正 40 余处已过时的字段、路径、数量与接口名；仍有一批**规格承诺但代码未落地**的功能缺口与约定违规，列在 §2，未在本轮擅自改动玩法范围。

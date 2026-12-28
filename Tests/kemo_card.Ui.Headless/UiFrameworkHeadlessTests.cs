@@ -106,6 +106,9 @@ public partial class UiFrameworkHeadlessTests : Node
             (nameof(DynamicCombatExtensibleCountsAsync), DynamicCombatExtensibleCountsAsync),
             (nameof(DynamicMapArbitraryTopologyAsync), DynamicMapArbitraryTopologyAsync),
             (nameof(DynamicGlobalPrefabsAsync), DynamicGlobalPrefabsAsync),
+            (nameof(CharacterKeywordHoverAsync), CharacterKeywordHoverAsync),
+            (nameof(DialogOpenMovesContentWithBackground), () => Run(DialogOpenMovesContentWithBackground)),
+            (nameof(CardDetailsLayoutAsync), CardDetailsLayoutAsync),
             (nameof(CombatDragMultiTierActorLayoutStableAsync), CombatDragMultiTierActorLayoutStableAsync),
             (nameof(ButtonPivotCenteredWithoutVerticalDriftAsync), ButtonPivotCenteredWithoutVerticalDriftAsync),
         ];

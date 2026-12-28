@@ -12,6 +12,7 @@ namespace KemoCard.Mod.Run.Ui.CombatUi;
 public sealed class MarbleBoardFx
 {
     public const int MaxTrailPoints = 14;
+    private const float TrailLengthInRadii = 12f;
     public const int MaxShockwaves = 40;
     public const int MaxSparks = 160;
     public const int MaxPopups = 24;
@@ -20,10 +21,11 @@ public sealed class MarbleBoardFx
     public const int MaxChainArcs = 32;
     // 爆炸可持续 0.87s，链式引爆 1s 内可产生 7+ 个；上限按同时在场的最坏情况留足余量。
     public const int MaxBombs = 16;
-    public const int MaxWaveAfterimages = 24;
 
-    /// <summary>镭射光束从发射边扫到对边的时长；扫完之后才进入整体淡出。</summary>
-    public const float LaserSweepDuration = 0.07f;
+    // 光头、沿途火花和撞边余辉共用时间轴，总时长保持 0.5 秒。
+    private const float LaserChargeDuration = 0.04f;
+    public const float LaserSweepDuration = 0.13f;
+    private const float LaserImpactTime = LaserChargeDuration + LaserSweepDuration;
 
     private readonly Dictionary<string, PegFxState> _pegs = new(StringComparer.Ordinal);
     private readonly Dictionary<int, BallFxState> _balls = new();
@@ -35,8 +37,7 @@ public sealed class MarbleBoardFx
     private readonly List<LaserFx> _lasers = new(MaxLasers);
     private readonly List<ChainArcFx> _chainArcs = new(MaxChainArcs);
     private readonly List<BombFx> _bombs = new(MaxBombs);
-    private readonly List<WaveAfterimageFx> _waveAfterimages = new(MaxWaveAfterimages);
-    private readonly Dictionary<int, WaveTrackState> _waveTrack = new();
+    private readonly Dictionary<int, EMarbleWaveSize> _waveSizes = new();
     private readonly HashSet<int> _aliveBallScratch = [];
     private readonly List<int> _deadBallScratch = [];
     private readonly List<string> _deadPegScratch = [];
@@ -116,6 +117,8 @@ public sealed class MarbleBoardFx
 
     /// <summary>球全部离场时的「定格砸落」动画（1 → 0）。</summary>
     public float TallySlam { get; private set; }
+    private bool _pendingAttackOrb;
+    private bool _pendingHealOrb;
 
     /// <summary>仍有球在飞、累加器处于计数中。</summary>
     public bool TallyLive { get; private set; }
@@ -160,7 +163,6 @@ public sealed class MarbleBoardFx
     public IReadOnlyList<LaserFx> Lasers => _lasers;
     public IReadOnlyList<ChainArcFx> ChainArcs => _chainArcs;
     public IReadOnlyList<BombFx> Bombs => _bombs;
-    public IReadOnlyList<WaveAfterimageFx> WaveAfterimages => _waveAfterimages;
 
     /// <summary>盘面仍有活跃特效需要逐帧重绘。</summary>
     public bool HasActiveEffects =>
@@ -171,7 +173,6 @@ public sealed class MarbleBoardFx
         _lasers.Count > 0 ||
         _chainArcs.Count > 0 ||
         _bombs.Count > 0 ||
-        _waveAfterimages.Count > 0 ||
         LauncherRecoil > 0.004f ||
         MuzzleFlash > 0.004f ||
         ShakeIntensity > 0.05f ||
@@ -214,8 +215,7 @@ public sealed class MarbleBoardFx
         _lasers.Clear();
         _chainArcs.Clear();
         _bombs.Clear();
-        _waveAfterimages.Clear();
-        _waveTrack.Clear();
+        _waveSizes.Clear();
         LauncherRecoil = 0f;
         MuzzleFlash = 0f;
         ComboCount = 0;
@@ -237,6 +237,7 @@ public sealed class MarbleBoardFx
         RippleDuration = 0f;
         RippleColor = MarbleColor.None;
         _lastHitPosition = default;
+        _pendingAttackOrb = _pendingHealOrb = false;
         TallyTarget = 0;
         TallyDisplay = 0f;
         HealTallyTarget = 0;
@@ -350,7 +351,7 @@ public sealed class MarbleBoardFx
                     HandleWaveBounced(waveBounced, config);
                     break;
                 case MarbleWaveEndedEvent waveEnded:
-                    HandleWaveEnded(waveEnded);
+                    _waveSizes.Remove(waveEnded.WaveId);
                     break;
                 case MarbleCpGainedEvent:
                     // C-Count 数值由 CombatWin 直接刷新到每个角色的脚下；同时发射流光球连携提示。
@@ -386,24 +387,7 @@ public sealed class MarbleBoardFx
         pegState.ScaleVelocity += 7.5f + MathF.Min(3.4f, tier * 0.85f);
         pegState.ScaleOffset = MathF.Max(pegState.ScaleOffset, 0.18f);
 
-        // 单发累加器：新一发的首次命中重新开局，之后按普攻 / 治疗分流滚动累加。
-        if (!TallyLive)
-        {
-            TallyTarget = 0d;
-            TallyDisplay = 0f;
-            HealTallyTarget = 0d;
-            HealTallyDisplay = 0f;
-            TallyHits = 0;
-            TallySlam = 0f;
-            TallyLive = true;
-        }
-        if (hit.IsHeal)
-            HealTallyTarget = Math.Clamp(HealTallyTarget + hit.Gained, 0d, int.MaxValue);
-        else
-            TallyTarget = Math.Clamp(TallyTarget + hit.Gained, 0d, int.MaxValue);
-        TallyHits++;
-        TallyPop = 1f;
-        _tallyHold = 0f;
+        AddTally(hit.Gained, hit.IsHeal, hit.SourceKind == MarblePegHitSourceKind.Wave ? hit.Position : null);
 
         var dx = pegX - hit.Position.X;
         var dy = pegY - hit.Position.Y;
@@ -415,7 +399,7 @@ public sealed class MarbleBoardFx
         pegState.VelY += ny * recoilPower;
 
         // 弹珠受击微挤压（仅限弹珠本体命中；非弹珠飞行道具无活跃球实体）。
-        if (hit.BallId >= 0)
+        if (hit.BallId >= 0 && hit.SourceKind == MarblePegHitSourceKind.Ball)
         {
             var ballState = GetOrCreateBall(hit.BallId);
             ballState.Squash = 1f;
@@ -423,7 +407,16 @@ public sealed class MarbleBoardFx
             ballState.GlowFlash = 1f;
         }
 
-        // 派生命中只点亮目标，避免整排撞钉同时覆盖主特效。
+        // 浪花在接触点闪一下，避免用整圈冲击波遮住其余波面。
+        if (hit.SourceKind == MarblePegHitSourceKind.Wave)
+        {
+            AddShockwave(new ShockwaveFx
+            {
+                X = hit.Position.X, Y = hit.Position.Y, StartRadius = pegRadius * 0.65f,
+                Duration = 0.1f, IsFlash = true, NormalX = -nx, NormalY = -ny,
+                Color = hit.IsHeal ? MarbleColor.Pink : MarbleColor.Blue,
+            });
+        }
         if (hit.SourceKind == MarblePegHitSourceKind.Ball)
         {
             var hitFxColor = hit.IsHeal
@@ -522,25 +515,43 @@ public sealed class MarbleBoardFx
         pegState.Heat = MathF.Min(1.5f, pegState.Heat + 0.22f);
         pegState.ScaleOffset = MathF.Max(pegState.ScaleOffset, 0.12f);
 
+        AddTally(scored.Gained, scored.IsHeal, null);
+        AddOrCoalescePopup(pegX, pegY - pegRadius * 0.85f, scored.Gained, tier, isMerge: false, effectColor, scored.IsHeal);
+    }
+
+    private void AddTally(double gained, bool heal, MarbleVec? waveContact)
+    {
         if (!TallyLive)
         {
-            TallyTarget = 0d;
-            TallyDisplay = 0f;
-            HealTallyTarget = 0d;
-            HealTallyDisplay = 0f;
+            TallyTarget = HealTallyTarget = 0d;
+            TallyDisplay = HealTallyDisplay = TallySlam = 0f;
+            _pendingAttackOrb = _pendingHealOrb = false;
             TallyHits = 0;
-            TallySlam = 0f;
             TallyLive = true;
         }
-        if (scored.IsHeal)
-            HealTallyTarget = Math.Clamp(HealTallyTarget + scored.Gained, 0d, int.MaxValue);
+        if (heal)
+            HealTallyTarget = Math.Clamp(HealTallyTarget + gained, 0d, int.MaxValue);
         else
-            TallyTarget = Math.Clamp(TallyTarget + scored.Gained, 0d, int.MaxValue);
+            TallyTarget = Math.Clamp(TallyTarget + gained, 0d, int.MaxValue);
         TallyHits++;
         TallyPop = 1f;
         _tallyHold = 0f;
 
-        AddOrCoalescePopup(pegX, pegY - pegRadius * 0.85f, scored.Gained, tier, isMerge: false, effectColor, scored.IsHeal);
+        // 波面触钉当步同步数值和流光。其他来源保留原有的单发收尾反馈。
+        if (waveContact is { } point)
+        {
+            if (heal)
+                HealTallyDisplay = (float)HealTallyTarget;
+            else
+                TallyDisplay = (float)TallyTarget;
+            if (gained > 0d)
+                EnergyOrbTriggered?.Invoke(new MarbleEnergyOrbTrigger(point, heal ? MarbleColor.Pink : MarbleColor.Yellow, false));
+        }
+        else if (gained > 0d)
+        {
+            if (heal) _pendingHealOrb = true;
+            else _pendingAttackOrb = true;
+        }
     }
 
     private void HandleBombExploded(MarbleBombExplodedEvent bomb, MarblePhysicsConfig config)
@@ -604,7 +615,7 @@ public sealed class MarbleBoardFx
             Duration = 0.5f,
         });
 
-        // 沿光束散落的能量火花：让镭射读成「扫过整块盘面」而不是一条静态线。
+        // 沿束轴分段采样，火花在光头抵达后才开始向两侧飞散。
         var dx = laser.End.X - laser.Start.X;
         var dy = laser.End.Y - laser.Start.Y;
         var length = MathF.Sqrt(dx * dx + dy * dy);
@@ -616,21 +627,23 @@ public sealed class MarbleBoardFx
             const int count = 12;
             for (var i = 0; i < count; i++)
             {
-                var along = NextFloat() * length;
-                var side = (NextFloat() - 0.5f) * 2f * spread;
-                var speed = 60f + NextFloat() * 160f;
-                var sideSign = NextFloat() < 0.5f ? -1f : 1f;
+                var fraction = (i + NextFloat()) / count;
+                var along = fraction * length;
+                var sideSign = (i & 1) == 0 ? -1f : 1f;
+                var side = sideSign * (0.32f + NextFloat() * 0.6f) * spread;
+                var speed = 100f + NextFloat() * 170f;
                 AddSpark(new SparkFx
                 {
                     X = laser.Start.X + ux * along - uy * side,
                     Y = laser.Start.Y + uy * along + ux * side,
                     Vx = (-uy * sideSign + ux * 0.5f) * speed,
                     Vy = (ux * sideSign + uy * 0.5f) * speed,
-                    Duration = 0.28f + NextFloat() * 0.24f,
-                    Size = 2.2f + NextFloat() * 2.2f,
+                    Age = -(LaserChargeDuration + fraction * LaserSweepDuration),
+                    Duration = 0.18f + NextFloat() * 0.15f,
+                    Size = 1.6f + NextFloat() * 1.5f,
                     Gravity = 60f,
                     Tier = 2,
-                    IsStar = i % 3 == 0,
+                    IsStar = i % 5 == 0,
                     Color = laser.Color,
                     // 默认色（None）镭射必须是纯白：不能走 None → 档位金 的回退。
                     ForceWhite = laser.Color == MarbleColor.None,
@@ -953,15 +966,7 @@ public sealed class MarbleBoardFx
     private void HandleWaveSpawned(MarbleWaveSpawnedEvent ev)
     {
         var tier = (int)ev.Size;
-        _waveTrack[ev.WaveId] = new WaveTrackState
-        {
-            Origin = ev.Origin,
-            Direction = ev.Direction,
-            HalfAngleRadians = ev.HalfAngleRadians,
-            SegmentTraveled = 0f,
-            MaxDistance = ev.MaxDistance,
-            Tier = tier,
-        };
+        _waveSizes[ev.WaveId] = ev.Size;
 
         var centerAngle = MathF.Atan2(ev.Direction.Y, ev.Direction.X);
         var sparkCount = 6 + tier * 2;
@@ -1007,31 +1012,7 @@ public sealed class MarbleBoardFx
 
     private void HandleWaveBounced(MarbleWaveBouncedEvent ev, MarblePhysicsConfig config)
     {
-        var tier = 0;
-        if (_waveTrack.TryGetValue(ev.WaveId, out var track))
-        {
-            tier = track.Tier;
-            var preRadius = MathF.Max(track.SegmentTraveled, MarbleVec.Distance(track.Origin, ev.Position));
-            AddWaveAfterimage(new WaveAfterimageFx
-            {
-                OriginX = track.Origin.X,
-                OriginY = track.Origin.Y,
-                DirX = track.Direction.X,
-                DirY = track.Direction.Y,
-                HalfAngleRadians = track.HalfAngleRadians,
-                Radius = MathF.Max(10f, preRadius),
-                BandThickness = ResolveWaveBandThickness(tier),
-                Tier = tier,
-                Duration = 0.22f,
-                DriftSpeed = 20f,
-                IsBounceSplash = true,
-            });
-
-            track.Origin = ev.Position;
-            track.Direction = ev.NewDirection;
-            track.SegmentTraveled = 0f;
-        }
-
+        var tier = (int)_waveSizes.GetValueOrDefault(ev.WaveId);
         var (nx, ny) = InferWaveWallNormal(ev.Position, config);
         AddWallPulse(new WallPulseFx
         {
@@ -1041,20 +1022,6 @@ public sealed class MarbleBoardFx
             NormalY = ny,
             Duration = 0.28f,
             Intensity = 0.85f + tier * 0.1f,
-        });
-
-        AddShockwave(new ShockwaveFx
-        {
-            X = ev.Position.X,
-            Y = ev.Position.Y,
-            StartRadius = 4f,
-            EndRadius = 26f + tier * 7f,
-            Duration = 0.26f,
-            Tier = Math.Min(tier + 1, 3),
-            Thickness = 2.4f,
-            NormalX = nx,
-            NormalY = ny,
-            Color = MarbleColor.Blue,
         });
 
         var reflectAngle = MathF.Atan2(ev.NewDirection.Y, ev.NewDirection.X);
@@ -1080,54 +1047,14 @@ public sealed class MarbleBoardFx
         }
     }
 
-    private void HandleWaveEnded(MarbleWaveEndedEvent ev)
+    // 按总行程连续衰减。前段保留浪头亮度，反射不会重置进度，抵达终点时归零。
+    internal static float ResolveWaveOpacity(MarbleActiveWave wave)
     {
-        if (!_waveTrack.Remove(ev.WaveId, out var track))
-            return;
-
-        var finalRadius = MathF.Max(14f, track.SegmentTraveled);
-        AddWaveAfterimage(new WaveAfterimageFx
-        {
-            OriginX = track.Origin.X,
-            OriginY = track.Origin.Y,
-            DirX = track.Direction.X,
-            DirY = track.Direction.Y,
-            HalfAngleRadians = track.HalfAngleRadians,
-            Radius = finalRadius,
-            BandThickness = ResolveWaveBandThickness(track.Tier),
-            Tier = track.Tier,
-            Duration = 0.18f,
-            DriftSpeed = 55f,
-            IsBounceSplash = false,
-        });
-
-        var centerAngle = MathF.Atan2(track.Direction.Y, track.Direction.X);
-        var mistCount = 4 + track.Tier;
-        for (var i = 0; i < mistCount; i++)
-        {
-            var u = mistCount <= 1 ? 0f : (i / (float)(mistCount - 1) - 0.5f) * 2f;
-            var angle = centerAngle + u * track.HalfAngleRadians * 0.85f;
-            var px = track.Origin.X + MathF.Cos(angle) * finalRadius;
-            var py = track.Origin.Y + MathF.Sin(angle) * finalRadius;
-            var speed = 45f + NextFloat() * 75f;
-            AddSpark(new SparkFx
-            {
-                X = px,
-                Y = py,
-                Vx = MathF.Cos(angle) * speed,
-                Vy = MathF.Sin(angle) * speed,
-                Duration = 0.2f + NextFloat() * 0.12f,
-                Size = 1.6f + NextFloat() * 1.4f,
-                Gravity = 120f,
-                Tier = 0,
-                IsStar = false,
-                ForceWhite = i % 2 == 0,
-                Color = MarbleColor.Blue,
-            });
-        }
+        var progress = Math.Clamp(wave.TraveledDistance / wave.MaxDistance, 0f, 1f);
+        return (1f - progress) * (1f + 0.5f * progress);
     }
 
-    internal static float ResolveWaveBandThickness(int tier) => 22f + tier * 6f;
+    internal static float ResolveWaveBandThickness(int tier) => 32f + tier * 8f;
 
     private static (float Nx, float Ny) InferWaveWallNormal(MarbleVec pos, MarblePhysicsConfig config)
     {
@@ -1223,7 +1150,13 @@ public sealed class MarbleBoardFx
         UpdateLasers(dt);
         UpdateChainArcs(dt);
         UpdateBombs(dt);
-        UpdateWaveAfterimages(dt, runtime);
+        // 盘面中途绑定时可能没有收到生成事件，补记反弹水花所需的档位。
+        if (runtime is not null)
+        {
+            var waves = runtime.ActiveWaves;
+            for (var i = 0; i < waves.Count; i++)
+                _waveSizes.TryAdd(waves[i].Id, waves[i].Size);
+        }
     }
 
     private void UpdateTally(float dt, bool hasActiveBodies)
@@ -1265,9 +1198,9 @@ public sealed class MarbleBoardFx
                 TallySlam = 1f;
                 _tallyHold = 1.6f;
                 var tallyOrigin = new MarbleVec(_lastBoardWidth * 0.5f, 48f);
-                if (TallyTarget > 0d)
+                if (_pendingAttackOrb)
                     EnergyOrbTriggered?.Invoke(new MarbleEnergyOrbTrigger(tallyOrigin, MarbleColor.Yellow, ToCCount: false));
-                if (HealTallyTarget > 0d)
+                if (_pendingHealOrb)
                     EnergyOrbTriggered?.Invoke(new MarbleEnergyOrbTrigger(tallyOrigin, MarbleColor.Pink, ToCCount: false));
                 if (TallyTarget + HealTallyTarget >= 18d)
                     AddShake(2.2f + TallyTier * 0.6f);
@@ -1429,6 +1362,39 @@ public sealed class MarbleBoardFx
 
     #endregion
 
+    internal readonly record struct TrailPoint(MarbleVec Position, float Distance);
+
+    /// <summary>从插值后的球心沿折线路径向后取样。最后一段精确截断，避免高速小球拖出整帧的长尾。</summary>
+    internal static int SampleTrail(List<MarbleVec> history, MarbleBall ball, MarbleVec head, Span<TrailPoint> points)
+    {
+        var limit = ball.Radius * TrailLengthInRadii;
+        var length = 0f;
+        var count = 1;
+        points[0] = new TrailPoint(head, 0f);
+        // 历史末点可能是尚未显示的物理位置，不能先画到球前面再折回球心。
+        var last = history.Count - 1;
+        if (last >= 0 && history[last] == ball.Position)
+            last--;
+
+        for (var i = last; i >= 0 && count < points.Length; i--)
+        {
+            var previous = points[count - 1].Position;
+            var delta = history[i] - previous;
+            var segment = delta.Length;
+            if (segment < 0.001f)
+                continue;
+            if (length + segment >= limit)
+            {
+                points[count++] = new TrailPoint(previous + delta * ((limit - length) / segment), limit);
+                break;
+            }
+
+            length += segment;
+            points[count++] = new TrailPoint(history[i], length);
+        }
+        return count;
+    }
+
     private void UpdateBallTrails(float dt, MarbleRuntime? runtime)
     {
         _aliveBallScratch.Clear();
@@ -1496,12 +1462,19 @@ public sealed class MarbleBoardFx
                 continue;
             }
 
-            item.Vy += item.Gravity * dt;
-            var drag = MathF.Exp(-dt * 2.8f);
+            // 跨过延迟起点的这一帧只积分实际存活的时间。
+            if (item.Age < 0f)
+            {
+                _sparks[i] = item;
+                continue;
+            }
+            var step = MathF.Min(dt, item.Age);
+            item.Vy += item.Gravity * step;
+            var drag = MathF.Exp(-step * 2.8f);
             item.Vx *= drag;
             item.Vy *= drag;
-            item.X += item.Vx * dt;
-            item.Y += item.Vy * dt;
+            item.X += item.Vx * step;
+            item.Y += item.Vy * step;
             _sparks[i] = item;
         }
     }
@@ -1578,50 +1551,6 @@ public sealed class MarbleBoardFx
         }
     }
 
-    private void UpdateWaveAfterimages(float dt, MarbleRuntime? runtime)
-    {
-        for (var i = _waveAfterimages.Count - 1; i >= 0; i--)
-        {
-            var item = _waveAfterimages[i];
-            item.Age += dt;
-            item.Radius += item.DriftSpeed * dt;
-            if (item.Age >= item.Duration)
-                _waveAfterimages.RemoveAt(i);
-            else
-                _waveAfterimages[i] = item;
-        }
-
-        if (runtime is null)
-            return;
-
-        var active = runtime.ActiveWaves;
-        for (var i = 0; i < active.Count; i++)
-        {
-            var w = active[i];
-            if (_waveTrack.TryGetValue(w.Id, out var state))
-            {
-                state.Origin = w.Origin;
-                state.Direction = w.Direction;
-                state.HalfAngleRadians = w.HalfAngleRadians;
-                state.SegmentTraveled = w.SegmentTraveled;
-                state.MaxDistance = w.MaxDistance;
-                state.Tier = (int)w.Size;
-            }
-            else
-            {
-                _waveTrack[w.Id] = new WaveTrackState
-                {
-                    Origin = w.Origin,
-                    Direction = w.Direction,
-                    HalfAngleRadians = w.HalfAngleRadians,
-                    SegmentTraveled = w.SegmentTraveled,
-                    MaxDistance = w.MaxDistance,
-                    Tier = (int)w.Size,
-                };
-            }
-        }
-    }
-
     #endregion
 
     #region 辅助池化
@@ -1688,13 +1617,6 @@ public sealed class MarbleBoardFx
         if (_bombs.Count >= MaxBombs)
             _bombs.RemoveAt(0);
         _bombs.Add(bomb);
-    }
-
-    private void AddWaveAfterimage(WaveAfterimageFx afterimage)
-    {
-        if (_waveAfterimages.Count >= MaxWaveAfterimages)
-            _waveAfterimages.RemoveAt(0);
-        _waveAfterimages.Add(afterimage);
     }
 
     private void AddOrCoalescePopup(float x, float y, double gained, int tier, bool isMerge, MarbleColor color, bool isHeal)
@@ -1898,6 +1820,9 @@ public sealed class MarbleBoardFx
         public float Age;
         public float Duration;
         public MarbleColor Color;
+
+        public readonly float Sweep => Math.Clamp((Age - LaserChargeDuration) / LaserSweepDuration, 0f, 1f);
+        public readonly float Release => Math.Clamp((Age - LaserImpactTime) / (Duration - LaserImpactTime), 0f, 1f);
     }
 
     public struct ChainArcFx
@@ -1918,33 +1843,6 @@ public sealed class MarbleBoardFx
         public float Radius;
         public float Age;
         public float Duration;
-        public int Tier;
-    }
-
-    /// <summary>浪潮碰墙反弹或消散时的短暂月牙残影。</summary>
-    public struct WaveAfterimageFx
-    {
-        public float OriginX;
-        public float OriginY;
-        public float DirX;
-        public float DirY;
-        public float HalfAngleRadians;
-        public float Radius;
-        public float BandThickness;
-        public int Tier;
-        public float Age;
-        public float Duration;
-        public float DriftSpeed;
-        public bool IsBounceSplash;
-    }
-
-    private sealed class WaveTrackState
-    {
-        public MarbleVec Origin;
-        public MarbleVec Direction;
-        public float HalfAngleRadians;
-        public float SegmentTraveled;
-        public float MaxDistance;
         public int Tier;
     }
 }

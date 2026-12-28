@@ -3,8 +3,6 @@ using KemoCard.Fixed.Godot;
 using KemoCard.Frame.Content;
 using KemoCard.Domain.Content;
 using KemoCard.Domain.Content.Definitions;
-using KemoCard.Domain.Content.Keywords;
-using KemoCard.Frame.Gas;
 using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI.Base;
 using KemoCard.Mod.Global.Def;
@@ -28,7 +26,7 @@ public partial class CardDetailsDlg : BaseDlg
     [Export] private Label? _txtArtistName;
     [Export] private RichTextLabel? _rtCardDesc;
     [Export] private Label? _lblAttrsCaption;
-    [Export] private Label? _lblAttrs;
+    [Export] private RichTextLabel? _lblAttrs;
 
     public override string UIId => GlobalUiIds.CardDetails;
     public override string UIDir => "Src/mod/global/Ui";
@@ -40,11 +38,7 @@ public partial class CardDetailsDlg : BaseDlg
             _cardItem.ClickAction = ECardClickAction.None;
         }
 
-        if (_rtCardDesc != null)
-        {
-            Binder.Bind(() => _rtCardDesc.MetaHoverStarted += OnMetaHoverStarted, () => _rtCardDesc.MetaHoverStarted -= OnMetaHoverStarted);
-            Binder.Bind(() => _rtCardDesc.MetaHoverEnded += OnMetaHoverEnded, () => _rtCardDesc.MetaHoverEnded -= OnMetaHoverEnded);
-        }
+        KeywordTipService.BindKeywordHover(Binder, _rtCardDesc);
     }
 
     protected override void OnOpen() => RefreshFromPayload();
@@ -53,7 +47,7 @@ public partial class CardDetailsDlg : BaseDlg
 
     protected override void OnClose()
     {
-        HideKeywordTips();
+        if (_rtCardDesc is not null) KeywordTipService.Current?.HideTips(_rtCardDesc);
     }
 
     #region 数据绑定
@@ -130,10 +124,7 @@ public partial class CardDetailsDlg : BaseDlg
             return;
         }
 
-        _lblAttrs.Visible = hasAttributes;
-        _lblAttrs.Text = hasAttributes
-            ? AttributeLabels.FormatContributions(contributions, Localization.Tr)
-            : "";
+        AttributeIcons.BindContributions(_lblAttrs, contributions, compact: false);
     }
 
     private void BindModName(string cardId)
@@ -176,51 +167,6 @@ public partial class CardDetailsDlg : BaseDlg
 
         _txtArtistName.Visible = true;
         _txtArtistName.Text = Localization.Tr(artistNameId);
-    }
-
-    #endregion
-
-    #region 词条悬停
-
-    private void OnMetaHoverStarted(Variant meta)
-    {
-        var metaStr = meta.AsString();
-        if (!CardDescBuilder.TryParseKeywordMeta(metaStr, out var keywordId))
-        {
-            AppLog.Warning($"CardDetailsDlg: 非法 keyword meta: {metaStr}", "CardDetailsDlg");
-            return;
-        }
-
-        if (_rtCardDesc == null)
-        {
-            return;
-        }
-
-        var service = KeywordTipService.Current;
-        if (service == null)
-        {
-            AppLog.Warning("CardDetailsDlg: KeywordTipService.Current 为空。", "CardDetailsDlg");
-            return;
-        }
-
-        service.ShowTips(_rtCardDesc, [new KeywordTipRequest(keywordId)]);
-    }
-
-    private void OnMetaHoverEnded(Variant _)
-    {
-        HideKeywordTips();
-    }
-
-    private void HideKeywordTips()
-    {
-        if (_rtCardDesc != null)
-        {
-            KeywordTipService.Current?.HideTips(_rtCardDesc);
-        }
-        else
-        {
-            KeywordTipService.Current?.HideTips();
-        }
     }
 
     #endregion

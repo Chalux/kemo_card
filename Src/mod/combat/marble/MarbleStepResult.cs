@@ -157,8 +157,8 @@ public sealed record MarbleWaveBouncedEvent(
     MarbleVec NewDirection,
     int BounceCount) : MarbleEvent;
 
-/// <summary>扇形浪潮结束事件（水族机制）。</summary>
-public sealed record MarbleWaveEndedEvent(int WaveId) : MarbleEvent;
+/// <summary>扇形浪潮结束时的总传播半径，供表现层在跨多个物理步时仍能定位浪花。</summary>
+public sealed record MarbleWaveEndedEvent(int WaveId, float? FinalRadius = null) : MarbleEvent;
 
 /// <summary>一个固定物理步的结果。</summary>
 public sealed record MarbleStepResult(

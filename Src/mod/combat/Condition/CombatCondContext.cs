@@ -130,6 +130,8 @@ internal sealed class CombatCondContext : ICombatCondContext
 
     public int CurrentCardPaidCost => _simulation.CurrentCardPaidCost;
 
+    public bool CurrentCardHasMirror => _simulation.CurrentCardHasMirror;
+
     public int MarbleCount => MarbleBoard.FloorCount(_simulation.Marble.Count);
 
     public float TeamHpRatio

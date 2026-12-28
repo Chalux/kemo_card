@@ -3,6 +3,7 @@ using Godot;
 using KemoCard.Frame.Content;
 using KemoCard.Domain.Content;
 using KemoCard.Domain.Content.Definitions;
+using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.Gas;
 using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI.Base;
@@ -11,6 +12,7 @@ using KemoCard.Mod.Combat.Orbs;
 using KemoCard.Mod.Combat.Rules;
 using KemoCard.Mod.Combat.Runtime;
 using KemoCard.Mod.Combat.StateMachine;
+using KemoCard.Mod.Global.Ui;
 using KemoCard.Mod.Global.Ui.Comp;
 using KemoCard.Mod.Global.Ui.Tip;
 using KemoCard.Mod.Global.Ui.Toast;
@@ -24,6 +26,171 @@ namespace KemoCard.Ui.Headless;
 
 public partial class UiFrameworkHeadlessTests
 {
+    private async Task CharacterKeywordHoverAsync()
+    {
+        var dialog = GD.Load<PackedScene>("res://Src/mod/global/Ui/CharacterDetailsDlg.tscn").Instantiate<BaseDlg>();
+        var layer = GD.Load<PackedScene>("res://Src/mod/global/Ui/Tip/KeywordTipLayer.tscn").Instantiate<KeywordTipService>();
+        var viewport = GetViewport();
+        var catalog = KeywordCatalog.Shared;
+        catalog.TryRegister(new KeywordEntry("test_skill_kw", "HoverSkill", "Skill description"));
+        catalog.TryRegister(new KeywordEntry("test_passive_kw", "HoverPassive", "Passive description"));
+        try
+        {
+            AddChild(dialog);
+            dialog.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+            dialog.Size = new Vector2(1280, 720);
+            dialog.GetNode<Control>("BaseDlgComp").Scale = new Vector2(0.9f, 0.9f);
+            ((IWindowLifecycleInvoker)dialog).InvokeInitEvent();
+            AddChild(layer);
+            var tip = layer.GetNode<Control>("TipRoot");
+            var skill = dialog.GetNode<RichTextLabel>("BaseDlgComp/RightCol/SkillRow/RTSkills");
+            var passive = skill.GetParent().GetNode<RichTextLabel>("RTPassives");
+            skill.Text = "[b]主动技[/b]\n[font_size=16]冰霜剑[/font_size]（技能 6）\n自身获得1层[url=kw:test_skill_kw][极寒龙威][/url]，2回合[普攻伤害+50%]。\n更多说明\n更多说明\n更多说明\n更多说明\n更多说明";
+            passive.Text = "[b]被动[/b]\n每回合结束时，自身获得1层[url=kw:test_passive_kw][极寒龙威][/url]。";
+            await NextFramesAsync();
+
+            string Title() => tip.GetNode<Control>("TipStack").GetChild<Control>(0).GetNode<Label>("Margin/VBox/Title").Text;
+            async Task Move(RichTextLabel label, Vector2 local)
+            {
+                var point = label.GetGlobalTransformWithCanvas() * local;
+                viewport.PushInput(new InputEventMouseMotion { Position = point, GlobalPosition = point, Relative = Vector2.Right }, true);
+                await NextFramesAsync();
+            }
+
+            var keyword = new Vector2(120, 52);
+            var passiveKeyword = new Vector2(220, 31);
+            Require(skill.GetCursorShape(keyword) == Control.CursorShape.PointingHand, "skill probe must be on the actual link");
+            Require(passive.GetCursorShape(passiveKeyword) == Control.CursorShape.PointingHand, "passive probe must be on the actual link");
+            await Move(skill, keyword);
+            Require(tip.Visible && Title() == "HoverSkill", "hovering the skill link must show its tooltip");
+            await Move(passive, passiveKeyword);
+            Require(tip.Visible && Title() == "HoverPassive", "crossing columns must switch keyword tips");
+            await Move(skill, keyword);
+            skill.GetVScrollBar().Value = 22;
+            await NextFramesAsync();
+            Require(!tip.Visible, "scrolling the keyword away from a stationary cursor must hide the tip");
+            await Move(skill, keyword - new Vector2(0, (float)skill.GetVScrollBar().Value));
+            Require(tip.Visible && Title() == "HoverSkill", "hover must follow the scrolled text");
+            await Move(skill, new Vector2(10, 30));
+            Require(!tip.Visible, "plain text beside the keyword must not show a tip");
+            await Move(passive, passiveKeyword);
+            await Move(passive, new Vector2(-10, -10));
+            Require(!tip.Visible, "leaving the description must hide its tooltip");
+        }
+        finally
+        {
+            dialog.Free();
+            layer.Free();
+            catalog.Unregister("test_skill_kw");
+            catalog.Unregister("test_passive_kw");
+        }
+    }
+
+    private void DialogOpenMovesContentWithBackground()
+    {
+        (string Scene, string Body, string Content)[] cases =
+        [
+            ("global/Ui/CardDetailsDlg", "BaseDlgComp", "BaseCardItem"),
+            ("global/Ui/AlertDlg", "BaseDlgComp", "BtnRow/BtnOk"),
+            ("global/Ui/SettingDlg", "Window", "Margin/VBox/TopBar"),
+            ("run/Ui/Items/RunConsumableDlg", "Panel", "Margin/VBox/Title"),
+        ];
+        foreach (var (scene, bodyPath, contentPath) in cases)
+        {
+            var dialog = GD.Load<PackedScene>($"res://Src/mod/{scene}.tscn").Instantiate<BaseDlg>();
+            var presentation = new KemoCard.Domain.Presentation.DialogPresentation(dialog);
+            _stage.AddChild(dialog);
+            try
+            {
+                dialog.Size = new Vector2(720, 540);
+                presentation.Enter();
+                presentation.Ready();
+                var body = dialog.GetNode<Control>(bodyPath);
+                var content = body.GetNode<Control>(contentPath);
+                var surface = body.GetNodeOrNull<Control>("DlgBg") ?? body;
+                var scrim = dialog.GetNode<Control>("Scrim");
+                var scale = body.Scale;
+                var position = content.Position;
+                var cancel = presentation.Open(() => { });
+                Require(cancel is not null && body.OffsetTransformEnabled && !body.OffsetTransformVisualOnly &&
+                    body.OffsetTransformScale.X < 1f && body.OffsetTransformPosition.Y > 0f && body.Modulate.A == 0f,
+                    $"{scene}: the common dialog root must animate from the first frame");
+                Require(content.OffsetTransformScale == Vector2.One && content.Position == position &&
+                    (surface == body || (surface.OffsetTransformScale == Vector2.One &&
+                     surface.OffsetTransformPosition == Vector2.Zero && surface.Modulate == Colors.White)),
+                    $"{scene}: dialog children must inherit the animation only once");
+                Require(scrim.OffsetTransformPosition == Vector2.Zero && scrim.OffsetTransformScale == Vector2.One &&
+                    dialog.Scale == Vector2.One && dialog.OffsetTransformPosition == Vector2.Zero && dialog.Modulate == Colors.White,
+                    $"{scene}: the full-screen scrim must stay in place");
+
+                cancel!();
+                Require(body.OffsetTransformPosition == Vector2.Zero && body.OffsetTransformScale == Vector2.One &&
+                    body.Modulate == Colors.White && body.Scale == scale, $"{scene}: cancelled opening must keep fitted size");
+                presentation.Open(() => { });
+                presentation.Exit();
+                Require(body.OffsetTransformPosition == Vector2.Zero && body.OffsetTransformScale == Vector2.One &&
+                    body.Modulate == Colors.White && body.Scale == scale, $"{scene}: cached dialog must not retain animation offsets");
+            }
+            finally
+            {
+                presentation.Exit();
+                dialog.Free();
+            }
+        }
+    }
+
+    private async Task CardDetailsLayoutAsync()
+    {
+        var dialog = GD.Load<PackedScene>("res://Src/mod/global/Ui/CardDetailsDlg.tscn").Instantiate<Control>();
+        _stage.AddChild(dialog);
+        try
+        {
+            var panel = dialog.GetNode<Control>("BaseDlgComp");
+            var card = panel.GetNode<BaseCardItem>("BaseCardItem");
+            var body = card.GetNode<Control>("CardBody");
+            var stats = body.GetNode<RichTextLabel>("Footer/Stats");
+            card.SetData(new CardDto
+            {
+                CardType = ECardType.Support,
+                Stats = new CardStatBlockDto { HpCap = 20, Attack = 2 },
+            });
+            await NextFramesAsync();
+            var initial = body.GetGlobalRect();
+            var text = stats.GetParsedText();
+            Require(stats.Visible && text.Split(' ', StringSplitOptions.RemoveEmptyEntries).SequenceEqual(["+20", "+2"]),
+                "mapped bonuses must show icons and ordered signed values instead of printed names");
+            Require(panel.GetGlobalRect().Encloses(initial) &&
+                initial.End.X < panel.GetNode<Control>("RTCardDesc").GetGlobalRect().Position.X,
+                "detail card must fit inside the left column");
+
+            card.EmitSignal(Control.SignalName.MouseEntered);
+            card.EmitSignal(Control.SignalName.MouseExited);
+            await NextFramesAsync();
+            Require(body.GetGlobalRect().IsEqualApprox(initial), "hover pivot must not shift the detail card");
+
+            card.SetData(new CardDto
+            {
+                CardType = ECardType.Support,
+                Stats = new CardStatBlockDto { HpCap = 20, Defense = 1, HealPower = 1 },
+            });
+            await NextFramesAsync();
+            Require(stats.GetContentWidth() <= stats.Size.X && stats.GetContentHeight() <= stats.Size.Y,
+                "three attribute icons and values must fit the footer");
+            AttributeIcons.BindContributions(stats, new Dictionary<string, float> { ["CustomStat"] = -3 }, compact: true);
+            Require(stats.GetParsedText().Contains("CustomStat-3"), "unknown stat must keep its name and sign");
+            card.SetData(new CardDto());
+            Require(!stats.Visible && stats.GetParsedText().Length == 0, "pooled card must clear missing stats");
+            card.SetData(new CardDto { Stats = new CardStatBlockDto { Defense = 1 } });
+            card.SetData(null);
+            Require(!stats.Visible && stats.GetParsedText().Length == 0, "empty slot must clear the previous bonus");
+        }
+        finally
+        {
+            dialog.QueueFree();
+            await NextFramesAsync();
+        }
+    }
+
     /// <summary>
     /// 动态预制体扩展性回归：战斗界面在非默认规模下（4 名出战角色、12 张手牌、9 容量充能球、
     /// 动态消耗品槽位）应全部通过池化预制体正常渲染，不越界也不截断。

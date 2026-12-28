@@ -8,7 +8,7 @@ using KemoCard.Mod.Global.Ui.Themes;
 namespace KemoCard.Mod.Run.Ui.CombatUi;
 
 /// <summary>
-/// 弹珠盘与缩略图共用的 6 阶段分层光影渲染层。
+/// 弹珠盘与缩略图共用的 分层光影渲染层。
 /// 底盘保持静止，碰撞反馈集中在接触点，并利用 Forward+ HDR 2D 与加色混合叠加泛光特效。
 /// </summary>
 /// <remarks>
@@ -20,11 +20,12 @@ public partial class MarbleBoardCmp : BaseCmp
 {
     private const string BackdropShaderPath = "res://Src/mod/run/Ui/Combat/Shaders/MarbleBoardBackdrop.gdshader";
     private const string EnergyShaderPath = "res://Src/mod/run/Ui/Combat/Shaders/MarbleBoardEnergyFx.gdshader";
+    private const string WaveShaderPath = "res://Src/mod/run/Ui/Combat/Shaders/MarbleWave.gdshader";
     private const string SoftGlowTexPath = "res://Resource/Asset/Theme/light_radial_soft.tres";
 
     private const int MaxShaderLights = 8;
     private const int MaxShaderBombs = 6;
-    private const int MaxShaderLasers = 4;
+    private const int MaxShaderLasers = MarbleBoardFx.MaxLasers;
     private const int StrikeForecastSteps = 60;
 
     private static readonly Color TierEmerald = new("5cf29a");
@@ -55,6 +56,7 @@ public partial class MarbleBoardCmp : BaseCmp
     private readonly Color[] _triCols = new Color[3];
     private readonly Color[] _trailColors = new Color[MarbleBoardFx.MaxTrailPoints + 1];
     private readonly Vector2[] _trailPointsScratch = new Vector2[MarbleBoardFx.MaxTrailPoints + 1];
+    private readonly MarbleBoardFx.TrailPoint[] _trailSamples = new MarbleBoardFx.TrailPoint[MarbleBoardFx.MaxTrailPoints + 1];
 
     // 预分配 Shader Uniform 数组（零逐帧 GC，且严格避开 Godot C# 不支持的 Vector4[]）。
     private readonly Vector2[] _lightPos = new Vector2[MaxShaderLights];
@@ -70,8 +72,7 @@ public partial class MarbleBoardCmp : BaseCmp
     private readonly Vector2[] _laserStart = new Vector2[MaxShaderLasers];
     private readonly Vector2[] _laserEnd = new Vector2[MaxShaderLasers];
     private readonly float[] _laserHalfWidth = new float[MaxShaderLasers];
-    private readonly float[] _laserProgress = new float[MaxShaderLasers];
-    private readonly float[] _laserSweep = new float[MaxShaderLasers];
+    private readonly Vector2[] _laserPhase = new Vector2[MaxShaderLasers];
     private readonly Color[] _laserCol = new Color[MaxShaderLasers];
 
     private readonly Dictionary<int, MarbleStrikeForecast> _strikeForecasts = new();
@@ -81,14 +82,19 @@ public partial class MarbleBoardCmp : BaseCmp
     private Vector2? _aimPointer;
     private float _interpAlpha = 1f;
 
-    // 6 阶段分层渲染子节点（场景配置，运行期只挂材质与订阅）
+    // 分层渲染子节点（场景配置，运行期只挂材质与订阅）
     [Export] private ColorRect? _backdropRect;
     [Export] private ColorRect? _energyShaderRect;
     [Export] private Control? _underGlowLayer;
+    [Export] private Control? _waveLayer;
     [Export] private Control? _overGlowLayer;
     [Export] private Control? _hudLayer;
     private ShaderMaterial? _backdropMat;
     private ShaderMaterial? _energyMat;
+    private ShaderMaterial? _waveMat;
+    private readonly Vector4[] _waveFronts = new Vector4[MarblePhysicsConfig.MaxActiveWaves];
+    private readonly Vector2[] _waveUv = new Vector2[4];
+    private readonly Color[] _waveColors = [Colors.White, Colors.White, Colors.White, Colors.White];
     private CanvasItemMaterial? _additiveMat;
     private Texture2D? _softGlowTex;
 
@@ -146,6 +152,16 @@ public partial class MarbleBoardCmp : BaseCmp
                         layer.Draw -= DrawUnderGlowLayer;
                 });
         }
+        if (_waveLayer is { } waveLayer)
+        {
+            Bind(
+                () => waveLayer.Draw += DrawWaveLayer,
+                () =>
+                {
+                    if (GodotObject.IsInstanceValid(waveLayer))
+                        waveLayer.Draw -= DrawWaveLayer;
+                });
+        }
         if (_overGlowLayer is not null)
         {
             var layer = _overGlowLayer;
@@ -200,6 +216,12 @@ public partial class MarbleBoardCmp : BaseCmp
                 _energyMat = new ShaderMaterial { Shader = shader };
         }
 
+        if (_waveLayer is not null && ResourceLoader.Exists(WaveShaderPath) && GD.Load<Shader>(WaveShaderPath) is { } waveShader)
+        {
+            _waveMat = new ShaderMaterial { Shader = waveShader };
+            _waveLayer.Material = _waveMat;
+        }
+
         if (_backdropRect is not null)
         {
             _backdropRect.Color = DeepBoardBg;
@@ -221,6 +243,7 @@ public partial class MarbleBoardCmp : BaseCmp
         if (_backdropRect is not null) _backdropRect.Visible = visible;
         if (_underGlowLayer is not null) _underGlowLayer.Visible = visible;
         if (_energyShaderRect is not null) _energyShaderRect.Visible = visible && _energyMat is not null;
+        if (_waveLayer is not null) _waveLayer.Visible = visible && _runtime?.ActiveWaves.Count > 0;
         if (_overGlowLayer is not null) _overGlowLayer.Visible = visible;
         if (_hudLayer is not null) _hudLayer.Visible = visible;
     }
@@ -229,6 +252,7 @@ public partial class MarbleBoardCmp : BaseCmp
     {
         QueueRedraw();
         _underGlowLayer?.QueueRedraw();
+        _waveLayer?.QueueRedraw();
         _overGlowLayer?.QueueRedraw();
         _hudLayer?.QueueRedraw();
     }
@@ -383,6 +407,14 @@ public partial class MarbleBoardCmp : BaseCmp
                 (_fx.Bombs.Count > 0 || _fx.Lasers.Count > 0 || (!Compact && (_fx.ComboTier >= 3 || _fx.HeatLevel > 0.52f)));
         }
 
+        if (_waveLayer is not null)
+        {
+            _waveLayer.Position = origin;
+            _waveLayer.Size = runtime?.VoidFloorY is { } floor
+                ? new Vector2(boardSize.X, floor * scale) : boardSize;
+            _waveLayer.Visible = _renderEnabled && runtime?.ActiveWaves.Count > 0;
+        }
+
         var invW = 1f / MathF.Max(1f, config.Width);
         var invH = 1f / MathF.Max(1f, config.Height);
 
@@ -460,8 +492,7 @@ public partial class MarbleBoardCmp : BaseCmp
                 _energyMat.SetShaderParameter("laser_start", _laserStart);
                 _energyMat.SetShaderParameter("laser_end", _laserEnd);
                 _energyMat.SetShaderParameter("laser_half_width", _laserHalfWidth);
-                _energyMat.SetShaderParameter("laser_progress", _laserProgress);
-                _energyMat.SetShaderParameter("laser_sweep", _laserSweep);
+                _energyMat.SetShaderParameter("laser_phase", _laserPhase);
                 _energyMat.SetShaderParameter("laser_col", _laserCol);
             }
         }
@@ -497,7 +528,7 @@ public partial class MarbleBoardCmp : BaseCmp
                 var ghost = MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs);
                 var flash = state?.GlowFlash ?? 0f;
                 _lightPos[count] = new Vector2(pos.X * invW, pos.Y * invH);
-                _lightRadius[count] = MathF.Max(40f, ball.Radius * scale * 5.8f);
+                _lightRadius[count] = BallDisplayRadius(ball, scale) * 5.8f;
                 _lightStrength[count] = (Compact ? 0.5f : 0.92f) + flash * 0.9f;
                 _lightCol[count] = ghost ? Ghost : ResolveMarbleColor(ball.Color);
                 count++;
@@ -511,13 +542,21 @@ public partial class MarbleBoardCmp : BaseCmp
                 for (var i = 0; i < waves.Count && count < MaxShaderLights; i++)
                 {
                     var wave = waves[i];
-                    var lifeRatio = Math.Clamp(wave.TraveledDistance / MathF.Max(1f, wave.MaxDistance), 0f, 1f);
-                    var crestPos = wave.Origin + wave.Direction * wave.SegmentTraveled;
-                    _lightPos[count] = new Vector2(crestPos.X * invW, crestPos.Y * invH);
-                    _lightRadius[count] = MathF.Max(52f, (66f + (int)wave.Size * 18f) * scale);
-                    _lightStrength[count] = (0.78f + (int)wave.Size * 0.1f) * (1f - lifeRatio * 0.65f);
-                    _lightCol[count] = aquaLight;
-                    count++;
+                    for (var j = 0; j < wave.Fronts.Count; j++)
+                    {
+                        var front = wave.Fronts[j];
+                        if (front.EntryDistance > wave.TraveledDistance)
+                            break;
+                        var crestPos = front.Origin + front.Direction * wave.TraveledDistance;
+                        if (crestPos.X < 0f || crestPos.X > runtime.Config.Width ||
+                            crestPos.Y < 0f || crestPos.Y > (runtime.VoidFloorY ?? runtime.Config.Height))
+                            continue;
+                        _lightPos[count] = new Vector2(crestPos.X * invW, crestPos.Y * invH);
+                        _lightRadius[count] = MathF.Max(52f, (66f + (int)wave.Size * 18f) * scale);
+                        _lightStrength[count] = (0.78f + (int)wave.Size * 0.1f) * MarbleBoardFx.ResolveWaveOpacity(wave);
+                        _lightCol[count++] = aquaLight;
+                        break;
+                    }
                 }
             }
 
@@ -574,22 +613,17 @@ public partial class MarbleBoardCmp : BaseCmp
     private int FillLaserUniforms(float invW, float invH, float scale)
     {
         var lasers = _fx.Lasers;
-        var count = 0;
-        for (var i = Math.Max(0, lasers.Count - MaxShaderLasers); i < lasers.Count && count < MaxShaderLasers; i++)
+        for (var i = 0; i < lasers.Count; i++)
         {
             var laser = lasers[i];
-            var t = Math.Clamp(laser.Age / laser.Duration, 0f, 1f);
-            var sweep = Math.Clamp((laser.Age - 0.035f) / MarbleBoardFx.LaserSweepDuration, 0f, 1f);
-            _laserStart[count] = new Vector2(laser.StartX * invW, laser.StartY * invH);
-            _laserEnd[count] = new Vector2(laser.EndX * invW, laser.EndY * invH);
-            _laserHalfWidth[count] = float.IsFinite(laser.HalfWidth) ? laser.HalfWidth * scale : -1f;
-            _laserProgress[count] = t;
-            _laserSweep[count] = sweep;
+            _laserStart[i] = new Vector2(laser.StartX * invW, laser.StartY * invH);
+            _laserEnd[i] = new Vector2(laser.EndX * invW, laser.EndY * invH);
+            _laserHalfWidth[i] = float.IsFinite(laser.HalfWidth) ? laser.HalfWidth * scale : -1f;
+            _laserPhase[i] = new Vector2(laser.Sweep, laser.Release);
             // 默认色（None）镭射保持纯白，避免与蓝色弹珠混淆。
-            _laserCol[count] = laser.Color == MarbleColor.None ? Colors.White : ResolveMarbleColor(laser.Color);
-            count++;
+            _laserCol[i] = laser.Color == MarbleColor.None ? Colors.White : ResolveMarbleColor(laser.Color);
         }
-        return count;
+        return lasers.Count;
     }
 
     #endregion
@@ -648,24 +682,21 @@ public partial class MarbleBoardCmp : BaseCmp
             if (state is null || state.Trail.Count == 0)
                 continue;
 
-            var radius = MathF.Max(1.8f, ball.Radius * scale);
-            var ghost = MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs);
-            var tint = ghost ? Ghost : ResolveMarbleColor(ball.Color);
             var headPos = _fx.GetInterpolatedBallPosition(ball, _interpAlpha);
+            var count = MarbleBoardFx.SampleTrail(state.Trail, ball, headPos, _trailSamples);
+            if (count < 2)
+                continue;
+            for (var i = 0; i < count; i++)
+                _trailPointsScratch[i] = Map(_trailSamples[i].Position);
 
-            if (ghost)
+            var radius = BallDisplayRadius(ball, scale);
+            if (MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs))
             {
-                var trail = state.Trail;
-                var count = trail.Count;
-                for (var i = 1; i < count; i += 2)
-                {
-                    var ratio = i / (float)count;
-                    _underGlowLayer!.DrawArc(Map(trail[i]), radius * ratio, 0f, Mathf.Tau, 16, WithAlpha(Ghost, ratio * 0.55f), 1.1f, true);
-                }
+                DrawGhostTrail(_underGlowLayer!, count, radius, scale);
                 continue;
             }
 
-            DrawRibbonTrail(_underGlowLayer!, state.Trail, headPos, Map, radius, tint);
+            DrawRibbonTrail(_underGlowLayer!, count, radius, ResolveMarbleColor(ball.Color));
         }
 
         // 3. 发射器待发球底层柔光
@@ -678,22 +709,31 @@ public partial class MarbleBoardCmp : BaseCmp
         }
     }
 
-    private void DrawRibbonTrail(CanvasItem canvas, List<MarbleVec> trail, MarbleVec headPos, Func<MarbleVec, Vector2> map, float radius, Color tint)
+    private static float BallDisplayRadius(MarbleBall ball, float scale) => MathF.Max(1.8f, ball.Radius * scale);
+
+    private void DrawGhostTrail(CanvasItem canvas, int count, float radius, float scale)
     {
-        var count = 0;
-        for (var i = 0; i < trail.Count && count < _trailPointsScratch.Length - 1; i++)
-            _trailPointsScratch[count++] = map(trail[i]);
-        var mappedHead = map(headPos);
-        if (count == 0 || _trailPointsScratch[count - 1].DistanceSquaredTo(mappedHead) > 0.25f)
-            _trailPointsScratch[count++] = mappedHead;
+        // 环间距按球径计算，低帧率下一个物理步也能容纳多个小球残影。
+        var length = _trailSamples[count - 1].Distance * scale;
+        var stroke = MathF.Min(1.1f, radius * 0.35f);
+        var i = 1;
+        for (var d = radius * 2f; d < length; d += radius * 2f)
+        {
+            while (i < count - 1 && _trailSamples[i].Distance * scale < d)
+                i++;
+            var start = _trailSamples[i - 1].Distance * scale;
+            var t = (d - start) / (_trailSamples[i].Distance * scale - start);
+            var center = _trailPointsScratch[i - 1].Lerp(_trailPointsScratch[i], t);
+            var ratio = 1f - d / length;
+            canvas.DrawArc(center, radius * ratio, 0f, Mathf.Tau, 16, WithAlpha(Ghost, ratio * 0.55f), stroke, true);
+        }
+    }
 
-        if (count < 2)
-            return;
-
-        // 外层彩色 HDR 光带
-        DrawSingleRibbon(canvas, count, radius * 1.35f, tint, maxAlpha: Compact ? 0.35f : 0.58f, hdrBoost: Compact ? 1.0f : 1.25f);
-        // 内层高光白芯
-        DrawSingleRibbon(canvas, count, radius * 0.62f, LerpColor(tint, Colors.White, 0.72f), maxAlpha: 0.78f, hdrBoost: Compact ? 1.0f : 1.4f);
+    private void DrawRibbonTrail(CanvasItem canvas, int count, float radius, Color tint)
+    {
+        // 给高速拉伸后的球体边缘留出余量，白芯和外带都收在球身内。
+        DrawSingleRibbon(canvas, count, radius * 0.78f, tint, maxAlpha: Compact ? 0.35f : 0.58f, hdrBoost: Compact ? 1.0f : 1.25f);
+        DrawSingleRibbon(canvas, count, radius * 0.34f, LerpColor(tint, Colors.White, 0.72f), maxAlpha: 0.78f, hdrBoost: Compact ? 1.0f : 1.4f);
     }
 
     private void DrawSingleRibbon(CanvasItem canvas, int count, float maxHalfWidth, Color color, float maxAlpha, float hdrBoost)
@@ -715,8 +755,8 @@ public partial class MarbleBoardCmp : BaseCmp
 
             var invLen = 1f / MathF.Sqrt(lenSq);
             var normal = new Vector2(-dir.Y * invLen, dir.X * invLen);
-            var ratio = i / (float)(count - 1);
-            var halfW = MathF.Max(0.4f, maxHalfWidth * ratio);
+            var ratio = 1f - _trailSamples[i].Distance / _trailSamples[count - 1].Distance;
+            var halfW = maxHalfWidth * ratio;
             var alpha = ratio * ratio * maxAlpha;
 
             _trailLeft[validCount] = _trailPointsScratch[i] + normal * halfW;
@@ -793,7 +833,6 @@ public partial class MarbleBoardCmp : BaseCmp
             }
             DrawPegs(runtime, aimedPegId, Map, scale, font);
             DrawSpecialObjects(runtime, Map, scale, font);
-            DrawActiveWavesBase(runtime, Map, scale, boardRect);
             DrawActiveBalls(runtime, Map, scale, font);
         }
     }
@@ -812,7 +851,6 @@ public partial class MarbleBoardCmp : BaseCmp
 
         if (runtime is not null)
         {
-            DrawActiveWavesGlow(_overGlowLayer, runtime, Map, scale, new Rect2(origin, new Vector2(config.Width * scale, config.Height * scale)));
             DrawChainArcs(_overGlowLayer, Map, scale);
             DrawShockwaves(_overGlowLayer, Map, scale);
             DrawSparks(_overGlowLayer, Map, scale);
@@ -838,7 +876,7 @@ public partial class MarbleBoardCmp : BaseCmp
                 if (flash <= 0.05f)
                     continue;
                 var center = Map(_fx.GetInterpolatedBallPosition(ball, _interpAlpha));
-                var radius = MathF.Max(2f, ball.Radius * scale);
+                var radius = BallDisplayRadius(ball, scale);
                 var tint = MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs)
                     ? Ghost
                     : ResolveMarbleColor(ball.Color);
@@ -956,280 +994,70 @@ public partial class MarbleBoardCmp : BaseCmp
         DrawDashedLine(singleLeft, singleRight, WithAlpha(new Color("a78bfa"), 0.5f), 2.5f, 8f, true, true);
     }
 
-    private void DrawActiveWavesBase(MarbleRuntime runtime, Func<MarbleVec, Vector2> map, float scale, Rect2 boardRect)
+    // 同一道浪的所有镜像共用一个材质参数槽，由盘面裁剪出连续的入射和反射部分。
+    private void DrawWaveLayer()
     {
-        var waves = runtime.ActiveWaves;
-        var afterimages = _fx.WaveAfterimages;
-        if (waves.Count == 0 && afterimages.Count == 0)
+        if (!_renderEnabled || _waveLayer is not { } layer || _runtime is not { } runtime)
             return;
 
-        var deepWake = new Color("0369a1");
-        var coreAqua = new Color("0ea5e9");
-        var innerRipple = new Color("7dd3fc");
+        var waves = runtime.ActiveWaves;
+        if (waves.Count == 0)
+            return;
 
-        // 1. 碰墙 / 消散月牙残影
-        for (var i = 0; i < afterimages.Count; i++)
-        {
-            var img = afterimages[i];
-            var t = Math.Clamp(img.Age / MathF.Max(0.01f, img.Duration), 0f, 1f);
-            var fade = (1f - t) * (1f - t);
-            var origin = map(new MarbleVec(img.OriginX, img.OriginY));
-            var centerAngle = MathF.Atan2(img.DirY, img.DirX);
-            var radius = MathF.Max(6f, img.Radius) * scale;
-            var band = img.BandThickness * (img.IsBounceSplash ? 0.9f : 0.7f) * (1f - t * 0.45f) * scale;
-
-            DrawCrescentBand(
-                this,
-                origin,
-                centerAngle,
-                img.HalfAngleRadians,
-                radius,
-                band,
-                _fx.Clock * 14f + i * 1.7f,
-                scale,
-                boardRect,
-                WithAlpha(deepWake, (img.IsBounceSplash ? 0.30f : 0.20f) * fade),
-                outerRim: default,
-                outerRimWidth: 0f);
-        }
-
-        // 2. 活跃扇形月牙浪潮（双层渐变带 + 内层回流涟漪）
+        var (scale, _) = GetShakenTransform(runtime.Config);
         for (var i = 0; i < waves.Count; i++)
         {
             var wave = waves[i];
-            var remaining = MathF.Max(0f, wave.MaxDistance - wave.TraveledDistance);
-            var interpAdvance = MathF.Min(remaining, _interpAlpha * wave.Speed * MarblePhysicsConfig.FixedDelta);
-            var radius = MathF.Max(4f, wave.SegmentTraveled + interpAdvance) * scale;
-            var lifeRatio = Math.Clamp(wave.TraveledDistance / MathF.Max(1f, wave.MaxDistance), 0f, 1f);
-            var fade = (1f - lifeRatio) * (1f - lifeRatio * 0.30f);
-            var tier = (int)wave.Size;
-            var baseBand = MarbleBoardFx.ResolveWaveBandThickness(tier) * scale;
-            var band = MathF.Min(radius * 0.88f, baseBand * (0.72f + 0.28f * (1f - lifeRatio)));
-            var origin = map(wave.Origin);
-            var centerAngle = MathF.Atan2(wave.Direction.Y, wave.Direction.X);
-            var phase = _fx.Clock * 15f + wave.Id * 2.1f;
-
-            // 外层深海尾流带
-            DrawCrescentBand(
-                this,
-                origin,
-                centerAngle,
-                wave.HalfAngleRadians,
-                radius,
-                band * 1.18f,
-                phase,
-                scale,
-                boardRect,
-                WithAlpha(deepWake, 0.30f * fade),
-                outerRim: default,
-                outerRimWidth: 0f);
-
-            // 主体亮青月牙水带
-            DrawCrescentBand(
-                this,
-                origin,
-                centerAngle,
-                wave.HalfAngleRadians,
-                radius,
-                band * 0.72f,
-                phase,
-                scale,
-                boardRect,
-                WithAlpha(coreAqua, 0.38f * fade),
-                outerRim: default,
-                outerRimWidth: 0f);
-
-            // 后方二次微涟漪弧
-            var trailRadius = radius * 0.68f;
-            if (trailRadius > 6f * scale)
-            {
-                DrawWaveArc(
-                    this,
-                    origin,
-                    centerAngle,
-                    wave.HalfAngleRadians * 0.86f,
-                    trailRadius,
-                    phase - 1.2f,
-                    2.0f * scale,
-                    scale,
-                    boardRect,
-                    WithAlpha(innerRipple, 0.32f * fade),
-                    MathF.Max(1.2f, 2.2f * scale));
-            }
-        }
-    }
-
-    private void DrawActiveWavesGlow(CanvasItem canvas, MarbleRuntime runtime, Func<MarbleVec, Vector2> map, float scale, Rect2 boardRect)
-    {
-        var waves = runtime.ActiveWaves;
-        var afterimages = _fx.WaveAfterimages;
-        if (waves.Count == 0 && afterimages.Count == 0)
-            return;
-
-        var hdrOuter = Compact ? 1f : 1.45f;
-        var hdrCore = Compact ? 1f : 1.85f;
-        var glowCyan = new Color("38bdf8");
-        var foamWhite = new Color("f0f9ff");
-
-        // 碰墙溅射闪光弧
-        for (var i = 0; i < afterimages.Count; i++)
-        {
-            var img = afterimages[i];
-            if (!img.IsBounceSplash)
+            var radius = wave.TraveledDistance;
+            var opacity = MarbleBoardFx.ResolveWaveOpacity(wave);
+            if (radius <= 0f || opacity <= 0f)
                 continue;
-            var t = Math.Clamp(img.Age / MathF.Max(0.01f, img.Duration), 0f, 1f);
-            var fade = (1f - t) * (1f - t);
-            var origin = map(new MarbleVec(img.OriginX, img.OriginY));
-            var centerAngle = MathF.Atan2(img.DirY, img.DirX);
-            var radius = MathF.Max(6f, img.Radius) * scale;
-            DrawWaveArc(
-                canvas,
-                origin,
-                centerAngle,
-                img.HalfAngleRadians,
-                radius,
-                _fx.Clock * 14f + i * 1.7f,
-                2.5f * scale,
-                scale,
-                boardRect,
-                BoostHdr(WithAlpha(glowCyan, 0.55f * fade), hdrOuter),
-                MathF.Max(2f, 5.0f * scale * (1f - t * 0.4f)));
-        }
 
-        // 活跃浪潮 HDR 浪冠与泡沫飞沫
-        for (var i = 0; i < waves.Count; i++)
-        {
-            var wave = waves[i];
-            var remaining = MathF.Max(0f, wave.MaxDistance - wave.TraveledDistance);
-            var interpAdvance = MathF.Min(remaining, _interpAlpha * wave.Speed * MarblePhysicsConfig.FixedDelta);
-            var radius = MathF.Max(4f, wave.SegmentTraveled + interpAdvance) * scale;
-            var lifeRatio = Math.Clamp(wave.TraveledDistance / MathF.Max(1f, wave.MaxDistance), 0f, 1f);
-            var fade = (1f - lifeRatio) * (1f - lifeRatio * 0.25f);
-            var tier = (int)wave.Size;
-            var origin = map(wave.Origin);
-            var centerAngle = MathF.Atan2(wave.Direction.Y, wave.Direction.X);
-            var phase = _fx.Clock * 15f + wave.Id * 2.1f;
-            var rippleAmp = (2.8f + tier * 0.8f) * scale;
-
-            // 外发光青色浪峰
-            DrawWaveArc(
-                canvas,
-                origin,
-                centerAngle,
-                wave.HalfAngleRadians,
-                radius,
-                phase,
-                rippleAmp,
-                scale,
-                boardRect,
-                BoostHdr(WithAlpha(glowCyan, 0.68f * fade), hdrOuter),
-                MathF.Max(3.2f, (6.5f + tier * 1.4f) * scale * (0.45f + 0.55f * fade)));
-
-            // 中心高光冰白浪脊（向两端略收窄增强锋利感）
-            DrawWaveArc(
-                canvas,
-                origin,
-                centerAngle,
-                wave.HalfAngleRadians * 0.88f,
-                radius,
-                phase,
-                rippleAmp,
-                scale,
-                boardRect,
-                BoostHdr(WithAlpha(foamWhite, 0.95f * fade), hdrCore),
-                MathF.Max(1.6f, (2.6f + tier * 0.4f) * scale));
-
-            // 乘在浪冠上的泡沫珠点
-            var beadCount = 4 + tier;
-            for (var b = 0; b < beadCount; b++)
+            var width = MarbleBoardFx.ResolveWaveBandThickness((int)wave.Size);
+            _waveFronts[i] = new Vector4(radius, wave.HalfAngleRadians, width, opacity);
+            Array.Fill(_waveUv, new Vector2(i, 0f));
+            for (var j = 0; j < wave.Fronts.Count; j++)
             {
-                var u = beadCount <= 1 ? 0.5f : (b + 0.5f) / beadCount;
-                var env = MathF.Sin(u * MathF.PI);
-                var ang = centerAngle - wave.HalfAngleRadians + wave.HalfAngleRadians * 2f * u;
-                var wobble = MathF.Sin(u * MathF.PI * 5f + phase) * rippleAmp * env;
-                var r = MathF.Max(2f, radius + wobble - (2.5f + ((b + i) % 3) * 2.8f) * scale);
-                var p = ClampToRect(origin + new Vector2(MathF.Cos(ang), MathF.Sin(ang)) * r, boardRect);
-                var beadRadius = MathF.Max(1.3f, (2.0f + env * (1.2f + tier * 0.25f)) * scale);
-                canvas.DrawCircle(p, beadRadius, BoostHdr(WithAlpha(foamWhite, 0.82f * fade * env), hdrCore));
+                var front = wave.Fronts[j];
+                if (front.EntryDistance > radius)
+                    break;
+                DrawFront(front, radius, wave.HalfAngleRadians, width, opacity);
             }
         }
-    }
 
-    private static void DrawCrescentBand(
-        CanvasItem canvas,
-        Vector2 origin,
-        float centerAngle,
-        float halfAngle,
-        float radius,
-        float bandThickness,
-        float phase,
-        float scale,
-        Rect2 boardRect,
-        Color fillColor,
-        Color outerRim,
-        float outerRimWidth)
-    {
-        const int arcSegments = 20;
-        var startAngle = centerAngle - halfAngle;
-        var span = halfAngle * 2f;
-        var rippleAmp = 2.6f * scale;
-        var outer = new Vector2[arcSegments + 1];
-        var poly = new Vector2[(arcSegments + 1) * 2];
-
-        for (var s = 0; s <= arcSegments; s++)
+        if (_waveMat is not null)
         {
-            var u = s / (float)arcSegments;
-            var env = MathF.Sin(u * MathF.PI);
-            var ang = startAngle + span * u;
-            var dir = new Vector2(MathF.Cos(ang), MathF.Sin(ang));
-            var outerR = MathF.Max(2f, radius + MathF.Sin(u * MathF.PI * 5f + phase) * rippleAmp * env);
-            var localBand = bandThickness * MathF.Pow(MathF.Max(0f, env), 0.72f);
-            var innerR = MathF.Max(0f, outerR - localBand);
-            var outerPt = ClampToRect(origin + dir * outerR, boardRect);
-            var innerPt = ClampToRect(origin + dir * innerR, boardRect);
-            outer[s] = outerPt;
-            poly[s] = outerPt;
-            poly[poly.Length - 1 - s] = innerPt;
+            _waveMat.SetShaderParameter("fronts", _waveFronts);
+            _waveMat.SetShaderParameter("time", _fx.Clock);
         }
 
-        canvas.DrawColoredPolygon(poly, fillColor);
-        if (outerRimWidth > 0f)
-            canvas.DrawPolyline(outer, outerRim, outerRimWidth, true);
-    }
-
-    private static void DrawWaveArc(
-        CanvasItem canvas,
-        Vector2 origin,
-        float centerAngle,
-        float halfAngle,
-        float radius,
-        float phase,
-        float rippleAmp,
-        float scale,
-        Rect2 boardRect,
-        Color color,
-        float width)
-    {
-        const int arcSegments = 20;
-        var startAngle = centerAngle - halfAngle;
-        var span = halfAngle * 2f;
-        var points = new Vector2[arcSegments + 1];
-        for (var s = 0; s <= arcSegments; s++)
+        void DrawFront(MarbleWaveFront front, float radius, float halfAngle, float width, float opacity)
         {
-            var u = s / (float)arcSegments;
-            var env = MathF.Sin(u * MathF.PI);
-            var ang = startAngle + span * u;
-            var r = MathF.Max(2f, radius + MathF.Sin(u * MathF.PI * 5f + phase) * rippleAmp * env);
-            points[s] = ClampToRect(origin + new Vector2(MathF.Cos(ang), MathF.Sin(ang)) * r, boardRect);
+            var center = new Vector2(front.Origin.X, front.Origin.Y);
+            var angle = MathF.Atan2(front.Direction.Y, front.Direction.X);
+            // 奇数次反射要翻转纹理切向，保证两侧的白沫在墙上相接。
+            var flip = (front.Reflections & 1) == 0 ? scale : -scale;
+            layer.DrawSetTransform(center * scale, angle, new Vector2(scale, flip));
+            if (_waveMat is null)
+            {
+                var band = MathF.Min(width, radius * 0.8f);
+                layer.DrawArc(Vector2.Zero, radius - band * 0.5f, -halfAngle, halfAngle, 32,
+                    new Color(0.03f, 0.74f, 1f, 0.72f * opacity), band);
+                layer.DrawArc(Vector2.Zero, radius, -halfAngle, halfAngle, 32, WithAlpha(Colors.White, opacity), 4f);
+                return;
+            }
+
+            // 局部 +X 为前进方向，外沿留出飞溅水珠的位置。
+            var outer = radius + 32f;
+            var back = MathF.Max(0f, radius - width * 2f) * MathF.Cos(halfAngle);
+            var side = outer * MathF.Sin(halfAngle);
+            _quad[0] = new Vector2(back, -side);
+            _quad[1] = new Vector2(outer, -side);
+            _quad[2] = new Vector2(outer, side);
+            _quad[3] = new Vector2(back, side);
+            layer.DrawPrimitive(_quad, _waveColors, _waveUv);
         }
-
-        canvas.DrawPolyline(points, color, MathF.Max(1f, width), true);
     }
-
-    private static Vector2 ClampToRect(Vector2 point, Rect2 rect) =>
-        new(
-            Math.Clamp(point.X, rect.Position.X, rect.End.X),
-            Math.Clamp(point.Y, rect.Position.Y, rect.End.Y));
 
     private void DrawWallPulses(CanvasItem canvas, Func<MarbleVec, Vector2> map, float scale)
     {
@@ -1628,7 +1456,7 @@ public partial class MarbleBoardCmp : BaseCmp
             var state = _fx.GetBallState(ball.Id);
             var interpPos = _fx.GetInterpolatedBallPosition(ball, _interpAlpha);
             var center = map(interpPos);
-            var radius = MathF.Max(1.8f, ball.Radius * scale);
+            var radius = BallDisplayRadius(ball, scale);
             var ghost = MarbleBallTraitsRules.Has(ball.Traits, MarbleBallTraits.GhostThroughPegs);
             var tint = ghost ? Ghost : ResolveMarbleColor(ball.Color);
             var bodyAlpha = ghost ? 0.48f : 1f;
@@ -2008,6 +1836,8 @@ public partial class MarbleBoardCmp : BaseCmp
         for (var i = 0; i < sparks.Count; i++)
         {
             var spark = sparks[i];
+            if (spark.Age < 0f)
+                continue;
             var t = Math.Clamp(spark.Age / spark.Duration, 0f, 1f);
             var fade = 1f - t * t;
             var pos = map(new MarbleVec(spark.X, spark.Y));
@@ -2050,15 +1880,26 @@ public partial class MarbleBoardCmp : BaseCmp
     {
         foreach (var laser in _fx.Lasers)
         {
-            var t = Math.Clamp(laser.Age / laser.Duration, 0f, 1f);
-            var fade = (1f - t) * (1f - t);
+            var fade = 1f - laser.Release;
             var start = map(new MarbleVec(laser.StartX, laser.StartY));
             var end = map(new MarbleVec(laser.EndX, laser.EndY));
+            var head = start.Lerp(end, laser.Sweep);
             var tint = laser.Color == MarbleColor.None ? Colors.White : ResolveMarbleColor(laser.Color);
-            if (!float.IsFinite(laser.HalfWidth))
-                DrawRect(boardRect, WithAlpha(tint, fade * 0.22f));
-            DrawLine(start, end, WithAlpha(tint, fade * 0.65f), 8f, true);
-            DrawLine(start, end, WithAlpha(Colors.White, 1f - t), 3f, true);
+            var full = !float.IsFinite(laser.HalfWidth);
+            var width = full ? boardRect.Size.X * 0.16f : MathF.Max(3f, laser.HalfWidth * scale);
+            if (laser.Sweep < 1f)
+                DrawLine(head, end, WithAlpha(tint, 0.4f), 1.5f, true);
+            if (laser.Sweep > 0f)
+            {
+                if (full)
+                    DrawRect(boardRect, WithAlpha(tint, laser.Sweep * fade * 0.13f));
+                DrawLine(start, head, WithAlpha(tint, fade * fade * 0.24f), width * 2f * fade, true);
+                DrawLine(start, head, WithAlpha(tint, fade * 0.7f), width * 0.65f * fade, true);
+                DrawLine(start, head, WithAlpha(Colors.White, fade), MathF.Max(1f, width * 0.16f * fade), true);
+            }
+            DrawCircle(head, Math.Clamp(width * 0.6f, 5f, 24f) * fade, WithAlpha(tint, fade * 0.8f));
+            if (laser.Release > 0f)
+                DrawArc(head, 6f + width * EaseOutCubic(laser.Release), 0f, Mathf.Tau, 40, WithAlpha(tint, fade * fade), 2f, true);
         }
     }
 

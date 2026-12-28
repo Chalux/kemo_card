@@ -32,6 +32,7 @@ public sealed partial class CombatSimulation : IDisposable
     private readonly List<PlayedCardRecord> _playedThisTurn = [];
     private readonly Dictionary<string, int> _orbsTriggeredThisTurn = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TempCardModifier> _tempCardModifiers = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _mirroredCards = new(StringComparer.Ordinal);
     private readonly HashSet<int> _activeSkillCastCharactersThisTurn = [];
     private readonly Dictionary<int, int> _actionDelayLastTurn = [];
     private int _counterattackRecursionDepth;
@@ -211,6 +212,9 @@ public sealed partial class CombatSimulation : IDisposable
 
     /// <summary>当前正在结算卡牌实际支付的能量费用。</summary>
     public int CurrentCardPaidCost { get; private set; }
+
+    /// <summary>当前正在结算卡牌是否带有 [镜面] 词条。</summary>
+    public bool CurrentCardHasMirror { get; private set; }
 
     /// <summary>本回合上一张打出卡牌的支付费用（用于精准费用联动）。</summary>
     public int? PreviousCardPaidCostThisTurn { get; private set; }
@@ -579,6 +583,14 @@ public sealed partial class CombatSimulation : IDisposable
     }
 
     internal void SetCurrentCardPaidCost(int paidCost) => CurrentCardPaidCost = paidCost;
+
+    internal void SetCurrentCardHasMirror(bool value) => CurrentCardHasMirror = value;
+
+    internal bool HasMirror(string runtimeInstanceId) => _mirroredCards.Contains(runtimeInstanceId);
+
+    internal bool TryGrantMirror(string runtimeInstanceId) => _mirroredCards.Add(runtimeInstanceId);
+
+    internal bool TakeMirror(string runtimeInstanceId) => _mirroredCards.Remove(runtimeInstanceId);
 
     internal void RecordCardPaidCostAfterPlay(int paidCost) => PreviousCardPaidCostThisTurn = paidCost;
 

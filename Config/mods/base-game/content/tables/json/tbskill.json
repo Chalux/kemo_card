@@ -1175,7 +1175,7 @@
         "actionId": "eta_c_dmg"
       },
       {
-        "actionId": "eta_c_erosion"
+        "actionId": "eta_c_orb"
       }
     ],
     "targetOverride": {
@@ -1197,7 +1197,7 @@
         "actionId": "eta_ce_omen"
       },
       {
-        "actionId": "eta_ce_pegs"
+        "actionId": "eta_ce_erosion"
       }
     ],
     "targetOverride": {
@@ -1213,10 +1213,10 @@
     "descId": "skill.eta_carinae_carina_nova.desc",
     "effectRefs": [
       {
-        "effectId": "eta_cn_base"
+        "effectId": "eta_cn_bonus"
       },
       {
-        "effectId": "eta_cn_bonus"
+        "effectId": "eta_cn_base"
       }
     ],
     "actionRefs": [],
@@ -1229,13 +1229,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "eta_cr_shield"
-      },
-      {
-        "actionId": "eta_cr_charge"
-      },
-      {
-        "actionId": "eta_cr_pegs"
+        "actionId": "eta_cr_amplify_erosion"
       }
     ],
     "tags": []
@@ -1244,18 +1238,15 @@
     "id": "eta_carinae_nebula_afterglow",
     "displayNameId": "card.eta_carinae_nebula_afterglow.name",
     "descId": "skill.eta_carinae_nebula_afterglow.desc",
-    "effectRefs": [
+    "effectRefs": [],
+    "actionRefs": [
       {
-        "effectId": "eta_na_orb"
+        "actionId": "eta_na_in_faction"
       },
       {
-        "effectId": "eta_na_detonate"
-      },
-      {
-        "effectId": "eta_na_heal"
+        "actionId": "eta_na_out_faction"
       }
     ],
-    "actionRefs": [],
     "tags": []
   },
   {
@@ -4245,7 +4236,10 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "morpheus_dream_veil_shield"
+        "actionId": "morpheus_dv_draw"
+      },
+      {
+        "actionId": "morpheus_dv_cost_up"
       }
     ],
     "tags": []
@@ -4257,7 +4251,7 @@
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "morpheus_sleep_spindle_dmg"
+        "actionId": "morpheus_ss_def_up"
       }
     ],
     "tags": []
@@ -4281,12 +4275,18 @@
     "id": "morpheus_nightmare_ward",
     "displayNameId": "card.morpheus_nightmare_ward.name",
     "descId": "skill.morpheus_nightmare_ward.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "morpheus_nightmare_ward_dmg"
+        "effectId": "morpheus_nw_shield"
+      },
+      {
+        "effectId": "morpheus_nw_stance"
+      },
+      {
+        "effectId": "morpheus_nw_blessing_charge"
       }
     ],
+    "actionRefs": [],
     "tags": []
   },
   {
@@ -4299,7 +4299,10 @@
         "actionId": "morpheus_active_shield"
       },
       {
-        "actionId": "morpheus_active_draw"
+        "actionId": "morpheus_active_mirror"
+      },
+      {
+        "actionId": "morpheus_active_atk_down"
       }
     ],
     "targetOverride": {

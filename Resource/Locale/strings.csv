@@ -15,6 +15,10 @@ UI_CARD_TYPE_WEAK,弱,Wek
 UI_CARD_TYPE_COUNTER,反,Ctr
 UI_CARD_TYPE_HEALING,疗,Heal
 UI_CARD_TYPE_CURSE,咒,Cur
+UI_CARD_STAT_HP,生命,HP
+UI_CARD_STAT_ATK,攻击,ATK
+UI_CARD_STAT_DEF,防御,DEF
+UI_CARD_STAT_HEAL,回复,HEAL
 UI_CARD,卡牌,Card
 UI_OP_ADD,添加,Add
 UI_SEARCH,搜索,Search
@@ -707,3 +711,5 @@ UI_COMBAT_LOG_ORB_GAINED,{0} 获得充能球：{1},{0} gained orb: {1}
 UI_COMBAT_LOG_ORBS_TRIGGERED,触发充能球：{0},Triggered orbs: {0}
 UI_COMBAT_LOG_CSKILL,{0} 触发 C 技能「{1}」（C{2}）,{0} triggered C skill "{1}" (C{2})
 UI_COMBAT_LOG_LIST_SEPARATOR,"、",", "
+COND_PLAYED_MIRROR_SHORT,需含镜面,Requires Mirror
+COND_PLAYED_MIRROR_LONG,打出的卡牌须带有[镜面]词条,Requires playing a card with Mirror

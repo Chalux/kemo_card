@@ -15,7 +15,7 @@
 | 弹珠物理 / CP / SCP / 结算顺序 | `Src/mod/combat/marble/`、`CombatTurnCoordinator.cs`、战斗规格 §12 / §16 | 本文 §2、§3、§4；教程步骤 4 |
 | 伤害公式 / 种族特色机制 / 高费 DOT | `DamagePipeline.cs`、`DamageScaling.cs`、`SkillActionExecutor.cs` | 本文 §3、§5 |
 | 战斗 UI 布局 / 按钮 / 快捷键 | `Src/mod/run/Ui/Combat/CombatWin.tscn` & `.cs` | 本文 §4；教程各步骤提示 |
-| 教程状态机 / 教学关卡 | `Src/mod/run/tutorial/CombatTutorialGuide.cs`、`combat-tutorial.json` | [combat-tutorial-story.md](combat-tutorial-story.md) 全篇 |
+| 教程状态机 / 教学关卡 | `Src/mod/run/tutorial/CombatTutorialGuide.cs`、`Config/Luban/Data/stories.xlsx`（导出 `tbstory.json`） | [combat-tutorial-story.md](combat-tutorial-story.md) 全篇 |
 
 ---
 

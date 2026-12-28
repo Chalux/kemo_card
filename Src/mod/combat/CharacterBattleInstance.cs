@@ -620,6 +620,10 @@ public sealed class CharacterBattleInstance
                 {
                     simulation.EnqueueLeapPlay(_ownerIndex, card, play.SlotIndex, play.RuntimeInstanceId);
                 }
+                else if (play.RuntimeInstanceId is not null)
+                {
+                    simulation.TakeMirror(play.RuntimeInstanceId);
+                }
             }
             simulation.FlushLeapPlays();
         }

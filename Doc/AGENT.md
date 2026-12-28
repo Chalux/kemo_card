@@ -3,7 +3,7 @@
 > 项目地图与**项目级规则唯一权威**。玩法与框架细节以 §4 规格为准，本文不复制规格正文。
 > 新增或修改项目约定：直接改本文，不要往 `.cursor/rules/` 堆叠重复规则。
 
-**最后修订**：2026-12-27（独立核心库、按需适配模块、宿主配置与迁移测试）
+**最后修订**：2026-12-27（框架拆分清账、活规格同步与文档归档）
 
 ---
 
@@ -26,7 +26,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 | `Resource/` | 贴图、音频、场景资源、`Locale/strings.csv`、主题资源等 |
 | `Config/` | 配置与打包；**内容定义源**在 `Config/Luban/`（`Defines/schema.xml` + `Data/*.xlsx`，Luban 导出到 mod 的 `content/tables/json`（开发）与 `content/tables/bin`（打包））；**mod 自包含**：`content/` 定义、`translations/`、`scripts-src/`（TS 源）、`scripts/`（esbuild 产物，随仓库提交） |
 | `Doc/` | 文档：本文、`INDEX.md`、活规格、`guides/` 新手导读、归档 |
-| `Tests/` | 单元/集成测试（`kemo_card.Ui.Tests`）、无头回归（`kemo_card.Ui.Headless`） |
+| `Tests/` | 单元/集成测试（`kemo_card.Ui.Tests`）、无头回归（`kemo_card.Ui.Headless`）、框架独立迁移冒烟（`FrameSmoke`） |
 | `.cursor/rules/` | 仅保留指向本文的薄指针 |
 | `.cursor/skills/` | 项目 Agent skills |
 
@@ -48,7 +48,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 - **界面必须声明归属 Mod 且只取自家门面**：`UIRegistration.OwnerModId` 必填并在 `Src/mod/FeatureModCatalog.cs` 登记；取数用 `Facade<T>()`，不得跨功能直接访问 `AppRoot.Services`。
 - **本地化**：面向用户的文案必须用翻译键（场景 `text` 填键，C# 用 `Localization.Tr`），新增键写入 `Resource/Locale/strings.csv` 及 mod CSV；日志 / `GD.Print` 可用明文。
 - **Mod 脚本归属**：mod 脚本源（TS）放 `Config/mods/<mod>/scripts-src/`，esbuild 编译到同 mod `scripts/` 并随仓库提交；`Src/typescript/` 只保留 agent builtins 与构建工具。
-- **战斗逻辑与表现分离**：`Src/mod/combat` 只在编排层 `simulation.Presentation.Emit(...)` 记录值事件（record，不持运行时对象引用、不引用 Godot）；动画只在 `Src/mod/run/Ui/Combat/Presentation/CombatAnimator` 内按事件编排，播完后以 `SyncFromState` 对账。战斗逻辑不得直接驱动节点，界面不得重算战斗结果（见战斗规格 §16、Run 规格 §14）。
+- **战斗逻辑与表现分离**：`Src/mod/combat` 只在编排层 `simulation.Presentation.Emit(...)` 记录值事件（record，不持运行时对象引用、不引用 Godot）；动画只在 `Src/mod/run/Ui/Combat/Presentation/CombatAnimator.cs` 内按事件编排，播完后以 `SyncFromState` 对账。战斗逻辑不得直接驱动节点，界面不得重算战斗结果（见战斗规格 §16、Run 规格 §14）。
 - **代码风格**：缩进/编码以仓库根 [`.editorconfig`](../.editorconfig) 为权威，不为个别目录另开特例；连续大段同业务代码（>5 个函数）用 `#region` / `#endregion`；某文件逻辑改完且确认无需再改后，再 format **该文件**，不批量 format 无关文件；不创建 `.uid` 文件（引擎自动生成）。
 - **Git 提交说明**：简体中文，优先写清变更意图（为什么改），专有名词/路径可保留原文。例：`补充音效管理器，统一 BGM 与 UI 点击音播放入口`；避免 `Add sound manager` / `fix bug`。
 
@@ -71,7 +71,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 |---|------|------|
 | 1 | **总规格** — [kemo-card-design](superpowers/specs/2026-05-11-kemo-card-design.md) | 单机三人队、产品形态、宿主/Mod 分界、Run 环与账本、卡牌双层、角色池与被动、消耗品边界 |
 | 2 | **战斗** — [combat-system-design](superpowers/specs/2026-07-21-combat-system-design.md) | `Src/mod/combat`：阶段机、即时出牌与共享手牌、SharedHp、能量/抽牌、主动/蓄力、指令与伤害管线、弹珠阶段与轮值普攻（§12）、充能球、buff 运行时、战斗条件、表现事件流（§16） |
-| 3 | **Run** — [run-mod-design](superpowers/specs/2026-06-22-run-mod-design.md) | `Src/mod/run`：Run 环、奖励、存档 v5、队伍编辑、ESC 系统菜单、战斗界面 `CombatWin` 与表现管线（§14）、五槽共享消耗品与商店/事件结算 |
+| 3 | **Run** — [run-mod-design](superpowers/specs/2026-06-22-run-mod-design.md) | `Src/mod/run`：Run 环、奖励、存档 v6、队伍编辑、ESC 系统菜单、战斗界面 `CombatWin` 与表现管线（§14）、五槽共享消耗品与商店/事件结算 |
 | 4 | **Global** — [global-mod-design](superpowers/specs/2026-09-21-global-mod-design.md) | `Src/mod/global`：主菜单、图鉴、卡牌/角色详情、设置、词典、界面主题、Toast、关键词提示、界面清单 |
 | 5 | **内容与数据** — [content-mod-manager-design](superpowers/specs/2026-05-17-content-mod-manager-design.md) | 内容 Mod 管道 + 内容定义 DTO（卡/技能/效果/Buff + 角色/敌人/战斗/事件/道具）+ 角色与战斗实例 |
 | 6 | **UI 与运行时** — [ui-manager-design](superpowers/specs/2026-05-15-ui-manager-design.md) | `Src/frame` + `Src/domain`：UI 管理器与 BaseUI、界面归属 + `BindingScope` 统一订阅生命周期、事件分发器、条件判断（通用引擎在 `frame`，Persistent/Combat 双域在 `domain`）、Mod 脚本运行时（PuerTS 宿主在 `frame`，游戏调用器在 `domain`） |
@@ -90,9 +90,9 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 | 战斗伤害 / 执行保护 | `effects/DamagePipeline.cs`、`effects/EffectExecutionBudget.cs` | 统一实际损血与命中记账；同步钩子、动作与脚本提案共用预算 |
 | Run 编排 | `Src/mod/run/` | 环模型、奖励、存档；`RunRuntime` 会话门面 + `Ui/` 选故事与 Run 主界面壳 |
 | 全局 UI / 图鉴 / 设置 | `Src/mod/global/` | Menu、Codex、卡牌/角色 UI 组件 |
-| 内容管道 | `Src/frame/content/` + `Src/domain/content/`（校验器在 `validation/`） | 通用发现/激活/暂存留在 `frame`；DTO、Luban 生成表、`GameDefinitionStore`/`Registry`、校验器与同步环检测在 `domain` |
+| 内容管道 | `Src/frame/content/` + `Src/domain/content/`（校验器在 `validation/`） | 通用发现/激活/引导（`ContentModBootstrap`）留在 `frame`；DTO、Luban 生成表、随包暂存（`BundledContentModStager`）、翻译加载、`GameDefinitionStore`/`Registry`、校验器与同步环检测在 `domain` |
 | 框架装配 | `Src/frame/build/`、`Src/frame/Frame.Godot.props` | Frame.Core 是纯 .NET 程序集，Godot 节点随宿主编译，Luban、PuerTS 和事件生成器按需启用 |
-| 项目表现 | `Src/domain/presentation/` | MainRoot 注入弹窗表现、语言和音频配置。战斗倍速、项目着色器、窗口翻译键由领域层维护 |
+| 项目表现 | `Src/domain/presentation/` | MainRoot 注入弹窗表现、语言、显示与音频配置；`PresentationAnimList`、`WindowModeRegistry`、战斗倍速、项目着色器均由领域层维护 |
 | 条件判断 | `Src/frame/condition/` + `Src/domain/condition/` + `Src/mod/global/Condition/` | 通用解析/求值引擎在 `frame`；`IPersistentCondContext`、`ICombatCondContext`、`ConditionRefs` 和 `ConditionDomains` 在 `domain`；Persistent 实现在 `mod` |
 | GAS | `Src/frame/gas/` + `Src/domain/gas/` + `Src/mod/combat/gas/` | 纯属性聚合/标签底座在 `frame`；ASC/GE/`AttributeIds`/`DamageExecution` 在 `domain`；战斗桥接在 `mod` |
 | UI 框架 | `Src/frame/ui/` | `UiManager`、Base*、生命周期状态机、`UiNodePool<T>`、`TabContainerLocalization`、`BindingScope.cs` |
@@ -101,7 +101,7 @@ Godot 4.7 Mono（纯 C#）单机卡牌 Roguelike：玩家指挥三名出战角�
 | 音频 / 日志 | `Src/frame/audio/` + `Src/domain/audio/`（`Sound` 门面 + `SoundManager` + `IAudioCueSynth`），`Src/frame/logging/` + `Src/fixed/godot/GodotAppLog.cs`（`AppLog` 门面） | 业务 `SoundCues`/`UiCombatAudioSynth` 在 `domain` |
 | 红点 | `Src/frame/notification/` | `RedDotGraph`（纯托管图）+ `RedDotService`（调度/广播门面）+ `RedDotCmp`（显式订阅） |
 | 脚本宿主 | `Src/frame/scripting/` + `Src/domain/scripting/` | PuerTS 沙箱运行时/加载器在 `frame`；`GameScriptCallContext`、调用器、预热与结果解析在 `domain`；agent builtins 在 `Src/typescript/src/builtins/`，mod 脚本源在 `Config/mods/<mod>/scripts-src/` |
-| 显示 / 语言 | `Src/frame/display/`，`Src/frame/locale/` | |
+| 显示 / 语言 | `Src/frame/display/`，`Src/frame/locale/` | 注册表由宿主注入配置；`WindowModeRegistry` 在 `Src/domain/presentation/` |
 
 ---
 
@@ -141,7 +141,9 @@ Doc/
   superpowers/plans/      # 仅进行中或仍有交接价值
   guides/                 # 新手导读与教程
   race-design-reference.md  # 种族特色设计参考（非权威规格）
-  archive/superpowers/{specs,plans}/   # 已落地文档正文
+  reviews/                # 尚有待办的活跃审查记录
+  archive/superpowers/{specs,plans}/   # 已落地规格与计划正文
+  archive/reviews/        # 已关闭的历史审查记录与证据
 ```
 
 - **新功能落地后**：把耐用规则并入 §4 对应规格，再 `git mv` 原文档进归档、更新引用、同步 [INDEX.md](INDEX.md)；不要新增活规格，除非它属于全新领域并同时更新 §4 与 INDEX。

@@ -77,7 +77,7 @@ Src/mod/global/
 
 | 界面 id | 类与场景路径 | 归属 Mod（`OwnerModId`） | 打开入口 | 缓存策略 | 备注 |
 |---|---|---|---|---|---|
-| `MenuWin` | `MenuWin : BaseWin`<br>`res://Src/mod/global/Ui/MenuWin.tscn` | `global` | `GlobalModController.OpenMenuAsync()`（`GlobalModController.cs:86`）；启动期由 `MainRoot` 调一次（`Src/MainRoot.cs:33`） | 默认缓存 30000 ms；`EUIType.Win` → `Layer = Win`、`Align = Full`、`HideBelow = true` | 注册为 `UIRegistration.Window`（`GlobalMod.cs:46`）；按钮：新游戏 / 继续 / 设置 / 图鉴 / 退出（`MenuWin.cs:19-45`）。**当前无词典入口** |
+| `MenuWin` | `MenuWin : BaseWin`<br>`res://Src/mod/global/Ui/MenuWin.tscn` | `global` | `GlobalModController.OpenMenuAsync()`；启动期由 `MainRoot` 调一次（`Src/MainRoot.cs:93`） | 默认缓存 30000 ms；`EUIType.Win` → `Layer = Win`、`Align = Full`、`HideBelow = true` | 注册为 `UIRegistration.Window`（`GlobalMod.cs:46`）；按钮：新游戏 / 继续 / 设置 / 图鉴 / 退出（`MenuWin.cs:19-45`）。**当前无词典入口** |
 | `CodexDlg` | `CodexDlg : BaseDlg`<br>`res://Src/mod/global/Ui/CodexDlg.tscn` | `global` | `GlobalModController.OpenCodexAsync()`（`GlobalModController.cs:91`）；调用点 `MenuWin.cs:38`、`RunPauseDlg.cs:40` | 默认缓存 30000 ms；`EUIType.Dlg` → `Layer = Dlg`、`Align = Center`、`AnimType = SkipReOpen` | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:48`）。页签页：卡牌页 = 左筛选栏 + 4×2 卡面 + `BasePager`（自动隐藏已屏蔽角色的专属卡）；角色页 = `BaseCharacterItem` 网格（默认隐藏 `disabled` 角色，仅调试构建 `OS.IsDebugBuild()` 下提供「已屏蔽」筛选条件并对已屏蔽角色显示角标）；名词页（`UI_TERM`）= 分类/搜索筛选栏 + `BaseTermItem` 网格 + 悬停 Tip（释义/来源/关联内容） |
 | `CardDetailsDlg` | `CardDetailsDlg : BaseDlg`<br>`res://Src/mod/global/Ui/CardDetailsDlg.tscn` | `global` | `GlobalModController.OpenCardDetailsAsync(string cardId, int? displayValue = null)`（`GlobalModController.cs:120`）；另有组件级自开：`BaseCardItem.cs:202` | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:49`）。载荷 `CardDetailsDlgPayload { CardId, DisplayValue }`；调用点 `RunCharacterDeckDlg.cs:268` |
 | `CharacterDetailsDlg` | `CharacterDetailsDlg : BaseDlg`<br>`res://Src/mod/global/Ui/CharacterDetailsDlg.tscn` | `global` | **无 Controller 入口**：由组件 `BaseCharacterItem` 直接 `UIManager.OpenAsync(UiId<CharacterDetailsDlgPayload>(GlobalUiIds.CharacterDetails), …)`（`Comp/BaseCharacterItem.cs:130-135`） | 默认缓存 30000 ms | 注册为 `UIRegistration.Dialog`（`GlobalMod.cs:50`）。载荷 `CharacterDetailsDlgPayload { CharacterId }`；专属卡牌区见 §12 |
@@ -99,8 +99,8 @@ Src/mod/global/
 
 | 构件 | 挂载方式 | 依据 |
 |---|---|---|
-| 词条提示层 `KeywordTipLayer.tscn` | 由根节点直接加为子节点（`EnsureKeywordTipLayer()`），不注册 UIId | `Src/MainRoot.cs:20,32`；组件 `Ui/Tip/KeywordTipService.cs` |
-| Toast（`ToastService` / `ToastItem`） | 挂 `EUILayer.Notice`，`ToastService.Configure` 时自建容器 `AddChild`，**绕过 UIManager 状态机** | 见 §10.3 / §10.5 |
+| 词条提示层 `KeywordTipLayer.tscn` | 由根节点直接加为子节点（`EnsureKeywordTipLayer()`），不注册 UIId | `Src/MainRoot.cs:56,199`；组件 `Ui/Tip/KeywordTipService.cs` |
+| Toast（`ToastService` / `ToastItem`） | 挂 `EUILayer.Notice`，经 `ToastLayer.tscn` 预制体 + `UiNodePool` 复用（见 §10） | 见 §10.3 / §10.5 |
 | 复用组件（`BaseKemoButton` / `BaseCardItem` / `BaseCharacterItem` / `BaseDlgComp` / `BasePager` / `Setting*Row` / `CharacterPresenter` / `VirtualList`） | 场景内实例化，不是独立界面 | 见 §5 / §12 |
 
 ---
@@ -162,7 +162,7 @@ Src/mod/global/
 
 ## 8. 本地化完整性守卫（同批修复）（原 2026-09-19 §6）
 
-`Tests/.../LocaleIntegrityTests.cs` 防回归（由 CSV 追加行未换行导致"前一行吞键"的事故催生）：
+`Tests/kemo_card.Ui.Tests/Core/LocaleIntegrityTests.cs` 防回归（由 CSV 追加行未换行导致"前一行吞键"的事故催生）：
 
 - 两份 CSV（`Resource/Locale/strings.csv` UI 键 + `Config/mods/base-game/content/translations/strings.csv` 内容键）结构校验：列数 ≥3、键非空唯一、zh/en 双语非空、文件以换行收尾。
 - 引用完整性：场景 `text = "KEY"` 与代码 `Tr("KEY")` 的全大写键 → Resource CSV；`BuiltinKeywords` 词条标题/描述键 → Resource CSV；base-game 内容 JSON 的 `displayNameId/descId/artistNameId/textId/labelId` → mod CSV。
@@ -257,7 +257,7 @@ ToastService.Show("UI_COMBAT_COMMAND_FAILED", reason);   // 格式化占位符 {
 
 - **只带键不带文案**：一是切语言不必重建模型，二是模型可在无引擎环境下单测。键查不到时 `TranslationServer.Translate` 原样返回键，因此 `TitleKey` 允许直接塞内容 id（没有显示名的球）。
 - **正文跳转**：正文里的 `[url=kw:<id>]` 与卡面描述同一格式（解析复用 `CardDescBuilder.TryParseKeywordMeta`），点击后跳词典内对应条目；目标被当前搜索挡住时先清空搜索再定位。
-- **词条范围**（`BuiltinKeywords`）：仅保留当前生效的 23 个核心机制词条——`shared_hp`（共享血量）、`character_passive`（角色被动）、`seal`（封印）、`action_count`（行动计数）、`domain`（领域）、`crescendo`（渐强）、`decrescendo`（渐弱）、`normal_attack`（普通攻击）、`follow_up`（追打）、`c_skill`（C 技）、`bomb`（爆弹）、`laser`（镭射）、`chain_link`（连锁）、`destruction`（破坏）、`charge_peg`（充能撞钉）、`orb`（充能球）、`orb_element`（属性球）、`eternal`（永恒）、`dot`（持续伤害）、`burn`（燃烧）、`poison`（中毒）、`virus`（病毒）、`mark`（标记）。
+- **词条范围**（`Src/mod/global/Def/BuiltinKeywords.cs`，当前共 **43** 个词条）：涵盖核心战斗机制（`shared_hp`、`character_passive`、`seal`、`action_count`、`domain`、`crescendo`、`decrescendo`、`normal_attack`、`follow_up`、`c_skill`、`bomb`、`laser`、`chain_link`、`destruction`、`charge_peg`、`orb`、`orb_element`、`eternal`、`dot`、`burn`、`poison`、`virus`、`mark` 等）及 2026-12 新增的角色重做与撞钉词条（`non_special`、`void`、`ghost`、`peg_spawn`、`peg_growth`、`starburst`、`tide`、`leap`、`devour_life`、`glacial_dragon_might`、`crimson_pact`、`blessing`、`lightweight`、`elation`、`mirror`、`sacrifice` 等，以代码表为准）。
   - **2026-12-08 清理与补充**：移除了过期/未实装词条（`exhaust`、`retain`、`deal_damage`、`chain`、`slot_storm`、`high_cost`、`team_potential`）以及图鉴“名词”页与词典中的所有种族条目（`ETermCategory.Race` / `race_*`）；各“种族绑定机制”仅表示该种族的代表性玩法特色，并非种族独占，机制词条本身按通用规则面向全部角色与构筑。同时，名词图鉴不再抓取具体内容 Buff（如`秘焰灼蚀`、`猎踪标记`等特例），统一展示基础通用状态概念（`dot`、`burn`、`poison`、`virus`、`mark`），并补充了与渐强相对的 `decrescendo`（渐弱）。
 - **入口**：Run 的 ESC 菜单；`GlobalModController.OpenGlossaryAsync()` 是唯一打开入口（主菜单后续要加入口时直接复用）。
 
@@ -322,7 +322,7 @@ ToastService.Show("UI_COMBAT_COMMAND_FAILED", reason);   // 格式化占位符 {
 |---|---|---|
 | 唯一拼接口径 | `CharacterIdentityLabels`（`Element` / `Race` / `Role` / `MetaLine`），角色详情、队伍编辑信息行、角色悬停摘要三处共用 | `Src/mod/global/Ui/CharacterIdentityLabels.cs:17-108` |
 | 字段标签键 | `UI_CHARACTER_META_ELEMENT` / `UI_CHARACTER_META_ROLE` / `UI_CHARACTER_META_RACE` | `Resource/Locale/strings.csv:101-103` |
-| 整行模板键 | `UI_CHARACTER_META_FIELD` = `{0}：{1}`（zh）/ `{0}: {1}`（en）；**必须带两个占位符** | `Resource/Locale/strings.csv:100`；守卫 `Tests/kemo_card.Ui.Tests/LocaleIntegrityTests.cs:168-204` |
+| 整行模板键 | `UI_CHARACTER_META_FIELD` = `{0}：{1}`（zh）/ `{0}: {1}`（en）；**必须带两个占位符** | `Resource/Locale/strings.csv:100`；守卫 `Tests/kemo_card.Ui.Tests/Core/LocaleIntegrityTests.cs` |
 | 显示名来源 | 元素 / 定位 / 种族一律走 `CodexFilterDefinitions` 的 `UI_ELEMENT_*` / `UI_ROLE_*` / `UI_RACE_*`（与图鉴筛选同一套键），缺键才回落枚举原名 | `Src/mod/global/Def/CodexFilterDefinitions.cs:30-113` |
 | 多标志 | 元素与种族是 Flags，按**枚举声明顺序**以 `、` 连接（与内容 JSON 的书写顺序无关） | `CharacterIdentityLabels.cs:29-62` |
 | 空值口径 | 无元素/无种族 → 整段省略；`ERole.None` 在 `MetaLine` 里同样省略，但 `Role()` 本身返回「无」——队伍编辑的信息行是「值 / 值 / 值」，仍要显示「无」与 `-` | `CharacterIdentityLabels.cs:71-97`；`Src/mod/run/Ui/RunTeamEditDlg.cs:400-421` |
@@ -332,7 +332,7 @@ ToastService.Show("UI_COMBAT_COMMAND_FAILED", reason);   // 格式化占位符 {
 
 > 场景断链守卫（2026-09-23 新增）：`node_paths` 里登记了属性名却没有 `NodePath` 赋值行、或路径指向不存在的节点，
 > Godot 都**不报错**（该字段静默为 `null`，界面上什么都不显示；`--headless` 加载场景同样静默通过）。
-> `Tests/kemo_card.Ui.Tests/UiSceneNodePathTests.cs:35` 因此在纯文本层面扫全仓 `.tscn` 兜住这两类断链——
+> `Tests/kemo_card.Ui.Tests/Ui/UiSceneNodePathTests.cs:35` 因此在纯文本层面扫全仓 `.tscn` 兜住这两类断链——
 > 手改场景后请跑 `dotnet test`，不要只依赖「能打开编辑器」。
 
 ### 12.4 卡组属性加成（卡牌详情，2026-09-25 新增）
@@ -351,7 +351,7 @@ ToastService.Show("UI_COMBAT_COMMAND_FAILED", reason);   // 格式化占位符 {
 | 绑定点 | `CardDetailsDlg.BindDeckAttributes`（`OnOpen` / `UpdateView` 经 `BindCard` 调用） | `Src/mod/global/Ui/CardDetailsDlg.cs` |
 | 场景节点 | `BaseDlgComp/LblAttrsCaption`（y −108..−86）+ `BaseDlgComp/LblAttrs`（y −82..−40），描述区下沿相应收至 −116 | `Src/mod/global/Ui/CardDetailsDlg.tscn` |
 | 标题键 | `UI_CARD_DETAILS_DECK_ATTRS` = 「卡组属性加成」/「Deck Attribute Bonus」 | `Resource/Locale/strings.csv` |
-| 单测 | 取键/回落、展示顺序、带符号文案与空值 | `Tests/kemo_card.Ui.Tests/AttributeLabelsTests.cs` |
+| 单测 | 取键/回落、展示顺序、带符号文案与空值 | `Tests/kemo_card.Ui.Tests/Codex/AttributeLabelsTests.cs` |
 
 > 新增/修改 `Resource/Locale/strings.csv` 后必须让 Godot 重新导入，否则运行时读到的还是旧的
 > `strings.zh_CN.translation` / `strings.en.translation`（界面上直接显示原始键名）；本地验证用
@@ -387,7 +387,7 @@ ToastService.Show("UI_COMBAT_COMMAND_FAILED", reason);   // 格式化占位符 {
 | 角色详情绑定 | `BindActiveSkills`：`Block(...)`（含标题）；无主动技时整块隐藏 | `Src/mod/global/Ui/CharacterDetailsDlg.cs` |
 | 只读卡组界面绑定 | `RefreshActiveSkill`：左栏 `ActiveSkillBox`（SunkenContainer，内部滚动，在 `PassiveBox` 之上），条目之间空行分隔；无主动技时整块隐藏 | `Src/mod/run/Ui/RunCharacterDeckDlg.cs`、`.tscn` |
 | 悬停摘要 | `CharacterSummaryBuilder.BuildSkillText` 先列主动技（`StripRichText` 去 BBCode），再保留扁平 `skillRefs` 的旧行为 | `Src/mod/global/Ui/CharacterSummaryBuilder.cs` |
-| 单测 | 名称/门槛/描述、逐档累计、解析不到的档位、空链、整块标题 | `Tests/kemo_card.Ui.Tests/ActiveSkillTextBuilderTests.cs`、`CharacterSummaryBuilderTests.cs` |
+| 单测 | 名称/门槛/描述、逐档累计、解析不到的档位、空链、整块标题 | `Tests/kemo_card.Ui.Tests/Codex/ActiveSkillTextBuilderTests.cs`、`CharacterSummaryBuilderTests.cs` |
 
 ---
 

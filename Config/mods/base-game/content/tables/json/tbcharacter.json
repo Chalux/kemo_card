@@ -423,8 +423,7 @@
     ],
     "race": "Astronomy, Calamity",
     "maxEnergy": 8,
-    "initialEnergy": 3,
-    "disabled": true
+    "initialEnergy": 3
   },
   {
     "id": "fomalhaut",
@@ -1417,8 +1416,7 @@
     ],
     "race": "Fantasy, God",
     "maxEnergy": 8,
-    "initialEnergy": 3,
-    "disabled": true
+    "initialEnergy": 3
   },
   {
     "id": "xuanming",

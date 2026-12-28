@@ -13,13 +13,13 @@ uniform float bomb_radius[6];
 uniform float bomb_progress[6];
 uniform vec4 bomb_col[6] : source_color;
 
+const int MAX_LASERS = 8;
 uniform int laser_count = 0;
-uniform vec2 laser_start[4];
-uniform vec2 laser_end[4];
-uniform float laser_half_width[4];
-uniform float laser_progress[4];
-uniform float laser_sweep[4];
-uniform vec4 laser_col[4] : source_color;
+uniform vec2 laser_start[MAX_LASERS];
+uniform vec2 laser_end[MAX_LASERS];
+uniform float laser_half_width[MAX_LASERS];
+uniform vec2 laser_phase[MAX_LASERS];
+uniform vec4 laser_col[MAX_LASERS] : source_color;
 
 float hash21(vec2 p) {
     vec3 h = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -45,13 +45,6 @@ float fbm(vec2 p) {
 float ease_out_cubic(float t) {
     float inv = 1.0 - clamp(t, 0.0, 1.0);
     return 1.0 - inv * inv * inv;
-}
-
-float segment_distance(vec2 p, vec2 a, vec2 b, out float along_t) {
-    vec2 ab = b - a;
-    float denom = max(dot(ab, ab), 0.0001);
-    along_t = clamp(dot(p - a, ab) / denom, 0.0, 1.0);
-    return length(p - (a + ab * along_t));
 }
 
 void fragment() {
@@ -106,64 +99,77 @@ void fragment() {
         out_col += vec3(1.65, 1.42, 0.95) * (crisp_ring * fade + inner_ring * 0.8);
     }
 
-    // 2. 湍流镭射光束 / 全盘能量光幕
-    for (int i = 0; i < 4; i++) {
+    // 2. 镭射：起射星芒、移动波前、撞边冲击圈和收束余辉。
+    vec3 lasers = vec3(0.0);
+    for (int i = 0; i < MAX_LASERS; i++) {
         if (i >= laser_count) {
             break;
         }
-        float t = clamp(laser_progress[i], 0.0, 1.0);
-        if (t >= 1.0) {
+        vec2 origin = laser_start[i] * size;
+        vec2 axis = laser_end[i] * size - origin;
+        float span = max(length(axis), 1.0);
+        vec2 dir = axis / span;
+        vec2 offset = px - origin;
+        float x = dot(offset, dir);
+        float y = dot(offset, vec2(-dir.y, dir.x));
+        float d = abs(y);
+        float sweep = laser_phase[i].x;
+        float release = laser_phase[i].y;
+        float front = x - span * sweep;
+        bool full = laser_half_width[i] < 0.0;
+        float width = full ? min(size.x, size.y) * 0.16 : max(laser_half_width[i], 2.5);
+        float radius = clamp(width * 0.85, 9.0, 48.0);
+
+        // 撞钉在事件到达时立即点亮，先以细光丝标明整条路径，再由波前覆盖。
+        vec3 tint = laser_col[i].rgb;
+        if (front >= 0.0 && d < 2.0) {
+            lasers = max(lasers, tint * (1.0 - smoothstep(0.0, 1.8, d)) * 0.4);
+        }
+        // 普通束只在光带和波前附近采样噪声，八向齐射时跳过大片空白区域。
+        if ((!full && d > max(width * 1.65, radius * 2.4)) || front > radius * 1.4) {
             continue;
         }
-        float sweep = clamp(laser_sweep[i], 0.0, 1.0);
-        float fade = (1.0 - t) * (1.0 - t);
-        vec3 base_c = laser_col[i].rgb;
-        vec2 a = laser_start[i] * size;
-        vec2 b = laser_end[i] * size;
-        vec2 head = mix(a, b, ease_out_cubic(sweep));
+        vec3 hot = mix(tint, vec3(1.0), 0.82);
+        float fade = 1.0 - release;
+        float energy = fade * fade;
+        float head_dist = length(vec2(front, y));
+        float pulse = 1.0 - smoothstep(0.0, 0.52, release);
+        float bloom = exp(-head_dist * 3.2 / radius);
+        float glint = exp(-abs(front) * 0.65 - d * 1.8 / radius);
+        vec3 beam = (tint * bloom * 1.65 + hot * glint * 1.8) * pulse;
 
-        float along = 0.0;
-        float dist = segment_distance(px, a, head, along);
-        vec2 dir = normalize(b - a + vec2(0.0001, 0.0));
-        float total_len = max(length(b - a), 1.0);
-        float axial_coord = dot(px - a, dir);
-        vec2 perp = vec2(-dir.y, dir.x);
-        float signed_d = dot(px - a, perp);
-
-        float hw = laser_half_width[i];
-        bool is_full = hw <= 0.0;
-        float beam_hw = is_full ? max(size.x, size.y) * 0.6 : max(hw, 6.0);
-
-        if (is_full) {
-            float sweep_mask = 1.0 - smoothstep(length(head - a) - 24.0, length(head - a) + 32.0, axial_coord);
-            float stripe = fbm(vec2(signed_d * 0.032, axial_coord * 0.012 - time * 10.0));
-            out_col += base_c * (0.20 + 0.28 * stripe) * fade * sweep_mask;
-        }
-
-        if (sweep > 0.001) {
-            // 沿束轴高速流动的等离子条纹
-            float streak = fbm(vec2(axial_coord * 0.016 - time * 16.0, signed_d * 0.09 + float(i) * 3.1));
-            float outer_field = exp(-(dist * dist) / max(beam_hw * beam_hw * 0.42, 16.0));
-            float core_hw = is_full ? max(8.0, min(size.x, size.y) * 0.028) : clamp(beam_hw * 0.20, 3.0, 14.0);
-            float core = exp(-(dist * dist) / max(core_hw * core_hw * 0.48, 4.0));
-
-            out_col += base_c * outer_field * (0.55 + 0.55 * streak) * fade;
-            out_col += mix(base_c, vec3(1.85, 1.85, 1.95), 0.78) * core * (1.0 - t) * 1.45;
-
-            // 双侧约束电弧边界（仅有限宽激光）
-            if (!is_full) {
-                float edge_offset = beam_hw * (0.86 - 0.34 * t) + (streak - 0.5) * 8.0 * detail;
-                float edge_line = exp(-abs(abs(signed_d) - edge_offset) / 2.2);
-                float end_mask = step(-4.0, axial_coord) * (1.0 - smoothstep(length(head - a) - 4.0, length(head - a) + 16.0, axial_coord));
-                out_col += mix(base_c, vec3(1.4), 0.45) * edge_line * end_mask * fade * 0.9;
+        if (sweep > 0.0 && (full || d < width * 1.65)) {
+            float travel = sweep + release * 2.5;
+            float mask = 1.0 - smoothstep(-3.0, 3.0, front);
+            float flow = noise2(vec2(x * 0.023 - travel * 8.0, y * 0.23));
+            float front_light = exp(-abs(front) / max(2.0, radius * 0.16)) * pulse;
+            if (full) {
+                // 全屏档把亮度留给横贯盘面的波前，光幕后仍能看清撞钉。
+                beam += tint * ((0.055 + 0.13 * flow) * energy * mask + front_light * 0.52);
+            }
+            if (d < width * 1.65) {
+                float w = max(1.5, width * (1.0 - 0.84 * smoothstep(0.06, 0.95, release)));
+                float r = d / w;
+                float core_w = clamp(w * 0.095, 0.85, 6.0);
+                float core = 1.0 - smoothstep(core_w * 0.35, core_w * 1.45, d);
+                float halo = exp(-r * 3.6);
+                float body = (1.0 - smoothstep(0.68, 1.06, r)) * (0.038 + flow * flow * 0.23);
+                float edge = abs(d - w + (flow - 0.5) * min(w * 0.12, 3.0) * detail);
+                float rim = exp(-edge * 0.88) * smoothstep(2.0, 9.0, w) * (0.18 + 0.35 * flow);
+                beam += tint * (halo * 1.25 + body + rim * detail) * energy * mask;
+                beam += hot * core * mask * fade * 1.65;
+                beam += tint * front_light * (1.0 - smoothstep(0.6, 1.1, r));
             }
         }
-
-        // 前沿扫掠耀斑
-        float head_d = length(px - head);
-        float flare = exp(-head_d / (is_full ? 42.0 : max(beam_hw * 0.55, 18.0)));
-        out_col += mix(base_c, vec3(1.9, 1.9, 2.0), 0.65) * flare * fade * 1.3;
+        if (release > 0.0) {
+            float ring_r = radius * (0.22 + 1.8 * ease_out_cubic(release));
+            float ring = exp(-abs(head_dist - ring_r) * 0.75);
+            beam += tint * ring * energy * detail * 0.78;
+        }
+        // 交叉处保留各色高光，避免反向重合的光束把整条轨迹叠成白块。
+        lasers = max(lasers, beam);
     }
+    out_col += lasers;
 
     // 3. 高连击过载边焰（收窄并克制亮度，保持盘面常态干净）
     if (overdrive > 0.01 && detail > 0.01) {

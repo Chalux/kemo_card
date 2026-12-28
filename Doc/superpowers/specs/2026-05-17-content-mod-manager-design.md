@@ -66,14 +66,13 @@ Src/frame/content/              # 通用发现/规划/启动引导/接口（Kemo
   ContentModDiscovery.cs
   ContentModActivationPlanner.cs
   ContentModBootstrap.cs
-  IContentModUserNotifier.cs / Null*
-  IContentModLogger.cs / Null*
+  ContentDataFormat.cs
+  FlagsEnumJsonConverter.cs
   IContentModTranslationLoader.cs / Null*
   ModSkipReason.cs
 Src/domain/content/             # 游戏定义加载/合并/注册表/DTO/校验（KemoCard.Domain.Content）
   ContentCategory.cs
   ContentModLoader.cs
-  ContentDataFormat.cs
   LubanTableConverter.cs
   ContentRegistryMerger.cs
   ContentRegistryMergeResult.cs
@@ -83,17 +82,20 @@ Src/domain/content/             # 游戏定义加载/合并/注册表/DTO/校验
   ModDefinitionsBundle.cs
   ContentModPipeline.cs
   ContentLoadReport.cs
+  IContentEffectScriptHost.cs / Null*
+  IContentModUserNotifier.cs / Null*
+  IContentModLogger.cs / Null*
   AppLogContentModLogger.cs
   BundledContentModStager.cs
   GodotContentModTranslationLoader.cs
-  validation/ContentDefinitionValidator.cs
+  validation/                    # ContentDefinitionValidator 6 个分部文件 + ContentSynchronousCycleValidator + SyncCycleGraphBuilder
   definitions/                   # 各内容 DTO
   keywords/                      # 词条提示（展示侧）
 
-Tests/kemo_card.Ui.Tests/
+Tests/kemo_card.Ui.Tests/Content/
   ContentMod*Tests.cs
-  ContentRegistryMergerTests.cs
   GameDefinitionRegistry*Tests.cs
+  ValidatorAndUtilsHardeningTests.cs
   ...
 ```
 
@@ -313,7 +315,7 @@ public interface IContentModUserNotifier
 
 ## 9. 测试策略
 
-放在 `Tests/kemo_card.Ui.Tests/`（纯 CLR，不实例化 Godot 控件），覆盖：
+放在 `Tests/kemo_card.Ui.Tests/Content/`（纯 CLR，不实例化 Godot 控件），覆盖：
 
 | 用例 | 断言 |
 |------|------|
@@ -331,7 +333,7 @@ public interface IContentModUserNotifier
 
 ## 10. 明确不做
 
-与 §1.2 非目标同源：独立 `KemoCard.Core` 程序集、Mod 压缩包 / Workshop / Run 内热切换、主菜单 Mod 列表面板的具体 UI 均不做；另加两条：可选依赖的内容占位替换逻辑；为尚未到来的「新内容类别」预抽象样板（加类别时再收拢）。
+与 §1.2 非目标同源：Mod 压缩包 / Workshop / Run 内热切换、主菜单 Mod 列表面板的具体 UI 均不做；另加两条：可选依赖的内容占位替换逻辑；为尚未到来的「新内容类别」预抽象样板（加类别时再收拢）。（注：框架层已按 §1.2 拆为独立纯 .NET 工程 `Src/frame/build/{Core,Luban,Scripting}`。）
 
 ---
 
@@ -825,7 +827,7 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 ### 15.4 稀有度档名收敛（原 §12.1）
 
 `ERarity` 收敛为 `Common` / `Special`（原 Uncommon）/ `Rare` / `Exclusive`（原 Epic）/ `Legendary`。
-卡框资源路径同步为 `Resource/Assets/CardFrame/{Common,Special,Rare,Exclusive,Legendary}.png`；
+卡框视觉现由 Arcade 主题资源（`Resource/Asset/Ui/Arcade/` + `kemo_theme.tres`）与卡牌着色器统一承载（原 `Resource/Assets/CardFrame/` 已移除）；
 出货内容里 8 张专属卡已从 `Epic` 迁到 `Exclusive`。
 
 生效清单见本文 §13.4.1 的 `ERarity` 行。
@@ -925,3 +927,9 @@ content/tables/bin/tbcharacter.bytes / tbenemy.bytes / tbbattle.bytes / tbevent.
 - 示例：
   - 主动技：`敌方单体3回合[受到普攻伤害+100%，防御变为0]；己方全体1回合[所有弹珠结算完毕后，发射激烈镭射（正下）]。`
   - 被动：`己方全体[每2次弹珠结算后，发射红元素镭射（左斜下+右斜下）]。`
+
+### 21.4 角色重做数值基线与补充文案口径（2026-12-23）
+
+- **数值基线**：倍率统一按 `25%` 步进；`100%` 属性与固定值按 `100% = 8` 换算；卡牌费伤基准 `1E = 4 + 50%`、`2E = 8 + 100%`、`3E = 16 + 200%`；额外弹珠 `2E = +1`、`3E = +2`；4 槽被动解锁顺序固定为 `[p1, p3, p2, p4]`（对应 `[1★核心, 1★阵营领航, 2★质变, 2★体系放大]`）。
+- **文案补充**：`渐强N` 省略 `≥`；`CP加速+X`；`C伤`（C 技伤害）；词条超链接统一写 `[url=kw:<id>][词条][/url]`。
+- **已登记新词条**（首批与第二批）：`glacial_dragon_might`（冰龙威压）、`crimson_pact`（赤契）、`blessing`（祝福）、`lightweight`（轻盈）、`elation`（欢愉）、`mirror`（镜面）、`sacrifice`（献祭）、`leap`（跃迁）。

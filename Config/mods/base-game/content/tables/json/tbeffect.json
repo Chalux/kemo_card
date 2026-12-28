@@ -910,7 +910,7 @@
   {
     "id": "eta_cn_base",
     "kind": "GainOrb",
-    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":2}",
+    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":1}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -922,7 +922,7 @@
     "conditions": [
       {
         "kind": "OrbQueueCount",
-        "paramsJson": "{\"min\":4}"
+        "paramsJson": "{\"max\":4}"
       }
     ],
     "tags": [],
@@ -939,7 +939,7 @@
   {
     "id": "eta_erosion_dot",
     "kind": "DetonateBuff",
-    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"damagePerStack\":10,\"attackScalePerStack\":0,\"damageKind\":\"Elemental\",\"element\":\"Green\",\"consume\":false}",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"damagePerStack\":10,\"attackScalePerStack\":0,\"damageKind\":\"Elemental\",\"element\":\"Green\",\"category\":\"Dot\",\"consume\":false}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -971,7 +971,7 @@
   {
     "id": "eta_p1_green_erosion",
     "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"stacks\":1}",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"stacks\":2}",
     "conditions": [
       {
         "kind": "OrbTriggered",
@@ -3198,6 +3198,114 @@
     "kind": "ApplyBuff",
     "paramsJson": "{\"buffId\":\"xuanming_p4_low_hp\",\"hookTargets\":\"self\"}",
     "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "eta_p4_starburst_orbs",
+    "kind": "GainOrb",
+    "paramsJson": "{\"orbTypeId\":\"green\",\"count\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "morpheus_nw_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":24,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "morpheus_nw_stance",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"morpheus_nw_taunt_def\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "morpheus_nw_blessing_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":2,\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":4}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "morpheus_p1_high_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":8,\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "PlayedCardCostAtLeast",
+        "paramsJson": "{\"cost\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "morpheus_p1_break_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "morpheus_p2_mirror",
+    "kind": "ModifyCardCost",
+    "paramsJson": "{\"scope\":\"handrandom\",\"count\":1,\"grantMirror\":true,\"minCost\":3}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "morpheus_p2_def_down",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"morpheus_p2_def_debuff\",\"hookTargets\":\"allEnemies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "morpheus_p2_proc",
+    "kind": "ChainEffects",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "morpheus_p2_mirror"
+      },
+      {
+        "effectId": "morpheus_p2_def_down"
+      }
+    ]
+  },
+  {
+    "id": "morpheus_p4_apply_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"morpheus_p4_aura\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "morpheus_p4_mirror_shield",
+    "kind": "GainShield",
+    "paramsJson": "{\"amount\":12,\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "PlayedCardHasMirror"
+      }
+    ],
     "tags": [],
     "effectRefs": []
   }

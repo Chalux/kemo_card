@@ -2,7 +2,7 @@
 
 > Agent 请先读 [AGENT.md](AGENT.md)。本文列出活规格、进行中计划、导读与归档入口。
 
-**最后修订**：2026-12-24（新增框架代码全面审查记录）
+**最后修订**：2026-12-27（归档已完成计划与历史审查记录，同步框架拆分与活规格）
 
 ---
 
@@ -23,10 +23,7 @@
 
 ## 进行中计划（`Doc/superpowers/plans/`）
 
-- [首批屏蔽角色重做](superpowers/plans/2026-12-23-character-rework-01.md)（参宿四、卡特、克鲁克斯、克罗塞尔）。已完成实现、导出与全量测试（1560/1560），已解除屏蔽。
-- [第二批屏蔽角色重做](superpowers/plans/2026-12-23-character-rework-02.md)（丘比特、德古拉、爱因斯坦、恩尼格玛）。已完成实现、导出与全量测试（1647/1647），已解除屏蔽。
 - [第三批：剩余 20 名屏蔽角色重做设计稿](superpowers/plans/2026-12-23-character-rework-03-remaining-20.md)（海山二等 20 人，分 5 组）。首版设计与文案已更新，仍保持 `disabled: true`，待逐组审阅确认后实现。
-- [2026-11-30-combat-flow-audit-and-alignment-implementation-plan.md](superpowers/plans/2026-11-30-combat-flow-audit-and-alignment-implementation-plan.md)：战斗全链路审查与对齐，仍有未落地任务。
 
 新计划放此目录；完成后 `git mv` 至归档并更新引用。
 
@@ -47,17 +44,23 @@
 
 - 规格归档：[archive/superpowers/specs/](archive/superpowers/specs/)
 - 计划归档：[archive/superpowers/plans/](archive/superpowers/plans/)
+- 审查归档：[archive/reviews/](archive/reviews/)
 
 仍常被引用的归档文档：
 
 - [单机三人队与即时出牌重构决策](archive/superpowers/specs/2026-11-18-single-player-refactor-decisions.md)、[弹珠阶段与轮值普攻设计](archive/superpowers/specs/2026-11-23-marble-phase-design.md)：规则已并入总规格与战斗规格
+- [首批屏蔽角色重做](archive/superpowers/plans/2026-12-23-character-rework-01.md)、[第二批屏蔽角色重做](archive/superpowers/plans/2026-12-23-character-rework-02.md)：引擎原语已并入战斗规格 §15.18，数值与文案口径已并入内容规格 §21.4
+- [战斗全链路审查与对齐计划](archive/superpowers/plans/2026-11-30-combat-flow-audit-and-alignment-implementation-plan.md)：P0/P1/T1–T14 已于提交 `b546b1c` 落地
+- [框架拆分重构改动审阅报告](archive/reviews/2026-12-27-frame-split-diff-review.md)：确认项已于提交 `91ad87e` 修复并验证通过
 - [种族玩法与全角色重构设计](archive/superpowers/plans/2026-12-07-race-and-character-refactor-design.md)
 - [弹珠与撞钉颜色及治疗 Count 设计](archive/superpowers/plans/2026-12-03-marble-color-and-heal-design.md)
 - [战斗规格对齐交接](archive/superpowers/plans/2026-07-28-combat-spec-alignment-handoff.md)
 
 ## 审查记录（`Doc/reviews/`）
 
-[战斗审查](reviews/2026-10-06-combat-audit.md)、[Git 差异复查](reviews/2026-10-06-git-diff-review.md)、[UI 框架审查](reviews/2026-10-06-ui-framework-audit.md)、[UI 框架复查](reviews/2026-10-18-ui-framework-review.md)、[文档与代码一致性审查](reviews/2026-12-11-doc-code-consistency-audit.md)、[弹珠种族机制改动审查](reviews/2026-12-11-marble-race-change-review.md)、[框架代码审查](reviews/2026-12-24-frame-code-audit.md)、[全模块代码审查](reviews/2026-12-24-full-module-code-review.md)；真实 Godot 节点检查入口见 [headless 回归说明](../Tests/kemo_card.Ui.Headless/README.md)。
+尚有待办缺口的活跃审查：[文档与代码一致性审查](reviews/2026-12-11-doc-code-consistency-audit.md)；已关闭的历史审查与结果证据已归档至 [archive/reviews/](archive/reviews/)。
+
+验证入口：[FrameSmoke 独立迁移冒烟](../Tests/FrameSmoke/run.ps1)、[headless 回归说明](../Tests/kemo_card.Ui.Headless/README.md)。
 
 ## 维护
 

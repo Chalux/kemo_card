@@ -5,6 +5,7 @@ using KemoCard.Frame.Content;
 using KemoCard.Domain.Content;
 using KemoCard.Domain.Content.Definitions;
 using KemoCard.Domain.Content.Keywords;
+using KemoCard.Domain.Gas;
 using KemoCard.Frame.UI;
 using KemoCard.Frame.UI.Def;
 using KemoCard.Mod.Global.Def;
@@ -16,7 +17,7 @@ namespace KemoCard.Mod.Global.Ui.Comp;
 
 public partial class BaseCardItem : Control
 {
-    /// <summary>卡面设计尺寸：所有子节点都按这个尺寸排版，宿主只能等比缩放，不能改尺寸。</summary>
+    /// <summary>卡面设计尺寸。宿主可分配更大的矩形，内部卡面会等比缩放并居中。</summary>
     public static readonly Vector2 DesignSize = new(160f, 208f);
 
 
@@ -59,6 +60,7 @@ public partial class BaseCardItem : Control
 
     [Export] private Label _owner = null!;
     [Export] private Label _effect = null!;
+    [Export] private RichTextLabel _stats = null!;
 
     [Export] private Control? _body;
     [Export] private Control? _cardFacePanel;
@@ -174,7 +176,7 @@ public partial class BaseCardItem : Control
             ApplyOwnerBadge();
     }
 
-    /// <summary>卡牌布局固定，宿主仅通过 Scale 等比缩放。</summary>
+    /// <summary>布局至少保留一张原始大小的卡面。</summary>
     public override Vector2 _GetMinimumSize() => DesignSize;
 
     public override void _Process(double delta)
@@ -390,6 +392,8 @@ public partial class BaseCardItem : Control
         SetOverlay(null);
         SetSynergyHighlight(Colors.Transparent, 0f);
         _effect.Text = "";
+        AttributeIcons.BindContributions(_stats,
+            card?.Stats is { } stats ? AttributeContributionMapper.MapCardStats(stats) : null, compact: true);
         _ownerName = null;
         _owner.Visible = false;
 

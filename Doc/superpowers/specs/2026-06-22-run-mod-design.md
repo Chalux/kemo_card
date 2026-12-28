@@ -2,13 +2,13 @@
 
 > 2026-11-19 更新。Run 已移除潜能池和槽位分配。旧 v5 物品保持原位，库存扩为五槽，遗物停止投放。战斗内即时出牌 / 弹珠阶段见[战斗规格](2026-07-21-combat-system-design.md)；单机三人队规则已并入[总规格](2026-05-11-kemo-card-design.md)，原[重构决策](../../archive/superpowers/specs/2026-11-18-single-player-refactor-decisions.md)已归档。
 >
-> **2026-12-11 阅读提示（全文唯一，其余章节不再重复）**：本文中「联机 / 多人 / 槽位控制权 / 联机奖励分叉」相关正文已随单机重构整体移除 —— 代码里 `IsMultiplayer` / `SlotOwnership` / `PlayerControllers` / `TransferGold` / `IPotentialProposalApprover` / `RunSlotOwnershipChanged` 均已不存在，对应章节只保留标题与一行说明；「团体潜能（§13）」已由**局内星级**取代（见[总规格 §4.5.2](2026-05-11-kemo-card-design.md)）；「旧药水与遗物」相关旧表述已停用。历史实现见 `Doc/archive/superpowers/specs/`。现行权威：五槽共享消耗品、存档 v5（`RunDto`）、队伍编辑以[总规格 §4.5–§4.7](2026-05-11-kemo-card-design.md)与本文现行章节为准。
+> **2026-12-11 阅读提示（全文唯一，其余章节不再重复）**：本文中「联机 / 多人 / 槽位控制权 / 联机奖励分叉」相关正文已随单机重构整体移除 —— 代码里 `IsMultiplayer` / `SlotOwnership` / `PlayerControllers` / `TransferGold` / `IPotentialProposalApprover` / `RunSlotOwnershipChanged` 均已不存在，对应章节只保留标题与一行说明；「团体潜能（§13）」已由**局内星级**取代（见[总规格 §4.5.2](2026-05-11-kemo-card-design.md)）；「旧药水与遗物」相关旧表述已停用。历史实现见 `Doc/archive/superpowers/specs/`。现行权威：五槽共享消耗品、存档 v6（`RunDto.CurrentSchemaVersion = 6`）、队伍编辑以[总规格 §4.5–§4.7](2026-05-11-kemo-card-design.md)与本文现行章节为准。
 
 **日期**：2026-06-22
 **最后修订**：2026-12-11（精简：删除联机 / 潜能等已移除实现的历史正文，压缩过程性记录与重复叙述；规则语义未变）
 **状态**：已实装（`Src/mod/run/`，`RunMod.FeatureId = "run"`）
 **关系**：服从 [2026-05-11 总规格](2026-05-11-kemo-card-design.md)（玩法边界权威）；战斗相关服从 [2026-07-21 战斗规格](2026-07-21-combat-system-design.md)；内容定义见 [2026-05-17 内容 Mod 管理器规格](2026-05-17-content-mod-manager-design.md)；界面层遵循 [2026-05-15 UI 管理器规格](2026-05-15-ui-manager-design.md)、[2026-09-15 ui-mod-binding 规格](2026-05-15-ui-manager-design.md)、[2026-09-19 UI 主题规格](2026-09-21-global-mod-design.md) 与 [2026-09-21 羊皮纸重设计](2026-09-21-global-mod-design.md)。
-**范围**：Run 域功能 Mod（`Src/mod/run/`，`RunMod.FeatureId = "run"`）的**唯一权威规格** —— 模块结构与架构、生命周期与阶段流转、数据模型与存档 schema v5、奖励分发、队伍编辑、Run 界面流程、存档闭环、ESC 系统菜单、五槽共享消耗品与商店 / 事件结算。
+**范围**：Run 域功能 Mod（`Src/mod/run/`，`RunMod.FeatureId = "run"`）的**唯一权威规格** —— 模块结构与架构、生命周期与阶段流转、数据模型与存档 schema v6、奖励分发、队伍编辑、Run 界面流程、存档闭环、ESC 系统菜单、五槽共享消耗品与商店 / 事件结算。
 **非范围**：战斗规则（阶段机 / SharedHp / 伤害与治疗公式 / 即时出牌 / 弹珠阶段 / Buff 运行时）归 [2026-07-21 战斗规格](2026-07-21-combat-system-design.md)；产品 / 单机三人队 / 角色池 / 奖励边界归 [2026-05-11 总规格](2026-05-11-kemo-card-design.md)；**词典（Glossary）**界面与词条目录归 Global 功能规格；UI 管理器与场景约定归 [2026-05-15 UI 管理器规格](2026-05-15-ui-manager-design.md)；Toast 组件本身归 [2026-09-21 Global 规格](2026-09-21-global-mod-design.md)。
 
 ## 本文承载的下级规格（2026-09-21 合并并归档）
@@ -50,7 +50,7 @@ Src/mod/run/
 │   └── RunSaveService.cs      # Run存档的序列化/反序列化
 │
 ├── reward/
-│   └── RunRewardDistributor.cs # 奖励分发逻辑
+│   └── RunRewardDistributor.cs # 奖励分发逻辑（计划中，尚未实现，见 §5）
 │
 ├── Ui/
 │   ├── StorySelectDlg.cs/.tscn  # 选故事界面（Dialog）
@@ -79,7 +79,7 @@ RunMod (BaseMod)
          └── EventFlags      ── 该槽位的事件标记
 
 ActiveParty 是计算属性：
-  PlayerStates[0..3].ActiveCharacter   ── 全部4个必须非null才能进入战斗
+  ActiveParty 是计算属性：PlayerStates[0..2].ActiveCharacter ── 至少 1 名非 null 即可进入战斗
 ```
 
 **金币存储规则**：全队共享，存 `RunMod.SharedGold`（联机按槽位分账的方案已移除，历史见归档）。
@@ -92,7 +92,7 @@ ActiveParty 是计算属性：
 RunController (编排者)
 ├── → RunMod (数据持有)
 ├── → RunSaveService (持久化)
-├── → RunRewardDistributor (奖励逻辑)
+├── → RunRewardDistributor (奖励逻辑，尚未实现)
 └── → CombatSimulationFactory.TryCreate() (创建战斗)
 
 RunController 是 Run 的唯一对外入口，所有操作通过它进行。
@@ -501,7 +501,7 @@ public sealed class RunController : BaseController<RunMod>
 
 **CreateRun：**
 1. `RunId = Guid.NewGuid()`；固化 `StoryId`（未提供合法故事脚本 id → 拒绝创建）
-2. `RunSeed = rng.RunSeed`（`HostRng` 暴露构造时传入的 seed；**手写 seed 语义**：UI 用用户输入 seed 构造 `HostRng`，`>= 0` 原样落库；`-1` 随机时由上层以随机值构造）；`MaxRing` 缺省取 `RunConstants.DefaultMaxRings`
+2. `RunSeed = rng.Seed`（`HostRng` 暴露构造时传入的 seed；**手写 seed 语义**：UI 用用户输入 seed 构造 `HostRng`，`>= 0` 原样落库；`-1` 随机时由上层以随机值构造）；`MaxRing` 缺省取 `RunConstants.DefaultMaxRings`
 3. 清空共享金币 / 道具 / 地图 / 保留事件 / 已历战斗 / 共享修饰；**不预置角色池**（`candidates` 当前只做非空校验、不消费；角色由故事脚本与中途奖励填充，见总规格 §4.5.4）
 4. `Phase = Event`，`CurrentRing = 1`，随后自动保存
 
@@ -552,7 +552,7 @@ public sealed class RunController : BaseController<RunMod>
 
 | 步骤 | 界面 | 行为 |
 |---|---|---|
-| 1 | 主菜单「新游戏」 | 打开选故事 Dialog（`Src/mod/run/Ui/StorySelectDlg`） |
+| 1 | 主菜单「新游戏」 | 打开选故事 Dialog（`Src/mod/run/Ui/StorySelectDlg.cs` / `.tscn`） |
 | 2 | 选故事 | 列表 = `GameDefinitionStore.Stories` 全量；按 `StoryDto.unlock` + Persistent 条件求值判定可玩；**未通过可选中预览详情，但确定按钮不可用**；右侧显示故事名 / 作者 / 所属 Mod（Registry owner）/ 模式 / 描述，未满足条件时显示条件提示。模式取 `StoryDto.singlePlayerOnly`（`UI_STORY_MODE_SINGLE` / `UI_STORY_MODE_COOP`）——**历史残留字段，无联机实现** |
 | 3 | 选故事 · Seed | 输入默认 `-1`（随机），`>= 0` 视为手写 seed（精确成为 `RunSeed`） |
 | 4 | 确定 | `RunRuntime.CreateNew(storyId, seed, candidates)`（`candidates` 暂空）→ 关闭选故事 → 打开 Run 主界面 Window（`RunMainWin`） |
@@ -940,7 +940,7 @@ CombatWin
 |---|---|---|
 | `HpBarCmp` | 当前 / 最大 + 进度条；`AnimateTo(value)` 供动画过渡 | — |
 | `BuffListCmp` / `BuffIconCmp` | `BuffContainer.Visible` 的图标（`iconPath` 缺失回落短名）、层数、剩余回合 | 悬停显示名字 / 描述（BBCode 渲染，`[url=kw:id]` 关键词高亮）/ 剩余时间（按 `durationType` 分派文案）/ 层数「当前 / 上限」（无上限或可无限叠显示 ∞）；描述引用的关键词效果以附加块列在下方（`KeywordTipService.BuildKeywordEffectTips`）（`ShowCustomTips`） |
-| `PartyMemberCmp` | 名字、攻击 / 防御、回复量、护盾、已确认标记、本回合普攻/追打标识、**嘲讽 Crosshair**、**已标记卡牌条**（右侧浮层） | 点击切换操控（仅有权控制的槽位；无权 / 播放期禁用）；**悬停：该角色主动技**（每一档 + 当前可释放档高亮）；**常驻「释放」按钮，未准备好或当前不可操作时灰显**（二次确认后释放） |
+| `PartyMemberCmp` | 名字、攻击 / 防御、回复量、护盾、本回合普攻/追打标识、**嘲讽 Crosshair** | 点击切换操控（播放期禁用）；**悬停：该角色主动技**（每一档 + 当前可释放档高亮）；**常驻「释放」按钮，未准备好或当前不可操作时灰显**（二次确认后释放） |
 | `AllyUnitCmp` | 边框 + `CharacterPresenter`（有 `presentation` 播序列帧，否则立绘 / 空白）；当前操控 / 已确认 / 合法目标高亮；**嘲讽 Crosshair** | 选目标态点击 = 选为目标；`MoveTo/ReturnHome/Play(anim)` 由动画驱动 |
 | `EnemyUnitCmp` | 边框占位（**预留** `BindPresentation(CharacterPresentationDto?)`，`EnemyDto` 暂无字段）+ 常驻 `HpBarCmp` + 下一行动意图（技能名/行动计数，悬停查看技能说明）+ `BuffListCmp` + **嘲讽 Crosshair**；合法目标高亮；**阵亡即退场**（淡出到全透明后隐藏，存活敌人自动重排，2026-09-26） | 悬停：名字 / 种族·定位 / 剩余生命 / 攻击 / 防御；点击 = 选为目标 |
 | `OrbQueueCmp` | 7 球位 FIFO 上色 + `n/7` + 提示 + 触发按钮；**悬停球位**：球名 + 触发效果（与词典共用同一份正文键 `UI_GLOSSARY_ORB_BODY_*`）+ 产球者（`CombatOrbTips`；产球者取 `OrbInstance.ProducerIndex`，无产球者回落「触发时按全队最高攻击者」） | 触发 → `TriggerOrbsCommand` |
@@ -994,7 +994,7 @@ CombatWin
   - 单击单体指向牌进入 `PickTarget`，再点合法单位出牌。单击自动选目标的牌直接出牌。
   - 拖动单体指向牌时显示瞄准箭头，在合法单位上松手出牌。自动选目标的牌跟随指针，在中央战场松手出牌。拖回手牌、在无效位置松手、右键或 Esc 均取消。出牌指令携带原牌的拥有者、槽位和运行时实例 ID。
   - 再点同一张 / 点别的牌 / ESC / 切换角色 → 清待出牌态。
-- **确定按钮**：当前角色未确认 → `ConfirmCharacterCommand`；已确认 → 显示「取消确认」→ `UnconfirmCharacterCommand`。
+- **回合结束 / 提前结束弹珠按钮**：玩家阶段提交结束回合进入弹珠阶段；弹珠阶段允许提前结束弹珠结算（原 `ConfirmCharacterCommand` / `UnconfirmCharacterCommand` 已随即时出牌废止）。
 - **播放锁**：`InputLocked` 为真时手牌 / 单位 / 确定 / 触发球全部禁用，暂停可用。
 - 命令失败（`CombatApplyResult.Error`）一律 Toast，不弹窗。
 
@@ -1033,5 +1033,5 @@ CombatWin
 - 地图生成时确定奖励类型和单定位卡包的定位，路线节点直接显示这些信息；`ERole` 当前有 **3 个非 None 定位**（主攻 / 防御 / 治疗），全定位卡包抽取 5 张，不保证每定位各一张。卡包全部领取，按卡牌定位自动进入对应定位卡池，包内不重复；进入战斗时合并进同定位角色卡组。
 - 卡包只抽非专属、非隐藏卡，按升级链只投放最低 ID。未持有可抽；已持有且仍有下一阶可抽；已满级或无升级链的已持有卡排除。领取可升级重复卡时解锁下一阶，定位卡池保留最高阶，旧阶卡自动替换；不再提供手动低阶卡编辑。
 - 进入节点时从当前合法卡池抽取具体卡牌；遗物候选逻辑仅保留旧档兼容，不参与现行明文奖励。类型、定位与卡包一起存档，读档不重抽。提交前重新校验，领取只提交一次，卡包失败不部分发奖。
-- 卡池不足以满足完整卡包或奖励无法领取时，明确显示不可用原因并允许跳过节点，不暗改金币、不发半包；当前正式内容尚无非专属卡（88 张卡全部标记为专属），因此卡包奖励在现行内容下通常为空，未来内容定义可直接进入奖励池。
+- 卡池不足以满足完整卡包或奖励无法领取时，明确显示不可用原因并允许跳过节点，不暗改金币、不发半包；当前正式内容尚无非专属卡（136 张卡全部标记为专属），因此卡包奖励在现行内容下通常为空，未来内容定义可直接进入奖励池。
 - 旧 v3 地图转换不再执行：版本不等于 6 的存档直接拒绝加载（见上）。

@@ -88,6 +88,10 @@ public static class CardCostCalculator
             }
         }
 
-        return Math.Max(0, cost);
+        cost = Math.Max(0, cost);
+        if (slot.RuntimeInstanceId is { } rid && simulation.HasMirror(rid))
+            return -cost;
+
+        return cost;
     }
 }

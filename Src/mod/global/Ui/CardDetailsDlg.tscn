@@ -46,12 +46,13 @@ grow_vertical = 2
 
 [node name="BaseCardItem" parent="BaseDlgComp" instance=ExtResource("2_xn1gd")]
 layout_mode = 1
-anchors_preset = 0
+anchor_top = 0.5
+anchor_bottom = 0.5
 offset_left = 32.0
-offset_top = 66.0
-offset_right = 192.0
-offset_bottom = 274.0
-scale = Vector2(1.9, 1.9)
+offset_top = -198.0
+offset_right = 336.0
+offset_bottom = 198.0
+grow_vertical = 2
 ClickAction = 0
 
 [node name="TxtCardName" type="Label" parent="BaseDlgComp"]
@@ -126,7 +127,7 @@ theme_override_font_sizes/font_size = 13
 text = "UI_CARD_DETAILS_DECK_ATTRS"
 vertical_alignment = 1
 
-[node name="LblAttrs" type="Label" parent="BaseDlgComp"]
+[node name="LblAttrs" type="RichTextLabel" parent="BaseDlgComp"]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -138,7 +139,7 @@ offset_right = -32.0
 offset_bottom = -28.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/normal_font_size = 15
 autowrap_mode = 3
 vertical_alignment = 0
 

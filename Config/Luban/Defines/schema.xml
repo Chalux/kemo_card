@@ -219,6 +219,7 @@
         <var name="onChargePegTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onChargePegTriggered"/>
         <var name="onDestructionTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onDestructionTriggered"/>
         <var name="onHealDestructionTriggered" type="(list#sep=|),EffectRef" comment="Buff 钩子 onHealDestructionTriggered"/>
+        <var name="onAnyAllyShieldDepleted" type="(list#sep=|),EffectRef" comment="Buff 钩子 onAnyAllyShieldDepleted"/>
     </bean>
     <bean name="WeightedEventRef">
         <var name="eventId" type="string?" comment="事件 id"/>

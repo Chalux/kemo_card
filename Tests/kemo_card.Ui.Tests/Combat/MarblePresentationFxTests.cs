@@ -13,6 +13,70 @@ namespace KemoCard.Ui.Tests.Combat;
 [TestFixture]
 public sealed class MarblePresentationFxTests
 {
+    [TestCase(EMarbleWaveSize.Small, 240f, false)]
+    [TestCase(EMarbleWaveSize.Normal, 60f, true)]
+    [TestCase(EMarbleWaveSize.XLarge, 100f, true)]
+    public void Wave_fades_throughout_travel_without_restarting_at_walls(EMarbleWaveSize size, float startX, bool bounced)
+    {
+        var board = new MarbleBoard(MarblePhysicsConfig.Default, []);
+        var wave = board.SpawnWave(new MarbleVec(startX, 300f), new MarbleVec(-1f, 0f), size)!;
+        var opacity = MarbleBoardFx.ResolveWaveOpacity(wave);
+        Assert.That(opacity, Is.EqualTo(1f));
+        for (var i = 0; i < 60 && board.ActiveWaves.Count > 0; i++)
+        {
+            var step = board.Step();
+            var next = MarbleBoardFx.ResolveWaveOpacity(wave);
+            Assert.That(next, Is.LessThan(opacity));
+            if (step.Events.OfType<MarbleWaveEndedEvent>().Any())
+            {
+                Assert.That(next, Is.Zero);
+                Assert.That(board.ActiveWaves, Is.Empty);
+            }
+            else
+                Assert.That(next, Is.GreaterThan(0f));
+            opacity = next;
+        }
+        Assert.That(wave.BounceCount > 0, Is.EqualTo(bounced));
+        Assert.That(opacity, Is.Zero);
+    }
+
+    [TestCase(MarbleColor.None, false)]
+    [TestCase(MarbleColor.Pink, true)]
+    public void Wave_contact_scores_and_shows_the_exact_gain_before_the_wave_ends(MarbleColor color, bool heal)
+    {
+        var peg = new MarblePegDefinition("target", new MarbleVec(200, 300), 10, 3, color: color);
+        var board = new MarbleBoard(MarblePhysicsConfig.Default, [peg]);
+        board.SpawnWave(new MarbleVec(150, 300), new MarbleVec(1, 0), EMarbleWaveSize.Small);
+        var fx = new MarbleBoardFx();
+        var orbs = new List<MarbleBoardFx.MarbleEnergyOrbTrigger>();
+        fx.EnergyOrbTriggered = orbs.Add;
+        // 40 像素到钉面。前四步共 37.33，第五步首次接触，浪潮仍在传播。
+        for (var i = 0; i < 4; i++)
+        {
+            var before = board.Step();
+            Assert.That(before.Count + before.HealCount, Is.Zero);
+            Assert.That(before.Events.OfType<MarblePegHitEvent>(), Is.Empty);
+        }
+        var contact = board.Step();
+        fx.ConsumeEvents(contact.Events, null);
+        Assert.That(board.ActiveWaves, Has.Count.EqualTo(1));
+        Assert.That(contact.Events.OfType<MarblePegHitEvent>().Single().Position, Is.EqualTo(new MarbleVec(190, 300)));
+        Assert.That(contact.Events.OfType<MarblePegScoredEvent>().Single().Gained, Is.EqualTo(3));
+        Assert.That(heal ? contact.HealCount : contact.Count, Is.EqualTo(3));
+        Assert.That(heal ? fx.HealTallyDisplay : fx.TallyDisplay, Is.EqualTo(3));
+        Assert.That(fx.Popups, Has.Count.EqualTo(1));
+        Assert.That(orbs.Single().Origin, Is.EqualTo(new MarbleVec(190, 300)));
+        for (var i = 0; i < 16; i++)
+        {
+            var later = board.Step();
+            Assert.That(later.Events.OfType<MarblePegScoredEvent>(), Is.Empty);
+            fx.ConsumeEvents(later.Events, null);
+        }
+        fx.Update(0.05f, null, false, null);
+        Assert.That(orbs, Has.Count.EqualTo(1));
+        Assert.That(board.Count + board.HealCount, Is.EqualTo(3));
+    }
+
     [Test]
     public void Direct_strikes_flash_at_contact_but_secondary_hits_only_light_the_peg()
     {
@@ -172,6 +236,47 @@ public sealed class MarblePresentationFxTests
     }
 
     [Test]
+    public void Laser_sparks_wait_for_the_beam_and_expire_with_the_afterglow()
+    {
+        var fx = new MarbleBoardFx();
+        fx.ConsumeEvents([
+            new MarbleLaserFiredEvent(EMarbleLaserDirection.Right, EMarbleLaserWidth.Normal, MarbleColor.Red,
+                new MarbleVec(520f, 320f), new MarbleVec(0f, 320f), []),
+        ], null);
+        var initial = fx.Sparks.ToArray();
+        Assert.That(initial, Is.Not.Empty);
+        fx.Update(0.02f, null, false, null);
+        Assert.That(fx.Lasers.Single().Sweep, Is.Zero);
+        Assert.That(fx.Sparks.All(s => s.Age < 0f), Is.True);
+
+        for (var i = 0; i < 4; i++)
+            fx.Update(0.02f, null, false, null);
+
+        var laser = fx.Lasers.Single();
+        Assert.That(laser.Sweep, Is.InRange(0.4f, 0.6f));
+        Assert.That(laser.Release, Is.Zero);
+        var headX = laser.StartX + (laser.EndX - laser.StartX) * laser.Sweep;
+        for (var i = 0; i < initial.Length; i++)
+        {
+            var spark = fx.Sparks[i];
+            Assert.That(spark.Age >= 0f, Is.EqualTo(initial[i].X >= headX));
+            if (spark.Age < 0f)
+                Assert.That((spark.X, spark.Y), Is.EqualTo((initial[i].X, initial[i].Y)));
+        }
+
+        for (var i = 0; i < 5; i++)
+            fx.Update(0.02f, null, false, null);
+        Assert.That(fx.Lasers.Single().Sweep, Is.EqualTo(1f));
+        Assert.That(fx.Lasers.Single().Release, Is.Positive);
+        Assert.That(fx.Sparks.All(s => s.Age >= 0f && s.Color == MarbleColor.Red && !s.ForceWhite), Is.True);
+
+        for (var i = 0; i < 16; i++)
+            fx.Update(0.02f, null, false, null);
+        Assert.That(fx.Lasers, Is.Empty);
+        Assert.That(fx.Sparks, Is.Empty);
+    }
+
+    [Test]
     public void Board_fx_clears_stale_flash_tier_and_keeps_default_laser_white()
     {
         var runtime = new MarbleRuntime();
@@ -197,6 +302,42 @@ public sealed class MarblePresentationFxTests
 
         Assert.That(fx.ScreenFlashWhite, Is.True, "默认色镭射的屏闪应为纯白");
         Assert.That(fx.Sparks.Any(spark => spark.ForceWhite), Is.True, "默认色镭射火花应为白色，而不是档位金");
+    }
+
+    [Test]
+    public void Trail_length_tracks_each_ball_radius_and_starts_at_the_rendered_center()
+    {
+        var runtime = new MarbleRuntime(pegs: []);
+        var position = new MarbleVec(300f, 120f);
+        var head = new MarbleVec(290f, 120f);
+        var history = new List<MarbleVec> { new(40f, 120f), new(280f, 120f), position };
+        var samples = new MarbleBoardFx.TrailPoint[MarbleBoardFx.MaxTrailPoints + 1];
+        foreach (var radius in new[] { 2f, 4f, 8f, 16f })
+        {
+            Assert.That(runtime.TrySpawnActive(new MarbleBallSpec(1, radius), position, new MarbleVec(960f, 0f)), Is.True);
+            var ball = runtime.ActiveBalls[^1];
+            var count = MarbleBoardFx.SampleTrail(history, ball, head, samples);
+            Assert.That(samples[0].Position, Is.EqualTo(head));
+            Assert.That(samples[1].Position, Is.EqualTo(history[1]), "插值时不能把拖尾画到球头前方");
+            Assert.That(samples[count - 1].Position.X, Is.EqualTo(head.X - 12f * radius).Within(0.001f));
+        }
+    }
+
+    [Test]
+    public void Trail_clips_along_bends_and_skips_stationary_samples()
+    {
+        var runtime = new MarbleRuntime(pegs: []);
+        var head = new MarbleVec(100f, 100f);
+        var spec = new MarbleBallSpec(1, 2f, traits: MarbleBallTraits.GhostThroughPegs);
+        Assert.That(runtime.TrySpawnActive(spec, head, new MarbleVec(600f, 0f)), Is.True);
+        var ball = runtime.ActiveBalls.Single();
+        var samples = new MarbleBoardFx.TrailPoint[MarbleBoardFx.MaxTrailPoints + 1];
+        var corner = new MarbleVec(90f, 100f);
+        var count = MarbleBoardFx.SampleTrail([new(90f, 50f), corner, corner, head], ball, head, samples);
+        Assert.That(count, Is.EqualTo(3));
+        Assert.That(samples[2].Position, Is.EqualTo(new MarbleVec(90f, 86f)));
+        Assert.That(samples[2].Distance, Is.EqualTo(24f));
+        Assert.That(MarbleBoardFx.SampleTrail([head, head], ball, head, samples), Is.EqualTo(1));
     }
 
     [Test]

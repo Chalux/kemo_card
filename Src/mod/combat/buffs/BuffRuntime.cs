@@ -565,6 +565,11 @@ public sealed class BuffRuntime
         foreach (var instance in character.Buffs.All.ToArray())
             if (!instance.IsDormant && character.Buffs.All.Contains(instance))
                 FireHook(simulation, new(ECombatSide.Player, index), instance, instance.Def.Hooks.OnShieldDepleted);
+
+        FireForAllPlayerCharacters(
+            simulation,
+            instance => instance.Def.Hooks.OnAnyAllyShieldDepleted,
+            defaultTargets: [new CombatTargetRef(ECombatSide.Player, index)]);
     }
 
     private void FireForAllPlayerCharacters(

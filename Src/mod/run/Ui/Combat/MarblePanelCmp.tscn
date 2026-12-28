@@ -96,7 +96,7 @@ theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
 
-[node name="Board" type="Control" parent="Margin/VBox" node_paths=PackedStringArray("_backdropRect", "_energyShaderRect", "_underGlowLayer", "_overGlowLayer", "_hudLayer")]
+[node name="Board" type="Control" parent="Margin/VBox" node_paths=PackedStringArray("_backdropRect", "_energyShaderRect", "_underGlowLayer", "_waveLayer", "_overGlowLayer", "_hudLayer")]
 clip_contents = true
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
@@ -106,6 +106,7 @@ script = ExtResource("3_board")
 _backdropRect = NodePath("BackdropShaderLayer")
 _energyShaderRect = NodePath("EnergyShaderLayer")
 _underGlowLayer = NodePath("UnderGlowLayer")
+_waveLayer = NodePath("WaveLayer")
 _overGlowLayer = NodePath("OverGlowLayer")
 _hudLayer = NodePath("HudLayer")
 
@@ -140,6 +141,12 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 1)
+
+[node name="WaveLayer" type="Control" parent="Margin/VBox/Board"]
+show_behind_parent = true
+clip_contents = true
+layout_mode = 0
+mouse_filter = 2
 
 [node name="OverGlowLayer" type="Control" parent="Margin/VBox/Board"]
 layout_mode = 1

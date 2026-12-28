@@ -458,8 +458,8 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 
 - ~~正式战斗界面（球的图标化展示与触发交互从 Run 主界面迁入）~~ → 2026-09-24 已落地（`CombatWin.OrbQueueCmp`，§11.6）。
 - 球的正式美术（图标 / 特效 / 数字动画）。
-- 特殊球的正式内容（当前只有内建 6 种；注册通道已就绪）。
-- 球与"元素师"角色定位的联动（`ERole.Elementist` 目前只是角色枚举注释）。
+- 特殊球的正式内容（当前内建 5 种：4 种元素球 + 黑洞球；注册通道已就绪）。
+- 球与角色定位的联动（`ERole` 当前仅保留 `None` / `Attack` / `Defense` / `Support`）。
 
 ---
 
@@ -656,7 +656,7 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 - **快照语义**（2026-09-19 评审修正）：钩子分发一律在容器**快照**上枚举——钩子可能对自己的容器挂/删 buff，活列表枚举中修改会抛异常。回合结束以触发前快照为本回合基准（钩子期间新增的 buff 本回合不 tick）；到期补发只对**仍持有**的实例触发 onRemove（先被驱散的不双触发）。
 - 叠层：Add（至 MaxStacks；**`Turns` 型下每层独立计时**，新层拿完整时长、先挂的层先到期，层数脱落时重算属性修正）/ Refresh（重置时长，保持层数）/ Replace（移除重建）；互斥组 exclusiveGroup 先删后挂。
 - 开战被动：`RunController.StartBattle` 按各角色**当前星级已解锁的被动**（`character.Stars >= passive.RequiredStars`，槽序 + 定义顺序）构造 `BattleStartBuffEntry`，在 BattleStart 管线中**先于共享开战技能注入**、冻结 SharedHp 之前挂载。
-- **敌人开战 buff（2026-09-20 接线）**：`EnemyDto.buffRefs` 声明的 buff 在 `RunBattleStart` 中（冻结 SharedHp 之后、`onWaveStart` 之前）逐敌挂到其自身，与玩家侧开战注入对称。此前该字段只做内容引用校验、从不生效。首个使用者是训练沙包「木桩」（`enemies/training_dummy.json` + `battles/training_dummy.json`：单波两个木桩、10000 血、每回合开始恢复 10000，无行动意图）。
+- **敌人开战 buff（2026-09-20 接线）**：`EnemyDto.buffRefs` 声明的 buff 在 `RunBattleStart` 中（冻结 SharedHp 之后、`onWaveStart` 之前）逐敌挂到其自身，与玩家侧开战注入对称。此前该字段只做内容引用校验、从不生效。首个使用者是训练沙包「木桩」（`Config/Luban/Data/enemies.xlsx` + `battles.xlsx` → `content/tables/json/tb*.json`：单波两个木桩、10000 血、每回合开始恢复 10000，无行动意图）。
   > 注：角色侧 `CharacterDto.buffRefs`（如 `kemo_talent`）仍是仅校验的旧通道，未接线（角色被动已统一走 `passives`）。
   >
   > **2026-09-21 合并**：角色侧 `CharacterDto.buffRefs`（常驻天赋）已于 2026-09-21 **整条移除**（原扩展规格 §3，归「内容与数据规格」）；**敌人侧 `EnemyDto.buffRefs` 保留**，与角色被动分属两条路径（见 §14.13）。
@@ -785,7 +785,7 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 伤害效果或技能动作除主类别（`category`，未显式声明时按上下文推导为 `CSkill` / `Card` / `Skill`）外，可在参数中声明 `extraCategories`（非空 `EDamageCategory` 枚举名数组，不含 `Generic`），表示该次伤害同时视为这些类别：
 
 - 结算时将主类别与 `extraCategories` 去重后，把对应的源侧类别增伤（`*DamageDealtScale` 与 `TurnTeamSkillDamageBonus`）与目标侧类别易伤（`*DamageTakenScale`）全部并入同一个加算桶；重复声明同一类别只计一次。
-- 示例：阿努比斯《冥界牙刃》声明 `extraCategories: ["Skill"]`，在卡牌结算区间内同时吃卡牌伤害增/易伤与技能伤害增/易伤。
+- 示例：阿努比斯《冥牙》声明 `extraCategories: ["Skill"]`，在卡牌结算区间内同时吃卡牌伤害增/易伤与技能伤害增/易伤。
 
 #### 14.6.4 可观测（原 §6.4）
 
@@ -850,7 +850,7 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 
 2026-10-09：敌人也可持有嘲讽。玩家单体与随机技能/卡牌在入队或主动释放前，只能从敌方最高正嘲讽目标中选取，并列均可选；界面高亮和指令校验共用 `CollectLegalTargetsForScope`。全体效果不受影响。已入队卡牌保留原本合法目标，目标死亡后的重选服从当前嘲讽池。钩子明确指定的随机敌人（如嘉极充能III）沿用钩子选择器，不改变为嘲讽目标。
 
-- 新属性 **`Taunt`**（内容侧 `attributes/Taunt.json`；buff 用 `Add` 叠加，数值越高越优先）。
+- 新属性 **`Taunt`**（内容侧在 `Config/Luban/Data/attributes.xlsx` → `tbattribute.json`；buff 用 `Add` 叠加，数值越高越优先）。
 - 判定：敌方技能解析目标时，若合法目标里存在嘲讽值 > 0 的玩家角色，则**单体与随机**目标只从
   "嘲讽值最高"的那些角色里取（并列时按槽位序）；没有嘲讽者时按原规则（槽位序 / 随机）。
 - 范围（`scope: All`）与队伍账本（`scope: Team`）**不受影响**——嘲讽吸引的是点名攻击，AOE 照常覆盖全队。
@@ -880,7 +880,7 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 
 #### 14.8.7 护盾（`Shield`）（2026-09-26 新增）
 
-- 新属性 **`Shield`**（内容侧 `attributes/Shield.json`，默认 0、`allowNegative: false`）：**可消耗资源**，
+- 新属性 **`Shield`**（内容侧在 `Config/Luban/Data/attributes.xlsx` → `tbattribute.json`，默认 0、`allowNegative: false`）：**可消耗资源**，
   `GainShield` 增加 base 授予量；`AttributeAggregator.ConsumeCurrentValue` 在最终聚合值之后扣实际消耗。
   可用余额 = `max(0, 聚合额度 − 已消耗量)`，Add/Multiply/Divide/Override 或重复重算都不能补回已消耗的护盾。
   临时修饰被移除、额度缩小时，将消耗量裁到现有额度，避免给未来授予留下债务。可叠加、无玩法上限，战斗内永久，不随回合清零。
@@ -896,7 +896,7 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 - **授予通道**：`GainShield`（`params.amount`）——技能动作与效果两条通道同源
   （`ESkillActionKind.GainShield` / `EEffectKind.GainShield`），效果通道供 buff 钩子使用
   （「红属性·动物角色受到伤害后获得 1 护盾」）。
-- **界面**：护盾数值的展示（角色卡 / 血条）属**后置项**，当前只有属性可读，尚无 UI 消费方。
+- **界面**：护盾数值展示已落地（角色卡 / 血条，详见 Run 规格 §14.2）。
 
 #### 14.8.8 致命保护与边界时长（2026-10-08 新增）
 
@@ -947,7 +947,7 @@ base     = perOrbAmount + attackBonusScale × 产球者攻击
 ```
 
 权威表述已写入本文 §1.3「增伤与受伤增加一律加算」条；
-mod 侧统一入口是 `Src\mod\combat\effects\DamageScaling.cs`（直伤 / 普攻 / 充能球共用），GAS 通道在 `DamageExecution` 内联同一公式。
+mod 侧统一入口是 `Src/mod/combat/effects/DamageScaling.cs`（直伤 / 普攻 / 充能球共用），GAS 通道在 `DamageExecution` 内联同一公式。
 
 #### 14.11.3 （空号：被动不需要名字）
 
@@ -1100,6 +1100,32 @@ mod 侧统一入口是 `Src\mod\combat\effects\DamageScaling.cs`（直伤 / 普�
 - **「特殊以外」撞钉**：`ModifyMarbleBoard` 的 `convertpegstoeffect` 支持 `nonSpecialOnly: true` 时只从无任何附加效果的撞钉中选取，不回落到已有特殊效果的撞钉（仅有颜色 / 数值 / 倍率加成的普通撞钉才符合「特殊以外」）。（南门二）
 - **已随槽位停用**：`onSlotChargeTriggered`（母机）——固定手牌槽移除后不再分发，见 §13.2。
 
+### 15.18 角色重做引擎原语扩展（2026-12-23，首批与第二批）
+
+首批（参宿四、卡特、克鲁克斯、克罗塞尔）与第二批（丘比特、德古拉、爱因斯坦、恩尼格玛）重做落地的通用原语如下，原计划文档已归档至 `Doc/archive/superpowers/plans/`：
+
+- **Buff 钩子**：`onMarblePhaseStart`、`onMarbleChainTriggered`、`onChargePegTriggered`、`onDestructionTriggered`、`onHealDestructionTriggered`。
+- **量级、叠层与休眠**：
+  - `EMagnitudeKind.BuffStacksScaled`：支持 `buffId`/`valuePerStack`，以及扩展字段 `teamWide: true`、`perGroup`/`step`、`valuePerStep`、`maxValue`/`cap`（配套 `RefreshTeamStackScaledModifiers`）。
+  - `PegColorCountScaled` 支持别名参数 `cap`/`step`。
+  - Buff 动态叠层上限：参数 `maxStacksOverrideBuffId` + `maxStacksOverride`（`EffectiveMaxStacks`）。
+  - 按回合循环修饰：`cycleValues` 数组（`HasTurnDependentModifiers` / `TryEvaluateCyclingValue`）。
+  - 应用/叠层/移除/tick 时立即调用 `RefreshHolderDormancy` 刷新持有者休眠态。
+- **属性与撞钉**：新增 `ExtraBlueBalls`、`ExtraRedBalls`、`ChainCountScale`、`RedPegScoreScale`；`convertpegstoeffect` 支持染钉与 Chain 目标色筛选。
+- **战斗条件**：新增 `HasTaunt`、`PlayedCardCostAtMost`（支持 `<= 0` / 负值以适配 `[镜面]`）、`MarbleCountAtLeast`。
+- **效果与伤害/治疗结算**：
+  - `EEffectKind.Sacrifice` / `ESkillActionKind.Sacrifice`（献祭）：扣除 `max(1, floor(SharedHp * percent / 100))`，绕过护盾/规则/`onDamaged`，正常触发损血事件与终局判定。
+  - `[跃迁]`（`kw.leap` 标签）：被弃置时免费自动打出（`EnqueueLeapPlay` / `FlushLeapPlays` / `ResolveFreePlayedCard`）。
+  - `[祝福]` / `[轻盈]` 治疗倍率：`blessingCostThreshold` + `blessingMultiplier`（默认 2×）。
+  - `CardDamageDealtScale` 同步作用于显式声明 `category: "Card"` 或 `extraCategories: ["Card"]` 的主动技与 C 技。
+  - C 技动态缩放：按 Buff 层数（`scaleBuffId` + `perCCountPerBuffStackAttackScale`）与按钉色数量（`scalePegColor` + `scalePegGroupSize` + `perCCountPerPegGroupAttackScale`）。
+- **海山二 / 墨菲斯重做补充原语（2026-12-28）**：
+  - `ApplyBuff.stackScalePercent`：按目标现有同名 Buff 层数的百分比（向下取整，无该 Buff 则跳过）追加层数。
+  - `GainOrb.baseCount` / `minCount`：配合 `perCCountDivisor` 时按 `clamp(baseCount + floor(C-Count / divisor), minCount, maxCount)` 产球；未配置 `baseCount` 时保持原口径。
+  - `GainShield`：`[祝福]` / `[轻盈]` 倍率（复用 `blessingCostThreshold` / `blessingMultiplier`）与可选 `floor: true` 向下取整。
+  - `[镜面]`（Mirror）手牌词条：`ModifyCardCost` 支持 `grantMirror: true` 与可选 `minCost`（不可叠加）；持有 `[镜面]` 的手牌实际费用取负（`paid < 0` 时打出返还 `-paid` 可用能量，弃置或打出时移除）；新增条件 `PlayedCardHasMirror`。
+  - `onAnyAllyShieldDepleted`：任意友方护盾由正降至零时广播全队监听（`defaultTargets` = 碎盾角色）。
+
 ## 16. 表现事件流（逻辑 / 表现分离）（2026-09-24）
 
 **目的**：战斗逻辑（`Src/mod/combat`，纯 C#）与界面动画彻底分离。逻辑执行时**只记录事件**，不知道界面存在；界面事后取走事件、自行安排动画（如「角色移动到目标面前攻击再回来」），播完再与模拟器状态对账。
@@ -1168,7 +1194,7 @@ mod 侧统一入口是 `Src\mod\combat\effects\DamageScaling.cs`（直伤 / 普�
 - **钩子次数**：条件与执行预算通过后才登记 oncePerTurn/oncePerWave；载荷开始前登记以阻断重入。条件失败不消耗次数，已用尽次数的钩子不随机选目标；多个账期门闩一起登记，避免只消耗其中一个。
 - **数据边界**：命令和表现记录保留只读集合快照；手牌与牌堆写入、阶段切换限制为战斗内部操作。数值参数按 invariant culture 解析，拒绝非有限值、整数溢出与小数截断；JSON 数字和原生数字统一要求数学上的整数。参数只合并一次，优先级为定义默认值 < 引用参数 < 技能覆盖；不修改输入。队伍生命裁剪使用聚合后的有效 MaxHealth。
 
-入口：`CombatCommandValidator`、`CombatTargeting`/`CombatTargetResolver`、`SkillPayloadExecutor`、`CombatTurnCoordinator`、`CombatEffectLifecycle`、`DamagePipeline`。修复证据与正式回归见 [系统审查](../../reviews/2026-10-06-combat-audit.md) 与 [差异审查及修复](../../reviews/2026-10-06-git-diff-review.md)。
+入口：`CombatCommandValidator`、`CombatTargeting`/`CombatTargetResolver`、`SkillPayloadExecutor`、`CombatTurnCoordinator`、`CombatEffectLifecycle`、`DamagePipeline`。修复证据与正式回归见 [系统审查](../../archive/reviews/2026-10-06-combat-audit.md) 与 [差异审查及修复](../../archive/reviews/2026-10-06-git-diff-review.md)。
 
 ### 爱因斯坦 / 雷诺的通用机制（2026-10-06）
 
@@ -1177,7 +1203,7 @@ mod 侧统一入口是 `Src\mod\combat\effects\DamageScaling.cs`（直伤 / 普�
 - **治疗输出**：`HealingDealtScale` 是来源的治疗输出修正，按 `(基础治疗 + HealPower × 系数) × max(0, 1 + 修正)` 计算；玩家治疗仍只能落在共享账本。对不同角色来源分别计算，不把个人修正复制到队伍。
 - **物理卡段数**：`PhysicalCardAttackCount` 只在当前物理卡结算上下文内有效，与 `NormalAttackCount` 的普攻轮数分别计数。卡牌类型与来源信息延续到 onCardSettled，异常离开时恢复；连携伤害加成只覆盖卡牌载荷。
 
-爱因斯坦（`einstein`）为黄 / Wizard / Human+Academic，雷诺（`reno`）为绿 / Support / Dragon；均为最大能量 8、初始能量 3，四条被动门槛为 0/10/30/50。
+爱因斯坦（`einstein`）为黄 / `Attack` / `Human | Academic`，雷诺（`reno`）为绿 / `Support` / `Dragon`；四条被动按 `requiredStars`（1/1/2/2）解锁（爱因斯坦已于 2026-12-23 第二批重做，现行配置以 `Config/mods/base-game/content/tables/json/` 为准）。
 
 | 角色 | 主动技与专属载荷 | 被动接线 |
 |------|----------------|----------|

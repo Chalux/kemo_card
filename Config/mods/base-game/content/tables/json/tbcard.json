@@ -923,7 +923,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":1,\"HealPower\":1}"
+      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
     },
     "costModifiers": []
   },
@@ -952,7 +952,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
+      "attributes": "{\"MaxHealth\":30,\"Attack\":1}"
     },
     "costModifiers": []
   },
@@ -961,7 +961,7 @@
     "displayNameId": "card.eta_carinae_cataclysm_ring.name",
     "element": 4,
     "costType": "Energy",
-    "cost": 1,
+    "cost": 4,
     "baseValue": 0,
     "skillRefs": [
       {
@@ -970,9 +970,9 @@
     ],
     "role": "Attack",
     "isExclusive": true,
-    "cardType": "Guard",
-    "targetSide": "Self",
-    "targetScope": "Self",
+    "cardType": "Weak",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
@@ -981,7 +981,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Defense\":1,\"HealPower\":1}"
+      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
     },
     "costModifiers": []
   },
@@ -999,7 +999,7 @@
     ],
     "role": "Attack",
     "isExclusive": true,
-    "cardType": "Healing",
+    "cardType": "Support",
     "targetSide": "Ally",
     "targetScope": "Team",
     "targetCount": 1,
@@ -1010,7 +1010,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
     },
     "costModifiers": []
   },
@@ -3717,7 +3717,7 @@
     ],
     "role": "Defense",
     "isExclusive": true,
-    "cardType": "Guard",
+    "cardType": "Support",
     "targetSide": "Self",
     "targetScope": "Self",
     "targetCount": 1,
@@ -3746,9 +3746,9 @@
     ],
     "role": "Defense",
     "isExclusive": true,
-    "cardType": "Physics",
-    "targetSide": "Enemy",
-    "targetScope": "Single",
+    "cardType": "Support",
+    "targetSide": "Ally",
+    "targetScope": "Team",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
@@ -3804,9 +3804,9 @@
     ],
     "role": "Defense",
     "isExclusive": true,
-    "cardType": "Weak",
-    "targetSide": "Enemy",
-    "targetScope": "Single",
+    "cardType": "Guard",
+    "targetSide": "Self",
+    "targetScope": "Self",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [

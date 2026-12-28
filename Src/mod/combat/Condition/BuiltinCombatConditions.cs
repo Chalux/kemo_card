@@ -79,6 +79,8 @@ public static class BuiltinCombatConditions
     public const string PlayedCardCostAtLeast = "PlayedCardCostAtLeast";
     /// <summary>「当前结算卡牌实际支付费用 ≤ cost」：参数 <c>{ cost: int }</c>（允许 0 与负数，供 [镜面]）。</summary>
     public const string PlayedCardCostAtMost = "PlayedCardCostAtMost";
+    /// <summary>「当前结算卡牌带有 [镜面] 词条」。</summary>
+    public const string PlayedCardHasMirror = "PlayedCardHasMirror";
     /// <summary>「本轮弹珠累计 Count（向下取整）≥ count」：参数 <c>{ count: int ≥ 0 }</c>。</summary>
     public const string MarbleCountAtLeast = "MarbleCountAtLeast";
     /// <summary>「队伍当前生命 / 最大生命 ≤ ratio」：参数 <c>{ ratio: (0, 1] }</c>。</summary>
@@ -273,6 +275,11 @@ public static class BuiltinCombatConditions
             HasTaunt, "COND_HAS_TAUNT_SHORT", "COND_HAS_TAUNT_LONG",
             TryParseNoArgs,
             (_, ctx) => new LeafEvalData { Passed = ctx.SubjectHasTaunt() }));
+
+        registry.Register(CondTypeHandler.Create<ICombatCondContext, NoArgs>(
+            PlayedCardHasMirror, "COND_PLAYED_MIRROR_SHORT", "COND_PLAYED_MIRROR_LONG",
+            TryParseNoArgs,
+            (_, ctx) => new LeafEvalData { Passed = ctx.CurrentCardHasMirror }));
 
         registry.Register(CondTypeHandler.Create<ICombatCondContext, BoolFlagArgs>(
             ActiveSkillCastThisTurn, "COND_ACTIVE_SKILL_CAST_SHORT", "COND_ACTIVE_SKILL_CAST_LONG",

@@ -521,7 +521,7 @@ public sealed class SkillActionExecutor
             buffDef.ApplyScope == EBuffApplyScope.AllAllies;
         var allAlliesApplied = false;
         var instanceParams = BuffActionParams.BuildScaledInstanceParams(simulation, source, parameters,
-            "buffId", "stacks", "stackMultiplier", "requiredEnemyTag", "perCCountDivisor", "perMarbleCountStep",
+            "buffId", "stacks", "stackMultiplier", "stackScalePercent", "requiredEnemyTag", "perCCountDivisor", "perMarbleCountStep",
             "minStacks", "maxStacks", "setByCallerPerCCount", "costThreshold", "perExcessCostStacks");
         var divisor = ContentParameters.ReadInt(parameters, "perCCountDivisor", 0);
         var marbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
@@ -587,6 +587,17 @@ public sealed class SkillActionExecutor
                         ? simulation.PlayerTeam.Characters[target.Index].Buffs.Find(buffId)?.Stacks ?? 0 : 0;
                 count = (int)Math.Min(100, (long)current * (Math.Clamp(ContentParameters.ReadInt(parameters, "stackMultiplier", 1), 1, 100) - 1));
             }
+            if (parameters.ContainsKey("stackScalePercent"))
+            {
+                var current = target.Side == ECombatSide.Enemy && target.Index >= 0 && target.Index < simulation.EnemyTeam.Enemies.Count
+                    ? simulation.EnemyTeam.Enemies[target.Index].Buffs.Find(buffId)?.Stacks ?? 0
+                    : target.Side == ECombatSide.Player && target.Index >= 0 && target.Index < simulation.PlayerTeam.Characters.Count
+                        ? simulation.PlayerTeam.Characters[target.Index].Buffs.Find(buffId)?.Stacks ?? 0 : 0;
+                var scale = MathF.Max(0f, ContentParameters.ReadFloat(parameters, "stackScalePercent", 0f));
+                count = current > 0 ? Math.Min(1000, (int)MathF.Floor(current * scale)) : 0;
+                if (count <= 0)
+                    continue;
+            }
             if (allAllies && target.Side == ECombatSide.Player)
             {
                 if (allAlliesApplied)
@@ -610,10 +621,15 @@ public sealed class SkillActionExecutor
             return;
 
         var count = ContentParameters.ReadInt(parameters, "count", 1);
+        var minCount = ContentParameters.ReadInt(parameters, "minCount", 0);
         var maxCount = ContentParameters.ReadInt(parameters, "maxCount", 99);
         var divisor = ContentParameters.ReadInt(parameters, "perCCountDivisor", 0);
         if (divisor > 0)
-            count = Math.Clamp(simulation.CurrentCCount / divisor, 0, maxCount);
+        {
+            count = parameters.ContainsKey("baseCount")
+                ? Math.Clamp(ContentParameters.ReadInt(parameters, "baseCount", 0) + simulation.CurrentCCount / divisor, minCount, maxCount)
+                : Math.Clamp(simulation.CurrentCCount / divisor, minCount, maxCount);
+        }
         var marbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
         if (marbleStep > 0)
             count = Math.Clamp((int)simulation.Marble.Count / marbleStep, 0, maxCount);
@@ -882,7 +898,13 @@ public sealed class SkillActionExecutor
             discarded++;
             // [跃迁]：弃置后免费自动打出（回收完本批弃牌并归账之后再由 FlushLeapPlays 结算）。
             if (simulation.Definitions.Store.TryGetCard(discardedCardId, out var discardedCard) && IsLeapCard(discardedCard))
+            {
                 simulation.EnqueueLeapPlay(card.CharacterIndex, discardedCard, slot.SlotIndex, card.RuntimeInstanceId);
+            }
+            else if (card.RuntimeInstanceId is not null)
+            {
+                simulation.TakeMirror(card.RuntimeInstanceId);
+            }
         }
 
         return discarded;
@@ -990,6 +1012,7 @@ public sealed class SkillActionExecutor
             total += extra * ContentParameters.ReadFloat(parameters, "perExtraCostAbove", 0f);
         }
 
+        total *= DamageScaling.ResolveBlessingHealMultiplier(simulation, parameters);
         var sourceAsc = CombatGasBridge.ResolveTargetAsc(simulation, source);
         var shieldScale = 1f + (sourceAsc?.GetCurrentValue(AttributeIds.ShieldDealtScale) ?? 0f);
         total *= MathF.Max(0f, shieldScale);
@@ -999,7 +1022,9 @@ public sealed class SkillActionExecutor
         if (cap > 0f)
             total = MathF.Min(total, cap);
 
-        var finalAmount = (int)MathF.Round(total);
+        var useFloor = parameters.TryGetValue("floor", out var floorVal) &&
+                       bool.TryParse(floorVal?.ToString(), out var floorFlag) && floorFlag;
+        var finalAmount = useFloor ? (int)MathF.Floor(total) : (int)MathF.Round(total);
         if (finalAmount <= 0)
             return;
 
@@ -1607,13 +1632,45 @@ public sealed class SkillActionExecutor
         IReadOnlyList<CombatTargetRef> targets,
         IReadOnlyDictionary<string, object> parameters)
     {
+        var grantMirror = parameters.TryGetValue("grantMirror", out var gmVal) &&
+                          bool.TryParse(gmVal?.ToString(), out var gmFlag) && gmFlag;
+        var hasDelta = parameters.ContainsKey("delta");
         var delta = ContentParameters.ReadInt(parameters, "delta", -1);
         var expiresTurnEnd = !parameters.TryGetValue("expiresTurnEnd", out var expVal) ||
                              !bool.TryParse(expVal?.ToString(), out var expFlag) || expFlag;
         var onPlayCpDelta = ContentParameters.ReadInt(parameters, "onPlayCpDelta", 0);
         var onPlaySkillBonus = ContentParameters.ReadFloat(parameters, "onPlayTeamSkillDamageBonus", 0f);
         var modifier = new CombatSimulation.TempCardModifier(delta, expiresTurnEnd, onPlayCpDelta, onPlaySkillBonus);
+        var hasMinCost = parameters.ContainsKey("minCost");
+        var minCost = ContentParameters.ReadInt(parameters, "minCost", int.MinValue);
         var scope = TryGetString(parameters, "scope", out var s) ? s.Trim().ToLowerInvariant() : "handall";
+
+        bool IsEligibleSlot(int charIdx, HandSlot slot)
+        {
+            if (slot.IsEmpty || slot.RuntimeInstanceId is null)
+                return false;
+            if (grantMirror && simulation.HasMirror(slot.RuntimeInstanceId))
+                return false;
+            if (grantMirror || hasMinCost)
+            {
+                if (slot.CardId is null || !simulation.Definitions.Store.TryGetCard(slot.CardId, out var cardDef))
+                    return false;
+                if (grantMirror && cardDef.CostType != ECostType.Energy)
+                    return false;
+                if (hasMinCost && CardCostCalculator.Compute(simulation, charIdx, slot, cardDef) < minCost)
+                    return false;
+            }
+            return true;
+        }
+
+        void ApplyToSlot(HandSlot slot)
+        {
+            var runtimeId = slot.RuntimeInstanceId!;
+            if (grantMirror)
+                simulation.TryGrantMirror(runtimeId);
+            if (!grantMirror || hasDelta)
+                simulation.AddTempCardModifier(runtimeId, modifier);
+        }
 
         switch (scope)
         {
@@ -1635,17 +1692,22 @@ public sealed class SkillActionExecutor
                 }
             case "handrandom":
                 {
-                    var candidates = simulation.PlayerTeam.Characters
-                        .SelectMany(c => c.HandSlots)
-                        .Where(slot => !slot.IsEmpty && slot.RuntimeInstanceId is not null)
-                        .ToList();
+                    var candidates = new List<HandSlot>();
+                    for (var charIdx = 0; charIdx < simulation.PlayerTeam.Characters.Count; charIdx++)
+                    {
+                        foreach (var slot in simulation.PlayerTeam.Characters[charIdx].HandSlots)
+                        {
+                            if (IsEligibleSlot(charIdx, slot))
+                                candidates.Add(slot);
+                        }
+                    }
                     if (candidates.Count == 0)
                         return;
                     var count = Math.Min(candidates.Count, Math.Max(1, ContentParameters.ReadInt(parameters, "count", 1)));
                     for (var i = 0; i < count && candidates.Count > 0; i++)
                     {
                         var idx = simulation.DiscardRng.NextInt(0, candidates.Count);
-                        simulation.AddTempCardModifier(candidates[idx].RuntimeInstanceId!, modifier);
+                        ApplyToSlot(candidates[idx]);
                         candidates.RemoveAt(idx);
                     }
                     break;
@@ -1657,21 +1719,22 @@ public sealed class SkillActionExecutor
                         : targets;
                     foreach (var character in ResolvePlayerCharacters(simulation, source, resolved))
                     {
+                        var charIdx = IndexOfCharacter(simulation, character);
                         foreach (var slot in character.HandSlots)
                         {
-                            if (!slot.IsEmpty && slot.RuntimeInstanceId is not null)
-                                simulation.AddTempCardModifier(slot.RuntimeInstanceId, modifier);
+                            if (IsEligibleSlot(charIdx, slot))
+                                ApplyToSlot(slot);
                         }
                     }
                     break;
                 }
             default:
-                foreach (var character in simulation.PlayerTeam.Characters)
+                for (var charIdx = 0; charIdx < simulation.PlayerTeam.Characters.Count; charIdx++)
                 {
-                    foreach (var slot in character.HandSlots)
+                    foreach (var slot in simulation.PlayerTeam.Characters[charIdx].HandSlots)
                     {
-                        if (!slot.IsEmpty && slot.RuntimeInstanceId is not null)
-                            simulation.AddTempCardModifier(slot.RuntimeInstanceId, modifier);
+                        if (IsEligibleSlot(charIdx, slot))
+                            ApplyToSlot(slot);
                     }
                 }
                 break;

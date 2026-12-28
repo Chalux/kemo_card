@@ -102,6 +102,9 @@ public interface ICombatCondContext
 
     int CurrentCardPaidCost => 0;
 
+    /// <summary>当前正在结算卡牌是否带有 [镜面] 词条。</summary>
+    bool CurrentCardHasMirror => false;
+
     /// <summary>本轮弹珠累计 Count（向下取整）；无模拟上下文时为 0。</summary>
     int MarbleCount => 0;
 

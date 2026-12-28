@@ -3,12 +3,18 @@
 [ext_resource type="Script" path="res://Src/mod/global/Ui/Tip/KeywordTipService.cs" id="1_svc"]
 [ext_resource type="PackedScene" path="res://Src/mod/global/Ui/Tip/KeywordTipPanel.tscn" id="2_panel"]
 
-[node name="KeywordTipLayer" type="CanvasLayer" node_paths=PackedStringArray("_tipRoot", "_tipStack")]
+[node name="KeywordTipLayer" type="CanvasLayer" node_paths=PackedStringArray("_tipRoot", "_tipStack", "_hitText")]
 layer = 100
 script = ExtResource("1_svc")
 _tipRoot = NodePath("TipRoot")
 _tipStack = NodePath("TipRoot/TipStack")
+_hitText = NodePath("KeywordHitText")
 _panelScene = ExtResource("2_panel")
+
+[node name="KeywordHitText" type="RichTextLabel" parent="."]
+visible = false
+mouse_filter = 2
+bbcode_enabled = true
 
 [node name="TipRoot" type="Control" parent="."]
 visible = false

@@ -260,7 +260,9 @@ public sealed class CombatStateMachine
         if (!validation.Success)
             return validation;
 
-        if (!character.TryConsumeAvailableEnergy(paid))
+        if (paid < 0)
+            character.GainAvailableEnergy(-paid);
+        else if (!character.TryConsumeAvailableEnergy(paid))
             return new CombatApplyResult(false, "可用能量不足。");
 
         var previousChannel = simulation.CurrentDiscardChannel;
@@ -269,12 +271,14 @@ public sealed class CombatStateMachine
         simulation.Presentation.Emit(new CardSettleStartedEvent(
             command.CharacterIndex, slot.SlotIndex, card.Id, targets));
         var runtimeId = slot.RuntimeInstanceId!;
+        var hadMirror = simulation.TakeMirror(runtimeId);
         character.ConsumePendingCostDelta(card);
         var tempMod = simulation.TakeTempCardModifier(runtimeId);
         if (tempMod is not null && (tempMod.OnPlayCpDelta != 0 || tempMod.OnPlayTeamSkillDamageBonus != 0f))
             simulation.AddTurnOnPlayBonuses(tempMod.OnPlayCpDelta, tempMod.OnPlayTeamSkillDamageBonus);
         simulation.RecordCrescendoCardPlayed(paid);
         simulation.SetCurrentCardPaidCost(paid);
+        simulation.SetCurrentCardHasMirror(hadMirror);
         character.BeginResolvingCard(slot);
         PresentationEmitter.EmitEnergy(simulation, command.CharacterIndex);
         simulation.Presentation.Emit(new CardDiscardedEvent(
@@ -303,6 +307,7 @@ public sealed class CombatStateMachine
             simulation.SetLastSettledCard(null, -1);
             simulation.RecordCardPaidCostAfterPlay(paid);
             simulation.SetCurrentCardPaidCost(0);
+            simulation.SetCurrentCardHasMirror(false);
             character.FinishResolvingCard();
             simulation.SetDiscardChannel(previousChannel);
         }
@@ -341,14 +346,17 @@ public sealed class CombatStateMachine
         var targets = ResolveFreePlayedCardTargets(simulation, characterIndex, card);
         var previousChannel = simulation.CurrentDiscardChannel;
         var previousPaidCost = simulation.CurrentCardPaidCost;
+        var previousHadMirror = simulation.CurrentCardHasMirror;
         var previousLastCard = simulation.LastSettledCard;
         var previousLastCardOwner = simulation.LastSettledCardOwnerIndex;
+        var hadMirror = runtimeInstanceId is not null && simulation.TakeMirror(runtimeInstanceId);
         simulation.RecordPlayedCard(card.Id, characterIndex);
         simulation.Presentation.Emit(new CardSettleStartedEvent(characterIndex, slotIndex, card.Id, targets));
         simulation.SetDiscardChannel(EDiscardChannel.CardExecution);
         try
         {
             simulation.SetCurrentCardPaidCost(0);
+            simulation.SetCurrentCardHasMirror(hadMirror);
             using (simulation.EnterCardContext(card.CardType, characterIndex, card.Element, 0f))
             {
                 foreach (var reference in card.SkillRefs)
@@ -368,6 +376,7 @@ public sealed class CombatStateMachine
         {
             simulation.SetLastSettledCard(previousLastCard, previousLastCardOwner);
             simulation.SetCurrentCardPaidCost(previousPaidCost);
+            simulation.SetCurrentCardHasMirror(previousHadMirror);
             simulation.SetDiscardChannel(previousChannel);
         }
 

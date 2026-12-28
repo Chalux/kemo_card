@@ -66,7 +66,7 @@
 | C 技与 `CP` / `C-Count` | 每球独立统计物理撞击；`C-Count` 按角色槽位累计；弹珠阶段后统一 `SettleCSkill` | `normalattack/NormalAttackRuntime.CSkill.cs` |
 | 渐强 / 渐弱 | 连续打出严格 `+1` / `-1` 递增实际费用时等级 `+1`，否则重置为 `1` | `Condition/BuiltinCombatConditions.cs`、`runtime/CombatSimulation.cs` |
 | 费用操控 | `ModifyCardCost`（`handrandom` / `handall` 临时增减费）；高费溢价 `costThreshold` + `perExcessCostStacks` | `effects/SkillActionExecutor.cs`、`effects/DamageScaling.cs` |
-| 持续伤害（DOT） | 伤害类别 `EDamageCategory.Dot`、标签 `debuff.dot`；`DotDamageDealtScale` / `DotDamageTakenScale`；`DetonateBuff` 可按标签引爆 | `buffs/`、`effects/`、`Config/mods/base-game/content/buffs/fantasy_*.json` |
+| 持续伤害（DOT） | 伤害类别 `EDamageCategory.Dot`、标签 `debuff.dot`；`DotDamageDealtScale` / `DotDamageTakenScale`；`DetonateBuff` 可按标签引爆 | `Config/Luban/Data/buffs.xlsx`、`effects.xlsx`（导出 `tbbuff.json`、`tbeffect.json`） |
 | 多球 / 追打 | `TeamBaseBallsBonus`（本轮基础发球数加成）；追打 `trait.follow_up` | `normalattack/FollowUpAttack.cs`、`effects/` |
 | 充能球 | 红 / 蓝 / 绿 / 黄四色元素球；永恒词条（上限 3 颗）；黑洞球 | `Src/mod/combat/orbs/` |
 | 虚无 / 地形改造 | 盘底上方的反弹底墙 + 弹珠生命周期；`SetVoidField` / `MoveVoidFloor` / `setvoidfield` / `movevoidfloor`；`grantnextballvoidorcountscale`（单球虚无 / 已虚无改 Count ×1.5） | `MarbleBoard.cs`、`MarblePhysics.cs`、`effects/SkillActionExecutor.cs` |
@@ -86,7 +86,7 @@
   - 主体维度：`raceAny` / `raceAll`（`raceAll` 列表内取「且」）。
   - 队伍维度：`partyRaceAny` + `partyMinCount`；人数筛选默认取「或」，`matchAll: true` 取「且」。
   - 计数缩放：`PartyCountScaled` 的 `countRaceAny`。
-- **现行按种族筛选的内容示例**：各角色星级被动（`buffs/*_passive_p*.json`）、`bach_passive_p4` / `von_neumann_passive_p4`（`PartyCountAtLeast` + `raceAny`）、`reinhardt_passive_p2`（`CardPlayedThisTurn` + `raceAny`）、`eta_p2_in_faction` / `eta_p2_out_faction`（灾厄排他双刃剑）。`fantasy_race_resonance` 已有定义但当前未被任何内容引用，仅作后续接入样例。
+- **现行按种族筛选的内容示例**：各角色星级被动（`Config/Luban/Data/buffs.xlsx` → `tbbuff.json` 中的 `*_passive_p*`）、`bach_passive_p4` / `von_neumann_passive_p4`（`PartyCountAtLeast` + `raceAny`）、`reinhardt_passive_p2`（`CardPlayedThisTurn` + `raceAny`）、`eta_p2_in_faction` / `eta_p2_out_faction`（灾厄排他双刃剑）。`fantasy_race_resonance` 已有定义但当前未被任何内容引用，仅作后续接入样例。
 - **本地化键**：`UI_RACE_*`（`Resource/Locale/strings.csv`），多标志展示用「、」连接。
 
 ---

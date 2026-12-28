@@ -15,6 +15,16 @@ public sealed class AttributeLabelsTests
     private const string MaxHealth = "MaxHealth";
     private const string Attack = "Attack";
 
+    [TestCase(AttributeIds.MaxHealth, "hud_heart.svg")]
+    [TestCase(AttributeIds.Attack, "intent_attack.svg")]
+    [TestCase(AttributeIds.Defense, "intent_defend.svg")]
+    [TestCase(AttributeIds.HealPower, "intent_heal.svg")]
+    public void Deck_attributes_have_distinct_icons(string id, string file)
+    {
+        Assert.That(AttributeIcons.Resolve(id)?.Path, Does.EndWith("/" + file));
+        Assert.That(AttributeIcons.Resolve("CustomStat"), Is.Null);
+    }
+
     /// <summary>内容侧翻译：只认识两个测试键，其余按 <c>Localization.Tr</c> 的约定回显键名。</summary>
     private static string Translate(string key) => key switch
     {
@@ -60,6 +70,25 @@ public sealed class AttributeLabelsTests
 
         Assert.That(text, Is.EqualTo("最大生命 +20 · 攻击 +2"),
             "正数补 +，展示顺序与 Order 一致");
+    }
+
+    [Test]
+    public void Card_footer_uses_compact_labels_and_keeps_the_detail_order_and_signs()
+    {
+        var values = new Dictionary<string, float>
+        {
+            [AttributeIds.HealPower] = 1.5f,
+            [Attack] = -2f,
+            [MaxHealth] = 20f,
+        };
+        var text = AttributeLabels.FormatContributions(values, key => key switch
+        {
+            "UI_CARD_STAT_HP" => "HP",
+            "UI_CARD_STAT_ATK" => "ATK",
+            "UI_CARD_STAT_HEAL" => "HEAL",
+            _ => key,
+        }, compact: true);
+        Assert.That(text, Is.EqualTo("HP+20 ATK-2 HEAL+1.5"));
     }
 
     [Test]

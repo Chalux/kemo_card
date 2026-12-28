@@ -53,6 +53,7 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
         { var __json0 = _buf.GetProperty("onChargePegTriggered"); OnChargePegTriggered = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnChargePegTriggered.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onDestructionTriggered"); OnDestructionTriggered = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnDestructionTriggered.Add(__v0); }   }
         { var __json0 = _buf.GetProperty("onHealDestructionTriggered"); OnHealDestructionTriggered = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnHealDestructionTriggered.Add(__v0); }   }
+        { var __json0 = _buf.GetProperty("onAnyAllyShieldDepleted"); OnAnyAllyShieldDepleted = new System.Collections.Generic.List<EffectRef>(__json0.GetArrayLength()); foreach(JsonElement __e0 in __json0.EnumerateArray()) { EffectRef __v0;  __v0 = global::KemoCard.Config.Json.EffectRef.DeserializeEffectRef(__e0);  OnAnyAllyShieldDepleted.Add(__v0); }   }
     }
 
     public static BuffEffectHooks DeserializeBuffEffectHooks(JsonElement _buf)
@@ -204,6 +205,10 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
     /// Buff 钩子 onHealDestructionTriggered
     /// </summary>
     public readonly System.Collections.Generic.List<EffectRef> OnHealDestructionTriggered;
+    /// <summary>
+    /// Buff 钩子 onAnyAllyShieldDepleted
+    /// </summary>
+    public readonly System.Collections.Generic.List<EffectRef> OnAnyAllyShieldDepleted;
    
     public const int __ID__ = 1125320236;
     public override int GetTypeId() => __ID__;
@@ -246,6 +251,7 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
         foreach (var _e in OnChargePegTriggered) { _e?.ResolveRef(tables); }
         foreach (var _e in OnDestructionTriggered) { _e?.ResolveRef(tables); }
         foreach (var _e in OnHealDestructionTriggered) { _e?.ResolveRef(tables); }
+        foreach (var _e in OnAnyAllyShieldDepleted) { _e?.ResolveRef(tables); }
     }
 
     public override string ToString()
@@ -287,6 +293,7 @@ public sealed partial class BuffEffectHooks : Luban.BeanBase
         + "onChargePegTriggered:" + Luban.StringUtil.CollectionToString(OnChargePegTriggered) + ","
         + "onDestructionTriggered:" + Luban.StringUtil.CollectionToString(OnDestructionTriggered) + ","
         + "onHealDestructionTriggered:" + Luban.StringUtil.CollectionToString(OnHealDestructionTriggered) + ","
+        + "onAnyAllyShieldDepleted:" + Luban.StringUtil.CollectionToString(OnAnyAllyShieldDepleted) + ","
         + "}";
     }
 }

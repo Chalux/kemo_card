@@ -27,6 +27,7 @@ public sealed class DialogPresentation(BaseDlg view) : IDialogPresentation
     private Tween? _openAnimTween;
     private Control? _scrimNode;
     private Control? _windowControl;
+    private Control? _animatedBody;
     private Control? _surfaceNode;
     private Control? _ribbonNode;
     private ShaderMaterial? _scrimMat;
@@ -227,25 +228,30 @@ public sealed class DialogPresentation(BaseDlg view) : IDialogPresentation
         }
 
         Sound.PlayCue(SoundCues.DialogOpen);
-        KillOpenAnimTween();
+        ResetOpenAnimation();
 
-        if (_surfaceNode is not null && GodotObject.IsInstanceValid(_surfaceNode)
-            && _scrimNode is not null && GodotObject.IsInstanceValid(_scrimNode))
+        // DlgBg 只承载材质，卡牌、文字和按钮与它同级。对整个内容根做一次变换，Scrim 始终铺满。
+        var body = view.GetNodeOrNull<Control>("Window")
+            ?? view.GetNodeOrNull<Control>("BaseDlgComp")
+            ?? view.GetNodeOrNull<Control>("Panel");
+        if (body is not null && _scrimNode is not null && GodotObject.IsInstanceValid(_scrimNode))
         {
-            // 仅对 Window/DlgBg 做纯视觉位移与缩放，保持 Scrim 全屏不动以免毛玻璃遮罩边缘露出缝隙。
-            UiJuice.EnsureVisualOffset(_surfaceNode);
-            _surfaceNode.OffsetTransformPosition = new Vector2(0f, 24f);
-            _surfaceNode.OffsetTransformScale = new Vector2(0.96f, 0.96f);
-            _surfaceNode.Modulate = new Color(1f, 1f, 1f, 0f);
+            _animatedBody = body;
+            UiJuice.EnsureVisualOffset(body);
+            // 窗体内有可交互的文字和按钮，入场时命中区域需要跟随画面一起移动。
+            body.OffsetTransformVisualOnly = false;
+            body.OffsetTransformPosition = new Vector2(0f, 24f);
+            body.OffsetTransformScale = new Vector2(0.96f, 0.96f);
+            body.Modulate = new Color(1f, 1f, 1f, 0f);
             SetShaderParameter(_scrimMat, BlurAmountParam, 0f);
 
             const float duration = 0.26f;
             var tween = view.CreateTween().SetParallel(true).SetPauseMode(Tween.TweenPauseMode.Process);
-            tween.TweenProperty(_surfaceNode, OffsetPositionProperty, Vector2.Zero, duration)
+            tween.TweenProperty(body, OffsetPositionProperty, Vector2.Zero, duration)
                 .SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
-            tween.TweenProperty(_surfaceNode, OffsetScaleProperty, Vector2.One, duration)
+            tween.TweenProperty(body, OffsetScaleProperty, Vector2.One, duration)
                 .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-            tween.TweenProperty(_surfaceNode, ModulateProperty, Colors.White, duration * 0.65f)
+            tween.TweenProperty(body, ModulateProperty, Colors.White, duration * 0.65f)
                 .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
             if (_scrimMat is not null)
             {
@@ -259,21 +265,12 @@ public sealed class DialogPresentation(BaseDlg view) : IDialogPresentation
             tween.Chain().TweenCallback(Callable.From(() =>
             {
                 _openAnimTween = null;
+                _animatedBody = null;
                 done();
             }));
             _openAnimTween = tween;
 
-            return () =>
-            {
-                KillOpenAnimTween();
-                SetShaderParameter(_scrimMat, BlurAmountParam, 1f);
-                if (_surfaceNode is not null && GodotObject.IsInstanceValid(_surfaceNode))
-                {
-                    _surfaceNode.OffsetTransformPosition = Vector2.Zero;
-                    _surfaceNode.OffsetTransformScale = Vector2.One;
-                    _surfaceNode.Modulate = Colors.White;
-                }
-            };
+            return ResetOpenAnimation;
         }
 
         _openAnimTween = UiJuice.PlaySheetEnter(view, offsetY: 24f, startScale: 0.96f, duration: 0.26f, onFinished: () =>
@@ -284,18 +281,25 @@ public sealed class DialogPresentation(BaseDlg view) : IDialogPresentation
 
         return () =>
         {
-            KillOpenAnimTween();
+            ResetOpenAnimation();
             UiJuice.ResetVisual(view);
         };
     }
 
-    private void KillOpenAnimTween()
+    private void ResetOpenAnimation()
     {
         if (_openAnimTween is not null && GodotObject.IsInstanceValid(_openAnimTween))
-        {
             _openAnimTween.Kill();
-        }
         _openAnimTween = null;
+        if (_animatedBody is { } body && GodotObject.IsInstanceValid(body))
+        {
+            // 保留 FitDialogWindow 的布局缩放，取消或缓存重开时只复位入场效果。
+            body.OffsetTransformPosition = Vector2.Zero;
+            body.OffsetTransformScale = Vector2.One;
+            body.Modulate = Colors.White;
+        }
+        _animatedBody = null;
+        SetShaderParameter(_scrimMat, BlurAmountParam, 1f);
     }
 
     /// <summary>
@@ -305,13 +309,7 @@ public sealed class DialogPresentation(BaseDlg view) : IDialogPresentation
     public void Exit()
     {
         _fxBinder.UnbindAll();
-        KillOpenAnimTween();
-        if (_surfaceNode is not null && GodotObject.IsInstanceValid(_surfaceNode))
-        {
-            _surfaceNode.OffsetTransformPosition = Vector2.Zero;
-            _surfaceNode.OffsetTransformScale = Vector2.One;
-            _surfaceNode.Modulate = Colors.White;
-        }
+        ResetOpenAnimation();
         UiJuice.ResetVisual(view);
     }
 }

@@ -67,7 +67,7 @@ shadow_color = Color(0.065, 0.03, 0.125, 0.45)
 shadow_size = 2
 shadow_offset = Vector2(0, 1)
 
-[node name="BaseCardItem" type="Control" unique_id=1277819813 node_paths=PackedStringArray("_body", "_cardFacePanel", "_trArt", "_trCardFrame", "_txtCardCost", "_costFirst", "_costSecond", "_txtCardName", "_txtCardType", "_txtCardVal", "_crAttr", "_overlayMask", "_overlayLabel", "_owner", "_effect")]
+[node name="BaseCardItem" type="Control" unique_id=1277819813 node_paths=PackedStringArray("_body", "_cardFacePanel", "_trArt", "_trCardFrame", "_txtCardCost", "_costFirst", "_costSecond", "_txtCardName", "_txtCardType", "_txtCardVal", "_stats", "_crAttr", "_overlayMask", "_overlayLabel", "_owner", "_effect")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 0
@@ -82,8 +82,9 @@ _txtCardCost = NodePath("CardBody/TCost")
 _costFirst = NodePath("CardBody/TCost/First")
 _costSecond = NodePath("CardBody/TCost/Second")
 _txtCardName = NodePath("CardBody/TName")
-_txtCardType = NodePath("CardBody/TType")
+_txtCardType = NodePath("CardBody/Footer/TType")
 _txtCardVal = NodePath("CardBody/TCardVal")
+_stats = NodePath("CardBody/Footer/Stats")
 _crAttr = NodePath("CardBody/CRAttr")
 _overlayMask = NodePath("CardBody/OverlayMask")
 _overlayLabel = NodePath("CardBody/OverlayMask/OverlayLabel")
@@ -208,23 +209,42 @@ region_enabled = true
 region_rect = Rect2(4, 158, 10, 14)
 region_filter_clip_enabled = true
 
-[node name="TType" type="Label" parent="CardBody" unique_id=35501074]
+[node name="Footer" type="HBoxContainer" parent="CardBody"]
 use_parent_material = true
 layout_mode = 1
-anchors_preset = 2
+anchors_preset = 12
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 10.0
+offset_left = 9.0
 offset_top = -26.0
-offset_right = 150.0
+offset_right = -9.0
 offset_bottom = -6.0
 grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="TType" type="Label" parent="CardBody/Footer" unique_id=35501074]
+use_parent_material = true
+layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 vertical_alignment = 1
-clip_text = true
+
+[node name="Stats" type="RichTextLabel" parent="CardBody/Footer"]
+visible = false
+use_parent_material = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 12
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="TName" type="Label" parent="CardBody" unique_id=132909080]
 use_parent_material = true
@@ -245,20 +265,16 @@ vertical_alignment = 1
 [node name="TCardVal" type="Label" parent="CardBody" unique_id=472902344]
 visible = false
 use_parent_material = true
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -70.0
-offset_top = -26.0
-offset_right = -10.0
-offset_bottom = -6.0
+layout_mode = 0
+offset_left = 90.0
+offset_top = 36.0
+offset_right = 148.0
+offset_bottom = 62.0
 grow_horizontal = 0
-grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.65, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.12, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 18
 horizontal_alignment = 2
 vertical_alignment = 1

@@ -39,6 +39,7 @@ public sealed partial class MarbleBoard
             sourceBallId,
             countMultiplier,
             excludePegId);
+        wave.SyncFronts(Config, VoidFloorY);
         _waves.Add(wave);
         events?.Add(new MarbleWaveSpawnedEvent(wave.Id, wave.Size, wave.Origin, wave.Direction, wave.HalfAngleRadians, wave.MaxDistance));
         return wave;
@@ -49,165 +50,78 @@ public sealed partial class MarbleBoard
         for (var i = 0; i < _waves.Count; )
         {
             var wave = _waves[i];
-            var remaining = MathF.Min(wave.Speed * MarblePhysicsConfig.FixedDelta, wave.MaxDistance - wave.TraveledDistance);
-            while (remaining > WaveEpsilon)
+            wave.SyncFronts(Config, VoidFloorY);
+            var previous = wave.TraveledDistance;
+            var current = MathF.Min(wave.MaxDistance, previous + wave.Speed * MarblePhysicsConfig.FixedDelta);
+            if (current >= wave.MaxDistance - WaveEpsilon)
+                current = wave.MaxDistance;
+            wave.TraveledDistance = current;
+
+            // 镜像只表示同一扇形落入盘内的部分。触墙事件仅用于局部水花，不改变波源、半径或命中集合。
+            for (var j = 0; j < wave.Fronts.Count; j++)
             {
-                var (hitWall, hitDist, wallNormal) = FindNearestWaveWall(wave.Origin, wave.Direction, wave.SegmentTraveled, remaining);
-                var advanceDist = hitWall ? hitDist : remaining;
-                var prevRadius = wave.SegmentTraveled;
-                wave.SegmentTraveled += advanceDist;
-                wave.TraveledDistance += advanceDist;
-                remaining -= advanceDist;
-
-                SweepWavePegs(wave, prevRadius, wave.SegmentTraveled, events);
-
-                if (hitWall)
-                {
-                    if (wave.BounceCount >= MarblePhysicsConfig.MaxWaveWallBounces)
-                    {
-                        wave.TraveledDistance = wave.MaxDistance;
-                        break;
-                    }
-
-                    var hitPoint = wave.Origin + wave.Direction * wave.SegmentTraveled;
-                    var dot = MarbleVec.Dot(wave.Direction, wallNormal);
-                    var reflected = wave.Direction - wallNormal * (2f * dot);
-                    wave.Origin = hitPoint + wallNormal * WaveEpsilon;
-                    wave.Direction = reflected.LengthSquared > 1e-8f ? reflected.Normalized : -wave.Direction;
-                    wave.SegmentTraveled = 0f;
-                    wave.BounceCount++;
-                    events?.Add(new MarbleWaveBouncedEvent(wave.Id, hitPoint, wave.Direction, wave.BounceCount));
-                }
+                var front = wave.Fronts[j];
+                if (front.EntryDistance > current)
+                    break;
+                if (front.Reflections == 0 || (previous > 0f && front.EntryDistance <= previous))
+                    continue;
+                wave.BounceCount = Math.Max(wave.BounceCount, front.Reflections);
+                var outward = front.EntryPoint - front.Origin;
+                events?.Add(new MarbleWaveBouncedEvent(wave.Id, front.EntryPoint,
+                    outward.LengthSquared > 1e-8f ? outward.Normalized : front.Direction, front.Reflections));
             }
 
-            if (wave.TraveledDistance >= wave.MaxDistance - WaveEpsilon)
-            {
-                events?.Add(new MarbleWaveEndedEvent(wave.Id));
-                _waves.RemoveAt(i);
-            }
-            else
+            SweepWavePegs(wave, previous, current, events);
+            if (current < wave.MaxDistance)
             {
                 i++;
+                continue;
             }
+
+            events?.Add(new MarbleWaveEndedEvent(wave.Id, current));
+            _waves.RemoveAt(i);
         }
     }
 
-    private (bool HitWall, float AdvanceDist, MarbleVec Normal) FindNearestWaveWall(
-        MarbleVec origin,
-        MarbleVec direction,
-        float currentDist,
-        float stepDist)
+    private void SweepWavePegs(MarbleActiveWave wave, float previous, float current, List<MarbleEvent>? events)
     {
-        var hitWall = false;
-        var best = float.MaxValue;
-        var bestNormal = MarbleVec.Zero;
-        var endDist = currentDist + stepDist;
-
-        void Consider(float totalDist, MarbleVec normal)
-        {
-            if (totalDist < currentDist - WaveEpsilon || totalDist > endDist)
-                return;
-            var delta = MathF.Max(0f, totalDist - currentDist);
-            if (delta < best)
-            {
-                best = delta;
-                bestNormal = normal;
-                hitWall = true;
-            }
-        }
-
-        if (direction.X < -WaveEpsilon)
-            Consider((0f - origin.X) / direction.X, new MarbleVec(1f, 0f));
-        else if (direction.X > WaveEpsilon)
-            Consider((Config.Width - origin.X) / direction.X, new MarbleVec(-1f, 0f));
-
-        if (direction.Y < -WaveEpsilon)
-            Consider((0f - origin.Y) / direction.Y, new MarbleVec(0f, 1f));
-        else if (direction.Y > WaveEpsilon && VoidFloorY is { } floorY)
-            Consider((floorY - origin.Y) / direction.Y, new MarbleVec(0f, -1f));
-
-        return (hitWall, hitWall ? best : stepDist, bestNormal);
-    }
-
-    private void SweepWavePegs(
-        MarbleActiveWave wave,
-        float prevRadius,
-        float nextRadius,
-        List<MarbleEvent>? events)
-    {
-        var leftEdge = Rotate(wave.Direction, -wave.HalfAngleRadians);
-        var rightEdge = Rotate(wave.Direction, wave.HalfAngleRadians);
-        List<MarblePeg>? hits = null;
-
+        // 先取每颗钉在本步最早的接触。派发钩子可能改变撞钉集合，不能在遍历盘面时直接派发。
+        List<(float Distance, int Index, MarblePeg Peg, MarbleVec Point)>? hits = null;
         for (var i = 0; i < _pegs.Count; i++)
         {
             var peg = _pegs[i];
             if (wave.HitPegIds.Contains(peg.Id))
                 continue;
 
-            var delta = peg.Position - wave.Origin;
-            var dist = delta.Length;
-            if (dist > nextRadius + peg.Radius)
-                continue;
-            // 若该钉位于当前波前内（或刚扫过），判断角度是否落在扇形内（含边缘半径容差）。
-            var insideAngle = dist <= peg.Radius + WaveEpsilon;
-            if (!insideAngle)
+            var first = float.PositiveInfinity;
+            var contact = MarbleVec.Zero;
+            for (var j = 0; j < wave.Fronts.Count; j++)
             {
-                var dirToPeg = delta * (1f / dist);
-                if (MarbleVec.Dot(dirToPeg, wave.Direction) >= wave.CosHalfAngle)
+                var front = wave.Fronts[j];
+                if (front.EntryDistance > current)
+                    break;
+                if (front.TryContact(peg, previous, current, wave.CosHalfAngle, out var distance, out var point)
+                    && distance < first && point.Y <= (VoidFloorY ?? Config.Height) + WaveEpsilon)
                 {
-                    insideAngle = true;
-                }
-                else if (MarbleVec.Dot(delta, wave.Direction) >= -peg.Radius)
-                {
-                    insideAngle =
-                        DistanceToRay(delta, leftEdge) <= peg.Radius ||
-                        DistanceToRay(delta, rightEdge) <= peg.Radius;
+                    first = distance;
+                    contact = point;
                 }
             }
-
-            if (!insideAngle)
-                continue;
-
-            // 仅在半径推进覆盖该钉时命中；bounce 新段 prevRadius=0 会直接覆盖贴壁钉。
-            if (dist + peg.Radius < prevRadius - Config.MaxPegRadius * 2f)
-                continue;
-
-            wave.HitPegIds.Add(peg.Id);
-            (hits ??= []).Add(peg);
+            if (float.IsFinite(first))
+                (hits ??= []).Add((first, i, peg, contact));
         }
 
         if (hits is null)
             return;
-
-        for (var i = 0; i < hits.Count; i++)
+        hits.Sort(static (a, b) => a.Distance != b.Distance
+            ? a.Distance.CompareTo(b.Distance) : a.Index.CompareTo(b.Index));
+        foreach (var hit in hits)
         {
-            var peg = hits[i];
-            // 浪潮只触发「被命中 / 记分」，不触发钩子 1、CP/SCP、撞钉膨胀、爆弹/连锁/递归浪潮。
-            ScoreAndDispatchPegHit(
-                peg,
-                MarblePegHitSourceKind.Wave,
-                wave.MultiplierPoints,
-                peg.Position,
-                ballId: wave.SourceBallId,
-                sourceId: $"wave:{wave.Id}",
-                sourceColor: wave.SourceColor,
-                events: events,
+            if (!wave.HitPegIds.Add(hit.Peg.Id))
+                continue;
+            ScoreAndDispatchPegHit(hit.Peg, MarblePegHitSourceKind.Wave, wave.MultiplierPoints,
+                hit.Point, wave.SourceBallId, $"wave:{wave.Id}", wave.SourceColor, events,
                 countScaleOverride: wave.CountMultiplier);
         }
-    }
-
-    private static MarbleVec Rotate(MarbleVec v, float radians)
-    {
-        var cos = MathF.Cos(radians);
-        var sin = MathF.Sin(radians);
-        return new MarbleVec(v.X * cos - v.Y * sin, v.X * sin + v.Y * cos);
-    }
-
-    private static float DistanceToRay(MarbleVec point, MarbleVec unitDir)
-    {
-        var proj = MathF.Max(0f, MarbleVec.Dot(point, unitDir));
-        var closest = unitDir * proj;
-        return MarbleVec.Distance(point, closest);
     }
 }

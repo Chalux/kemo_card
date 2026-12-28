@@ -2,8 +2,8 @@ using Godot;
 using KemoCard.Fixed.Godot;
 using KemoCard.Domain.Content.Keywords;
 using KemoCard.Frame.Logging;
-
 using KemoCard.Frame.UI;
+
 namespace KemoCard.Mod.Global.Ui.Tip;
 
 /// <summary>
@@ -17,9 +17,14 @@ public partial class KeywordTipService : CanvasLayer
 
     [Export] private Control? _tipRoot;
     [Export] private VBoxContainer? _tipStack;
+    [Export] private RichTextLabel? _hitText;
     [Export] private PackedScene? _panelScene;
     [Export] private float _gap = 8f;
     [Export] private Vector2 _fallbackViewportSize = new(1280f, 720f);
+
+    private static readonly string[] KeywordFonts = ["normal_font", "bold_font", "italics_font", "bold_italics_font", "mono_font"];
+    private ulong _hitSource;
+    private string? _hitMarkup;
 
     private readonly UiNodePool<KeywordTipPanel> _panelPool = new();
     private Control? _currentAnchor;
@@ -51,6 +56,82 @@ public partial class KeywordTipService : CanvasLayer
 
     /// <summary>框架级离场生命周期：订阅由 _anchorBinder 负责，这里只做非订阅类清理。</summary>
     protected virtual void OnExitTree() { }
+
+    /// <summary>用控件收到的局部鼠标坐标定位词条，不在悬浮回调里重新取系统指针位置。</summary>
+    public static void BindKeywordHover(BindingScope binder, RichTextLabel? label)
+    {
+        if (label is null)
+            return;
+
+        var scroll = label.GetVScrollBar();
+        Vector2? pointer = null;
+        string? shown = null;
+
+        void Refresh()
+        {
+            if (pointer is not { } pos || Current is not { } service)
+                return;
+
+            var meta = service.KeywordAt(label, pos);
+            if (meta == shown && service._currentAnchor == label)
+                return;
+
+            shown = meta;
+            if (CardDescBuilder.TryParseKeywordMeta(meta, out var id))
+                service.ShowTips(label, [new KeywordTipRequest(id)]);
+            else
+                service.HideTips(label);
+        }
+
+        void OnInput(InputEvent input)
+        {
+            if (input is not InputEventMouseMotion motion)
+                return;
+            pointer = motion.Position;
+            Refresh();
+        }
+
+        void OnExit()
+        {
+            pointer = null;
+            shown = null;
+            Current?.HideTips(label);
+        }
+
+        binder.Bind(() => label.GuiInput += OnInput, () => label.GuiInput -= OnInput);
+        binder.Bind(() => label.MouseExited += OnExit, () => label.MouseExited -= OnExit);
+        binder.OnValueChanged(scroll, _ => Refresh());
+        binder.Add(OnExit);
+    }
+
+    // 共用一份不可见的富文本排版。只在查询副本中将链接转成 hint，让 Godot 按实际字形、
+    // 换行和滚动量做点查询，原文保留链接和点击行为，也不会弹出第二个系统提示。
+    private string KeywordAt(RichTextLabel label, Vector2 position)
+    {
+        if (_hitText is not { } hit)
+            return "";
+
+        var source = label.Text;
+        if (_hitSource != label.GetInstanceId() || _hitMarkup != source || hit.Size != label.Size)
+        {
+            _hitSource = label.GetInstanceId();
+            _hitMarkup = source;
+            hit.Size = label.Size;
+            hit.AutowrapMode = label.AutowrapMode;
+            hit.ScrollActive = label.ScrollActive;
+            foreach (var font in KeywordFonts)
+            {
+                hit.AddThemeFontOverride(font, label.GetThemeFont(font));
+                hit.AddThemeFontSizeOverride(font + "_size", label.GetThemeFontSize(font + "_size"));
+            }
+            hit.Text = source.Replace("[url=", "[hint=", StringComparison.Ordinal)
+                .Replace("[/url]", "[/hint]", StringComparison.Ordinal);
+            _ = hit.GetContentHeight(); // 先排版再同步滚动条，避免首帧滚动量被钳成零。
+        }
+
+        hit.GetVScrollBar().Value = label.GetVScrollBar().Value;
+        return hit.GetTooltip(position);
+    }
 
     public void ShowTips(Control anchor, IReadOnlyList<KeywordTipRequest> tips, TipSide preferSide = TipSide.Right)
     {

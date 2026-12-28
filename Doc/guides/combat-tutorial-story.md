@@ -49,6 +49,6 @@ flowchart TD
 每次修改战斗机制、引导文案或 `CombatWin` 交互时，请按下列条目逐一核对：
 
 1. **枚举与流程一致**：`CombatTutorialStep`（`CombatTutorialGuide.cs`）的 5 个步骤与本文 §3 表格逐行一致。
-2. **内容定义闭环**：`combat-tutorial.json` 指向 `tutorial_combat_basics`，且 `tutorial_sparring_dummy` 数值温和（允许玩家经历 2~3 回合完整循环，同时保留可触发战败的教学风险）。
+2. **内容定义闭环**：`combat-tutorial`（`Config/Luban/Data/stories.xlsx` → `tbstory.json`）指向 `tutorial_combat_basics`，且 `tutorial_sparring_dummy` 数值温和（允许玩家经历 2~3 回合完整循环，同时保留可触发战败的教学风险）。
 3. **翻译键完整**：`Resource/Locale/strings.csv` 中的 `UI_TUTORIAL_*` 键与 `Config/mods/base-game/content/translations/strings.csv` 中的 `story.combat_tutorial.*` / `battle.tutorial_combat_basics.*` / `enemy.tutorial_sparring_dummy.*` 均通过 `LocaleIntegrityTests`。
 4. **单测守卫**：`CombatTutorialGuideTests` 覆盖正常 5 步推进、未出牌/未发球拦截、无可用手牌防卡死、战败重试与状态重置。
