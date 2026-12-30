@@ -126,6 +126,8 @@ public sealed class SkillActionExecutor
                 EEffectKind.DetonateBuff => ESkillActionKind.DetonateBuff,
                 EEffectKind.Sacrifice => ESkillActionKind.Sacrifice,
                 EEffectKind.DevourLife => ESkillActionKind.DevourLife,
+                EEffectKind.ConsumeBuffStacks => ESkillActionKind.ConsumeBuffStacks,
+                EEffectKind.QueueTurnStartDiscard => ESkillActionKind.QueueTurnStartDiscard,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             },
             ScriptPath = effect.ScriptPath,
@@ -287,7 +289,41 @@ public sealed class SkillActionExecutor
             case ESkillActionKind.DevourLife:
                 ExecuteDevourLife(simulation, source, mergedParams, action.Id);
                 break;
+            case ESkillActionKind.ConsumeBuffStacks:
+                ExecuteConsumeBuffStacks(simulation, source, targets, mergedParams);
+                break;
+            case ESkillActionKind.QueueTurnStartDiscard:
+                ExecuteQueueTurnStartDiscard(simulation, source, mergedParams);
+                break;
         }
+    }
+
+    private static void ExecuteConsumeBuffStacks(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyList<CombatTargetRef> targets,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        if (!BuffActionParams.TryGetBuffId(parameters, out var buffId))
+            return;
+
+        var stacks = Math.Max(1, ContentParameters.ReadInt(parameters, "stacks", 1));
+        var resolvedTargets = BuffActionParams.HasTargetSelector(parameters)
+            ? CombatTargetSelector.Resolve(simulation, source, parameters)
+            : targets;
+        foreach (var target in resolvedTargets)
+            simulation.Buffs.ConsumeStacks(simulation, target, buffId, stacks);
+    }
+
+    private static void ExecuteQueueTurnStartDiscard(
+        CombatSimulation simulation,
+        CombatTargetRef source,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        var minCount = Math.Max(0, ContentParameters.ReadInt(parameters, "minCount", 0));
+        var maxCount = Math.Max(minCount, ContentParameters.ReadInt(parameters, "maxCount", 99));
+        var drawMultiplier = Math.Max(1, ContentParameters.ReadInt(parameters, "drawMultiplier", 2));
+        simulation.QueueTurnStartDiscard(source.Index, minCount, maxCount, drawMultiplier);
     }
 
     private static void SetActionCount(
@@ -522,11 +558,14 @@ public sealed class SkillActionExecutor
         var allAlliesApplied = false;
         var instanceParams = BuffActionParams.BuildScaledInstanceParams(simulation, source, parameters,
             "buffId", "stacks", "stackMultiplier", "stackScalePercent", "requiredEnemyTag", "perCCountDivisor", "perMarbleCountStep",
+            "pegColor", "perPegColorStep", "stacksPerStep",
             "minStacks", "maxStacks", "setByCallerPerCCount", "costThreshold", "perExcessCostStacks");
         var divisor = ContentParameters.ReadInt(parameters, "perCCountDivisor", 0);
         var marbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
+        var pegColorStep = ContentParameters.ReadInt(parameters, "perPegColorStep", 0);
+        var stacksPerStep = Math.Max(1, ContentParameters.ReadInt(parameters, "stacksPerStep", 1));
         var minStacks = ContentParameters.ReadInt(parameters, "minStacks", 1);
-        var maxStacks = ContentParameters.ReadInt(parameters, "maxStacks", 100);
+        var maxStacks = ContentParameters.ReadInt(parameters, "maxStacks", 1000);
         if (parameters.ContainsKey("setByCallerPerCCount"))
         {
             var dict = instanceParams is not null
@@ -556,16 +595,23 @@ public sealed class SkillActionExecutor
                  !simulation.Definitions.Store.TryGetEnemy(simulation.EnemyTeam.Enemies[target.Index].DefinitionId, out var definition) ||
                  !definition.Tags.Contains(tag)))
                 continue;
-            var count = Math.Clamp(ContentParameters.ReadInt(parameters, "stacks", 1), 1, 100);
+            var count = Math.Clamp(ContentParameters.ReadInt(parameters, "stacks", 1), 1, 1000);
             if (divisor > 0)
             {
-                count = Math.Clamp(simulation.CurrentCCount / divisor, Math.Max(0, minStacks), Math.Min(100, maxStacks));
+                count = Math.Clamp((simulation.CurrentCCount / divisor) * stacksPerStep, Math.Max(0, minStacks), Math.Min(1000, maxStacks));
                 if (count <= 0)
                     continue;
             }
             else if (marbleStep > 0)
             {
-                count = Math.Clamp((int)simulation.Marble.Count / marbleStep, Math.Max(0, minStacks), Math.Min(100, maxStacks));
+                count = Math.Clamp(((int)simulation.Marble.Count / marbleStep) * stacksPerStep, Math.Max(0, minStacks), Math.Min(1000, maxStacks));
+                if (count <= 0)
+                    continue;
+            }
+            else if (pegColorStep > 0)
+            {
+                var pegColor = ParseEnumParam(parameters, "pegColor", MarbleColor.None);
+                count = Math.Clamp((simulation.Marble.CountPegsByColor(pegColor) / pegColorStep) * stacksPerStep, Math.Max(0, minStacks), Math.Min(1000, maxStacks));
                 if (count <= 0)
                     continue;
             }
@@ -576,7 +622,7 @@ public sealed class SkillActionExecutor
                 if (simulation.CurrentCardPaidCost >= costThreshold)
                 {
                     var excess = Math.Max(0, simulation.CurrentCardPaidCost - costThreshold);
-                    count = Math.Clamp(count + excess * perExcessCostStacks, 1, 100);
+                    count = Math.Clamp(count + excess * perExcessCostStacks, 1, 1000);
                 }
             }
             if (parameters.ContainsKey("stackMultiplier"))
@@ -597,6 +643,13 @@ public sealed class SkillActionExecutor
                 count = current > 0 ? Math.Min(1000, (int)MathF.Floor(current * scale)) : 0;
                 if (count <= 0)
                     continue;
+            }
+            if (count > 0 && buffDef is not null && buffDef.EffectiveTags.Contains(CombatConstants.PoisonTag, StringComparer.Ordinal))
+            {
+                var srcAsc = CombatGasBridge.ResolveSourceAsc(simulation, source);
+                var bonusStacks = srcAsc?.GetCurrentValue(AttributeIds.PoisonApplyBonusStacks) ?? 0f;
+                if (float.IsFinite(bonusStacks) && bonusStacks > 0f)
+                    count = Math.Min(1000, count + (int)MathF.Floor(bonusStacks));
             }
             if (allAllies && target.Side == ECombatSide.Player)
             {
@@ -886,28 +939,31 @@ public sealed class SkillActionExecutor
 
             var card = pool[index];
             pool.RemoveAt(index);
-            var character = characters[card.CharacterIndex];
-            var slot = character.HandSlots.First(candidate => candidate.RuntimeInstanceId == card.RuntimeInstanceId);
-            var evt = new CardDiscardedEvent(card.CharacterIndex, slot.SlotIndex, slot.CardId!, simulation.CurrentDiscardChannel, card.RuntimeInstanceId);
-            var discardedCardId = slot.CardId!;
-            if (!character.MoveHandCardToGraveyard(card.RuntimeInstanceId))
-                continue;
-
-            simulation.SelectedDiscardCards?.Remove(card);
-            simulation.Presentation.Emit(evt);
-            discarded++;
-            // [跃迁]：弃置后免费自动打出（回收完本批弃牌并归账之后再由 FlushLeapPlays 结算）。
-            if (simulation.Definitions.Store.TryGetCard(discardedCardId, out var discardedCard) && IsLeapCard(discardedCard))
+            if (DiscardHandCard(simulation, card))
             {
-                simulation.EnqueueLeapPlay(card.CharacterIndex, discardedCard, slot.SlotIndex, card.RuntimeInstanceId);
-            }
-            else if (card.RuntimeInstanceId is not null)
-            {
-                simulation.TakeMirror(card.RuntimeInstanceId);
+                simulation.SelectedDiscardCards?.Remove(card);
+                discarded++;
             }
         }
 
         return discarded;
+    }
+
+    internal static bool DiscardHandCard(CombatSimulation simulation, HandCardChoice card)
+    {
+        var character = simulation.PlayerTeam.Characters[card.CharacterIndex];
+        var slot = character.HandSlots.FirstOrDefault(s => !s.IsEmpty && s.RuntimeInstanceId == card.RuntimeInstanceId);
+        if (slot?.CardId is not { } cardId || !character.MoveHandCardToGraveyard(card.RuntimeInstanceId))
+            return false;
+
+        simulation.Presentation.Emit(new CardDiscardedEvent(
+            card.CharacterIndex, slot.SlotIndex, cardId, simulation.CurrentDiscardChannel, card.RuntimeInstanceId));
+        // [跃迁] 在整批弃牌归账之后统一结算。
+        if (simulation.Definitions.Store.TryGetCard(cardId, out var discardedCard) && IsLeapCard(discardedCard))
+            simulation.EnqueueLeapPlay(card.CharacterIndex, discardedCard, slot.SlotIndex, card.RuntimeInstanceId);
+        else
+            simulation.TakeMirror(card.RuntimeInstanceId);
+        return true;
     }
 
     /// <summary>卡牌是否带 [跃迁] 词条（<c>CardDto.Tags</c> 含 <c>kw.leap</c>，忽略大小写与首尾空白）。</summary>
@@ -1431,6 +1487,14 @@ public sealed class SkillActionExecutor
         var events = new List<MarbleEvent>();
         switch (op.Trim().ToLowerInvariant())
         {
+            case "spawnorreplacepegs":
+                {
+                    var points = ContentParameters.ReadInt(parameters, "points", 1);
+                    var effect = TryReadPegEffect(parameters, source);
+                    var anchors = ParseStringList(parameters, "positions");
+                    simulation.Marble.SpawnOrReplacePegsAtAnchors(anchors, color, points, effect, events);
+                    break;
+                }
             case "spawnpeg":
                 {
                     var points = ContentParameters.ReadInt(parameters, "points", 1);
@@ -1781,6 +1845,11 @@ public sealed class SkillActionExecutor
         var attackScalePerStack = ContentParameters.ReadFloat(parameters, "attackScalePerStack", 0f);
         var consume = !parameters.TryGetValue("consume", out var cVal) ||
                       !bool.TryParse(cVal?.ToString(), out var cFlag) || cFlag;
+        var consumeMode = TryGetString(parameters, "consumeMode", out var cmRaw)
+            ? cmRaw.Trim().ToLowerInvariant()
+            : "all";
+        if (!consume)
+            consumeMode = "none";
         var kind = ParseEnumParam(parameters, "damageKind", EDamageKind.Elemental);
         var element = ParseEnumParam(parameters, "element", EElement.None);
         // 只有按 DOT 标签引爆时才默认归入持续伤害类别；任意 buffTag 都强制 Dot
@@ -1812,7 +1881,8 @@ public sealed class SkillActionExecutor
             if (matched.Length == 0)
                 continue;
 
-            HashSet<string>? consumedIds = consume ? new HashSet<string>(StringComparer.Ordinal) : null;
+            HashSet<string>? consumedIds = consumeMode == "all" ? new HashSet<string>(StringComparer.Ordinal) : null;
+            List<(string BuffId, int RemoveCount)>? halveList = consumeMode == "halve" ? [] : null;
             foreach (var instance in matched)
             {
                 var stacks = instance.Stacks;
@@ -1837,12 +1907,23 @@ public sealed class SkillActionExecutor
                 }
 
                 consumedIds?.Add(instance.Def.Id);
+                if (halveList is not null)
+                {
+                    var keep = stacks / 2;
+                    var removeCount = Math.Max(1, stacks - keep);
+                    halveList.Add((instance.Def.Id, removeCount));
+                }
             }
 
             if (consumedIds is not null)
             {
                 foreach (var consumedId in consumedIds)
                     simulation.Buffs.Dispel(simulation, target, consumedId, null);
+            }
+            if (halveList is not null)
+            {
+                foreach (var (halveId, removeCount) in halveList)
+                    simulation.Buffs.ConsumeStacks(simulation, target, halveId, removeCount);
             }
         }
     }
@@ -2002,6 +2083,36 @@ public sealed class SkillActionExecutor
             "voidbound" or "void" or "单球虚无" or "虚无" => MarbleBallTraits.VoidBound,
             _ => Enum.TryParse<MarbleBallTraits>(token, true, out var parsed) ? parsed : MarbleBallTraits.None,
         };
+    }
+
+    /// <summary>读取字符串数组或逗号分隔字符串参数（如锚点列表 <c>["topleft","topright"]</c>）。</summary>
+    private static List<string> ParseStringList(IReadOnlyDictionary<string, object> parameters, string key)
+    {
+        var result = new List<string>();
+        if (!parameters.TryGetValue(key, out var raw) || raw is null)
+            return result;
+        if (raw is JsonElement element && element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.String)
+                    continue;
+                var str = item.GetString();
+                if (!string.IsNullOrWhiteSpace(str))
+                    result.Add(str.Trim());
+            }
+            return result;
+        }
+        if (raw is IEnumerable<string> seq)
+        {
+            foreach (var item in seq)
+                if (!string.IsNullOrWhiteSpace(item))
+                    result.Add(item.Trim());
+            return result;
+        }
+        foreach (var part in (raw.ToString() ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            result.Add(part);
+        return result;
     }
 
     /// <summary>读取可选正浮点参数；缺失 / 非正 / 非有限时返回 <c>null</c>。</summary>

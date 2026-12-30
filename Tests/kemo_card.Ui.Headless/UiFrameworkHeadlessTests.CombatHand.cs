@@ -128,6 +128,21 @@ public partial class UiFrameworkHeadlessTests
             Require(party[2].AvailableEnergy == 3 && party[2].HandSlots[5].IsEmpty, "auto card must play over empty battlefield");
             while (ui.InputLocked)
                 await NextFramesAsync();
+
+            party[ui.ControlledSlot].Buffs.Add(new BuffDto
+            {
+                Id = "test.seal", DurationType = EBuffDurationType.Permanent, Tags = [CombatConstants.SealedTag],
+            }, null);
+            simulation.QueueTurnStartDiscard(0, 0, 10, 2);
+            simulation.ActivateNextTurnStartDiscard();
+            typeof(CombatWin).GetMethod("SyncFromState", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, null);
+            var confirm = bottomBar.GetNode<Button>("Actions/BtnPlayConfirm");
+            Require(ui.IsTurnStartDiscard && confirm.Visible && !confirm.Disabled,
+                "a sealed controlled ally must still be able to confirm a team discard");
+            Require(confirm.Text is "跳过弃牌" or "Skip", "empty optional discard must offer skipping instead of casting");
+            confirm.EmitSignal(BaseButton.SignalName.Pressed);
+            await NextFramesAsync();
+            Require(simulation.PendingTurnStartDiscard is null && !ui.IsTurnStartDiscard, "zero-card confirmation must release input");
         }
         finally
         {

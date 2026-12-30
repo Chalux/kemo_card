@@ -158,6 +158,12 @@ public static class AttributeIds
     /// <summary>本回合额外发射的红元素弹珠数（轮值角色作用域，在弹珠阶段开始时入队）。</summary>
     public const string ExtraRedBalls = "ExtraRedBalls";
 
+    /// <summary>额外发射的黄元素弹珠数（全队累加，在弹珠阶段开始时入队）。</summary>
+    public const string ExtraYellowBalls = "ExtraYellowBalls";
+
+    /// <summary>施加带 <c>debuff.poison</c> 标签的状态时，来源角色额外增加的层数。</summary>
+    public const string PoisonApplyBonusStacks = "PoisonApplyBonusStacks";
+
     /// <summary>本回合额外发射的无元素弹珠数（轮值角色作用域，在弹珠阶段开始时入队）。</summary>
     public const string ExtraColorlessBalls = "ExtraColorlessBalls";
 

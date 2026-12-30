@@ -33,6 +33,20 @@ public sealed class CombatUiStateTests
         Assert.That(state.HasPending, Is.False);
     }
     [Test]
+    public void Turn_start_discard_keeps_team_choices_on_slot_switch()
+    {
+        var state = CombatUiState.CreateLocal(3);
+        state.BeginDiscard(0, 2, turnStart: true);
+        state.ToggleDiscard(Card(0));
+        Assert.That(state.TrySelectSlot(1), Is.True);
+        Assert.That(state.IsTurnStartDiscard, Is.True);
+        Assert.That(state.CanConfirmDiscard, Is.True);
+        Assert.That(state.DiscardCards, Is.EqualTo(new[] { Card(0) }));
+        state.ClearPending();
+        Assert.That(state.IsTurnStartDiscard, Is.False);
+    }
+
+    [Test]
     public void Initial_controlled_slot_is_first_controllable()
     {
         var state = new CombatUiState(4, slot => slot >= 2);

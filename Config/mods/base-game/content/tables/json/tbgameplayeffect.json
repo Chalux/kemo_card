@@ -496,24 +496,6 @@
     "domainBuffRefs": []
   },
   {
-    "id": "hualing_illusory_world",
-    "displayNameId": "ge.hualing_illusory_world.name",
-    "durationPolicy": "Infinite",
-    "modifiers": [],
-    "executions": [],
-    "grantedTags": [],
-    "applicationRequiredTags": [],
-    "applicationBlockedTags": [],
-    "ongoingRequiredTags": [],
-    "immunityTags": [],
-    "removeEffectsWithTags": [],
-    "domainBuffRefs": [
-      {
-        "buffId": "hualing_illusory_protection"
-      }
-    ]
-  },
-  {
     "id": "hualing_magic_damage",
     "displayNameId": "ge.hualing_magic_damage.name",
     "durationPolicy": "Instant",
@@ -532,25 +514,6 @@
     "immunityTags": [],
     "removeEffectsWithTags": [],
     "domainBuffRefs": []
-  },
-  {
-    "id": "hualing_virtual_world",
-    "displayNameId": "ge.hualing_virtual_world.name",
-    "durationPolicy": "HasDuration",
-    "durationTurns": 2,
-    "modifiers": [],
-    "executions": [],
-    "grantedTags": [],
-    "applicationRequiredTags": [],
-    "applicationBlockedTags": [],
-    "ongoingRequiredTags": [],
-    "immunityTags": [],
-    "removeEffectsWithTags": [],
-    "domainBuffRefs": [
-      {
-        "buffId": "hualing_virtual_world_ally_aura"
-      }
-    ]
   },
   {
     "id": "kagi_physical_damage",

@@ -1069,7 +1069,7 @@
   {
     "id": "fh_count_to_blue_orbs",
     "kind": "GainOrb",
-    "paramsJson": "{\"orbTypeId\":\"blue\",\"perMarbleCountStep\":12,\"maxCount\":4}",
+    "paramsJson": "{\"orbTypeId\":\"blue\",\"perMarbleCountStep\":20,\"maxCount\":3}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -1098,8 +1098,13 @@
   {
     "id": "fh_p2_recolor_pegs",
     "kind": "ModifyMarbleBoard",
-    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":2,\"color\":\"Blue\",\"bonusPoints\":1}",
-    "conditions": [],
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":1,\"color\":\"Blue\"}",
+    "conditions": [
+      {
+        "kind": "OrbTriggered",
+        "paramsJson": "{\"elementAny\":[\"Blue\"]}"
+      }
+    ],
     "tags": [],
     "effectRefs": []
   },
@@ -1162,9 +1167,9 @@
     "effectRefs": []
   },
   {
-    "id": "hualing_deploy_virtual_world",
-    "kind": "SetDomain",
-    "paramsJson": "{\"gameplayEffectId\":\"hualing_virtual_world\",\"turns\":2}",
+    "id": "hualing_apply_virtual_world",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hualing_virtual_world_ally_aura\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -1185,7 +1190,7 @@
   {
     "id": "hualing_vw_counter",
     "kind": "Damage",
-    "paramsJson": "{\"damageGameplayEffectId\":\"blue_damage\",\"amount\":25,\"attackScale\":1.2,\"category\":\"Card\"}",
+    "paramsJson": "{\"damageGameplayEffectId\":\"blue_damage\",\"amount\":0,\"attackScale\":20.0,\"category\":\"Counter\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -1319,7 +1324,7 @@
   {
     "id": "mm_c_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.05}",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.06,\"hookTargets\":\"team\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -1507,7 +1512,7 @@
   {
     "id": "mm_rb_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":25,\"healPowerScale\":1.0}",
+    "paramsJson": "{\"amount\":16,\"healPowerScale\":1.5,\"hookTargets\":\"team\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -1539,7 +1544,7 @@
   {
     "id": "mm_so_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":55,\"healPowerScale\":1.5}",
+    "paramsJson": "{\"amount\":16,\"healPowerScale\":2.0,\"hookTargets\":\"team\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -3306,6 +3311,251 @@
         "kind": "PlayedCardHasMirror"
       }
     ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "fh_p4_peg_surge",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"fh_p4_orb_surge\",\"pegColor\":\"Blue\",\"perPegColorStep\":4,\"minStacks\":0,\"maxStacks\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hualing_mag_gain_2",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hualing_magazine\",\"stacks\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hualing_mag_gain_1",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hualing_magazine\",\"stacks\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hualing_mag_consume_1",
+    "kind": "ConsumeBuffStacks",
+    "paramsJson": "{\"buffId\":\"hualing_magazine\",\"stacks\":1}",
+    "conditions": [
+      {
+        "kind": "SettledCardMatches",
+        "paramsJson": "{\"cardTypeAny\":[\"Physics\",\"Magical\"]}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "poison_dot_halve",
+    "kind": "DetonateBuff",
+    "paramsJson": "{\"buffId\":\"poison\",\"damagePerStack\":1,\"consume\":true,\"consumeMode\":\"halve\",\"damageKind\":\"Elemental\",\"element\":\"Green\",\"category\":\"Dot\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hydra_active_apply_poison",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"poison\",\"stacks\":64}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hydra_active_apply_erosion",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"stacks\":8}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hydra_scale_apply_poison",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"poison\",\"stacks\":16}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hydra_p1_apply_poison",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"poison\",\"stacks\":8}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hydra_p2_add_hp",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hydra_p2_hp_growth\",\"stacks\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hydra_p2_poison_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perEnemyBuffTag\":\"debuff.poison\",\"perEnemyBuffStackScale\":0.25,\"maxTeamMaxHpRatio\":0.25,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hydra_p4_apply_in",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hydra_p4_in_faction\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "hydra_p4_apply_out",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hydra_p4_out_faction\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_so_peg_spawn",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"spawnorreplacepegs\",\"positions\":[\"topleft\",\"topright\"],\"points\":4,\"pegEffectKind\":\"Charge\",\"remainingTurns\":0,\"combatEffectId\":\"mm_so_peg_trigger\",\"effectId\":\"peg.mm_operator_iv\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_so_peg_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":4,\"healPowerScale\":0.5,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_so_peg_ball",
+    "kind": "EnqueueMarbleBall",
+    "paramsJson": "{\"color\":\"Yellow\",\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_so_peg_trigger",
+    "kind": "ChainEffects",
+    "paramsJson": "{}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "mm_so_peg_heal"
+      },
+      {
+        "effectId": "mm_so_peg_ball"
+      }
+    ]
+  },
+  {
+    "id": "mm_c_healpower_buff",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_c_hp_boost\",\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true,\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Yellow\"],\"raceAny\":[\"Machine\",\"Academic\"]}}}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_cr_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":5,\"targetFilter\":{\"self\":true}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_cr_discard",
+    "kind": "Discard",
+    "paramsJson": "{\"count\":2,\"random\":true,\"targetFilter\":{\"self\":true}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_rb_energy",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"energy\",\"amount\":1,\"targetFilter\":{\"excludeSelf\":true}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_preload_regen_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":4,\"healPowerScale\":0.5,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_p1_sac",
+    "kind": "Sacrifice",
+    "paramsJson": "{\"percent\":50}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_p1_atk",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_p1_atk_all\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_p1_high_hp",
+    "kind": "ChainEffects",
+    "paramsJson": "{}",
+    "conditions": [
+      {
+        "kind": "TeamHpRatioAbove",
+        "paramsJson": "{\"ratio\":0.5}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "mm_p1_sac"
+      },
+      {
+        "effectId": "mm_p1_atk"
+      }
+    ]
+  },
+  {
+    "id": "mm_p1_low_hp",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_p1_heal_self\"}",
+    "conditions": [
+      {
+        "kind": "TeamHpRatioAtMost",
+        "paramsJson": "{\"ratio\":0.5}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "mm_p2_turn_start_discard",
+    "kind": "QueueTurnStartDiscard",
+    "paramsJson": "{\"minCount\":0,\"maxCount\":99,\"drawMultiplier\":2}",
+    "conditions": [],
     "tags": [],
     "effectRefs": []
   }

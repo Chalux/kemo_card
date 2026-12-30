@@ -238,10 +238,7 @@ public static class CombatSkillValuePreview
             simulation, casterIndex, source, targetEnemy: null, entry.PrecedingBuffs, defaultSelfSide: true, effectiveCost);
 
         var amount = ReadFloatAny(entry.Params, 0f, "amount", "Amount");
-        amount += simulation.CurrentCCount * ContentParameters.ReadFloat(entry.Params, "perCCount", 0f);
-        amount += simulation.DiscardedCountThisTurn * ContentParameters.ReadFloat(entry.Params, "perDiscarded", 0f);
-        if (entry.Params.ContainsKey("perOrbTriggered"))
-            amount += simulation.CountOrbsTriggeredThisTurn(0) * ContentParameters.ReadFloat(entry.Params, "perOrbTriggered", 0f);
+        amount = CombatEffectExecutor.AddHealBonuses(simulation, entry.Params, amount);
 
         var healPowerScale = MathF.Max(0f,
             ContentParameters.ReadFloat(entry.Params, "healPowerScale", 1f) +
@@ -263,9 +260,7 @@ public static class CombatSkillValuePreview
                       bool.TryParse(roundVal.ToString(), out var roundFlag) && roundFlag;
         if (roundUp)
             amount = MathF.Ceiling(amount);
-        var cap = ContentParameters.ReadFloat(entry.Params, "cap", 0f);
-        if (cap > 0f)
-            amount = MathF.Min(amount, cap);
+        amount = CombatEffectExecutor.ApplyHealCaps(simulation, entry.Params, amount);
 
         return (int)MathF.Round(MathF.Max(0f, amount));
     }

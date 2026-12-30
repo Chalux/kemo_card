@@ -75,6 +75,7 @@ public static class TermCodexBuilder
             ["tide"] = (ETermCategory.MarbleAndCSkill, ["normal_attack", "bomb", "void"]),
             ["peg_spawn"] = (ETermCategory.MarbleAndCSkill, ["peg_growth", "bomb"]),
             ["peg_growth"] = (ETermCategory.MarbleAndCSkill, ["peg_spawn", "normal_attack"]),
+            ["synergy"] = (ETermCategory.MarbleAndCSkill, ["normal_attack"]),
 
             ["orb"] = (ETermCategory.Orb, ["orb_element", "eternal"]),
             ["orb_element"] = (ETermCategory.Orb, ["orb"]),
@@ -92,6 +93,7 @@ public static class TermCodexBuilder
             ["primordial_dragon_blood"] = (ETermCategory.Status, ["shared_hp"]),
             ["dragon_scale_armor"] = (ETermCategory.Status, ["shared_hp"]),
             ["terminus"] = (ETermCategory.Status, ["dot", "orb"]),
+            ["magazine"] = (ETermCategory.Status, []),
         };
 
     public static string GetCategoryLocaleKey(ETermCategory category) => category switch

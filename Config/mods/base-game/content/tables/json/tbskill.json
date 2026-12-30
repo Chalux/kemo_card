@@ -1395,6 +1395,7 @@
   },
   {
     "id": "fomalhaut_c_skill",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.fomalhaut_c_skill.name",
     "descId": "skill.fomalhaut_c_skill.desc",
     "effectRefs": [],
@@ -1417,24 +1418,23 @@
   },
   {
     "id": "fomalhaut_dust_ring",
+    "cardPhaseOnly": false,
     "displayNameId": "card.fomalhaut_dust_ring.name",
     "descId": "skill.fomalhaut_dust_ring.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "fh_dr_atk"
+        "actionId": "fh_dr_pegs"
       },
       {
         "actionId": "fh_dr_balls"
-      },
-      {
-        "actionId": "fh_dr_pegs"
       }
     ],
     "tags": []
   },
   {
     "id": "fomalhaut_lone_star_echo",
+    "cardPhaseOnly": false,
     "displayNameId": "card.fomalhaut_lone_star_echo.name",
     "descId": "skill.fomalhaut_lone_star_echo.desc",
     "effectRefs": [],
@@ -1450,6 +1450,7 @@
   },
   {
     "id": "fomalhaut_southern_fish_alpha",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.fomalhaut_southern_fish_alpha.name",
     "descId": "skill.fomalhaut_southern_fish_alpha.desc",
     "effectRefs": [],
@@ -1473,13 +1474,11 @@
   },
   {
     "id": "fomalhaut_southern_fish_light",
+    "cardPhaseOnly": false,
     "displayNameId": "card.fomalhaut_southern_fish_light.name",
     "descId": "skill.fomalhaut_southern_fish_light.desc",
     "effectRefs": [],
     "actionRefs": [
-      {
-        "actionId": "fh_sfl_dmg"
-      },
       {
         "actionId": "fh_sfl_orbs"
       }
@@ -1488,6 +1487,7 @@
   },
   {
     "id": "fomalhaut_stellar_tide",
+    "cardPhaseOnly": false,
     "displayNameId": "card.fomalhaut_stellar_tide.name",
     "descId": "skill.fomalhaut_stellar_tide.desc",
     "effectRefs": [],
@@ -1497,9 +1497,6 @@
       },
       {
         "actionId": "fh_st_orbs"
-      },
-      {
-        "actionId": "fh_st_charge"
       }
     ],
     "tags": []
@@ -1626,6 +1623,7 @@
   },
   {
     "id": "hualing_c_skill",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.hualing_c_skill.name",
     "descId": "skill.hualing_c_skill.desc",
     "effectRefs": [],
@@ -1645,24 +1643,23 @@
   },
   {
     "id": "hualing_final_freeze",
+    "cardPhaseOnly": false,
     "displayNameId": "card.hualing_final_freeze.name",
     "descId": "skill.hualing_final_freeze.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "hualing_ff_dmg"
+        "actionId": "hualing_ff_atk"
       },
       {
-        "actionId": "hualing_ff_debuff"
-      },
-      {
-        "actionId": "hualing_ff_delay"
+        "actionId": "hualing_ff_draw"
       }
     ],
     "tags": []
   },
   {
     "id": "hualing_holographic_dance",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.hualing_holographic_dance.name",
     "descId": "skill.hualing_holographic_dance.desc",
     "effectRefs": [],
@@ -1683,24 +1680,20 @@
   },
   {
     "id": "hualing_light_curtain",
+    "cardPhaseOnly": false,
     "displayNameId": "card.hualing_light_curtain.name",
     "descId": "skill.hualing_light_curtain.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "hualing_lc_shield"
-      },
-      {
-        "actionId": "hualing_lc_counter"
-      },
-      {
-        "actionId": "hualing_lc_charge"
+        "actionId": "hualing_lc_dmg"
       }
     ],
     "tags": []
   },
   {
     "id": "hualing_prism_dance",
+    "cardPhaseOnly": false,
     "displayNameId": "card.hualing_prism_dance.name",
     "descId": "skill.hualing_prism_dance.desc",
     "effectRefs": [],
@@ -1713,6 +1706,7 @@
   },
   {
     "id": "hualing_silent_prelude",
+    "cardPhaseOnly": false,
     "displayNameId": "card.hualing_silent_prelude.name",
     "descId": "skill.hualing_silent_prelude.desc",
     "effectRefs": [],
@@ -1904,20 +1898,21 @@
   },
   {
     "id": "mother_machine_c_skill",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.mother_machine_c_skill.name",
     "descId": "skill.mother_machine_c_skill.desc",
     "effectRefs": [
       {
-        "effectId": "mm_c_dmg"
+        "effectId": "mm_c_heal"
       },
       {
-        "effectId": "mm_c_heal"
+        "effectId": "mm_c_healpower_buff"
       }
     ],
     "actionRefs": [],
     "targetOverride": {
-      "side": "Enemy",
-      "scope": "Single",
+      "side": "Ally",
+      "scope": "Team",
       "targetCount": 1
     },
     "tags": [
@@ -1926,14 +1921,15 @@
   },
   {
     "id": "mother_machine_cache_repair",
+    "cardPhaseOnly": false,
     "displayNameId": "card.mother_machine_cache_repair.name",
     "descId": "skill.mother_machine_cache_repair.desc",
     "effectRefs": [
       {
-        "effectId": "mm_cr_heal"
+        "effectId": "mm_cr_draw"
       },
       {
-        "effectId": "mm_cr_cond_shield"
+        "effectId": "mm_cr_discard"
       }
     ],
     "actionRefs": [],
@@ -1941,56 +1937,44 @@
   },
   {
     "id": "mother_machine_compute_preload",
+    "cardPhaseOnly": false,
     "displayNameId": "card.mother_machine_compute_preload.name",
     "descId": "skill.mother_machine_compute_preload.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "mm_cp_buff"
+        "actionId": "mm_cp_heal_act"
       },
       {
-        "actionId": "mm_cp_charge"
-      },
-      {
-        "actionId": "mm_cp_pegs"
+        "actionId": "mm_cp_regen_act"
       }
     ],
     "tags": []
   },
   {
     "id": "mother_machine_parallel_schedule",
+    "cardPhaseOnly": false,
     "displayNameId": "card.mother_machine_parallel_schedule.name",
     "descId": "skill.mother_machine_parallel_schedule.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "mm_ps_draw"
-      },
-      {
-        "actionId": "mm_ps_energy"
-      },
-      {
-        "actionId": "mm_ps_ball"
+        "actionId": "mm_ps_atk_act"
       }
     ],
     "tags": []
   },
   {
     "id": "mother_machine_redundant_backup",
+    "cardPhaseOnly": false,
     "displayNameId": "card.mother_machine_redundant_backup.name",
     "descId": "skill.mother_machine_redundant_backup.desc",
     "effectRefs": [
       {
-        "effectId": "mm_rb_shield"
-      },
-      {
-        "effectId": "mm_rb_def"
-      },
-      {
         "effectId": "mm_rb_heal"
       },
       {
-        "effectId": "mm_rb_counter_heal"
+        "effectId": "mm_rb_energy"
       }
     ],
     "actionRefs": [],
@@ -1998,6 +1982,7 @@
   },
   {
     "id": "mother_machine_super_operator",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.mother_machine_super_operator.name",
     "descId": "skill.mother_machine_super_operator.desc",
     "effectRefs": [
@@ -2005,13 +1990,7 @@
         "effectId": "mm_so_heal"
       },
       {
-        "effectId": "mm_so_shield"
-      },
-      {
-        "effectId": "mm_so_pegs"
-      },
-      {
-        "effectId": "mm_so_balls"
+        "effectId": "mm_so_peg_spawn"
       }
     ],
     "actionRefs": [],
@@ -3637,66 +3616,80 @@
   },
   {
     "id": "hydra_poison_scale",
+    "cardPhaseOnly": false,
     "displayNameId": "card.hydra_poison_scale.name",
     "descId": "skill.hydra_poison_scale.desc",
     "effectRefs": [],
     "actionRefs": [
       {
         "actionId": "hydra_poison_scale_shield"
+      },
+      {
+        "actionId": "hydra_poison_scale_thorns"
       }
     ],
     "tags": []
   },
   {
     "id": "hydra_swamp_maw",
+    "cardPhaseOnly": false,
     "displayNameId": "card.hydra_swamp_maw.name",
     "descId": "skill.hydra_swamp_maw.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "hydra_swamp_maw_dmg"
+        "actionId": "hydra_swamp_maw_poison"
+      },
+      {
+        "actionId": "hydra_swamp_maw_draw"
       }
     ],
     "tags": []
   },
   {
     "id": "hydra_serpent_guard",
+    "cardPhaseOnly": false,
     "displayNameId": "card.hydra_serpent_guard.name",
     "descId": "skill.hydra_serpent_guard.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "hydra_serpent_guard_shield"
+        "actionId": "hydra_serpent_def_act"
       },
       {
-        "actionId": "hydra_serpent_guard_draw"
+        "actionId": "hydra_serpent_taunt_act"
       }
     ],
     "tags": []
   },
   {
     "id": "hydra_plague_breath",
+    "cardPhaseOnly": false,
     "displayNameId": "card.hydra_plague_breath.name",
     "descId": "skill.hydra_plague_breath.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "hydra_plague_breath_dmg"
+        "actionId": "hydra_plague_det_poison"
+      },
+      {
+        "actionId": "hydra_plague_det_erosion"
       }
     ],
     "tags": []
   },
   {
     "id": "hydra_venom_maw",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.hydra_venom_maw.name",
     "descId": "skill.hydra_venom_maw.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "hydra_active_shield"
+        "actionId": "hydra_active_stance_act"
       },
       {
-        "actionId": "hydra_active_draw"
+        "actionId": "hydra_active_thorns_act"
       }
     ],
     "targetOverride": {
@@ -3710,6 +3703,7 @@
   },
   {
     "id": "hydra_c_skill",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.hydra_c_skill.name",
     "descId": "skill.hydra_c_skill.desc",
     "effectRefs": [],
@@ -3718,7 +3712,7 @@
         "actionId": "hydra_c_dmg"
       },
       {
-        "actionId": "hydra_c_shield"
+        "actionId": "hydra_c_poison"
       }
     ],
     "targetOverride": {

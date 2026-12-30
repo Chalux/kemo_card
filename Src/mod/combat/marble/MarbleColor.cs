@@ -18,6 +18,23 @@ public enum MarbleColor
 }
 
 /// <summary>
+/// 弹珠「协同」规则：当属于 <see cref="SourceElements"/> 的元素弹珠命中属于 <see cref="TargetElements"/>
+/// 的元素撞钉时，同样触发 1.5× Count 效果（扩展同色判定，不与同色叠乘）。
+/// </summary>
+public readonly record struct MarbleColorSynergy(EElement SourceElements, EElement TargetElements)
+{
+    public bool Matches(MarbleColor sourceColor, MarbleColor pegColor)
+    {
+        var sourceElement = MarbleColorRules.ToElement(sourceColor);
+        var pegElement = MarbleColorRules.ToElement(pegColor);
+        return sourceElement != EElement.None &&
+               pegElement != EElement.None &&
+               (SourceElements & sourceElement) != 0 &&
+               (TargetElements & pegElement) != 0;
+    }
+}
+
+/// <summary>
 /// 弹珠与撞钉颜色的纯规则工具：5 色随机池、重叠合并按钉数加权选色、粉色分流判定与 <see cref="EElement"/> 双向映射。
 /// </summary>
 public static class MarbleColorRules
@@ -110,6 +127,25 @@ public static class MarbleColorRules
     /// <summary>返回本次撞击/记分的同色倍率：同色（白色除外）为 1.5，其余为 1.0。</summary>
     public static double GetScoreMultiplier(MarbleColor sourceColor, MarbleColor pegColor) =>
         IsSameColorBonus(sourceColor, pegColor) ? SameColorBonusMultiplier : 1d;
+
+    /// <summary>返回本次撞击/记分的倍率：满足同色（白色除外）或任一「协同」规则时为 1.5，其余为 1.0。</summary>
+    public static double GetScoreMultiplier(
+        MarbleColor sourceColor,
+        MarbleColor pegColor,
+        IReadOnlyList<MarbleColorSynergy>? synergies)
+    {
+        if (IsSameColorBonus(sourceColor, pegColor))
+            return SameColorBonusMultiplier;
+        if (synergies is not null)
+        {
+            for (var i = 0; i < synergies.Count; i++)
+            {
+                if (synergies[i].Matches(sourceColor, pegColor))
+                    return SameColorBonusMultiplier;
+            }
+        }
+        return 1d;
+    }
 
     /// <summary>将弹珠/撞钉颜色映射为元素（白色与粉色返回 <see cref="EElement.None"/>）。</summary>
     public static EElement ToElement(MarbleColor color) => color switch

@@ -75,6 +75,8 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
             MarbleSettlementRevealEvent evt => _view.PlayMarbleSettlementRevealAsync(evt),
             MarbleCalculationRevealEvent evt => _view.PlayMarbleCalculationRevealAsync(evt),
             NormalAttackStrikeEvent evt => PlayNormalAttackAsync(evt),
+            ActiveSkillCastEvent evt => PlayActiveSkillCastAsync(evt),
+            DomainChangedEvent evt => _view.ApplyDomainChangedAsync(evt),
             EnemyActionStartedEvent evt => PlayEnemyActionStartedAsync(evt),
             EnemyActionEndedEvent evt => PlayEnemyActionEndedAsync(evt),
             OrbGainedEvent evt => PlayOrbGainedAsync(evt),
@@ -425,9 +427,99 @@ public partial class CombatAnimator : Node, ICombatEventPlayer
         if (attacker is null || evt.Targets.Count == 0)
             return;
 
-        await attacker.AttackPulseAsync(T(CombatAnimationTiming.UnitAttack));
+        var targetGlobals = ResolveTargetAnchors(evt.Targets);
+        var charId = !string.IsNullOrWhiteSpace(evt.CharacterId)
+            ? evt.CharacterId
+            : _view.GetAllyDefinitionId(evt.CharacterIndex);
+        var vfx = _view.PlayCombatVfxAsync(new CombatVfxRequest(
+            charId,
+            SkillId: null,
+            AnimationId: null,
+            SfxId: null,
+            evt.Element,
+            IsActiveSkill: false,
+            IsFollowUp: !evt.IsOwnerStrike,
+            TierIndex: 0,
+            TierCount: 1,
+            CenterOf(attacker.VisualAnchor),
+            targetGlobals));
+        var action = attacker.AttackPulseAsync(T(CombatAnimationTiming.UnitAttack));
+        await Task.WhenAll(action, vfx);
         EnsurePlaybackActive();
         attacker.Play("idle");
+    }
+
+    private async Task PlayActiveSkillCastAsync(ActiveSkillCastEvent evt)
+    {
+        var caster = _view!.GetAllyUnit(evt.CharacterIndex);
+        if (caster is null)
+            return;
+
+        var targetsEnemy = false;
+        for (var i = 0; i < evt.Targets.Count; i++)
+        {
+            if (evt.Targets[i].Side == ECombatSide.Enemy)
+            {
+                targetsEnemy = true;
+                break;
+            }
+        }
+
+        var charId = !string.IsNullOrWhiteSpace(evt.CharacterId)
+            ? evt.CharacterId
+            : _view.GetAllyDefinitionId(evt.CharacterIndex);
+        var targetGlobals = ResolveTargetAnchors(evt.Targets);
+        var vfx = _view.PlayCombatVfxAsync(new CombatVfxRequest(
+            charId,
+            evt.SkillId,
+            evt.AnimationId,
+            evt.SfxId,
+            evt.Element,
+            IsActiveSkill: true,
+            IsFollowUp: false,
+            evt.TierIndex,
+            evt.TierCount,
+            CenterOf(caster.VisualAnchor),
+            targetGlobals));
+        var action = targetsEnemy
+            ? caster.AttackPulseAsync(T(CombatAnimationTiming.UnitAttack))
+            : caster.PlayOnceAsync("buff");
+        await Task.WhenAll(action, vfx);
+        EnsurePlaybackActive();
+        caster.Play("idle");
+    }
+
+    private List<Vector2> ResolveTargetAnchors(IReadOnlyList<CombatTargetRef> targets)
+    {
+        var result = new List<Vector2>(targets.Count);
+        for (var i = 0; i < targets.Count; i++)
+        {
+            var target = targets[i];
+            if (target.Side == ECombatSide.Enemy)
+            {
+                var enemy = _view!.GetEnemyUnit(target.Index);
+                if (enemy is not null && enemy.IsInsideTree())
+                    result.Add(CenterOf(enemy.VisualAnchor));
+            }
+            else if (target.Index >= 0)
+            {
+                var ally = _view!.GetAllyUnit(target.Index);
+                if (ally is not null && ally.IsInsideTree())
+                    result.Add(CenterOf(ally.VisualAnchor));
+            }
+            else
+            {
+                var count = _view!.AllyCount;
+                for (var slot = 0; slot < count; slot++)
+                {
+                    var ally = _view.GetAllyUnit(slot);
+                    if (ally is not null && ally.IsInsideTree())
+                        result.Add(CenterOf(ally.VisualAnchor));
+                }
+            }
+        }
+
+        return result;
     }
 
     private async Task PlayEnemyActionStartedAsync(EnemyActionStartedEvent evt)

@@ -644,13 +644,13 @@
   {
     "id": "fh_dr_balls",
     "kind": "ModifyMarbleBoard",
-    "paramsJson": "{\"op\":\"recolorballs\",\"color\":\"Blue\",\"onlyColorless\":false}",
+    "paramsJson": "{\"op\":\"recolorballs\",\"color\":\"Blue\",\"onlyColorless\":true}",
     "actionRefs": []
   },
   {
     "id": "fh_dr_pegs",
     "kind": "ModifyMarbleBoard",
-    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":3,\"color\":\"Blue\"}",
+    "paramsJson": "{\"op\":\"recolorpegs\",\"count\":2,\"color\":\"Blue\"}",
     "actionRefs": []
   },
   {
@@ -674,7 +674,7 @@
   {
     "id": "fh_sfl_orbs",
     "kind": "GainOrb",
-    "paramsJson": "{\"orbTypeId\":\"blue\",\"count\":2}",
+    "paramsJson": "{\"orbTypeId\":\"blue\",\"count\":1}",
     "actionRefs": []
   },
   {
@@ -686,13 +686,13 @@
   {
     "id": "fh_st_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":25,\"attackScale\":1.0,\"category\":\"Card\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":8,\"attackScale\":1.0,\"category\":\"Card\"}",
     "actionRefs": []
   },
   {
     "id": "fh_st_orbs",
     "kind": "GainOrb",
-    "paramsJson": "{\"orbTypeId\":\"blue\",\"count\":2}",
+    "paramsJson": "{\"orbTypeId\":\"blue\",\"count\":1}",
     "actionRefs": []
   },
   {
@@ -716,7 +716,7 @@
   {
     "id": "hualing_c_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.08,\"perEnemyDebuffBonus\":0.25,\"perEnemyDebuffThreshold\":2,\"perEnemyDebuffMode\":\"threshold\",\"hookTargets\":\"allEnemies\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_c_damage\",\"Amount\":0,\"attackScale\":0,\"perCCountAttackScale\":0.08,\"extraCategories\":[\"Card\"],\"hookTargets\":\"allEnemies\"}",
     "actionRefs": []
   },
   {
@@ -746,7 +746,7 @@
   {
     "id": "hualing_hd_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":40,\"attackScale\":1.8,\"category\":\"Card\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":16,\"attackScale\":2.0,\"category\":\"Card\"}",
     "actionRefs": []
   },
   {
@@ -770,13 +770,13 @@
   {
     "id": "hualing_pd_dmg",
     "kind": "ApplyGameplayEffect",
-    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":35,\"attackScale\":1.5,\"perEnemyDebuffBonus\":0.15,\"perEnemyDebuffCap\":0.6,\"category\":\"Card\"}",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":8,\"attackScale\":1.0,\"category\":\"Card\",\"perEnemyDebuffBonus\":0.25,\"perEnemyDebuffMaxBonus\":0.75}",
     "actionRefs": []
   },
   {
     "id": "hualing_sp_cost",
     "kind": "ModifyCardCost",
-    "paramsJson": "{\"scope\":\"nextcard\",\"element\":\"Blue\",\"delta\":-1,\"uses\":1,\"expiresTurnEnd\":true,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"delta\":-1,\"scope\":\"nextcard\",\"element\":\"Blue\",\"expiresTurnEnd\":false}",
     "actionRefs": []
   },
   {
@@ -1796,7 +1796,7 @@
   {
     "id": "hydra_poison_scale_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"amount\":12,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"amount\":16}",
     "actionRefs": []
   },
   {
@@ -2565,6 +2565,102 @@
     "id": "morpheus_ss_def_up",
     "kind": "ApplyBuff",
     "paramsJson": "{\"buffId\":\"morpheus_spindle_def\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hualing_lc_dmg",
+    "kind": "ApplyGameplayEffect",
+    "paramsJson": "{\"gameplayEffectId\":\"blue_damage\",\"Amount\":32,\"attackScale\":3.0,\"category\":\"Card\",\"bonusAttackCountTeamElement\":\"Blue\",\"bonusAttackCountMinCards\":3,\"bonusAttackCount\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "hualing_ff_atk",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hualing_freeze_atk_up\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hualing_ff_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"targetFilter\":{\"self\":true}}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_active_stance_act",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hydra_active_stance\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_active_thorns_act",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hydra_active_thorns\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_c_poison",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"poison\",\"perCCountDivisor\":8,\"stacksPerStep\":8,\"minStacks\":0,\"maxStacks\":32}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_poison_scale_thorns",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hydra_scale_thorns\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_swamp_maw_poison",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"poison\",\"stacks\":32}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_swamp_maw_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":3,\"targetFilter\":{\"self\":true}}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_serpent_def_act",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hydra_serpent_def_all\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_serpent_taunt_act",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"hydra_serpent_taunt\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_plague_det_poison",
+    "kind": "DetonateBuff",
+    "paramsJson": "{\"buffId\":\"poison\",\"damagePerStack\":1,\"consume\":false,\"damageKind\":\"Elemental\",\"element\":\"Green\",\"category\":\"Dot\",\"hookTargets\":\"allEnemies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "hydra_plague_det_erosion",
+    "kind": "DetonateBuff",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"damagePerStack\":10,\"attackScalePerStack\":0,\"consume\":false,\"damageKind\":\"Elemental\",\"element\":\"Green\",\"category\":\"Dot\",\"hookTargets\":\"allEnemies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "mm_ps_atk_act",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_ps_atk_buff\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "mm_cp_heal_act",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_preload_heal_buff\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "mm_cp_regen_act",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"mm_preload_regen\",\"hookTargets\":\"self\"}",
     "actionRefs": []
   }
 ]

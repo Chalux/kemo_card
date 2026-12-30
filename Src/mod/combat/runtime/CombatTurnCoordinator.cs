@@ -38,6 +38,7 @@ internal sealed class CombatTurnCoordinator(CombatSimulation simulation)
 
     public void Start(bool expireTurnStartBoundary = true)
     {
+        simulation.ClearPendingTurnStartDiscard();
         var wave = simulation.CurrentWaveIndex;
         // 回合边界先重置本轮弹珠点数 / 队列，再到期上一回合的 UntilNextTurnStart Buff，随后执行机制与钩子：
         // 1. 钩子（onTurnStart / 被动）追加的弹珠留在队列里，不被 BeginTurn 清掉；
@@ -59,6 +60,7 @@ internal sealed class CombatTurnCoordinator(CombatSimulation simulation)
             return;
         simulation.TransitionTo(ECombatPhase.Player);
         PlayerPhasePipeline.Run(simulation, simulation.IsFirstPlayerPhase);
+        simulation.ActivateNextTurnStartDiscard();
         if (simulation.Phase == ECombatPhase.Player)
             simulation.EnemyIntents.RefreshAll();
     }

@@ -4668,14 +4668,16 @@
     "descId": "buff.fh_active_stance.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
-    "duration": 3,
+    "deferFirstTurnEnd": false,
+    "duration": 2,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "Attack",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 12,
+          "scalar": 8,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -4685,7 +4687,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.4,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -4693,6 +4695,45 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
     "tags": []
   },
   {
@@ -4724,7 +4765,9 @@
     "descId": "buff.fh_lone_convert_watch.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
+    "deferFirstTurnEnd": false,
     "duration": 1,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -4779,14 +4822,16 @@
     "descId": "buff.fh_lone_orb_buff.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
+    "deferFirstTurnEnd": false,
     "duration": 2,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "OrbDamageScale",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.35,
+          "scalar": 0.25,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -4794,6 +4839,45 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
     "tags": []
   },
   {
@@ -4802,7 +4886,9 @@
     "descId": "buff.fh_p1_atk.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
+    "deferFirstTurnEnd": false,
     "duration": 2,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "Attack",
@@ -4817,6 +4903,45 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
     "tags": []
   },
   {
@@ -4826,11 +4951,51 @@
     "maxStacks": 6,
     "stackRule": "Add",
     "durationType": "Turns",
+    "deferFirstTurnEnd": false,
     "duration": 1,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
-    "paramsJson": "{\"percent\":25}",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
     "tags": [
       "trait.follow_up"
     ]
@@ -4839,16 +5004,19 @@
     "id": "fh_p4_orb_surge",
     "displayNameId": "buff.fh_p4_orb_surge.name",
     "descId": "buff.fh_p4_orb_surge.desc",
-    "stackRule": "Replace",
+    "maxStacks": 2,
+    "stackRule": "Add",
     "durationType": "Turns",
+    "deferFirstTurnEnd": false,
     "duration": 1,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "OrbDamageScale",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.3,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -4856,6 +5024,45 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
     "tags": []
   },
   {
@@ -4864,6 +5071,8 @@
     "descId": "buff.fomalhaut_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "OrbDamageScale",
@@ -4934,6 +5143,8 @@
     "descId": "buff.fomalhaut_p2.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -4996,6 +5207,8 @@
     "descId": "buff.fomalhaut_p3.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -5004,11 +5217,11 @@
       "onTurnStart": [
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
+          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
         },
         {
           "effectId": "gain_skill_counter",
@@ -5025,11 +5238,11 @@
       "onWaveStart": [
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"self\":true}}"
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
         },
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
         },
         {
           "effectId": "gain_skill_counter",
@@ -5083,6 +5296,8 @@
     "descId": "buff.fomalhaut_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -5090,11 +5305,7 @@
       "onApply": [],
       "onTurnStart": [
         {
-          "effectId": "fh_p4_refill_low",
-          "paramsJson": "{\"hookTargets\":\"self\"}"
-        },
-        {
-          "effectId": "fh_p4_boost_high",
+          "effectId": "fh_p4_peg_surge",
           "paramsJson": "{\"hookTargets\":\"self\"}"
         }
       ],
@@ -5244,24 +5455,16 @@
     "descId": "buff.hualing_dance_debuff.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
+    "deferFirstTurnEnd": false,
     "duration": 2,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "Attack",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -12,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
-      {
-        "attributeId": "Defense",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": -10,
+          "scalar": -8,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -5289,6 +5492,45 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
     "tags": [
       "debuff"
     ]
@@ -5299,13 +5541,15 @@
     "descId": "buff.hualing_entrance_suppression.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "Attack",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -6,
+          "scalar": -4,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -5323,6 +5567,45 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
     "tags": [
       "debuff",
       "buff.undispellable"
@@ -5351,36 +5634,6 @@
     "chainElementInject": [],
     "tags": [
       "debuff"
-    ]
-  },
-  {
-    "id": "hualing_illusory_protection",
-    "displayNameId": "buff.hualing_illusory_protection.name",
-    "descId": "buff.hualing_illusory_protection.desc",
-    "stackRule": "Replace",
-    "durationType": "Permanent",
-    "modifiers": [
-      {
-        "attributeId": "DamageTakenScale",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": -0.5,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      }
-    ],
-    "conditions": [
-      {
-        "kind": "IdentityMatch",
-        "paramsJson": "{\"elementAny\":[\"Blue\"],\"raceAny\":[\"Machine\",\"Human\"]}"
-      }
-    ],
-    "chainElementInject": [],
-    "tags": [
-      "buff.domain",
-      "buff.undispellable"
     ]
   },
   {
@@ -5413,6 +5666,8 @@
     "descId": "buff.hualing_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -5470,6 +5725,8 @@
     "descId": "buff.hualing_p2.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -5482,7 +5739,7 @@
       "onWaveStart": [],
       "onActiveSkillCast": [
         {
-          "effectId": "hualing_deploy_virtual_world",
+          "effectId": "hualing_apply_virtual_world",
           "paramsJson": "{\"hookTargets\":\"self\"}"
         }
       ],
@@ -5528,6 +5785,8 @@
     "descId": "buff.hualing_p3.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -5536,7 +5795,7 @@
       "onTurnStart": [
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":6,\"targetFilter\":{\"self\":true}}"
+          "paramsJson": "{\"amount\":2,\"turnInterval\":6,\"targetFilter\":{\"self\":true}}"
         },
         {
           "effectId": "gain_skill_counter",
@@ -5557,7 +5816,7 @@
       "onWaveStart": [
         {
           "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"self\":true}}"
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
         },
         {
           "effectId": "gain_skill_counter",
@@ -5615,12 +5874,19 @@
     "descId": "buff.hualing_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "hualing_mag_gain_2",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
@@ -5629,18 +5895,18 @@
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
       "onEnemyEntered": [],
-      "onCardSettled": [
-        {
-          "effectId": "hualing_p4_weak_boost",
-          "paramsJson": "{\"hookTargets\":\"self\"}"
-        }
-      ],
+      "onCardSettled": [],
       "onOrbAutoTriggered": [],
       "onStarburst": [],
       "onShieldDepleted": [],
       "onOrbTriggered": [],
       "onOrbGranted": [],
-      "onDamaged": [],
+      "onDamaged": [
+        {
+          "effectId": "hualing_mag_gain_1",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        }
+      ],
       "onBeforeFatalDamage": [],
       "onAnyAllyActiveSkillCast": [],
       "onAnyAllyCardSettled": [],
@@ -5673,14 +5939,16 @@
     "descId": "buff.hualing_silent_debuff.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
+    "deferFirstTurnEnd": false,
     "duration": 2,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "Attack",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -8,
+          "scalar": -6,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -5690,7 +5958,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.2,
+          "scalar": 0.25,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -5698,6 +5966,45 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
     "tags": [
       "debuff"
     ]
@@ -5707,14 +6014,17 @@
     "displayNameId": "buff.hualing_virtual_world.name",
     "descId": "buff.hualing_virtual_world.desc",
     "stackRule": "Replace",
-    "durationType": "Permanent",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 2,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "DamageTakenScale",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -0.2,
+          "scalar": -0.25,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -5727,6 +6037,7 @@
       }
     ],
     "chainElementInject": [],
+    "applyScope": "AllAllies",
     "hooks": {
       "onApply": [],
       "onTurnStart": [],
@@ -5771,10 +6082,7 @@
       "onHealDestructionTriggered": [],
       "onAnyAllyShieldDepleted": []
     },
-    "tags": [
-      "buff.domain",
-      "buff.undispellable"
-    ]
+    "tags": []
   },
   {
     "id": "kagi_ambush_buff",
@@ -6408,7 +6716,9 @@
     "descId": "buff.mm_preload_heal_buff.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
-    "duration": 2,
+    "deferFirstTurnEnd": false,
+    "duration": 3,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "HealPower",
@@ -6423,6 +6733,45 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
     "tags": []
   },
   {
@@ -6534,21 +6883,27 @@
     "descId": "buff.mother_machine_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "mm_p1_high_hp",
+          "paramsJson": "{\"hookTargets\":\"self\",\"oncePerTurn\":true,\"limitKey\":\"mm_p1_branch\"}"
+        },
+        {
+          "effectId": "mm_p1_low_hp",
+          "paramsJson": "{\"hookTargets\":\"self\",\"oncePerTurn\":true,\"limitKey\":\"mm_p1_branch\"}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
-      "onWaveStart": [
-        {
-          "effectId": "mm_p1_convert_pegs",
-          "paramsJson": "{\"hookTargets\":\"self\"}"
-        }
-      ],
+      "onWaveStart": [],
       "onActiveSkillCast": [],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
@@ -6592,6 +6947,8 @@
     "descId": "buff.mother_machine_p2.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -6599,8 +6956,8 @@
       "onApply": [],
       "onTurnStart": [
         {
-          "effectId": "mm_p2_energy_if_charge",
-          "paramsJson": "{\"hookTargets\":\"allies\",\"oncePerTurn\":true}"
+          "effectId": "mm_p2_turn_start_discard",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
         }
       ],
       "onTurnEnd": [],
@@ -6650,6 +7007,8 @@
     "descId": "buff.mother_machine_p3.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -6737,9 +7096,11 @@
     "descId": "buff.mother_machine_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [
       {
-        "attributeId": "TeamBaseBallsBonus",
+        "attributeId": "ExtraYellowBalls",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
@@ -6773,12 +7134,7 @@
       "onAnyAllyActiveSkillCast": [],
       "onAnyAllyCardSettled": [],
       "onAnyAllyCounterattack": [],
-      "onAnyAllyShieldGained": [
-        {
-          "effectId": "mm_p4_apply_shield_buff",
-          "paramsJson": "{\"hookTargets\":\"allies\"}"
-        }
-      ],
+      "onAnyAllyShieldGained": [],
       "onDebuffAppliedToEnemy": [],
       "onEnemyKilled": [],
       "onBeforeMarbleAttackSettle": [],
@@ -6795,6 +7151,7 @@
       "onHealDestructionTriggered": [],
       "onAnyAllyShieldDepleted": []
     },
+    "paramsJson": "{\"synergySources\":[\"Yellow\"],\"synergyTargets\":[\"Red\"]}",
     "tags": [
       "buff.passive",
       "buff.undispellable"
@@ -12642,7 +12999,20 @@
     "descId": "buff.hydra_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
-    "modifiers": [],
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Taunt",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 2,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
@@ -12662,7 +13032,12 @@
       "onShieldDepleted": [],
       "onOrbTriggered": [],
       "onOrbGranted": [],
-      "onDamaged": [],
+      "onDamaged": [
+        {
+          "effectId": "hydra_p1_apply_poison",
+          "paramsJson": "{\"hookTargets\":\"attacker\"}"
+        }
+      ],
       "onBeforeFatalDamage": [],
       "onAnyAllyActiveSkillCast": [],
       "onAnyAllyCardSettled": [],
@@ -12695,12 +13070,23 @@
     "descId": "buff.hydra_p2.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "hydra_p2_add_hp",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        },
+        {
+          "effectId": "hydra_p2_poison_heal",
+          "paramsJson": "{\"hookTargets\":\"team\"}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
@@ -12748,16 +13134,52 @@
     "descId": "buff.hydra_p3.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Green\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Dragon\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Calamity\"]}}}}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
-      "onWaveStart": [],
+      "onWaveStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Green\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Dragon\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Calamity\"]}}}}"
+        }
+      ],
       "onActiveSkillCast": [],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
@@ -12801,11 +13223,22 @@
     "descId": "buff.hydra_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
-      "onApply": [],
+      "onApply": [
+        {
+          "effectId": "hydra_p4_apply_in",
+          "paramsJson": "{\"hookTargets\":\"allies\"}"
+        },
+        {
+          "effectId": "hydra_p4_apply_out",
+          "paramsJson": "{\"hookTargets\":\"allies\"}"
+        }
+      ],
       "onTurnStart": [],
       "onTurnEnd": [],
       "onStackChanged": [],
@@ -16568,5 +17001,1056 @@
       "buff.passive",
       "buff.undispellable"
     ]
+  },
+  {
+    "id": "poison",
+    "displayNameId": "buff.poison.name",
+    "descId": "buff.poison.desc",
+    "maxStacks": 9999,
+    "stackRule": "Add",
+    "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [
+        {
+          "effectId": "poison_dot_halve",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        }
+      ],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": [
+      "debuff",
+      "debuff.dot",
+      "debuff.poison"
+    ]
+  },
+  {
+    "id": "hualing_freeze_atk_up",
+    "displayNameId": "buff.hualing_freeze_atk_up.name",
+    "descId": "buff.hualing_freeze_atk_up.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 2,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "hualing_magazine",
+    "displayNameId": "buff.hualing_magazine.name",
+    "descId": "buff.hualing_magazine.desc",
+    "maxStacks": 5,
+    "stackRule": "Add",
+    "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "CardDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [
+        {
+          "effectId": "hualing_mag_consume_1",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        }
+      ],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "hydra_active_stance",
+    "displayNameId": "buff.hydra_active_stance.name",
+    "descId": "buff.hydra_active_stance.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 2,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Taunt",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "Defense",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "hydra_active_thorns",
+    "displayNameId": "buff.hydra_active_thorns.name",
+    "descId": "buff.hydra_active_thorns.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [
+        {
+          "effectId": "hydra_active_apply_poison",
+          "paramsJson": "{\"hookTargets\":\"attacker\"}"
+        },
+        {
+          "effectId": "hydra_active_apply_erosion",
+          "paramsJson": "{\"hookTargets\":\"attacker\"}"
+        }
+      ],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "hydra_scale_thorns",
+    "displayNameId": "buff.hydra_scale_thorns.name",
+    "descId": "buff.hydra_scale_thorns.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [
+        {
+          "effectId": "hydra_scale_apply_poison",
+          "paramsJson": "{\"hookTargets\":\"attacker\"}"
+        }
+      ],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "hydra_serpent_def_all",
+    "displayNameId": "buff.hydra_serpent_def_all.name",
+    "descId": "buff.hydra_serpent_def_all.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 3,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Defense",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "hydra_serpent_taunt",
+    "displayNameId": "buff.hydra_serpent_taunt.name",
+    "descId": "buff.hydra_serpent_taunt.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 3,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Taunt",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "hydra_p2_hp_growth",
+    "displayNameId": "buff.hydra_p2_hp_growth.name",
+    "descId": "buff.hydra_p2_hp_growth.desc",
+    "maxStacks": 8,
+    "stackRule": "Add",
+    "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "MaxHealth",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 20,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": [
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "hydra_p4_in_faction",
+    "displayNameId": "buff.hydra_p4_in_faction.name",
+    "descId": "buff.hydra_p4_in_faction.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "DamageTakenScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": -0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "PoisonApplyBonusStacks",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "IdentityMatch",
+        "paramsJson": "{\"elementAny\":[\"Green\"],\"raceAny\":[\"Dragon\",\"Calamity\"]}"
+      }
+    ],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "hydra_p4_out_faction",
+    "displayNameId": "buff.hydra_p4_out_faction.name",
+    "descId": "buff.hydra_p4_out_faction.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "DamageTakenScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "IdentityMatch",
+        "paramsJson": "{\"elementAny\":[\"Green\"],\"raceAny\":[\"Dragon\",\"Calamity\"],\"negate\":true}"
+      }
+    ],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "mm_c_hp_boost",
+    "displayNameId": "buff.mm_c_hp_boost.name",
+    "descId": "buff.mm_c_hp_boost.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "HealPower",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "Amount",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "mm_ps_atk_buff",
+    "displayNameId": "buff.mm_ps_atk_buff.name",
+    "descId": "buff.mm_ps_atk_buff.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 3,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "mm_preload_regen",
+    "displayNameId": "buff.mm_preload_regen.name",
+    "descId": "buff.mm_preload_regen.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 3,
+    "hidden": false,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [
+        {
+          "effectId": "mm_preload_regen_heal",
+          "paramsJson": "{\"hookTargets\":\"team\"}"
+        }
+      ],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "mm_p1_atk_all",
+    "displayNameId": "buff.mm_p1_atk_all.name",
+    "descId": "buff.mm_p1_atk_all.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 16,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
+  },
+  {
+    "id": "mm_p1_heal_self",
+    "displayNameId": "buff.mm_p1_heal_self.name",
+    "descId": "buff.mm_p1_heal_self.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "HealPower",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 16,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": []
+    },
+    "tags": []
   }
 ]

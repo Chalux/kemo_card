@@ -90,5 +90,5 @@ void fragment() {
     flare = max(flare,min(1.,splash*exp(-abs(p.y)/17.-x/340.)));
     col.rgb = mix(col.rgb,edge.rgb,flare);
     col.a = max(col.a,flare);
-    COLOR = col;
+    COLOR = quantize_pixel_vfx(col);
 }

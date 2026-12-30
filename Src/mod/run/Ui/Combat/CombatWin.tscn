@@ -32,7 +32,7 @@ shader_parameter/accent_color = Color(0.95, 0.72, 0.3, 1)
 shader_parameter/sweep_progress = 0.0
 shader_parameter/enable_fx = 1.0
 
-[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_btnLog", "_orbs", "_crescendoMeter", "_actor", "_deck", "_hand", "_handSpacer", "_arena", "_atmosphere", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBannerRibbon", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_stageBackground", "_btnCombatDebug", "_tutorialOverlay")]
+[node name="CombatWin" type="Control" node_paths=PackedStringArray("_itemSlots", "_sharedHp", "_bench", "_allyStage", "_enemyStage", "_btnPause", "_btnLog", "_orbs", "_crescendoMeter", "_actor", "_deck", "_hand", "_handSpacer", "_arena", "_atmosphere", "_battlefield", "_dropSurface", "_grave", "_btnPlayConfirm", "_btnConfirm", "_lblHint", "_fxLayer", "_phaseBannerRibbon", "_phaseBanner", "_animator", "_combatLayout", "_marble", "_marbleMain", "_marblePreview", "_marblePreviewPanel", "_backgroundRoot", "_stageBackground", "_domainBackdropA", "_domainBackdropB", "_backVfxLayer", "_frontVfxLayer", "_btnCombatDebug", "_tutorialOverlay")]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -80,7 +80,12 @@ _marble = NodePath("FitScale/Root/Middle/RightRail/Marble")
 _marbleMain = NodePath("MarbleMainLayer/MarbleMain")
 _marblePreview = NodePath("MarblePreview")
 _marblePreviewPanel = NodePath("MarblePreview/Center/Panel")
-_stageBackground = NodePath("FitScale/Root/Middle/Arena/Backdrop")
+_backgroundRoot = NodePath("FitScale/Root/Middle/Arena/BackgroundRoot")
+_stageBackground = NodePath("FitScale/Root/Middle/Arena/BackgroundRoot/Backdrop")
+_domainBackdropA = NodePath("FitScale/Root/Middle/Arena/BackgroundRoot/DomainBackdropA")
+_domainBackdropB = NodePath("FitScale/Root/Middle/Arena/BackgroundRoot/DomainBackdropB")
+_backVfxLayer = NodePath("FitScale/Root/Middle/Arena/BackVfxLayer")
+_frontVfxLayer = NodePath("FitScale/Root/Middle/Arena/FrontVfxLayer")
 _backdrops = ExtResource("17_backdrops")
 _tutorialOverlay = NodePath("CombatTutorialOverlayCmp")
 
@@ -215,11 +220,48 @@ size_flags_horizontal = 3
 mouse_filter = 2
 theme_type_variation = &"ArenaFrame"
 
-[node name="Backdrop" type="TextureRect" parent="FitScale/Root/Middle/Arena"]
+[node name="BackgroundRoot" type="Control" parent="FitScale/Root/Middle/Arena"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Backdrop" type="TextureRect" parent="FitScale/Root/Middle/Arena/BackgroundRoot"]
 light_mask = 2
 self_modulate = Color(0.78, 0.75, 0.88, 1)
 texture_filter = 1
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DomainBackdropA" type="TextureRect" parent="FitScale/Root/Middle/Arena/BackgroundRoot"]
+visible = false
+light_mask = 2
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DomainBackdropB" type="TextureRect" parent="FitScale/Root/Middle/Arena/BackgroundRoot"]
+visible = false
+light_mask = 2
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
@@ -233,6 +275,10 @@ RimLightColor = Color(0.78, 0.36, 0.95, 1)
 RimLightEnergy = 1.05
 RimLightAnchor = Vector2(0.78, 0.42)
 VignetteStrength = 0.32
+
+[node name="BackVfxLayer" type="Control" parent="FitScale/Root/Middle/Arena"]
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Stage" type="HBoxContainer" parent="FitScale/Root/Middle/Arena"]
 layout_mode = 2
@@ -251,6 +297,10 @@ size_flags_horizontal = 3
 size_flags_vertical = 8
 theme_override_constants/separation = 16
 alignment = 2
+
+[node name="FrontVfxLayer" type="Control" parent="FitScale/Root/Middle/Arena"]
+layout_mode = 2
+mouse_filter = 2
 
 [node name="RightRail" type="VBoxContainer" parent="FitScale/Root/Middle"]
 custom_minimum_size = Vector2(198, 0)

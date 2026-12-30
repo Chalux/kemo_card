@@ -1,0 +1,325 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/Presentation/CharacterVfxLab.cs" id="1_script"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/battle-canyon.png" id="2_canyon"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/Backgrounds/battle-ruins.png" id="3_ruins"]
+[ext_resource type="Resource" path="res://Resource/Asset/Ui/Arcade/run_backdrops.tres" id="4_backdrops"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/ally-token.png" id="5_ally"]
+[ext_resource type="Texture2D" path="res://Resource/Asset/Ui/Arcade/StageMarkers/enemy-token.png" id="6_enemy"]
+[ext_resource type="PackedScene" path="res://Src/mod/run/Ui/Combat/Presentation/DamageNumberCmp.tscn" id="7_dmg"]
+
+[node name="CharacterVfxLab" type="Control" node_paths=PackedStringArray("_specInfo", "_arena", "_backgroundRoot", "_baseBackdrop", "_domainBackdropA", "_domainBackdropB", "_backVfxLayer", "_frontVfxLayer", "_casterVisual", "_casterName", "_enemy0Visual", "_enemy0Name", "_enemy1Visual", "_enemy1Name", "_enemy2Visual", "_enemy2Name", "_characterOption", "_actionOption", "_targetOption", "_backdropOption", "_speedOption", "_highVfxCheck", "_shakeCheck", "_loopCheck", "_btnPrev", "_btnPlay", "_btnNext", "_fxLayer")]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+_specInfo = NodePath("Margin/VBox/InfoBar/SpecInfo")
+_arena = NodePath("Margin/VBox/Arena")
+_backgroundRoot = NodePath("Margin/VBox/Arena/BackgroundRoot")
+_baseBackdrop = NodePath("Margin/VBox/Arena/BackgroundRoot/Backdrop")
+_domainBackdropA = NodePath("Margin/VBox/Arena/BackgroundRoot/DomainBackdropA")
+_domainBackdropB = NodePath("Margin/VBox/Arena/BackgroundRoot/DomainBackdropB")
+_backVfxLayer = NodePath("Margin/VBox/Arena/BackVfxLayer")
+_frontVfxLayer = NodePath("Margin/VBox/Arena/FrontVfxLayer")
+_casterVisual = NodePath("Margin/VBox/Arena/Stage/AllySide/CasterBox/CasterVisual")
+_casterName = NodePath("Margin/VBox/Arena/Stage/AllySide/CasterBox/CasterName")
+_enemy0Visual = NodePath("Margin/VBox/Arena/Stage/EnemySide/Enemy0/Visual")
+_enemy0Name = NodePath("Margin/VBox/Arena/Stage/EnemySide/Enemy0/Name")
+_enemy1Visual = NodePath("Margin/VBox/Arena/Stage/EnemySide/Enemy1/Visual")
+_enemy1Name = NodePath("Margin/VBox/Arena/Stage/EnemySide/Enemy1/Name")
+_enemy2Visual = NodePath("Margin/VBox/Arena/Stage/EnemySide/Enemy2/Visual")
+_enemy2Name = NodePath("Margin/VBox/Arena/Stage/EnemySide/Enemy2/Name")
+_characterOption = NodePath("Margin/VBox/ControlBar/Margin/Controls/CharacterOption")
+_actionOption = NodePath("Margin/VBox/ControlBar/Margin/Controls/ActionOption")
+_targetOption = NodePath("Margin/VBox/ControlBar/Margin/Controls/TargetOption")
+_backdropOption = NodePath("Margin/VBox/ControlBar/Margin/Controls/BackdropOption")
+_speedOption = NodePath("Margin/VBox/ControlBar/Margin/Controls/SpeedOption")
+_highVfxCheck = NodePath("Margin/VBox/ControlBar/Margin/Controls/HighVfxCheck")
+_shakeCheck = NodePath("Margin/VBox/ControlBar/Margin/Controls/ShakeCheck")
+_loopCheck = NodePath("Margin/VBox/ControlBar/Margin/Controls/LoopCheck")
+_btnPrev = NodePath("Margin/VBox/ControlBar/Margin/Controls/BtnPrev")
+_btnPlay = NodePath("Margin/VBox/ControlBar/Margin/Controls/BtnPlay")
+_btnNext = NodePath("Margin/VBox/ControlBar/Margin/Controls/BtnNext")
+_fxLayer = NodePath("FxLayer")
+_canyonBackdrop = ExtResource("2_canyon")
+_ruinsBackdrop = ExtResource("3_ruins")
+_backdrops = ExtResource("4_backdrops")
+_damageNumberScene = ExtResource("7_dmg")
+
+[node name="Bg" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"PageBg"
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="InfoBar" type="PanelContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_type_variation = &"HudBar"
+
+[node name="SpecInfo" type="Label" parent="Margin/VBox/InfoBar"]
+layout_mode = 2
+text = "Character VFX Lab"
+
+[node name="Arena" type="PanelContainer" parent="Margin/VBox"]
+clip_contents = true
+texture_filter = 1
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_type_variation = &"ArenaFrame"
+
+[node name="BackgroundRoot" type="Control" parent="Margin/VBox/Arena"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Backdrop" type="TextureRect" parent="Margin/VBox/Arena/BackgroundRoot"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_canyon")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DomainBackdropA" type="TextureRect" parent="Margin/VBox/Arena/BackgroundRoot"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DomainBackdropB" type="TextureRect" parent="Margin/VBox/Arena/BackgroundRoot"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BackVfxLayer" type="Control" parent="Margin/VBox/Arena"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Stage" type="HBoxContainer" parent="Margin/VBox/Arena"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="AllySide" type="CenterContainer" parent="Margin/VBox/Arena/Stage"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CasterBox" type="VBoxContainer" parent="Margin/VBox/Arena/Stage/AllySide"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="CasterVisual" type="TextureRect" parent="Margin/VBox/Arena/Stage/AllySide/CasterBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(112, 148)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("5_ally")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CasterName" type="Label" parent="Margin/VBox/Arena/Stage/AllySide/CasterBox"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "施法者"
+
+[node name="EnemySide" type="HBoxContainer" parent="Margin/VBox/Arena/Stage"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="Enemy0" type="VBoxContainer" parent="Margin/VBox/Arena/Stage/EnemySide"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="Visual" type="TextureRect" parent="Margin/VBox/Arena/Stage/EnemySide/Enemy0"]
+texture_filter = 1
+custom_minimum_size = Vector2(112, 152)
+layout_mode = 2
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+texture = ExtResource("6_enemy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Margin/VBox/Arena/Stage/EnemySide/Enemy0"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "靶标 1"
+
+[node name="Enemy1" type="VBoxContainer" parent="Margin/VBox/Arena/Stage/EnemySide"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="Visual" type="TextureRect" parent="Margin/VBox/Arena/Stage/EnemySide/Enemy1"]
+texture_filter = 1
+custom_minimum_size = Vector2(112, 152)
+layout_mode = 2
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+texture = ExtResource("6_enemy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Margin/VBox/Arena/Stage/EnemySide/Enemy1"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "靶标 2"
+
+[node name="Enemy2" type="VBoxContainer" parent="Margin/VBox/Arena/Stage/EnemySide"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="Visual" type="TextureRect" parent="Margin/VBox/Arena/Stage/EnemySide/Enemy2"]
+texture_filter = 1
+custom_minimum_size = Vector2(112, 152)
+layout_mode = 2
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+texture = ExtResource("6_enemy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Margin/VBox/Arena/Stage/EnemySide/Enemy2"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "靶标 3"
+
+[node name="FrontVfxLayer" type="Control" parent="Margin/VBox/Arena"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ControlBar" type="PanelContainer" parent="Margin/VBox"]
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Margin/VBox/ControlBar"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Controls" type="HFlowContainer" parent="Margin/VBox/ControlBar/Margin"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+
+[node name="CharacterLabel" type="Label" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+text = "角色"
+
+[node name="CharacterOption" type="OptionButton" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+
+[node name="ActionLabel" type="Label" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+text = "招式"
+
+[node name="ActionOption" type="OptionButton" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+
+[node name="TargetLabel" type="Label" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+text = "目标"
+
+[node name="TargetOption" type="OptionButton" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+
+[node name="BackdropLabel" type="Label" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+text = "背景/领域"
+
+[node name="BackdropOption" type="OptionButton" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+
+[node name="SpeedLabel" type="Label" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+text = "倍速"
+
+[node name="SpeedOption" type="OptionButton" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+
+[node name="HighVfxCheck" type="CheckButton" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+text = "高画质特效"
+button_pressed = true
+
+[node name="ShakeCheck" type="CheckButton" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+text = "震屏"
+button_pressed = true
+
+[node name="LoopCheck" type="CheckButton" parent="Margin/VBox/ControlBar/Margin/Controls"]
+layout_mode = 2
+text = "循环"
+
+[node name="BtnPrev" type="Button" parent="Margin/VBox/ControlBar/Margin/Controls"]
+custom_minimum_size = Vector2(76, 36)
+layout_mode = 2
+text = "上一个"
+
+[node name="BtnPlay" type="Button" parent="Margin/VBox/ControlBar/Margin/Controls"]
+custom_minimum_size = Vector2(88, 36)
+layout_mode = 2
+text = "播放"
+
+[node name="BtnNext" type="Button" parent="Margin/VBox/ControlBar/Margin/Controls"]
+custom_minimum_size = Vector2(76, 36)
+layout_mode = 2
+text = "下一个"
+
+[node name="FxLayer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

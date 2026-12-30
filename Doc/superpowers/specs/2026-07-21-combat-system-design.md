@@ -1053,6 +1053,8 @@ mod 侧统一入口是 `Src/mod/combat/effects/DamageScaling.cs`（直伤 / 普�
 
 > 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
 
+花伶的 2★ 被动「虚幻剧场」在主动技释放时向友方施加 2 回合的条件增益（`ApplyBuff` + `AllAllies`）。蓝元素、机械或人任一条件命中即可生效。该增益独立计时，不占用领域槽，也不改变战斗背景。
+
 ### 15.17 自主侦查型机甲——玄羽（`xuanyu`）（2026-10-09 新增）
 
 > 角色内容以内容包为准（`Config/Luban/Data/characters.xlsx` 及对应 Luban `cards` / `buffs` / `skills` 表；2026-12-07 全角色重构后已重制）；本节原内容表见 git 历史，本套引入且仍生效的引擎口径见 §15.18。
@@ -1087,7 +1089,7 @@ mod 侧统一入口是 `Src/mod/combat/effects/DamageScaling.cs`（直伤 / 普�
 - **`onOrbAutoTriggered` / `onShieldDepleted`**：前者对全体角色各分发一次（`onOrbTriggered` 仍按产球者去重）；后者观察最终聚合值，只有实际归零才触发，基础值写入的中间态不触发。（海山二）
 - **`EnemyHasBuffTag { tag, exists? }`**：只读存活敌人的有效 Buff 标签；`BuffRuntime.RefreshEnemyPresenceConditions` 在标记施加 / 驱散 / 到期 / 死亡 / 换阶层后即时重估。（嘉极）
 - **`onEnemyEntered`**：玩家角色 Buff 钩子，每名敌人完成自身 Buff 初始化后分发一次，默认目标为本次入场敌人。（花伶）
-- **领域 `domainBuffRefs`**：领域 GE 向双方个体投放独立持有者 Buff（必须 Permanent / Self / 非槽位），寿命由领域控制；领域收起 / 替换时按实例撤销，领域拥有的 Buff 不被普通同名投放覆盖，也不被普通驱散移除。（花伶）
+- **领域 `domainBuffRefs`**：领域 GE 向双方个体投放独立持有者 Buff（必须 Permanent / Self / 非槽位），寿命由领域控制；领域收起 / 替换时按实例撤销，领域拥有的 Buff 不被普通同名投放覆盖，也不被普通驱散移除。
 - **`DispelDebuffs`**：同时清除目标角色 Buff 容器与角色 ASC 内的可驱散负面 GE；负面分类为 `debuff` / `debuff.*` / `combat.state.sealed`；`buff.undispellable` 与领域持有实例不被驱散；Buff 与 GE 于驱散开始时快照，移除钩子新建的效果不会被同次驱散。（玄羽）
 - **`onMarbleLaunched`**：玩家成功发射一颗弹珠后，对全队角色各分发一次（`CombatSimulation.LaunchMarble` 在 `TryLaunch` 成功后触发）；发射失败不触发。（嘉极）
 - **`onMarbleBallSettled`**：单颗弹珠离场结算完成后（离盘 / 生命周期耗尽 / 困球回收，不含特殊碰撞物），于该物理步全部碰撞、特殊碰撞物及撞钉合并结束后，对全队角色各分发一次；`EndMarblesEarly` 提前结束不触发未打完的球。（嘉极被动 1）
@@ -1303,3 +1305,16 @@ mod 侧统一入口是 `Src/mod/combat/effects/DamageScaling.cs`（直伤 / 普�
   - 点数 / 半径成长遵循 §12.5 的膨胀与合并规则；回合末成长在 `TickTurnEndPegEffects` 中统一结算，并处理由此产生的重叠合并与球位推出。
 - **内容参数汇总**：`EnqueueMarbleBall` 支持 `traits` 与 `lifetimeSeconds`；`ModifyMarbleBoard` 新增 `setvoidfield` / `movevoidfloor` / `applyballtraits` / `setpeggrowth` / `spawnspecialpeg`；`TryReadPegEffect` 为 `pegEffectKind: "Spawn"` 读取 `spawnCount` / `spawnPoints` / `spawnRadiusScale` / `spawnSpread` / `spawnSpeed` / `spawnLifetimeSeconds` / `spawnCharges` / `spawnInheritColor`。
 - **名词与校验**：`void`（虚无）、`peg_spawn`（特殊碰撞物）、`peg_growth`（撞钉成长）注册为机制词条并进入名词图鉴；新增参数非法（负成长、非有限生命周期、越界底墙高度）时内容侧按现有参数校验口径拒绝或夹紧。回归由 `MarbleRaceMechanicsTests` 守卫。
+
+### 2026-12-30 中毒（Poison）结算层数减半规则
+
+- **回合末 / 消耗型结算减半**：`[中毒]`（标签 `debuff.poison` + `debuff.dot`）在正常结算持续伤害后，层数减半（向下取整，归 0 时移除）。
+- **不消耗层数的额外结算（通用口径，非特例）**：任何描述为「结算且不消耗层数」（底层 `DetonateBuff` 配置 `consume: false`）的额外 / 提前结算效果，在触发 `[中毒]` 结算时**一律不触发层数减半**；层数减半仅发生在会消耗层数的结算路径（例如 `[中毒]` 自身回合末结算或显式配置减半消耗模式的 `DetonateBuff`），不为单张卡牌（如 `灾疫吐息`）写特判。
+
+### 2026-12-30 弹珠「协同（Synergy）」机制
+
+- **定义**：扩展 §12.2「同色 1.5 倍加成」规则。当生效「A 元素弹珠对 B 元素撞钉协同」时，属于 A 的元素弹珠命中属于 B 的元素撞钉时同样触发 **`1.5×` Count** 效果（扩展 1.5× 判定条件，不与同色叠乘）。
+- **叠加与多元素指定**：
+  - 多条协同按**并集叠加**，例如同时拥有「黄对红协同」与「黄对蓝协同」时，黄元素弹珠命中黄、红、蓝元素撞钉均可获得 `1.5×` Count。
+  - 单条协同可同时指定多个来源元素与多个目标元素（按位掩码表示，例如「黄·红元素对蓝·绿元素协同」）。
+- **词条与代码锚点**：机制词条 `synergy` 注册于 `BuiltinKeywords` 并归入名词图鉴「弹珠与C技」分类；实现阶段由 `MarbleBoard.ComputeGained` / `MarbleColorRules.GetScoreMultiplier` 读取当前生效的协同掩码列表。

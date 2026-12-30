@@ -50,10 +50,13 @@ public sealed class CombatUiState
     public int DiscardMaximum { get; private set; }
     public bool CanConfirmDiscard => PendingMode == ECombatPendingMode.PickDiscard && _discardCards.Count >= DiscardMinimum;
 
-    public void BeginDiscard(int minimum, int maximum)
+    public bool IsTurnStartDiscard { get; private set; }
+
+    public void BeginDiscard(int minimum, int maximum, bool turnStart = false)
     {
         ClearPending();
         PendingMode = ECombatPendingMode.PickDiscard;
+        IsTurnStartDiscard = turnStart;
         DiscardMinimum = minimum;
         DiscardMaximum = maximum;
     }
@@ -96,7 +99,9 @@ public sealed class CombatUiState
         if (InputLocked || !CanControl(slot))
             return false;
 
-        ClearPending();
+        // 回合开始的弃牌属于全队，切换操控角色不取消选择。
+        if (!IsTurnStartDiscard)
+            ClearPending();
         if (ControlledSlot == slot)
             return false;
 
@@ -128,6 +133,7 @@ public sealed class CombatUiState
         PendingMode = ECombatPendingMode.None;
         PendingCard = null;
         _discardCards.Clear();
+        IsTurnStartDiscard = false;
         DiscardMinimum = DiscardMaximum = 0;
     }
 

@@ -31,6 +31,7 @@ internal sealed partial class ArcaneImpact
         material.SetShaderParameter("edge",_edge);
         material.SetShaderParameter("body",_body);
         material.SetShaderParameter("rim",_rim);
+        material.SetShaderParameter("pixel_step",_steppedPalette ? 1f : 0f);
         _canvas.AddChild(new ColorRect { Material = material, Size = _size,
             MouseFilter = Control.MouseFilterEnum.Ignore, Name = name+"Layer" });
         _elementShader = material;
@@ -53,7 +54,7 @@ internal sealed partial class ArcaneImpact
                 var p = head+source.Normalized()*(u*m.Radius*1.55f)
                     +normal*(Mathf.Cos(m.Angle)*(76+u*92));
                 var streak = source.Normalized()*(m.Size*14);
-                _canvas.DrawLine(p,p+streak,Alpha(_body,(1-u)*.87f),m.Size*.64f,true);
+                _canvas.DrawLine(p,p+streak,Alpha(_body,(1-u)*.87f),m.Size*.64f,Aa);
             }
             return;
         }

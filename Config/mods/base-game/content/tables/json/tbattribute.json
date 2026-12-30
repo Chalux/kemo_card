@@ -404,5 +404,25 @@
     "minValue": 0,
     "isMeta": false,
     "tags": []
+  },
+  {
+    "id": "ExtraYellowBalls",
+    "displayNameId": "attr.extra_yellow_balls.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "minValue": 0,
+    "maxValue": 99,
+    "isMeta": false,
+    "tags": []
+  },
+  {
+    "id": "PoisonApplyBonusStacks",
+    "displayNameId": "attr.poison_apply_bonus_stacks.name",
+    "defaultBase": 0,
+    "allowNegative": false,
+    "minValue": 0,
+    "maxValue": 999,
+    "isMeta": false,
+    "tags": []
   }
 ]

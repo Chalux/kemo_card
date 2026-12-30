@@ -380,6 +380,65 @@ public sealed partial class MarbleBoard
         return picked.Count;
     }
 
+    /// <summary>在盘面固定方位锚点（topleft / topright / bottomleft / bottomright / center）生成或替换撞钉。</summary>
+    public int SpawnOrReplacePegsAtAnchors(
+        IReadOnlyList<string> anchors,
+        MarbleColor color,
+        int points,
+        MarblePegEffect? effect,
+        List<MarbleEvent>? events = null)
+    {
+        MarbleColorRules.Validate(color, nameof(color));
+        if (anchors.Count == 0)
+            return 0;
+
+        var slots = MarbleBoardLayout.CreatePresetSlots(Config);
+        var cols = MarbleBoardLayout.PresetColumns;
+        var rows = MarbleBoardLayout.PresetRows;
+        var changed = 0;
+
+        foreach (var rawAnchor in anchors)
+        {
+            var anchor = (rawAnchor ?? string.Empty).Trim().ToLowerInvariant();
+            var slotIndex = anchor switch
+            {
+                "topleft" or "top_left" or "tl" or "左上" => 0,
+                "topright" or "top_right" or "tr" or "右上" => cols - 1,
+                "bottomleft" or "bottom_left" or "bl" or "左下" => (rows - 1) * cols,
+                "bottomright" or "bottom_right" or "br" or "右下" => rows * cols - 1,
+                "center" or "mid" or "中" or "中心" => (rows / 2) * cols + (cols / 2),
+                _ => -1,
+            };
+            if (slotIndex < 0 || slotIndex >= slots.Count)
+                continue;
+
+            var slot = slots[slotIndex];
+            var clonedEffect = effect?.ChainSpec is { } chainSpec
+                ? effect with { ChainSpec = chainSpec.Clone() }
+                : effect;
+            var existing = _pegs.FirstOrDefault(p =>
+                MarbleVec.Distance(p.Position, slot.Position) < p.Radius + slot.Radius - OverlapEpsilon);
+            if (existing is not null)
+            {
+                existing.Points = Math.Max(0, points);
+                existing.AttachedEffect = clonedEffect;
+                if (color != MarbleColor.None)
+                    existing.Color = color;
+                changed++;
+                continue;
+            }
+
+            var resolvedColor = color != MarbleColor.None
+                ? color
+                : MarbleColorRules.PickRandomPegColor(_nextInt);
+            var id = $"anchor-{anchor}-{_nextPegSpawnOrder}";
+            if (TryAddPeg(new MarblePegDefinition(id, slot.Position, slot.Radius, Math.Max(0, points), clonedEffect, resolvedColor), events))
+                changed++;
+        }
+
+        return changed;
+    }
+
     public int CountPegsByColor(MarbleColor color) => _pegs.Count(p => p.Color == color);
 
     public bool HasChargePeg() => HasChargePeg(null);

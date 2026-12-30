@@ -10,6 +10,15 @@ uniform float variation;
 uniform vec4 edge : source_color;
 uniform vec4 body : source_color;
 uniform vec4 rim : source_color;
+uniform float pixel_step = 0.0;
+
+vec4 quantize_pixel_vfx(vec4 col) {
+    if (pixel_step < 0.5) return col;
+    if (col.a < 0.14) return vec4(0.0);
+    float a = ceil(clamp(col.a, 0.0, 1.0) * 3.0) / 3.0;
+    vec3 rgb = floor(clamp(col.rgb, 0.0, 2.0) * 5.0 + 0.5) / 5.0;
+    return vec4(rgb, a);
+}
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -97,9 +106,9 @@ vec4 eruption(vec2 p) {
 void fragment() {
     vec2 p = (UV-target)*extent;
     if (age<0.0) {
-        COLOR = comet(p);
+        COLOR = quantize_pixel_vfx(comet(p));
     } else {
-        COLOR = eruption(p);
+        COLOR = quantize_pixel_vfx(eruption(p));
     }
 }
 

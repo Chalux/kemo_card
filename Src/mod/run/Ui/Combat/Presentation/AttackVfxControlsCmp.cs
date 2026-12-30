@@ -12,6 +12,7 @@ public partial class AttackVfxControlsCmp : HFlowContainer
     [Export] private SpinBox? _strength;
     [Export] private SpinBox? _speed;
     [Export] private CheckButton? _flash;
+    [Export] private OptionButton? _pixelMode;
     [Export] private HBoxContainer? _colors;
     [Export] private OptionButton? _preset;
     [Export] private ColorPickerButton? _edge;
@@ -28,6 +29,7 @@ public partial class AttackVfxControlsCmp : HFlowContainer
     public SpinBox Strength => _strength!;
     public SpinBox Speed => _speed!;
     public CheckButton Flash => _flash!;
+    public OptionButton PixelMode => _pixelMode!;
     public HBoxContainer Colors => _colors!;
     public OptionButton Preset => _preset!;
     public ColorPickerButton Edge => _edge!;

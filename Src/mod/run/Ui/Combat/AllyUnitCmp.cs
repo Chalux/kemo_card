@@ -33,6 +33,8 @@ public partial class AllyUnitCmp : BaseCmp
 
     public int SlotIndex { get; private set; } = -1;
 
+    public string DefinitionId => _boundCharacter?.DefinitionId ?? _boundDefinition?.Id ?? "";
+
     /// <summary>视觉中心锚点（供弹道/受击动画定位，不依赖外部硬编码子节点名）。</summary>
     public Control VisualAnchor => (Control?)_presenter ?? this;
 

@@ -197,6 +197,10 @@ public enum EEffectKind
     Sacrifice,
     /// <summary>[噬命]：直接扣除队伍最大生命上限的 params.percent%（向下取整，至少 1 点），无视护盾与受击钩子，允许归零自杀。</summary>
     DevourLife,
+    /// <summary>消耗目标身上指定 Buff 的指定层数（params.buffId + params.stacks）；归 0 时移除。</summary>
+    ConsumeBuffStacks,
+    /// <summary>登记一次回合开始后的可选交互弃牌并按倍率抽牌（params.minCount / maxCount / drawMultiplier）。</summary>
+    QueueTurnStartDiscard,
 }
 
 /// <summary>
@@ -284,6 +288,10 @@ public enum ESkillActionKind
     Sacrifice,
     /// <summary>[噬命]：直接扣除队伍最大生命上限的 params.percent%（向下取整，至少 1 点），无视护盾与受击钩子，允许归零自杀。</summary>
     DevourLife,
+    /// <summary>消耗目标身上指定 Buff 的指定层数（params.buffId + params.stacks）；归 0 时移除。</summary>
+    ConsumeBuffStacks,
+    /// <summary>登记一次回合开始后的可选交互弃牌并按倍率抽牌（params.minCount / maxCount / drawMultiplier）。</summary>
+    QueueTurnStartDiscard,
 }
 
 /// <summary>伤害所属业务类别，用于分项增伤、分项受伤倍率与反击统计。</summary>

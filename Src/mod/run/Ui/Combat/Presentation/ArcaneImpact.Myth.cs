@@ -136,12 +136,12 @@ internal sealed partial class ArcaneImpact
                     var x = Dir(turn)*((13+m.Size*6)*(1+.4f*punch));
                     var y = x.Orthogonal()*.27f;
                     _canvas.DrawPolygon([p-x,p+y,p+x,p-y],[Alpha(_rim,a),Alpha(_edge,a),Alpha(_body,a),Alpha(_rim,a)]);
-                    _canvas.DrawLine(p-x,p+x,Alpha(_edge,a),1.7f,true);
+                    _canvas.DrawLine(p-x,p+x,Alpha(_edge,a),1.7f,Aa);
                 }
                 else
                 {
                     var v = new Vector2(-z*6,-2)*m.Size;
-                    if (age<0) _canvas.DrawLine(p-v,p,Alpha(_body,a),m.Size*.71f,true);
+                    if (age<0) _canvas.DrawLine(p-v,p,Alpha(_body,a),m.Size*.71f,Aa);
                     if (i%5==0) Star(p,m.Size*3,Alpha(_edge,a));
                     else _canvas.DrawCircle(p,m.Size*.77f,Alpha(_edge,a));
                 }
@@ -210,16 +210,16 @@ internal sealed partial class ArcaneImpact
             loop[i] = center+axis*(34*Mathf.Cos(a))+side*(17*Mathf.Sin(a));
         }
 
-        _canvas.DrawPolyline(loop,Alpha(Void,alpha),16,true);
+        _canvas.DrawPolyline(loop,Alpha(Void,alpha),16,Aa);
         if (impact)
         {
-            _canvas.DrawPolyline(loop,_edge,10,true);
+            _canvas.DrawPolyline(loop,_edge,10,Aa);
             return;
         }
-        _canvas.DrawPolyline(loop,Alpha(_rim,alpha),11,true);
-        _canvas.DrawPolyline(loop,Alpha(_body,alpha),6,true);
-        _canvas.DrawLine(loop[10],loop[13],Alpha(_edge,alpha),3,true);
-        _canvas.DrawLine(loop[1],loop[3],Alpha(_edge,alpha),2,true);
+        _canvas.DrawPolyline(loop,Alpha(_rim,alpha),11,Aa);
+        _canvas.DrawPolyline(loop,Alpha(_body,alpha),6,Aa);
+        _canvas.DrawLine(loop[10],loop[13],Alpha(_edge,alpha),3,Aa);
+        _canvas.DrawLine(loop[1],loop[3],Alpha(_edge,alpha),2,Aa);
     }
 
     private void ChainRupture(float age,float elapsed)
@@ -332,7 +332,7 @@ internal sealed partial class ArcaneImpact
             else
             {
                 var v = d*(m.Size*(4+32*(1-spread)));
-                _canvas.DrawLine(p-v,p,Alpha(_body,a),m.Size,true);
+                _canvas.DrawLine(p-v,p,Alpha(_body,a),m.Size,Aa);
                 _canvas.DrawCircle(p,m.Size*.9f,Alpha(_edge,a));
             }
         }
@@ -375,7 +375,7 @@ internal sealed partial class ArcaneImpact
                 _canvas.DrawCircle(P(.88f-.065f*i,.58f-.12f*i),size*(.012f+i*.003f)*flap,bright);
             Plume(P(0,.08f),P(.03f,.31f),P(.16f,.36f),size*.006f,bright);
         }
-        _canvas.DrawLine(center-up*.24f,center+up*.13f,bright,size*.039f,true);
+        _canvas.DrawLine(center-up*.24f,center+up*.13f,bright,size*.039f,Aa);
     }
 
     private void ButterflyRequiem(float age)

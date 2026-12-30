@@ -1068,7 +1068,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":1,\"Defense\":1}"
+      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
     },
     "costModifiers": []
   },
@@ -1086,9 +1086,9 @@
     ],
     "role": "Attack",
     "isExclusive": true,
-    "cardType": "Magical",
-    "targetSide": "Enemy",
-    "targetScope": "Single",
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
@@ -1144,36 +1144,7 @@
     ],
     "role": "Attack",
     "isExclusive": true,
-    "cardType": "Weak",
-    "targetSide": "Enemy",
-    "targetScope": "Single",
-    "targetCount": 1,
-    "retargetPolicy": "Default",
-    "tags": [
-      "exclusive"
-    ],
-    "rarity": "Exclusive",
-    "playConditions": [],
-    "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":1,\"Defense\":1}"
-    },
-    "costModifiers": []
-  },
-  {
-    "id": "hualing_light_curtain",
-    "displayNameId": "card.hualing_light_curtain.name",
-    "element": 2,
-    "costType": "Energy",
-    "cost": 1,
-    "baseValue": 0,
-    "skillRefs": [
-      {
-        "skillId": "hualing_light_curtain"
-      }
-    ],
-    "role": "Attack",
-    "isExclusive": true,
-    "cardType": "Guard",
+    "cardType": "Support",
     "targetSide": "Self",
     "targetScope": "Self",
     "targetCount": 1,
@@ -1184,7 +1155,36 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
+      "attributes": "{\"MaxHealth\":30,\"Attack\":1}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "hualing_light_curtain",
+    "displayNameId": "card.hualing_light_curtain.name",
+    "element": 2,
+    "costType": "Energy",
+    "cost": 4,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "hualing_light_curtain"
+      }
+    ],
+    "role": "Attack",
+    "isExclusive": true,
+    "cardType": "Physics",
+    "targetSide": "Enemy",
+    "targetScope": "Single",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
     },
     "costModifiers": []
   },
@@ -1233,7 +1233,7 @@
     "isExclusive": true,
     "cardType": "Weak",
     "targetSide": "Enemy",
-    "targetScope": "All",
+    "targetScope": "Single",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
@@ -1242,7 +1242,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":1,\"Defense\":1}"
+      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
     },
     "costModifiers": []
   },
@@ -1371,7 +1371,7 @@
     "displayNameId": "card.mother_machine_cache_repair.name",
     "element": 8,
     "costType": "Energy",
-    "cost": 1,
+    "cost": 2,
     "baseValue": 0,
     "skillRefs": [
       {
@@ -1380,9 +1380,9 @@
     ],
     "role": "Support",
     "isExclusive": true,
-    "cardType": "Healing",
-    "targetSide": "Ally",
-    "targetScope": "Team",
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
@@ -1409,7 +1409,7 @@
     ],
     "role": "Support",
     "isExclusive": true,
-    "cardType": "Guard",
+    "cardType": "Support",
     "targetSide": "Self",
     "targetScope": "Self",
     "targetCount": 1,
@@ -1429,7 +1429,7 @@
     "displayNameId": "card.mother_machine_parallel_schedule.name",
     "element": 8,
     "costType": "Energy",
-    "cost": 1,
+    "cost": 2,
     "baseValue": 0,
     "skillRefs": [
       {
@@ -1438,9 +1438,9 @@
     ],
     "role": "Support",
     "isExclusive": true,
-    "cardType": "Guard",
-    "targetSide": "Self",
-    "targetScope": "Self",
+    "cardType": "Support",
+    "targetSide": "Ally",
+    "targetScope": "Single",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
@@ -1458,7 +1458,7 @@
     "displayNameId": "card.mother_machine_redundant_backup.name",
     "element": 8,
     "costType": "Energy",
-    "cost": 2,
+    "cost": 3,
     "baseValue": 0,
     "skillRefs": [
       {
@@ -1478,7 +1478,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"HealPower\":1,\"Defense\":1}"
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
     },
     "costModifiers": []
   },
@@ -3050,7 +3050,7 @@
     ],
     "role": "Defense",
     "isExclusive": true,
-    "cardType": "Physics",
+    "cardType": "Weak",
     "targetSide": "Enemy",
     "targetScope": "Single",
     "targetCount": 1,
@@ -3070,7 +3070,7 @@
     "displayNameId": "card.hydra_serpent_guard.name",
     "element": 4,
     "costType": "Energy",
-    "cost": 2,
+    "cost": 3,
     "baseValue": 0,
     "skillRefs": [
       {
@@ -3110,7 +3110,7 @@
     "isExclusive": true,
     "cardType": "Weak",
     "targetSide": "Enemy",
-    "targetScope": "Single",
+    "targetScope": "All",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [

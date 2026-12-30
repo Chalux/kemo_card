@@ -451,6 +451,21 @@ public sealed class MarbleRuntime
     public int ConvertRandomPegsToEffect(int count, MarblePegEffect effect, bool nonSpecialOnly = false, MarbleColor overrideColor = MarbleColor.None) =>
         _board.ConvertRandomPegsToEffect(count, effect, nonSpecialOnly, overrideColor);
 
+    public int SpawnOrReplacePegsAtAnchors(
+        IReadOnlyList<string> anchors,
+        MarbleColor color,
+        int points,
+        MarblePegEffect? effect,
+        List<MarbleEvent>? events = null) =>
+        _board.SpawnOrReplacePegsAtAnchors(anchors, color, points, effect, events);
+
+    /// <summary>当前生效的弹珠元素「协同」列表；由 CombatSimulation 同步。</summary>
+    public IReadOnlyList<MarbleColorSynergy> ColorSynergies
+    {
+        get => _board.ColorSynergies;
+        set => _board.ColorSynergies = value;
+    }
+
     /// <summary>红元素撞钉记分加成（0 = 无加成）；由 CombatSimulation 按轮值角色 RedPegScoreScale 同步。</summary>
     public double RedPegScoreBonus
     {

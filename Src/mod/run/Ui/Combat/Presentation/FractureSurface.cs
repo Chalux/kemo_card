@@ -21,6 +21,20 @@ internal partial class FractureSurface : Node2D
             Colors = [Colors.White, new Color(1,1,1,.56f), new Color(1,1,1,.12f), new Color(1,1,1,0)]
         }
     };
+    private readonly GradientTexture2D _steppedGlow = new()
+    {
+        Width = 64, Height = 64, Fill = GradientTexture2D.FillEnum.Radial,
+        FillFrom = new(.5f,.5f), FillTo = new(1,.5f),
+        Gradient = new Gradient
+        {
+            InterpolationMode = Gradient.InterpolationModeEnum.Constant,
+            Offsets = [0f,.25f,.55f,.85f],
+            Colors = [Colors.White, new Color(1,1,1,.58f), new Color(1,1,1,.22f), new Color(1,1,1,0)]
+        }
+    };
+    private AttackVfxPixelSettings _pixel = AttackVfxPixelSettings.Native;
+    private Texture2D ActiveGlow => _pixel.SteppedPalette ? _steppedGlow : _glow;
+    private bool Aa => !_pixel.IsPixelated;
     private FractureGeometry _geometry = null!;
     private Texture2D? _frame;
     private Vector2 _hit;
@@ -37,20 +51,23 @@ internal partial class FractureSurface : Node2D
     private float Hold => _slash == null ? .083f : DimensionSlash.Hold;
     private float BreakTime => HoldStart + Hold;
     private float FallDuration => _slash == null ? .70f : DimensionSlash.FallDuration;
+    internal float ContactTime => _magic?.ContactTime ?? (_slash != null ? DimensionSlash.HoldStart : BreakTime);
     internal float Duration => _magic?.Duration ?? (BreakTime + FallDuration);
 
     internal void Prepare(Vector2 size, Vector2 hit, AttackVfx effect, float strength, bool flash, int? seed = null,
-        SlashPalette? palette = null)
+        SlashPalette? palette = null, AttackVfxPixelSettings? pixel = null)
     {
         SizeAtCapture = size;
         _hit = hit;
         _flash = flash;
         _unit = size.Y / 720;
         _strength = strength;
+        _pixel = pixel ?? AttackVfxPixelSettings.Native;
+        TextureFilter = _pixel.IsPixelated ? TextureFilterEnum.Nearest : TextureFilterEnum.ParentNode;
         var rng = seed.HasValue ? new Random(seed.Value) : new Random();
         if (effect is not (AttackVfx.DimensionSlash or AttackVfx.GlassShatter))
         {
-            _magic = new ArcaneImpact(this,_glow,effect,size,hit,strength,flash,rng,palette);
+            _magic = new ArcaneImpact(this,ActiveGlow,effect,size,hit,strength,flash,rng,palette,_pixel);
             return;
         }
         bool glass = effect == AttackVfx.GlassShatter;
@@ -58,7 +75,7 @@ internal partial class FractureSurface : Node2D
         _geometry = new(size, hit, glass, rng);
         if (!glass)
         {
-            _slash = new DimensionSlash(_geometry, size, hit, strength, flash, rng, palette ?? SlashPalette.Amber);
+            _slash = new DimensionSlash(_geometry, size, hit, strength, flash, rng, palette ?? SlashPalette.Amber, _pixel.IsPixelated);
             return;
         }
         foreach (var poly in _geometry.Pieces)
@@ -156,7 +173,7 @@ internal partial class FractureSurface : Node2D
         }
         if (_slash != null)
         {
-            _slash.Draw(this, _frame, _glow, _time);
+            _slash.Draw(this, _frame, ActiveGlow, _time);
             return;
         }
         float t = _time - BreakTime;
@@ -231,8 +248,8 @@ internal partial class FractureSurface : Node2D
             {
                 var a = s.Shape[i];
                 var b = s.Shape[(i+1)%s.Shape.Length];
-                DrawLine(a,b,Alpha(i%2==0 ? Ice : Violet,rim),1.5f*_unit,true);
-                if (i == 0) DrawLine(a,a.Lerp(b,.46f),Alpha(Colors.White,rim),2.2f*_unit,true);
+                DrawLine(a,b,Alpha(i%2==0 ? Ice : Violet,rim),1.5f*_unit,Aa);
+                if (i == 0) DrawLine(a,a.Lerp(b,.46f),Alpha(Colors.White,rim),2.2f*_unit,Aa);
             }
         }
         DrawSetTransform(Vector2.Zero);
@@ -250,9 +267,9 @@ internal partial class FractureSurface : Node2D
             var end = a.MoveToward(b,radius-start);
             float width = _unit*(.8f+1.55f*(1-Sat(start/SizeAtCapture.Y)));
             var normal = (b-a).Normalized().Orthogonal();
-            DrawLine(a,end,Alpha(new Color("0b1332"),fade),width*2.45f,true);
-            DrawLine(a+normal*width,end+normal*width,Alpha(Ice,.82f*fade),width,true);
-            DrawLine(a,end,Alpha(Colors.White,.86f*fade),.74f*width,true);
+            DrawLine(a,end,Alpha(new Color("0b1332"),fade),width*2.45f,Aa);
+            DrawLine(a+normal*width,end+normal*width,Alpha(Ice,.82f*fade),width,Aa);
+            DrawLine(a,end,Alpha(Colors.White,.86f*fade),.74f*width,Aa);
         }
     }
 
@@ -260,6 +277,22 @@ internal partial class FractureSurface : Node2D
     {
         if (power*_unit*_strength < .06f) return;
         float r = _unit*power*_strength;
+        if (_pixel.IsPixelated)
+        {
+            float px = _pixel.PixelScale;
+            Vector2 Snap(Vector2 v) => new(MathF.Round(v.X / px) * px, MathF.Round(v.Y / px) * px);
+            var sp = Snap(p);
+            float armH = Math.Max(px * 4f, MathF.Round(100f * r / px) * px);
+            float armV = Math.Max(px * 3f, MathF.Round(68f * r / px) * px);
+            float thick = Math.Max(px, MathF.Round(6f * r / px) * px);
+            DrawRect(new Rect2(sp.X - armH, sp.Y - thick * 0.5f, armH * 2f, thick), Alpha(Ice, 0.72f * power));
+            DrawRect(new Rect2(sp.X - thick * 0.5f, sp.Y - armV, thick, armV * 2f), Alpha(Ice, 0.72f * power));
+            DrawRect(new Rect2(sp.X - armH * 0.7f, sp.Y - px * 0.5f, armH * 1.4f, px), Alpha(Colors.White, power));
+            DrawRect(new Rect2(sp.X - px * 0.5f, sp.Y - armV * 0.7f, px, armV * 1.4f), Alpha(Colors.White, power));
+            float core = Math.Max(px * 2f, thick * 1.8f);
+            DrawRect(new Rect2(sp.X - core * 0.5f, sp.Y - core * 0.5f, core, core), Alpha(Colors.White, power));
+            return;
+        }
         for (int i=6;i>0;i--) DrawCircle(p,17*r*i,Alpha(Ice,.085f*power));
         DrawCircle(p,13*r,Alpha(Ice,.6f*power));
         for (int i=0;i<4;i++)
@@ -274,7 +307,7 @@ internal partial class FractureSurface : Node2D
     private void Glow(Vector2 center, float radius, Color tint)
     {
         var extent = Vector2.One*radius;
-        DrawTextureRect(_glow,new Rect2(center-extent,extent*2),false,tint);
+        DrawTextureRect(ActiveGlow,new Rect2(center-extent,extent*2),false,tint);
     }
 
     private void DrawImpact(float t)
@@ -296,7 +329,7 @@ internal partial class FractureSurface : Node2D
             float r = f.Radius*_unit*(1-.52f*u);
             if (f.Face.Length == 0)
             {
-                DrawCircle(pos,r,Alpha(f.Tint.Lerp(Colors.White,.65f),fade*.85f),true,-1,true);
+                DrawCircle(pos,r,Alpha(f.Tint.Lerp(Colors.White,.65f),fade*.85f),true,-1,Aa);
                 continue;
             }
             float facing = Math.Abs(Mathf.Sin(f.Phase+age*f.Spin*1.7f));

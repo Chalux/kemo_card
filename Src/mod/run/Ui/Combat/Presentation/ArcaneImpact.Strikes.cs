@@ -105,7 +105,7 @@ internal sealed partial class ArcaneImpact
             var tip = dir*(power*(65+spread*(145+.65f*m.Radius)));
             tip.Y += 960*age*age;
             var tail = tip-dir*(m.Size*26*Fade(0,life,age));
-            _canvas.DrawLine(tail,tip,Alpha(_body,Fade(.04f,life,age)),m.Size*1.5f,true);
+            _canvas.DrawLine(tail,tip,Alpha(_body,Fade(.04f,life,age)),m.Size*1.5f,Aa);
             _canvas.DrawCircle(tip,m.Size,Alpha(_edge,Fade(.05f,life,age)));
         }
     }
@@ -147,7 +147,7 @@ internal sealed partial class ArcaneImpact
                 var p = d*radius;
                 var side = d.Orthogonal()*11;
                 _canvas.DrawColoredPolygon([p,p+d*35+side,p+d*65,p+d*35-side],Alpha(_body,lockOn));
-                _canvas.DrawLine(p,p+d*44,Alpha(_edge,lockOn),3,true);
+                _canvas.DrawLine(p,p+d*44,Alpha(_edge,lockOn),3,Aa);
             }
         }
         for (int i=0; i<_motes.Length; i++)
@@ -158,7 +158,7 @@ internal sealed partial class ArcaneImpact
             {
                 float u = (m.Phase+t*2.4f)%1;
                 var at = new Vector2(side*(12+m.Radius*.34f*(1-u)), -u*530);
-                _canvas.DrawLine(at,at+Vector2.Down*m.Size*7,Alpha(_body,Mathf.Sin(u*Mathf.Pi)*lockOn),2,true);
+                _canvas.DrawLine(at,at+Vector2.Down*m.Size*7,Alpha(_body,Mathf.Sin(u*Mathf.Pi)*lockOn),2,Aa);
                 continue;
             }
             float a = age-m.Phase*.014f;
@@ -180,7 +180,7 @@ internal sealed partial class ArcaneImpact
             {
                 Bloom(p,m.Size*7,_body,alpha*.85f);
                 var v = new Vector2(side*1.3f,-1.7f+2.1f*a)*(m.Size*9*Fade(0,.24f,a));
-                if (v.LengthSquared()>1) _canvas.DrawLine(p,p-v,Alpha(_body,alpha),m.Size*.82f,true);
+                if (v.LengthSquared()>1) _canvas.DrawLine(p,p-v,Alpha(_body,alpha),m.Size*.82f,Aa);
                 if (i%3==0) Star(p,m.Size*2.4f,Alpha(_edge,alpha));
                 else _canvas.DrawCircle(p,m.Size*.69f,Alpha(_edge,alpha));
             }
@@ -205,7 +205,7 @@ internal sealed partial class ArcaneImpact
             var p = root+new Vector2(49*(Mathf.Sin(phase)-Mathf.Sin(m.Angle)), -u*(98+.34f*m.Radius));
             var v = new Vector2(Mathf.Cos(phase),-.85f)*(width*4);
             Bloom(p,width*7,_body,alpha*.55f);
-            _canvas.DrawLine(p-v,p,Alpha(_body,alpha),width,true);
+            _canvas.DrawLine(p-v,p,Alpha(_body,alpha),width,Aa);
             _canvas.DrawCircle(p,width*.68f,Alpha(_edge,alpha));
         }
     }
@@ -236,7 +236,7 @@ internal sealed partial class ArcaneImpact
                 float side = i%2==0 ? 1 : -1;
                 var p = new Vector2(Mathf.Cos(m.Angle)*(196+111*k),side*(128+145*k-85*close));
                 var v = new Vector2(Mathf.Sin(t*18+i)*11,side*m.Size*4);
-                _canvas.DrawLine(p,p-v,Alpha(_body,mist*Mathf.Sin(k*Mathf.Pi)),2,true);
+                _canvas.DrawLine(p,p-v,Alpha(_body,mist*Mathf.Sin(k*Mathf.Pi)),2,Aa);
             }
             return;
         }
@@ -257,7 +257,7 @@ internal sealed partial class ArcaneImpact
             p.X += 38*Mathf.Sin(12*age+m.Angle)*age;
             var v = new Vector2(dx*62*(1-travel)+Mathf.Sin(m.Angle+17*age)*4,10*age+2);
             Bloom(p,8*m.Size,_rim,fade);
-            _canvas.DrawLine(p,p-v*m.Size,Alpha(_body,fade),m.Size,true);
+            _canvas.DrawLine(p,p-v*m.Size,Alpha(_body,fade),m.Size,Aa);
             _canvas.DrawCircle(p,.72f*m.Size,Alpha(_edge,fade));
         }
     }

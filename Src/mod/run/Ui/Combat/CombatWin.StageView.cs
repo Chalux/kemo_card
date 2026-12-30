@@ -42,7 +42,8 @@ public partial class CombatWin
 
     private void UpdateBackdropParallax(float dt)
     {
-        if (_stageBackground is null || _arena is null || !GodotObject.IsInstanceValid(_stageBackground))
+        var targetNode = _backgroundRoot ?? _stageBackground;
+        if (targetNode is null || _arena is null || !GodotObject.IsInstanceValid(targetNode))
             return;
 
         if (!PresentationSettings.HighVisualEffectsEnabled || !UiJuice.CanAnimate(this) || !_arena.IsVisibleInTree())
@@ -62,20 +63,21 @@ public partial class CombatWin
         var target = new Vector2(-norm.X * 7f, -norm.Y * 3.5f);
         _backdropParallax = _backdropParallax.Lerp(target, 1f - MathF.Exp(-dt * 5.5f));
 
-        UiJuice.EnsureVisualOffset(_stageBackground);
-        _stageBackground.OffsetTransformPivotRatio = new Vector2(0.5f, 0.5f);
-        _stageBackground.OffsetTransformScale = new Vector2(1.035f, 1.035f);
-        _stageBackground.OffsetTransformPosition = _backdropParallax;
+        UiJuice.EnsureVisualOffset(targetNode);
+        targetNode.OffsetTransformPivotRatio = new Vector2(0.5f, 0.5f);
+        targetNode.OffsetTransformScale = new Vector2(1.035f, 1.035f);
+        targetNode.OffsetTransformPosition = _backdropParallax;
     }
 
     private void ResetBackdropParallax()
     {
         _backdropParallax = Vector2.Zero;
-        if (_stageBackground is null || !GodotObject.IsInstanceValid(_stageBackground))
+        var targetNode = _backgroundRoot ?? _stageBackground;
+        if (targetNode is null || !GodotObject.IsInstanceValid(targetNode))
             return;
 
-        _stageBackground.OffsetTransformPosition = Vector2.Zero;
-        _stageBackground.OffsetTransformScale = Vector2.One;
+        targetNode.OffsetTransformPosition = Vector2.Zero;
+        targetNode.OffsetTransformScale = Vector2.One;
     }
 
     public void PlayMarbleFxEvent(MarbleEvent evt)
@@ -217,6 +219,15 @@ public partial class CombatWin
     }
 
     public AllyUnitCmp? GetAllyUnit(int slotIndex) => _allyPool.GetActive(slotIndex);
+
+    public string GetAllyDefinitionId(int slotIndex) =>
+        _allyPool.GetActive(slotIndex)?.DefinitionId ?? "";
+
+    public Task PlayCombatVfxAsync(CombatVfxRequest request) =>
+        _vfxPlayer.PlayAsync(request, CombatPlaybackContext.Token);
+
+    public Task ApplyDomainChangedAsync(DomainChangedEvent evt) =>
+        _domainBackdrop.TransitionToAsync(evt.DisplayDomainId, CombatPlaybackContext.Token);
 
     public EnemyUnitCmp? GetEnemyUnit(int enemyIndex) => _enemyPool.GetActive(enemyIndex);
 
@@ -645,7 +656,7 @@ public partial class CombatWin
     /// </summary>
     private static bool CanReleaseSkill(CombatSimulation simulation, CharacterBattleInstance character)
     {
-        if (!CombatActiveSkillTips.CanRelease(character))
+        if (simulation.PendingTurnStartDiscard is not null || !CombatActiveSkillTips.CanRelease(character))
             return false;
         var skillId = character.ActiveSkillChain[character.ResolveCastableTier()].SkillId;
         return simulation.Definitions.Store.TryGetSkill(skillId, out var skill) &&
@@ -717,7 +728,7 @@ public partial class CombatWin
         var simulation = Simulation;
         if (simulation is null || _ui is null || _ui.InputLocked ||
             simulation.Phase is not (ECombatPhase.Player or ECombatPhase.Marble) ||
-            !_ui.CanControl(characterIndex) ||
+            simulation.PendingTurnStartDiscard is not null || !_ui.CanControl(characterIndex) ||
             characterIndex < 0 || characterIndex >= simulation.PlayerTeam.Characters.Count)
         {
             return;

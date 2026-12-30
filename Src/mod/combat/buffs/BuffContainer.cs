@@ -85,6 +85,25 @@ public sealed class BuffContainer
         return true;
     }
 
+    /// <summary>消耗指定实例的若干层数；归 0 时移除实例，否则立即重算修饰符并返回剩余层数。</summary>
+    public bool ConsumeStacks(BuffInstance instance, int count, out int remainingStacks)
+    {
+        remainingStacks = instance.Stacks;
+        if (count <= 0 || !_instances.Contains(instance))
+            return false;
+
+        remainingStacks = instance.RemoveStacks(count);
+        if (remainingStacks <= 0)
+        {
+            Remove(instance);
+            return true;
+        }
+
+        instance.RegisterModifiers(_asc);
+        RefreshStackScaledModifiers(instance.Def.Id);
+        return true;
+    }
+
     /// <summary>按当前容器内生效的覆盖参数刷新全部实例的 <see cref="BuffInstance.EffectiveMaxStacks"/>。</summary>
     public void RefreshEffectiveMaxStacks()
     {

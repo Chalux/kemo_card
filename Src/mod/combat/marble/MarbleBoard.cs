@@ -93,6 +93,9 @@ public sealed partial class MarbleBoard
     /// <summary>红元素撞钉记分加成（0 = 无加成，0.5 = 红钉得分 ×1.5；由轮值角色 RedPegScoreScale 同步）。</summary>
     public double RedPegScoreBonus { get; set; } = 0d;
 
+    /// <summary>当前生效的弹珠元素「协同」列表（多条并集生效，命中的异色组合同样享 1.5× Count）。</summary>
+    public IReadOnlyList<MarbleColorSynergy> ColorSynergies { get; set; } = [];
+
     /// <summary>本轮蓝弹珠撞钉时额外使撞钉膨胀 1 次（克鲁克斯主动技）。</summary>
     public bool ExpandPegOnBlueHit { get; set; }
 
@@ -981,7 +984,7 @@ public sealed partial class MarbleBoard
         // 捕获数量：单步内的派生效果允许追加新活动体，新活动体从下一步开始推进。
         // 离场时先从 _balls 移除，再派发 OnRemoved 与离场事件，保证回调内看到的 ActiveBalls 与上限判定一致。
         var ballCount = _balls.Count;
-        for (var i = 0; i < ballCount && i < _balls.Count; )
+        for (var i = 0; i < ballCount && i < _balls.Count;)
         {
             var ball = _balls[i];
             if (AdvanceBall(ball, stepContacts, events, collectPath, collectWallHits) is { } reason)
@@ -1000,7 +1003,7 @@ public sealed partial class MarbleBoard
 
         // 1.5 特殊碰撞物：物理碰撞 / 反弹与弹珠一致，但只走撞钉「被命中 / 记分」链路。
         var specialCount = _specialObjects.Count;
-        for (var i = 0; i < specialCount && i < _specialObjects.Count; )
+        for (var i = 0; i < specialCount && i < _specialObjects.Count;)
         {
             var special = _specialObjects[i];
             if (AdvanceSpecialObject(special, stepContacts, events))
@@ -1540,7 +1543,7 @@ public sealed partial class MarbleBoard
     private double ComputeGained(int multiplierPoints, int pegPoints, MarbleColor sourceColor, MarbleColor pegColor)
     {
         var baseProduct = (double)multiplierPoints * pegPoints;
-        var gained = baseProduct * MarbleColorRules.GetScoreMultiplier(sourceColor, pegColor);
+        var gained = baseProduct * MarbleColorRules.GetScoreMultiplier(sourceColor, pegColor, ColorSynergies);
         if (pegColor == MarbleColor.Red)
             gained *= Math.Max(0d, 1d + RedPegScoreBonus);
         return SaturateToCount(gained);

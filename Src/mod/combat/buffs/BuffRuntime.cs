@@ -333,6 +333,40 @@ public sealed class BuffRuntime
         RefreshHolderDormancy(simulation, holder);
     }
 
+    /// <summary>消耗目标身上指定 Buff 的指定层数；归 0 时移除并触发 onRemove，否则触发 onStackChanged。</summary>
+    public int ConsumeStacks(CombatSimulation simulation, CombatTargetRef holder, string buffId, int count)
+    {
+        if (count <= 0 || string.IsNullOrWhiteSpace(buffId))
+            return 0;
+
+        var container = TryResolveContainer(simulation, holder);
+        var instance = container?.Find(buffId);
+        if (container is null || instance is null || instance.IsDormant)
+            return 0;
+
+        var before = instance.Stacks;
+        if (!container.ConsumeStacks(instance, count, out var remaining))
+            return 0;
+
+        var holderRef = new BuffHolderRef(holder);
+        if (remaining <= 0)
+        {
+            simulation.Presentation.Emit(new BuffRemovedEvent(holderRef, buffId));
+            FireHook(simulation, holder, instance, instance.Def.Hooks.OnRemove);
+        }
+        else
+        {
+            simulation.Presentation.Emit(new BuffStacksChangedEvent(holderRef, buffId, remaining));
+            FireHook(simulation, holder, instance, instance.Def.Hooks.OnStackChanged);
+        }
+
+        RefreshHolderDormancy(simulation, holder);
+        RefreshEnemyPresenceConditions(simulation);
+        if (holder.Side == ECombatSide.Player)
+            simulation.SyncMarbleThresholds();
+        return before - remaining;
+    }
+
     /// <summary>
     /// 战斗条件（持有者条件、盘面/层数联动等）变化后：重算全队所有角色的 <see cref="EMagnitudeKind.BuffStacksScaled"/> 修正，
     /// 保证 <c>teamWide: true</c> 的修正即时读到其他角色层数 / 休眠变化。
@@ -387,7 +421,10 @@ public sealed class BuffRuntime
             foreach (var (holder, container, _) in SnapshotContainers(simulation))
             {
                 if (holder.Side == ECombatSide.Player)
+                {
                     container.EvaluateDormancy(BuildConditionContext(simulation, holder), BuiltinCombatConditions.TeamHpRatioAtMost);
+                    container.EvaluateDormancy(BuildConditionContext(simulation, holder), BuiltinCombatConditions.TeamHpRatioAbove);
+                }
             }
         }
         finally { _refreshingTeamHp = false; }

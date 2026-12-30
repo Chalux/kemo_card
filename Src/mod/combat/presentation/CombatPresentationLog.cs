@@ -40,6 +40,7 @@ public sealed class CombatPresentationLog
             CardsDrawnEvent drawn => drawn with { Cards = Array.AsReadOnly(drawn.Cards.ToArray()) },
             CardSettleStartedEvent card => card with { Targets = Array.AsReadOnly(card.Targets.ToArray()) },
             NormalAttackStrikeEvent strike => strike with { Targets = Array.AsReadOnly(strike.Targets.ToArray()) },
+            ActiveSkillCastEvent active => active with { Targets = Array.AsReadOnly(active.Targets.ToArray()) },
             OrbsTriggeredEvent orbs => orbs with
             {
                 OrbTypeIds = Array.AsReadOnly(orbs.OrbTypeIds.ToArray()),

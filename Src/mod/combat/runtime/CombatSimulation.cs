@@ -45,6 +45,32 @@ public sealed partial class CombatSimulation : IDisposable
     private bool _flushingLeapPlays;
     private readonly record struct PendingLeapPlay(int CharacterIndex, CardDto Card, int SlotIndex, string? RuntimeInstanceId);
 
+    public sealed record TurnStartDiscardRequest(int CharacterIndex, int MinCount, int MaxCount, int DrawMultiplier);
+    private readonly Queue<TurnStartDiscardRequest> _queuedTurnStartDiscards = new();
+    public TurnStartDiscardRequest? PendingTurnStartDiscard { get; private set; }
+
+    internal void QueueTurnStartDiscard(int characterIndex, int minCount, int maxCount, int drawMultiplier) =>
+        _queuedTurnStartDiscards.Enqueue(new TurnStartDiscardRequest(characterIndex, Math.Max(0, minCount), Math.Max(minCount, maxCount), Math.Max(1, drawMultiplier)));
+
+    internal void ActivateNextTurnStartDiscard()
+    {
+        PendingTurnStartDiscard = null;
+        while (_queuedTurnStartDiscards.Count > 0)
+        {
+            var next = _queuedTurnStartDiscards.Dequeue();
+            if (next.MaxCount <= 0 || PlayerTeam.CardPiles.HandCount == 0)
+                continue;
+            PendingTurnStartDiscard = next;
+            break;
+        }
+    }
+
+    internal void ClearPendingTurnStartDiscard()
+    {
+        PendingTurnStartDiscard = null;
+        _queuedTurnStartDiscards.Clear();
+    }
+
     /// <summary>[跃迁]（<c>kw.leap</c>）：弃置后登记一张待免费自动打出的卡（弃牌归账 / onCardDiscarded 之后再统一结算）。</summary>
     internal void EnqueueLeapPlay(int characterIndex, CardDto card, int slotIndex, string? runtimeInstanceId) =>
         _pendingLeapPlays.Add(new PendingLeapPlay(characterIndex, card, slotIndex, runtimeInstanceId));
@@ -751,6 +777,66 @@ public sealed partial class CombatSimulation : IDisposable
         Marble.WaveTierBonus = Math.Max(0, waveTierBonus);
         SyncRedPegScoreBonus();
         SyncMarbleLaunchAndSizeModifiers();
+        SyncMarbleColorSynergies();
+    }
+
+    private void SyncMarbleColorSynergies()
+    {
+        var list = new List<MarbleColorSynergy>();
+        foreach (var ch in PlayerTeam.Characters)
+        {
+            foreach (var inst in ch.Buffs.All)
+            {
+                if (inst.IsDormant)
+                    continue;
+                TryAddSynergyFromParams(list, inst.Params);
+            }
+        }
+        Marble.ColorSynergies = list;
+    }
+
+    private static void TryAddSynergyFromParams(List<MarbleColorSynergy> list, IReadOnlyDictionary<string, object>? parameters)
+    {
+        if (parameters is null ||
+            !parameters.TryGetValue("synergySources", out var srcRaw) ||
+            !parameters.TryGetValue("synergyTargets", out var dstRaw))
+            return;
+        var srcMask = ParseElementMask(srcRaw);
+        var dstMask = ParseElementMask(dstRaw);
+        if (srcMask != EElement.None && dstMask != EElement.None)
+            list.Add(new MarbleColorSynergy(srcMask, dstMask));
+    }
+
+    private static EElement ParseElementMask(object? raw)
+    {
+        var mask = EElement.None;
+        if (raw is null)
+            return mask;
+        if (raw is System.Text.Json.JsonElement el && el.ValueKind == System.Text.Json.JsonValueKind.Array)
+        {
+            foreach (var item in el.EnumerateArray())
+            {
+                if (item.ValueKind == System.Text.Json.JsonValueKind.String &&
+                    Enum.TryParse<EElement>(item.GetString(), ignoreCase: true, out var parsed))
+                    mask |= parsed;
+            }
+            return mask;
+        }
+        if (raw is IEnumerable<string> strSeq)
+        {
+            foreach (var item in strSeq)
+            {
+                if (Enum.TryParse<EElement>(item, ignoreCase: true, out var parsed))
+                    mask |= parsed;
+            }
+            return mask;
+        }
+        foreach (var part in (raw.ToString() ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (Enum.TryParse<EElement>(part, ignoreCase: true, out var parsed))
+                mask |= parsed;
+        }
+        return mask;
     }
 
     private void SyncMarbleLaunchAndSizeModifiers()
@@ -1109,6 +1195,26 @@ public sealed partial class CombatSimulation : IDisposable
             }
         }
 
+        return count;
+    }
+
+    /// <summary>本回合全队打出的卡牌中，元素与 <paramref name="elementFlags"/> 有交集的张数。</summary>
+    public int CountTeamCardsPlayedThisTurn(int elementFlags)
+    {
+        var count = 0;
+        foreach (var record in _playedThisTurn)
+        {
+            if (elementFlags == 0)
+            {
+                count++;
+                continue;
+            }
+            if (Definitions.Store.TryGetCard(record.CardId, out var card) &&
+                (card.Element & elementFlags) != 0)
+            {
+                count++;
+            }
+        }
         return count;
     }
 

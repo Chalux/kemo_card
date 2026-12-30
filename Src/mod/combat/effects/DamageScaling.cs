@@ -461,6 +461,11 @@ internal static class DamageScaling
 
     /// <summary>按"基准次数 − 已弃牌数"取次数参数（整数 = 基准次数）。</summary>
     public const string AttackCountMinusDiscardParam = "AttackCountMinusDiscard";
+
+    /// <summary>本回合队伍打出指定元素卡牌达到阈值时额外增加攻击次数。</summary>
+    public const string BonusAttackCountElementParam = "bonusAttackCountTeamElement";
+    public const string BonusAttackCountMinCardsParam = "bonusAttackCountMinCards";
+    public const string BonusAttackCountAmountParam = "bonusAttackCount";
     /// <summary>
     /// 攻击次数（2026-09-27 新增）：<c>params</c> 里三选一，解析成本次执行的**总次数**——
     /// <list type="bullet">
@@ -493,7 +498,21 @@ internal static class DamageScaling
         if (declared <= 0)
             return 0;
 
-        return (int)Math.Clamp((long)declared + ResolvePhysicalCardBonus(simulation, source), 1, DamageExecution.MaxAttackCount);
+        var bonus = ResolveConditionalTeamElementBonus(simulation, parameters);
+        return (int)Math.Clamp((long)declared + bonus + ResolvePhysicalCardBonus(simulation, source), 1, DamageExecution.MaxAttackCount);
+    }
+
+    private static int ResolveConditionalTeamElementBonus(
+        CombatSimulation simulation,
+        IReadOnlyDictionary<string, object> parameters)
+    {
+        if (!parameters.TryGetValue(BonusAttackCountElementParam, out var raw) || raw is null)
+            return 0;
+        if (!Enum.TryParse<EElement>(raw.ToString(), ignoreCase: true, out var element) || element == EElement.None)
+            return 0;
+        var minCards = Math.Max(0, ContentParameters.ReadInt(parameters, BonusAttackCountMinCardsParam, 3));
+        var bonus = Math.Max(0, ContentParameters.ReadInt(parameters, BonusAttackCountAmountParam, 1));
+        return simulation.CountTeamCardsPlayedThisTurn((int)element) >= minCards ? bonus : 0;
     }
 
     /// <summary>卡牌自身声明的总次数（不含物理卡牌加成）；未声明任何参数时基准 1。</summary>
@@ -566,7 +585,8 @@ internal static class DamageScaling
     private static bool HasAttackCountParam(IReadOnlyDictionary<string, object> parameters) =>
         parameters.ContainsKey(AttackCountParam) ||
         parameters.ContainsKey(AttackCountByChainParam) ||
-        parameters.ContainsKey(AttackCountMinusDiscardParam);
+        parameters.ContainsKey(AttackCountMinusDiscardParam) ||
+        parameters.ContainsKey(BonusAttackCountElementParam);
 
     /// <summary>布尔参数判定（JSON 载入后是 JsonElement 布尔，程序化构造时是 <c>bool</c>）。</summary>
     private static bool IsTrueFlag(IReadOnlyDictionary<string, object> parameters, string key)

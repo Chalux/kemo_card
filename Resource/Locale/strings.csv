@@ -214,6 +214,7 @@ UI_DEBUG_SLASH_AMBER,熔金,Amber
 UI_DEBUG_SLASH_FROST,冰蓝,Frost
 UI_DEBUG_SLASH_ORCHID,紫电,Orchid
 UI_DEBUG_SLASH_JADE,碧玉,Jade
+UI_DEBUG_SLASH_VOID_NEON,虚空霓虹,Void Neon
 UI_DEBUG_SLASH_CUSTOM,自定义,Custom
 UI_DEBUG_SLASH_EDGE,高光,Highlight
 UI_DEBUG_SLASH_BODY,主色,Body
@@ -230,6 +231,10 @@ UI_DEBUG_FX_BUTTERFLY,绯蝶葬花,Butterfly Requiem
 UI_DEBUG_FX_POWER,力度,Force
 UI_DEBUG_FX_SPEED,倍速,Speed
 UI_DEBUG_FX_FLASH,闪屏,Flash
+UI_DEBUG_FX_PIXEL,像素倍率,Pixel scale
+UI_DEBUG_FX_PIXEL_OFF,原版高清,Native HD
+UI_DEBUG_FX_PIXEL_3X,3× 像素,3× Pixel
+UI_DEBUG_FX_PIXEL_4X,4× 像素,4× Pixel
 UI_DEBUG_FX_PLAY,居中播放,Play
 UI_DEBUG_FX_STEP,逐帧播放,Frame step
 UI_DEBUG_FX_STEP_HINT,D 上一帧   F 下一帧   空格 继续   Esc 退出,D Previous   F Next   Space Resume   Esc Exit
@@ -426,6 +431,9 @@ UI_COMBAT_BUFF_WAVE,本阶层,Until floor transition
 COND_CARDS_QUEUED_SHORT,标记牌不足,Not enough queued cards
 COND_CARDS_QUEUED_LONG,需要自身标记至少指定数量的卡牌,Requires at least the specified number of your queued cards
 UI_COMBAT_DISCARD_CONFIRM,确认弃牌并释放,Discard and Cast
+UI_COMBAT_TURN_DISCARD_SKIP,跳过弃牌,Skip
+UI_COMBAT_TURN_DISCARD_CONFIRM,确认弃牌,Confirm Discard
+UI_COMBAT_HINT_TURN_DISCARD,选择{0}～{1}张手牌弃置（已选{2}张，每弃1张抽{3}张）,Choose {0}–{1} cards to discard ({2} selected). Draw {3} per card discarded.
 UI_COMBAT_HINT_PICK_DISCARD,请选择{0}～{1}张手牌丢弃（已选{2}张，右键 / ESC 取消）,Choose {0}–{1} cards to discard ({2} selected; right-click / ESC cancels)
 UI_COMBAT_HINT_PICK_ACTIVE_TARGET,请选择主动技能的目标（右键 / ESC 取消）,Choose an active skill target (right-click / ESC cancels)
 COND_ENEMY_BUFF_TAG_SHORT,存活敌人标签{0}存在：{1},Living enemy tag {0} present: {1}
@@ -573,7 +581,7 @@ KW_DOT_DESC,附着在目标身上的持续负面效果，会在每回合结束�
 KW_BURN_TITLE,燃烧,Burn
 KW_BURN_DESC,常见的[url=kw:dot]持续伤害（DOT）[/url]状态。附着在目标身上后，会在每回合结束时按层数造成火焰或元素持续伤害，也可被部分效果提前引爆。,"A common [url=kw:dot]Damage over Time (DOT)[/url] status. Deals fire or elemental damage at the end of each turn based on its stacks, and can be detonated early by certain effects."
 KW_POISON_TITLE,中毒,Poison
-KW_POISON_DESC,常见的[url=kw:dot]持续伤害（DOT）[/url]负面状态，通常在回合结束时造成持续损伤。拥有免疫中毒效果的角色不受影响。,A common [url=kw:dot]Damage over Time (DOT)[/url] debuff that typically deals periodic damage at turn end. Characters immune to Poison are unaffected.
+KW_POISON_DESC,常见的[url=kw:dot]持续伤害（DOT）[/url]负面状态，通常在回合结束时按层数造成持续伤害，结算后层数减半（标注不消耗层数的额外结算不会减半）。拥有免疫中毒效果的角色不受影响。,"A common [url=kw:dot]Damage over Time (DOT)[/url] debuff that typically deals periodic damage at turn end based on stacks and halves its stacks afterward (extra settlements that do not consume stacks do not halve it). Characters immune to Poison are unaffected."
 KW_VIRUS_TITLE,病毒,Virus
 KW_VIRUS_DESC,一种负面干扰状态，常附带持续伤害或属性削弱等减益效果。拥有免疫病毒效果的角色不受影响。,A disruptive debuff that often inflicts periodic damage or stat penalties. Characters immune to Virus are unaffected.
 KW_MARK_TITLE,标记,Mark
@@ -664,12 +672,19 @@ KW_DRAGON_SCALE_ARMOR_TITLE,龙鳞装甲,Dragon Scale Armor
 KW_DRAGON_SCALE_ARMOR_DESC,威龙的专属成长状态。每层+2防御、+15队伍最大生命上限，上限6层（2★被动可提升至10层），持续至战斗结束。,"Weilong's signature growth status. Grants +2 Defense and +15 Team Max HP per stack (max 6; raised to 10 by its 2-star passive) until combat ends."
 KW_TERMINUS_TITLE,终结,Terminus
 KW_TERMINUS_DESC,人马座A*的幻想持续伤害（DOT）状态。每回合结束按层数造成黄元素持续伤害，可通过高费联动叠层或由黑洞充能球提前结算。,"Sagittarius A*'s Fantasy DOT status. Deals Yellow damage at turn end based on stacks; scales with high-cost plays and can be settled early by Black Hole orbs."
+KW_MAGAZINE_TITLE,机匣,Magazine
+KW_MAGAZINE_DESC,花伶的专属状态。每层卡牌伤害+25%，每次打出攻击牌后扣除1层，最多5层。,"Hualing's signature status. Card damage +25% per stack, loses 1 stack after playing an Attack card, max 5 stacks."
+KW_SYNERGY_TITLE,协同,Synergy
+KW_SYNERGY_DESC,弹珠机制：使指定元素的弹珠命中指定元素的撞钉时，同样触发1.5倍Count效果。多条协同可叠加（并集生效），且单条可同时指定多个来源与目标元素（如黄·红元素对蓝·绿元素协同）。,"Marble mechanic: allows marbles of specified element(s) hitting pegs of specified element(s) to also trigger the 1.5x Count bonus. Multiple Synergy effects stack as a union, and each may specify multiple source and target elements (e.g., Yellow/Red synergizing with Blue/Green)."
 COND_PLAYED_COST_MAX_SHORT,费用过高,Cost too high
 COND_PLAYED_COST_MAX_LONG,打出卡牌费用需不超过 {0},Requires played card cost of at most {0}
 COND_MARBLE_COUNT_MIN_SHORT,弹珠计数不足,Marble Count too low
 COND_MARBLE_COUNT_MIN_LONG,本轮弹珠计数需要达到 {0},Requires marble count of at least {0}
 COND_TEAM_HP_RATIO_AT_MOST_SHORT,队伍生命比例过高,Team HP ratio too high
 COND_TEAM_HP_RATIO_AT_MOST_LONG,队伍当前生命需不高于最大生命的 {0}%,Requires team HP at or below {0}% of Max HP
+COND_TEAM_HP_RATIO_ABOVE_SHORT,队伍生命比例不足,Team HP ratio too low
+COND_TEAM_HP_RATIO_ABOVE_LONG,队伍当前生命需高于最大生命的 {0}%,Requires team HP above {0}% of Max HP
+UI_COMBAT_DISCARD_REQUIRED,请先完成弃牌选择,Finish discarding cards first
 UI_SETTING_COMBAT_SPEED,战斗演出倍速,Combat Speed
 UI_SETTING_COMBAT_SPEED_1X,1.0×（标准）,1.0x (Normal)
 UI_SETTING_COMBAT_SPEED_1_5X,1.5×（轻快）,1.5x (Fast)

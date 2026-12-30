@@ -465,7 +465,7 @@
     "race": "Astronomy, Unknown",
     "maxEnergy": 8,
     "initialEnergy": 3,
-    "disabled": true
+    "disabled": false
   },
   {
     "id": "hualing",
@@ -507,7 +507,7 @@
     "race": "Machine, Human",
     "maxEnergy": 8,
     "initialEnergy": 3,
-    "disabled": true
+    "disabled": false
   },
   {
     "id": "mother_machine",
@@ -549,7 +549,7 @@
     "race": "Machine, Academic",
     "maxEnergy": 8,
     "initialEnergy": 3,
-    "disabled": true
+    "disabled": false
   },
   {
     "id": "perseus",
@@ -1168,7 +1168,7 @@
     "race": "Dragon, Calamity",
     "maxEnergy": 8,
     "initialEnergy": 3,
-    "disabled": true
+    "disabled": false
   },
   {
     "id": "dracula",

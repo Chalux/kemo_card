@@ -123,4 +123,13 @@ public interface ICombatStageView
     /// <summary>按事件载荷单独上色一格球位并指定是否带永恒词条。</summary>
     void PaintOrb(int index, string orbTypeId, int queueCount, int producerIndex, bool isEternal) =>
         PaintOrb(index, orbTypeId, queueCount, producerIndex);
+
+    /// <summary>按友方槽位读取角色定义 ID（供攻击特效解析默认母题）。</summary>
+    string GetAllyDefinitionId(int slotIndex) => "";
+
+    /// <summary>播放普攻 / 追打 / 主动技特效（等待命中帧 Contact 后返回）。</summary>
+    Task PlayCombatVfxAsync(CombatVfxRequest request) => Task.CompletedTask;
+
+    /// <summary>响应领域展开 / 顶替 / 移除事件，平滑过渡舞台背景。</summary>
+    Task ApplyDomainChangedAsync(DomainChangedEvent evt) => Task.CompletedTask;
 }

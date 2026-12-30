@@ -141,7 +141,7 @@ public partial class UiFrameworkHeadlessTests
             lifecycle.InvokeOpen();
             await NextFramesAsync();
 
-            var backdrop = window.GetNode<TextureRect>("FitScale/Root/Middle/Arena/Backdrop");
+            var backdrop = window.GetNode<TextureRect>("FitScale/Root/Middle/Arena/BackgroundRoot/Backdrop");
             Require(backdrop.MouseFilter == Control.MouseFilterEnum.Ignore
                 && backdrop.Texture?.ResourcePath.EndsWith("/battle-ruins.png") == true,
                 "the real battle scene must bind its fallback texture on a non-interactive layer");
@@ -357,7 +357,8 @@ public partial class UiFrameworkHeadlessTests
             await NextFramesAsync();
             Require(party[1].SkillCounter == 0, "Kagi active skill was not cast");
             Require(simulation.EnemyTeam.Enemies[0].Buffs.HasTag(BuiltinBuffTags.Marked), "Kagi active did not apply mark");
-            await ToSignal(GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
+            var ui = (CombatUiState)typeof(CombatWin).GetField("_ui", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            await WaitUntilAsync(() => !ui.InputLocked, 2);
 
             // 主动技镭射延迟到全部弹珠结算完毕后：卡牌阶段不立即发射，也不提前展开预览。
             Require(!preview.Visible, "deferred laser must not open the preview immediately");
@@ -496,12 +497,11 @@ public partial class UiFrameworkHeadlessTests
                 .GetMethod("OnTargetPicked", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(window, [new CombatTargetRef(ECombatSide.Enemy, 0)]);
             Require(party[0].SkillCounter == 0, "laser active skill was not cast");
-            // 先播施加标记的 buff 弹入，再进入镭射展示。
-            await ToSignal(GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
-            Require(preview.Visible, "laser skill did not open the marble board showcase");
+            // 施法动作与标记动画完成后才打开预览，从打开时刻计量镭射前摇。
+            await WaitUntilAsync(() => preview.Visible, 2);
+            await ToSignal(GetTree().CreateTimer(0.9), SceneTreeTimer.SignalName.Timeout);
             Require(previewBoard.Fx.Lasers.Count == 0, "laser must wait 1 second before firing");
-
-            await ToSignal(GetTree().CreateTimer(1.0), SceneTreeTimer.SignalName.Timeout);
+            await WaitUntilAsync(() => previewBoard.Fx.Lasers.Count > 0, 0.3);
             Require(preview.Visible && previewBoard.Fx.Lasers.Count > 0,
                 "laser did not fire after the 1 second pre-delay");
             Require(large.GetNode<Button>("Margin/VBox/Header/BtnToggle").IsVisibleInTree() == false,

@@ -217,7 +217,8 @@ public sealed partial class NormalAttackRuntime
             plan.Kind,
             plan.Element,
             true,
-            plan.Attacks.Select(attack => new CombatTargetRef(ECombatSide.Enemy, attack.EnemyIndex)).ToArray()));
+            plan.Attacks.Select(attack => new CombatTargetRef(ECombatSide.Enemy, attack.EnemyIndex)).ToArray(),
+            owner.DefinitionId));
 
         var ownerHealthLoss = 0f;
         foreach (var attack in plan.Attacks)
@@ -290,7 +291,8 @@ public sealed partial class NormalAttackRuntime
                 profile.Kind,
                 profile.Element,
                 false,
-                eligible.Select(item => new CombatTargetRef(ECombatSide.Enemy, item.EnemyIndex)).ToArray()));
+                eligible.Select(item => new CombatTargetRef(ECombatSide.Enemy, item.EnemyIndex)).ToArray(),
+                follower.DefinitionId));
 
             var followerHealthLoss = 0f;
             foreach (var item in eligible)

@@ -219,6 +219,31 @@ public sealed class BuffInstance
         return ChargeCounter == 0;
     }
 
+    /// <summary>
+    /// 主动移除指定层数（<c>Turns</c> 型从最早挂载的层开始移除），返回剩余层数。
+    /// </summary>
+    public int RemoveStacks(int count)
+    {
+        if (count <= 0 || Stacks <= 0)
+            return Stacks;
+
+        var removed = Math.Min(count, Stacks);
+        Stacks -= removed;
+        if (Def.DurationType == EBuffDurationType.Turns)
+        {
+            for (var i = 0; i < removed && _stackTurns.Count > 0; i++)
+            {
+                _stackTurns.RemoveAt(0);
+                if (_stackDeferFirstTurnEnd.Count > 0)
+                    _stackDeferFirstTurnEnd.RemoveAt(0);
+            }
+
+            RemainingTurns = _stackTurns.Count > 0 ? _stackTurns.Max() : 0;
+        }
+
+        return Stacks;
+    }
+
     public void ResetCharge() => ChargeCounter = ChargeRequired;
 
     public void SetDormant(bool dormant) => IsDormant = dormant;

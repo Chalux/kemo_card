@@ -146,7 +146,28 @@ public sealed record NormalAttackStrikeEvent(
     EDamageKind Kind,
     EElement Element,
     bool IsOwnerStrike,
-    IReadOnlyList<CombatTargetRef> Targets) : CombatPresentationEvent;
+    IReadOnlyList<CombatTargetRef> Targets,
+    string CharacterId = "") : CombatPresentationEvent;
+
+/// <summary>主动技施放成功（已扣计数、执行载荷前发出）。</summary>
+public sealed record ActiveSkillCastEvent(
+    int CharacterIndex,
+    string CharacterId,
+    string SkillId,
+    int TierIndex,
+    int TierCount,
+    IReadOnlyList<CombatTargetRef> Targets,
+    string? AnimationId = null,
+    string? SfxId = null,
+    EElement Element = EElement.None) : CombatPresentationEvent;
+
+/// <summary>领域变更（展开 / 同侧替换合并为单条 / 到期或移除）。</summary>
+public sealed record DomainChangedEvent(
+    ECombatSide Side,
+    string? PreviousDomainId,
+    string? CurrentDomainId,
+    int Revision,
+    string? DisplayDomainId) : CombatPresentationEvent;
 
 /// <summary>敌人开始行动（意图已定）。</summary>
 public sealed record EnemyActionStartedEvent(int EnemyIndex, string SkillId) : CombatPresentationEvent;

@@ -336,6 +336,8 @@ public sealed class CombatEffectExecutor
             case EEffectKind.DetonateBuff:
             case EEffectKind.Sacrifice:
             case EEffectKind.DevourLife:
+            case EEffectKind.ConsumeBuffStacks:
+            case EEffectKind.QueueTurnStartDiscard:
                 _skillActionExecutor.ExecuteLegacyAction(kind, effect, effectRef, mergedParams, simulation, source, targets, depth, payloadOverrides);
                 break;
             case EEffectKind.ApplyBuff:
@@ -616,6 +618,44 @@ public sealed class CombatEffectExecutor
         }
         return total;
     }
+
+    // 预览和实际结算共用同一套计数与封顶规则。
+    internal static float AddHealBonuses(CombatSimulation sim, IReadOnlyDictionary<string, object> parameters, float amount)
+    {
+        amount += sim.CurrentCCount * ContentParameters.ReadFloat(parameters, "perCCount", 0f);
+        amount += sim.DiscardedCountThisTurn * ContentParameters.ReadFloat(parameters, "perDiscarded", 0f);
+        if (parameters.ContainsKey("perOrbTriggered"))
+            amount += sim.CountOrbsTriggeredThisTurn(0) * ContentParameters.ReadFloat(parameters, "perOrbTriggered", 0f);
+        if (BuffActionParams.TryGetString(parameters, "perEnemyBuffTag", out var enemyBuffTag))
+        {
+            var stackScale = ContentParameters.ReadFloat(parameters, "perEnemyBuffStackScale", 0f);
+            if (stackScale != 0f)
+            {
+                long totalStacks = 0;
+                foreach (var enemy in sim.EnemyTeam.Enemies)
+                {
+                    if (!enemy.IsAlive) continue;
+                    foreach (var inst in enemy.Buffs.All)
+                        if (!inst.IsDormant && inst.Def.EffectiveTags.Contains(enemyBuffTag, StringComparer.Ordinal))
+                            totalStacks += inst.Stacks;
+                }
+                amount += totalStacks * stackScale;
+            }
+        }
+        return amount;
+    }
+
+    internal static float ApplyHealCaps(CombatSimulation sim, IReadOnlyDictionary<string, object> parameters, float amount)
+    {
+        var cap = ContentParameters.ReadFloat(parameters, "cap", 0f);
+        if (cap > 0f)
+            amount = MathF.Min(amount, cap);
+        var maxTeamMaxHpRatio = ContentParameters.ReadFloat(parameters, "maxTeamMaxHpRatio", 0f);
+        if (maxTeamMaxHpRatio > 0f)
+            amount = MathF.Min(amount, sim.PlayerTeam.MaxHp * maxTeamMaxHpRatio);
+        return amount;
+    }
+
     /// <summary>
     /// 规格 §1.3：治疗只回队伍共享账本。点名玩家槽位的治疗是软失败，
     /// 在应用任何 GameplayEffect 之前就被剔除，避免留下半截副作用。
@@ -627,10 +667,7 @@ public sealed class CombatEffectExecutor
         IReadOnlyDictionary<string, object> parameters)
     {
         var amount = ContentParameters.ReadFloat(parameters, "amount", 0f);
-        amount += sim.CurrentCCount * ContentParameters.ReadFloat(parameters, "perCCount", 0f);
-        amount += sim.DiscardedCountThisTurn * ContentParameters.ReadFloat(parameters, "perDiscarded", 0f);
-        if (parameters.ContainsKey("perOrbTriggered"))
-            amount += sim.CountOrbsTriggeredThisTurn(0) * ContentParameters.ReadFloat(parameters, "perOrbTriggered", 0f);
+        amount = AddHealBonuses(sim, parameters, amount);
         // 治疗吃源侧治疗强度（与伤害加 100% 源攻击同构），再吃连携加成；DamageDealtScale 不影响治疗。
         // healPowerScale（2026-09-25）：治疗强度占比，缺省 1（全额）；0 = 不吃回复量（「回复 12 + 0% 回复量」）。
         var healPowerScale = MathF.Max(0f,
@@ -657,9 +694,7 @@ public sealed class CombatEffectExecutor
                       bool.TryParse(roundVal.ToString(), out var roundFlag) && roundFlag;
         if (roundUp)
             amount = MathF.Ceiling(amount);
-        var cap = ContentParameters.ReadFloat(parameters, "cap", 0f);
-        if (cap > 0f)
-            amount = MathF.Min(amount, cap);
+        amount = ApplyHealCaps(sim, parameters, amount);
         var resolvedTargets = BuffActionParams.HasTargetSelector(parameters)
             ? CombatTargetSelector.Resolve(sim, source, parameters)
             : targets;

@@ -118,6 +118,6 @@ void fragment() {
     if (age<-.349 || age>.59 || abs(p.x)>460. || abs(p.y)>480.) {
         COLOR=vec4(0.);
     } else {
-        COLOR=jaws(p);
+        COLOR=quantize_pixel_vfx(jaws(p));
     }
 }

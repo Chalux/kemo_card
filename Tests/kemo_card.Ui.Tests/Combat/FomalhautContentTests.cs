@@ -1,7 +1,4 @@
-using KemoCard.Frame.Content;
-using KemoCard.Domain.Content;
 using KemoCard.Domain.Content.Definitions;
-using KemoCard.Frame.Gas;
 using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat;
 using KemoCard.Mod.Combat.Commands;
@@ -44,15 +41,14 @@ public sealed class FomalhautContentTests
         Cast(sim);
 
         var caster = sim.PlayerTeam.Characters[0];
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(32f));
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0.4f).Within(0.001f));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(28f), "+8 Attack");
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0.5f).Within(0.001f), "+50% Orb damage");
         Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(3));
         Assert.That(sim.Marble.Queue[^2].Color, Is.EqualTo(MarbleColor.Blue));
         Assert.That(sim.Marble.Queue[^1].Color, Is.EqualTo(MarbleColor.Red), "Active recolors only colorless balls");
 
         sim.Buffs.FireTurnEnd(sim);
-        sim.Buffs.FireTurnEnd(sim);
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(32f));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(28f));
         sim.Buffs.FireTurnEnd(sim);
         Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f));
     }
@@ -62,31 +58,38 @@ public sealed class FomalhautContentTests
     {
         using var sim = NewSimulation(
         [
-            "fomalhaut_southern_fish_light",
-            "fomalhaut_dust_ring",
-            "fomalhaut_lone_star_echo",
-            "fomalhaut_stellar_tide",
+            "fomalhaut_southern_fish_light", // 秋星: 1费纯产1蓝球
+            "fomalhaut_dust_ring",           // 尘环折射: 2枚撞钉转蓝 + 无色弹珠转蓝
+            "fomalhaut_lone_star_echo",      // 孤星的回响: 2回合+25%球伤 + 1回合每20Count转1蓝球(上限3)
+            "fomalhaut_stellar_tide",        // 蓝星潮: 全体8+100%蓝卡伤 + 1蓝球
         ]);
+        sim.Marble.EnqueueBall(new MarbleBallSpec(1, 10f, MarbleColor.None));
         sim.Marble.EnqueueBall(new MarbleBallSpec(1, 10f, MarbleColor.Red));
-        Mark(sim, 0, new CombatTargetRef(ECombatSide.Enemy, 0));
+        var blueBefore = sim.Marble.CountPegsByColor(MarbleColor.Blue);
+
+        Mark(sim, 0);
         Mark(sim, 1);
         Mark(sim, 2);
         Mark(sim, 3);
         Execute(sim);
 
-        Assert.That(Hp(sim, 0), Is.EqualTo(1000f - 39f - 48f).Within(0.01f));
-        Assert.That(Hp(sim, 1), Is.EqualTo(1000f - 48f).Within(0.01f));
-        Assert.That(sim.PlayerTeam.Characters[0].SkillCounter, Is.EqualTo(1));
-        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(4), "Card 1 (+2) + Card 4 (+2)");
-        Assert.That(sim.Marble.Queue.Items.All(b => b.Color == MarbleColor.Blue), Is.True);
+        // 蓝星潮: 8 + 20 = 28 - 5 Def = 23；秋星无伤害
+        Assert.That(Hp(sim, 0), Is.EqualTo(1000f - 23f).Within(0.01f));
+        Assert.That(Hp(sim, 1), Is.EqualTo(1000f - 23f).Within(0.01f));
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(2), "秋星 (+1) + 蓝星潮 (+1)");
+        Assert.That(sim.Marble.CountPegsByColor(MarbleColor.Blue), Is.GreaterThanOrEqualTo(blueBefore + 2));
+        Assert.That(sim.Marble.Queue[^2].Color, Is.EqualTo(MarbleColor.Blue), "尘环折射仅染无色弹珠");
+        Assert.That(sim.Marble.Queue[^1].Color, Is.EqualTo(MarbleColor.Red));
+        Assert.That(sim.PlayerTeam.Characters[0].Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0.25f).Within(0.001f));
 
-        sim.Marble.AddDestructionCount(24);
+        // 每 20 点 Count 转 1 颗蓝球，上限 3 颗（85/20 = 4 → 3）
+        sim.Marble.AddDestructionCount(85);
         sim.Buffs.FireBeforeMarbleAttackSettle(sim, 0);
-        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(6));
+        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(5));
     }
 
     [Test]
-    public void Passives_wire_blue_orb_bonus_stackable_followup_turn_start_balance_and_floor_progress()
+    public void Passives_wire_blue_orb_bonus_followup_peg_count_surge_and_p3_progress()
     {
         using var sim = NewSimulation();
         ApplyPassive(sim, 1);
@@ -98,21 +101,30 @@ public sealed class FomalhautContentTests
         Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScaleFor(EElement.Blue)), Is.EqualTo(0.25f).Within(0.001f));
         Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScaleFor(EElement.Red)), Is.Zero);
 
-        // P3 WaveStart
+        // P3 WaveStart: self +2, Blue/Astronomy/Unknown allies +1 each
         sim.Buffs.FireWaveStart(sim);
-        Assert.That(Counters(sim), Is.EqualTo(new[] { 1, 2, 2, 0 }));
+        Assert.That(Counters(sim), Is.EqualTo(new[] { 2, 1, 2, 0 }));
 
-        // P4 TurnStart with <3 orbs refills 1 Blue orb
+        // P4 TurnStart: 盘面每4颗蓝元素撞钉，自身1回合[充能球伤害+50%]（最多2层）
+        // 先将盘面蓝钉清空为 0 → 0 层
+        while (sim.Marble.CountPegsByColor(MarbleColor.Blue) > 0)
+            sim.Marble.RecolorRandomPegs(1, MarbleColor.Red);
         sim.Buffs.FireTurnStart(sim);
-        Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(1));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0f).Within(0.001f));
 
-        // Grant 3 more Blue orbs (total 4) -> next TurnStart applies fh_p4_orb_surge (+0.30 OrbDamageScale)
-        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, 0, 3);
+        // 染出 5 颗蓝钉 → 1 层 (+50%)
+        sim.Marble.RecolorRandomPegs(5, MarbleColor.Blue);
         sim.Buffs.FireTurnStart(sim);
-        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0.30f).Within(0.001f));
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(0.5f).Within(0.001f));
 
-        // Trigger Blue orbs twice -> 2 stacks * 25% = 50% FollowUp
-        sim.Orbs.TriggerManual(sim);
+        // 染出 9 颗蓝钉 → 上限 2 层 (+100%)
+        sim.Marble.RecolorRandomPegs(5, MarbleColor.Blue);
+        sim.Buffs.FireTurnStart(sim);
+        Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(1.0f).Within(0.001f));
+
+        // Trigger Blue orbs twice -> 2 stacks * 25% = 50% FollowUp + P1 +6 Attack
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, 0, 4);
+        Assert.That(sim.Orbs.TriggerManual(sim).Triggered, Is.True);
         Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(26f));
         Assert.That(FollowUpAttack.ResolvePercent(caster), Is.EqualTo(25));
 

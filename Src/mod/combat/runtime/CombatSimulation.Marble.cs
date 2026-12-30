@@ -52,6 +52,17 @@ public sealed partial class CombatSimulation
             for (var i = 0; i < extraRed; i++)
                 Marble.EnqueueBall(Marble.BaseBallSpec.WithColor(MarbleColor.Red));
 
+            var totalExtraYellow = 0f;
+            foreach (var ch in PlayerTeam.Characters)
+            {
+                var rawYellow = ch.Asc.GetCurrentValue(AttributeIds.ExtraYellowBalls);
+                if (float.IsFinite(rawYellow) && rawYellow > 0f)
+                    totalExtraYellow += rawYellow;
+            }
+            var extraYellow = Math.Clamp((int)totalExtraYellow, 0, MarblePhysicsConfig.MaxActiveBallsLimit);
+            for (var i = 0; i < extraYellow; i++)
+                Marble.EnqueueBall(Marble.BaseBallSpec.WithColor(MarbleColor.Yellow));
+
             var rawExtraColorless = PlayerTeam.Characters[owner].Asc.GetCurrentValue(AttributeIds.ExtraColorlessBalls);
             var extraColorless = Math.Clamp(
                 (int)(float.IsFinite(rawExtraColorless) ? MathF.Max(0f, rawExtraColorless) : 0f),

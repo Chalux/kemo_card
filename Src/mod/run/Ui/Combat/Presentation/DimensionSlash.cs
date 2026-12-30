@@ -9,6 +9,7 @@ public readonly record struct SlashPalette(Color Edge, Color Body, Color Glow)
     public static readonly SlashPalette Frost = new(new("ecffff"), new("4deaff"), new("3860ff"));
     public static readonly SlashPalette Orchid = new(new("fff1ff"), new("f987ff"), new("8c36ff"));
     public static readonly SlashPalette Jade = new(new("f3ffe0"), new("5bffc0"), new("009492"));
+    public static readonly SlashPalette VoidNeon = new(new("fff5ff"), new("26e5f5"), new("f037d8"));
 }
 
 /// <summary>空间断裂。错位、定格、断面飞散均由同一组切线和绝对时间求值。</summary>
@@ -30,17 +31,18 @@ internal sealed class DimensionSlash
     private readonly Vector2 _hit, _axis, _normal;
     private readonly Rect2 _bounds;
     private readonly float _unit, _strength;
-    private readonly bool _flash;
+    private readonly bool _flash, _aa;
     private readonly Color[] _tint = new Color[1];
 
     internal DimensionSlash(FractureGeometry geometry, Vector2 size, Vector2 hit,
-        float strength, bool flash, Random rng, SlashPalette palette)
+        float strength, bool flash, Random rng, SlashPalette palette, bool pixelated = false)
     {
         _bounds = new Rect2(Vector2.Zero,size);
         _hit = hit;
         _unit = size.Y/720f;
         _strength = strength;
         _flash = flash;
+        _aa = !pixelated;
         _palette = palette;
         _ink = new Color("0b081b").Lerp(palette.Glow,.065f);
         float Range(float lo,float hi) => Mathf.Lerp(lo,hi,rng.NextSingle());
@@ -192,21 +194,21 @@ internal sealed class DimensionSlash
             var a = rift.Start;
             var b = rift.End;
             float pulse = pulses[i];
-            canvas.DrawLine(a,b,_ink,3*_unit,true);
-            canvas.DrawLine(a,b,Fade(_palette.Body,.58f),1.35f*_unit,true);
+            canvas.DrawLine(a,b,_ink,3*_unit,_aa);
+            canvas.DrawLine(a,b,Fade(_palette.Body,.58f),1.35f*_unit,_aa);
             if (pulse<.01f) continue;
 
             // 双侧亮边包住暗缝，断裂瞬间白亮，随后露出暗色内部。
             float width = strength*rift.Weight;
             var n = rift.Axis.Orthogonal();
             var rim = n*(6*width*pulse);
-            canvas.DrawLine(a,b,Fade(_palette.Glow,.24f*pulse),width*35,true);
-            canvas.DrawLine(a,b,Fade(_palette.Body,.68f*pulse),width*17*pulse,true);
-            canvas.DrawLine(a,b,_ink,width*12*pulse,true);
-            canvas.DrawLine(a+rim,b+rim,Fade(_palette.Edge,pulse),3*_unit,true);
-            canvas.DrawLine(a-rim,b-rim,Fade(_palette.Body,pulse),2*_unit,true);
+            canvas.DrawLine(a,b,Fade(_palette.Glow,.24f*pulse),width*35,_aa);
+            canvas.DrawLine(a,b,Fade(_palette.Body,.68f*pulse),width*17*pulse,_aa);
+            canvas.DrawLine(a,b,_ink,width*12*pulse,_aa);
+            canvas.DrawLine(a+rim,b+rim,Fade(_palette.Edge,pulse),3*_unit,_aa);
+            canvas.DrawLine(a-rim,b-rim,Fade(_palette.Body,pulse),2*_unit,_aa);
             float flare = 1-Mathf.SmoothStep(.012f,.041f,time-rift.Time);
-            canvas.DrawLine(a,b,Fade(_palette.Edge,flare*pulse),width*10,true);
+            canvas.DrawLine(a,b,Fade(_palette.Edge,flare*pulse),width*10,_aa);
 
             float u = (time-rift.Time)/.098f;
             for (int j=1; j<=24; j++)
@@ -256,10 +258,10 @@ internal sealed class DimensionSlash
             var a = p.Shape[i];
             var b = p.Shape[(i+1)%p.Shape.Length];
             if (heat>.03f)
-                canvas.DrawLine(a,b,Fade(_palette.Glow,heat*.36f),_unit*(2+heat*7),true);
-            canvas.DrawLine(a,b,Fade(_palette.Body,fade*(.36f+heat)),_unit*(1.3f+heat*1.6f),true);
+                canvas.DrawLine(a,b,Fade(_palette.Glow,heat*.36f),_unit*(2+heat*7),_aa);
+            canvas.DrawLine(a,b,Fade(_palette.Body,fade*(.36f+heat)),_unit*(1.3f+heat*1.6f),_aa);
             if (heat>.08f)
-                canvas.DrawLine(a,b,Fade(_palette.Edge,heat),1.55f*_unit,true);
+                canvas.DrawLine(a,b,Fade(_palette.Edge,heat),1.55f*_unit,_aa);
             // 断面翻落时，一束反光沿长边滑出，随碎片一起淡去。
             if (glint>0 && glint<1 && a.DistanceSquaredTo(b)>160*160*_unit*_unit)
             {

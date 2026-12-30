@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/mod/run/Ui/Combat/Presentation/AttackVfxControlsCmp.cs" id="1_script"]
 
-[node name="Controls" type="HFlowContainer" node_paths=PackedStringArray("_effect", "_strength", "_speed", "_flash", "_colors", "_preset", "_edge", "_body", "_glow", "_play", "_pick", "_step", "_export", "_reset", "_result")]
+[node name="Controls" type="HFlowContainer" node_paths=PackedStringArray("_effect", "_strength", "_speed", "_flash", "_pixelMode", "_colors", "_preset", "_edge", "_body", "_glow", "_play", "_pick", "_step", "_export", "_reset", "_result")]
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 6
@@ -11,6 +11,7 @@ _effect = NodePath("Effect")
 _strength = NodePath("Strength")
 _speed = NodePath("Speed")
 _flash = NodePath("Flash")
+_pixelMode = NodePath("PixelMode")
 _colors = NodePath("SlashColors")
 _preset = NodePath("SlashColors/Preset")
 _edge = NodePath("SlashColors/Edge")
@@ -56,6 +57,13 @@ value = 0.5
 layout_mode = 2
 text = "UI_DEBUG_FX_FLASH"
 button_pressed = true
+
+[node name="PixelLabel" type="Label" parent="."]
+layout_mode = 2
+text = "UI_DEBUG_FX_PIXEL"
+
+[node name="PixelMode" type="OptionButton" parent="."]
+layout_mode = 2
 
 [node name="Play" type="Button" parent="."]
 custom_minimum_size = Vector2(96, 40)

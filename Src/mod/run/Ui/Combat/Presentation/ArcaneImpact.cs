@@ -1,4 +1,5 @@
 using Godot;
+using KemoCard.Domain.Presentation;
 
 namespace KemoCard.Mod.Run.Ui.CombatUi.Presentation;
 
@@ -11,6 +12,9 @@ internal sealed partial class ArcaneImpact
     private readonly float _scale;
     private readonly AttackVfx _effect;
     private readonly bool _flash;
+    private readonly bool _pixelated;
+    private readonly bool _steppedPalette;
+    private bool Aa => !_pixelated;
     private bool IsThunder => _effect == AttackVfx.ThunderSeal;
     private readonly Color _edge, _body, _rim;
     private static readonly Color Void = new("080514");
@@ -25,6 +29,7 @@ internal sealed partial class ArcaneImpact
     ];
     private readonly List<Vector2[]> _groundArcs = [];
     private readonly float _contact;
+    internal float ContactTime => _contact;
     internal float Duration { get; }
     internal static SlashPalette DefaultPalette(AttackVfx effect) => effect switch
     {
@@ -35,7 +40,8 @@ internal sealed partial class ArcaneImpact
     };
 
     internal ArcaneImpact(CanvasItem canvas, Texture2D glow, AttackVfx effect, Vector2 size, Vector2 hit,
-        float strength, bool flash, Random rng, SlashPalette? palette)
+        float strength, bool flash, Random rng, SlashPalette? palette,
+        AttackVfxPixelSettings pixel = default)
     {
         _canvas = canvas;
         _glow = glow;
@@ -43,6 +49,8 @@ internal sealed partial class ArcaneImpact
         _hit = hit;
         _scale = Math.Min(size.Y/720,size.X/900)*(.55f+.3f*strength);
         _flash = flash;
+        _pixelated = pixel.IsPixelated;
+        _steppedPalette = pixel.SteppedPalette;
         _effect = effect;
         (_contact,Duration) = effect switch
         {
@@ -120,11 +128,21 @@ internal sealed partial class ArcaneImpact
     private void Ring(float radius,float width,Color color,float alpha,float start=0,float sweep=Mathf.Tau)
     {
         if (alpha<=.005f || radius<1) return;
-        _canvas.DrawArc(Vector2.Zero,radius,start,start+sweep,Math.Max(8,(int)(sweep*22)),Alpha(color,alpha),width,true);
+        _canvas.DrawArc(Vector2.Zero,radius,start,start+sweep,Math.Max(8,(int)(sweep*22)),Alpha(color,alpha),width,Aa);
     }
 
     private void Star(Vector2 p,float r,Color color)
     {
+        if (_pixelated)
+        {
+            float arm = Math.Max(4f, r);
+            float t = Math.Max(2f, r * 0.2f);
+            float core = Math.Max(4f, t * 1.6f);
+            _canvas.DrawRect(new Rect2(p.X - arm, p.Y - t * 0.5f, arm * 2f, t), color);
+            _canvas.DrawRect(new Rect2(p.X - t * 0.5f, p.Y - arm, t, arm * 2f), color);
+            _canvas.DrawRect(new Rect2(p.X - core * 0.5f, p.Y - core * 0.5f, core, core), color);
+            return;
+        }
         var x = Vector2.Right*r;
         var y = Vector2.Down*r;
         _canvas.DrawColoredPolygon([p-x,p+y*.14f,p+x,p-y*.14f],color);
@@ -140,14 +158,17 @@ internal sealed partial class ArcaneImpact
         _elementShader?.SetShaderParameter("age",pose);
         if (t<=0 || t>=Duration) return;
         // 只对快照做瞬时推近与回弹。四周留出震动余量，不移动相机或界面节点。
-        if (heavy) StrikeRecoil(frame,age);
-        else if (age>=0 && age<.15f)
+        if (PresentationSettings.ScreenShakeEnabled)
         {
-            float kick = Fade(0,.15f,age)*_scale;
-            float zoom = (_effect is AttackVfx.Eclipse or AttackVfx.Meteor ? .095f : .055f)*kick;
-            var offset = new Vector2(4*Mathf.Sin(age*112),10*Mathf.Cos(age*86))*kick;
-            var margin = _size*(zoom*.5f)+Vector2.One*(10*kick);
-            _canvas.DrawTextureRect(frame,new Rect2(offset-margin,_size+2*margin),false,Alpha(Colors.White,Fade(.09f,.15f,age)));
+            if (heavy) StrikeRecoil(frame,age);
+            else if (age>=0 && age<.15f)
+            {
+                float kick = Fade(0,.15f,age)*_scale;
+                float zoom = (_effect is AttackVfx.Eclipse or AttackVfx.Meteor ? .095f : .055f)*kick;
+                var offset = new Vector2(4*Mathf.Sin(age*112),10*Mathf.Cos(age*86))*kick;
+                var margin = _size*(zoom*.5f)+Vector2.One*(10*kick);
+                _canvas.DrawTextureRect(frame,new Rect2(offset-margin,_size+2*margin),false,Alpha(Colors.White,Fade(.09f,.15f,age)));
+            }
         }
         float dim = .63f*Mathf.SmoothStep(0,_contact*.6f,t)*Fade(_contact+.05f,_contact+.38f,t);
         if (heavy) dim += .27f*Mathf.SmoothStep(-.085f,-.02f,age)*Fade(0,.08f,age);
@@ -184,8 +205,8 @@ internal sealed partial class ArcaneImpact
             float peak = trunk ? hot : Fade(.018f,.08f,age);
             if (peak>0)
             {
-                _canvas.DrawPolyline(points,Alpha(_rim,.44f*peak),width*4.3f,true);
-                _canvas.DrawPolyline(points,Alpha(_body,.94f*peak),width*1.9f,true);
+                _canvas.DrawPolyline(points,Alpha(_rim,.44f*peak),width*4.3f,Aa);
+                _canvas.DrawPolyline(points,Alpha(_body,.94f*peak),width*1.9f,Aa);
             }
             bool visible = false;
             for (int j=0; j<points.Length; j++)
@@ -198,7 +219,7 @@ internal sealed partial class ArcaneImpact
                 visible |= alpha>.01f;
             }
             if (visible)
-                _canvas.DrawPolylineColors(points,colors[..points.Length],width*(.28f+.72f*peak),true);
+                _canvas.DrawPolylineColors(points,colors[..points.Length],width*(.28f+.72f*peak),Aa);
         }
     }
 
@@ -217,7 +238,7 @@ internal sealed partial class ArcaneImpact
             var end = dir*distance;
             var root = end*(.84f*(1-fade));
             _canvas.DrawColoredPolygon([root-side,end,root+side],Alpha(_body,.82f*fade));
-            _canvas.DrawLine(root,end*.89f,Alpha(_edge,fade),m.Size,true);
+            _canvas.DrawLine(root,end*.89f,Alpha(_edge,fade),m.Size,Aa);
         }
     }
 
@@ -243,7 +264,7 @@ internal sealed partial class ArcaneImpact
                 float alpha = charge*fade*Fade(head-.13f,head,u);
                 colors[j] = Alpha(_body.Lerp(_edge,Mathf.Clamp(heat*.7f+u*.3f,0,1)),alpha);
             }
-            _canvas.DrawPolylineColors(arc.AsSpan(0,count),colors[..count],2.6f+heat*2,true);
+            _canvas.DrawPolylineColors(arc.AsSpan(0,count),colors[..count],2.6f+heat*2,Aa);
         }
     }
 
@@ -273,7 +294,7 @@ internal sealed partial class ArcaneImpact
                 float u = (t*3+m.Phase)%1;
                 var p = new Vector2(Mathf.Cos(m.Angle)*m.Radius*.38f,-85*u);
                 var end = p.Lerp(Vector2.Zero,.09f);
-                _canvas.DrawLine(p,end,Alpha(_body,charge*Mathf.Sin(u*Mathf.Pi)),2,true);
+                _canvas.DrawLine(p,end,Alpha(_body,charge*Mathf.Sin(u*Mathf.Pi)),2,Aa);
                 continue;
             }
             float life = .29f+.43f*m.Phase;
@@ -282,7 +303,7 @@ internal sealed partial class ArcaneImpact
             Vector2 Position(float a) => velocity*(1-Mathf.Exp(-11*a))+Vector2.Down*(960*a*a);
             var at = Position(age);
             float fade = Fade(life*.45f,life,age);
-            _canvas.DrawLine(at,Position(Math.Max(0,age-.037f)),Alpha(_body,fade),m.Size,true);
+            _canvas.DrawLine(at,Position(Math.Max(0,age-.037f)),Alpha(_body,fade),m.Size,Aa);
             if (m.Size>3) Bloom(at,18,_rim,fade);
             _canvas.DrawCircle(at,m.Size*.65f,Alpha(_edge,fade));
         }
@@ -315,7 +336,7 @@ internal sealed partial class ArcaneImpact
             // 倾斜轨道的后半圈被暗核遮挡，前半圈掠过核面。
             Orbit(radius,spin,Mathf.Pi,intensity);
             Local();
-            _canvas.DrawCircle(Vector2.Zero,radius,Void,true,-1,true);
+            _canvas.DrawCircle(Vector2.Zero,radius,Void,true,-1,Aa);
             Ring(radius,10,_body,.52f*intensity);
             Ring(radius,3,_edge,intensity);
             Ring(radius*.93f,2,_rim,intensity,spin,3.8f);
@@ -356,7 +377,7 @@ internal sealed partial class ArcaneImpact
                     for (int j=1; j<=4; j++)
                     {
                         var next = Spiral(Math.Max(0,u-.018f*j));
-                        _canvas.DrawLine(p,next,Alpha(_body,alpha*(1-.21f*j)),m.Size*.72f,true);
+                        _canvas.DrawLine(p,next,Alpha(_body,alpha*(1-.21f*j)),m.Size*.72f,Aa);
                         p = next;
                     }
                 }
@@ -377,7 +398,7 @@ internal sealed partial class ArcaneImpact
                     var side = dir.Orthogonal()*(m.Size*1.65f*streak);
                     _canvas.DrawColoredPolygon([tail,mid+side,p,mid-side],Alpha(_rim,.78f*streak));
                 }
-                _canvas.DrawLine(tail,p,Alpha(_body,fade),m.Size,true);
+                _canvas.DrawLine(tail,p,Alpha(_body,fade),m.Size,Aa);
                 if (m.Size>3)
                 {
                     Bloom(p,26,_rim,fade);

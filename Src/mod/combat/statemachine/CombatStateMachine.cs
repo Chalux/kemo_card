@@ -189,8 +189,12 @@ public sealed class CombatStateMachine
 
     private static CombatApplyResult TryApplyPlayerPhase(CombatSimulation simulation, ICombatCommand command)
     {
+        if (simulation.PendingTurnStartDiscard is not null && command is not ResolveTurnStartDiscardCommand)
+            return new CombatApplyResult(false, "UI_COMBAT_DISCARD_REQUIRED");
+
         var result = command switch
         {
+            ResolveTurnStartDiscardCommand discard => ApplyResolveTurnStartDiscard(simulation, discard),
             PlayCardCommand playCard => ApplyPlayCard(simulation, playCard),
             CastActiveSkillCommand castSkill => ApplyCastActiveSkill(simulation, castSkill),
             UseConsumableCommand consumable => ApplyUseConsumable(simulation, consumable),
@@ -208,6 +212,58 @@ public sealed class CombatStateMachine
         }
 
         return result;
+    }
+
+    private static CombatApplyResult ApplyResolveTurnStartDiscard(CombatSimulation simulation, ResolveTurnStartDiscardCommand command)
+    {
+        var pending = simulation.PendingTurnStartDiscard;
+        if (pending is null)
+            return new CombatApplyResult(false, "UI_COMBAT_MARBLE_ACTION_INVALID");
+
+        var distinct = command.DiscardCards.Distinct().ToList();
+        var teamHandCount = simulation.PlayerTeam.CardPiles.HandCount;
+        var maxAllowed = Math.Min(pending.MaxCount, teamHandCount);
+        var minAllowed = Math.Min(pending.MinCount, teamHandCount);
+        if (distinct.Count != command.DiscardCards.Count || distinct.Count < minAllowed || distinct.Count > maxAllowed)
+            return new CombatApplyResult(false, "UI_COMBAT_ILLEGAL_TARGET");
+
+        foreach (var choice in distinct)
+        {
+            if (choice.CharacterIndex < 0 || choice.CharacterIndex >= simulation.PlayerTeam.Characters.Count ||
+                !simulation.PlayerTeam.Characters[choice.CharacterIndex].HandSlots.Any(s =>
+                    !s.IsEmpty && string.Equals(s.RuntimeInstanceId, choice.RuntimeInstanceId, StringComparison.Ordinal)))
+            {
+                return new CombatApplyResult(false, "UI_COMBAT_ILLEGAL_TARGET");
+            }
+        }
+
+        var previousChannel = simulation.CurrentDiscardChannel;
+        simulation.SetDiscardChannel(EDiscardChannel.ActiveSkill);
+        var discarded = 0;
+        try
+        {
+            foreach (var choice in distinct)
+            {
+                if (SkillActionExecutor.DiscardHandCard(simulation, choice))
+                    discarded++;
+            }
+        }
+        finally
+        {
+            simulation.SetDiscardChannel(previousChannel);
+        }
+
+        simulation.SetLastDiscardCount(discarded);
+        simulation.RecordDiscardedCards(pending.CharacterIndex, discarded);
+        if (discarded > 0)
+        {
+            simulation.FlushLeapPlays();
+            var drawTotal = (int)Math.Min((long)discarded * pending.DrawMultiplier, CombatConstants.TeamHandLimit);
+            PresentationEmitter.DrawTeamAndEmit(simulation, drawTotal);
+        }
+
+        simulation.ActivateNextTurnStartDiscard();
+        return new CombatApplyResult(true);
     }
 
     private static CombatApplyResult ApplyUseConsumable(CombatSimulation simulation, UseConsumableCommand command)
@@ -495,6 +551,17 @@ public sealed class CombatStateMachine
         character.PaySkillCounter(character.GetTierThreshold(tierIndex));
         if (skill.TargetOverride?.Scope == ETargetScope.RandomN)
             simulation.RecordRandomTargetSkillCast();
+
+        simulation.Presentation.Emit(new ActiveSkillCastEvent(
+            command.CharacterIndex,
+            character.DefinitionId,
+            skill.Id,
+            tierIndex,
+            character.ActiveSkillChain.Count,
+            resolvedTargets,
+            skill.AnimationId,
+            skill.SfxId,
+            character.Element));
 
         var source = new CombatTargetRef(ECombatSide.Player, command.CharacterIndex);
         var previousChannel = simulation.CurrentDiscardChannel;

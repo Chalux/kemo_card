@@ -4,6 +4,7 @@ using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat.Buffs;
+using KemoCard.Mod.Combat.Presentation;
 
 namespace KemoCard.Mod.Combat.Runtime;
 
@@ -15,7 +16,39 @@ public sealed class TeamDomainManager : IDisposable
     private int? _playerDomainTurnsLeft;
     private int? _enemyDomainTurnsLeft;
     private readonly Dictionary<Guid, List<OwnedDomainBuff>> _domainBuffs = [];
+    private int _domainRevision;
     private bool _disposed;
+
+    /// <summary>最近一次成功展开且仍处于生效侧的领域阵营（用于双领域共存时的主背景判定）。</summary>
+    public ECombatSide? LatestDomainSide { get; private set; }
+
+    /// <summary>解析当前应展示在舞台背景的主领域 ID（优先最新展开侧，失效时回退另一侧）。</summary>
+    public string? ResolveDisplayDomainId()
+    {
+        var playerId = _sim.PlayerTeam.ActiveDomain?.GameplayEffectId;
+        var enemyId = _sim.EnemyTeam.ActiveDomain?.GameplayEffectId;
+        return LatestDomainSide switch
+        {
+            ECombatSide.Enemy => enemyId ?? playerId,
+            ECombatSide.Player => playerId ?? enemyId,
+            _ => playerId ?? enemyId,
+        };
+    }
+
+    private void UpdateLatestSideAfterRemoval(ECombatSide removedSide)
+    {
+        if (LatestDomainSide != removedSide)
+            return;
+
+        LatestDomainSide = removedSide == ECombatSide.Player
+            ? (_sim.EnemyTeam.ActiveDomain is not null ? ECombatSide.Enemy : null)
+            : (_sim.PlayerTeam.ActiveDomain is not null ? ECombatSide.Player : null);
+    }
+
+    private void EmitDomainChanged(ECombatSide side, string? previousId, string? currentId)
+    {
+        _sim.Presentation.Emit(new DomainChangedEvent(side, previousId, currentId, ++_domainRevision, ResolveDisplayDomainId()));
+    }
 
     public TeamDomainManager(CombatSimulation simulation)
     {
@@ -39,9 +72,12 @@ public sealed class TeamDomainManager : IDisposable
         if (_sim.PlayerTeam.ActiveDomain?.ActiveEffectHandle != effect.Handle)
             return;
 
+        var previousId = _sim.PlayerTeam.ActiveDomain.GameplayEffectId;
         _sim.PlayerTeam.ActiveDomain = null;
         _playerDomainTurnsLeft = null;
         RemoveDomainBuffs(effect.Handle);
+        UpdateLatestSideAfterRemoval(ECombatSide.Player);
+        EmitDomainChanged(ECombatSide.Player, previousId, null);
     }
 
     private void OnEnemyEffectRemoved(ActiveGameplayEffect effect)
@@ -49,9 +85,12 @@ public sealed class TeamDomainManager : IDisposable
         if (_sim.EnemyTeam.ActiveDomain?.ActiveEffectHandle != effect.Handle)
             return;
 
+        var previousId = _sim.EnemyTeam.ActiveDomain.GameplayEffectId;
         _sim.EnemyTeam.ActiveDomain = null;
         _enemyDomainTurnsLeft = null;
         RemoveDomainBuffs(effect.Handle);
+        UpdateLatestSideAfterRemoval(ECombatSide.Enemy);
+        EmitDomainChanged(ECombatSide.Enemy, previousId, null);
     }
 
     public bool TrySetPlayerDomain(string gameplayEffectId, IReadOnlyDictionary<string, object>? parameters = null)
@@ -69,7 +108,20 @@ public sealed class TeamDomainManager : IDisposable
         // turns 非正数是非法/无效时长，不能静默退化成永久领域。
         if (turns is <= 0)
             return false;
+        var previousId = _sim.PlayerTeam.ActiveDomain?.GameplayEffectId;
         var success = TrySetDomain(_sim.PlayerTeam, gameplayEffectId, parameters, turns);
+        if (success)
+        {
+            var priorityChanged = LatestDomainSide != ECombatSide.Player;
+            LatestDomainSide = ECombatSide.Player;
+            if (priorityChanged || previousId != gameplayEffectId)
+                EmitDomainChanged(ECombatSide.Player, previousId, gameplayEffectId);
+        }
+        else if (previousId is not null && _sim.PlayerTeam.ActiveDomain is null)
+        {
+            UpdateLatestSideAfterRemoval(ECombatSide.Player);
+            EmitDomainChanged(ECombatSide.Player, previousId, null);
+        }
         RefreshDomainBuffs();
         return success;
     }
@@ -81,7 +133,20 @@ public sealed class TeamDomainManager : IDisposable
     {
         if (turns is <= 0)
             return false;
+        var previousId = _sim.EnemyTeam.ActiveDomain?.GameplayEffectId;
         var success = TrySetDomain(_sim.EnemyTeam, gameplayEffectId, parameters, turns);
+        if (success)
+        {
+            var priorityChanged = LatestDomainSide != ECombatSide.Enemy;
+            LatestDomainSide = ECombatSide.Enemy;
+            if (priorityChanged || previousId != gameplayEffectId)
+                EmitDomainChanged(ECombatSide.Enemy, previousId, gameplayEffectId);
+        }
+        else if (previousId is not null && _sim.EnemyTeam.ActiveDomain is null)
+        {
+            UpdateLatestSideAfterRemoval(ECombatSide.Enemy);
+            EmitDomainChanged(ECombatSide.Enemy, previousId, null);
+        }
         RefreshDomainBuffs();
         return success;
     }
@@ -136,10 +201,13 @@ public sealed class TeamDomainManager : IDisposable
         if (domain is null)
             return;
 
+        var previousId = domain.GameplayEffectId;
         _sim.PlayerTeam.ActiveDomain = null;
         _playerDomainTurnsLeft = null;
         RemoveDomainBuffs(domain.ActiveEffectHandle);
         _sim.PlayerTeam.Asc.RemoveActiveEffect(domain.ActiveEffectHandle);
+        UpdateLatestSideAfterRemoval(ECombatSide.Player);
+        EmitDomainChanged(ECombatSide.Player, previousId, null);
     }
 
     /// <summary>收起当前敌方领域（移除敌方队伍 ASC 上的域 GE 并清空领域槽）。</summary>
@@ -149,10 +217,13 @@ public sealed class TeamDomainManager : IDisposable
         if (domain is null)
             return;
 
+        var previousId = domain.GameplayEffectId;
         _sim.EnemyTeam.ActiveDomain = null;
         _enemyDomainTurnsLeft = null;
         RemoveDomainBuffs(domain.ActiveEffectHandle);
         _sim.EnemyTeam.Asc.RemoveActiveEffect(domain.ActiveEffectHandle);
+        UpdateLatestSideAfterRemoval(ECombatSide.Enemy);
+        EmitDomainChanged(ECombatSide.Enemy, previousId, null);
     }
 
     #region domain replacement

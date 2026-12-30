@@ -38,6 +38,31 @@ public partial class UiFrameworkHeadlessTests : Node
 
     #region 执行与夹具
 
+    private async Task CombatPixelCanvasCleanupAsync()
+    {
+        var canvas = new CombatPixelCanvas();
+        _stage.AddChild(canvas);
+        try
+        {
+            var output = canvas.GetNode<Sprite2D>("PixelFxOutput");
+            var viewport = canvas.GetNode<SubViewport>("PixelFxViewport");
+            Require(!output.Visible, "idle pixel canvas must start hidden");
+            var effect = new Node2D();
+            canvas.AddFx(effect);
+            Require(output.Visible, "active pixel canvas must be visible");
+            effect.QueueFree();
+            await NextFramesAsync();
+            Require(!output.Visible && !canvas.IsProcessing(), "expired effect must hide its last frame");
+            canvas.AddFx(new Node2D());
+            canvas.ClearAll();
+            Require(!output.Visible && viewport.GetChildCount() == 0, "reset must immediately clear all effects");
+        }
+        finally
+        {
+            canvas.QueueFree();
+        }
+    }
+
     private async Task RunAllAsync()
     {
         _stage = new Control();
@@ -90,6 +115,7 @@ public partial class UiFrameworkHeadlessTests : Node
             (nameof(CharacterSpriteFitsAndPlaysAsync), CharacterSpriteFitsAndPlaysAsync),
             (nameof(AllyActionsSurviveStateSyncAsync), AllyActionsSurviveStateSyncAsync),
             (nameof(CombatHandDragAsync), CombatHandDragAsync),
+            (nameof(CombatPixelCanvasCleanupAsync), CombatPixelCanvasCleanupAsync),
             (nameof(CombatMarblePreviewAsync), CombatMarblePreviewAsync),
             (nameof(CombatCardPhaseLaserAsync), CombatCardPhaseLaserAsync),
             (nameof(CombatCardPhaseKagiLaserAsync), CombatCardPhaseKagiLaserAsync),

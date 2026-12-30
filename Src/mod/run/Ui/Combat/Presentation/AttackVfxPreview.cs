@@ -22,6 +22,7 @@ public partial class AttackVfxPreview : HFlowContainer
     private SpinBox _strength = null!;
     private SpinBox _speed = null!;
     private CheckButton _flash = null!;
+    private OptionButton _pixelMode = null!;
     private HBoxContainer _colors = null!;
     private OptionButton _preset = null!;
     private ColorPickerButton _edge = null!, _body = null!, _glow = null!;
@@ -32,7 +33,20 @@ public partial class AttackVfxPreview : HFlowContainer
     private AttackVfx _selected;
     private SlashPalette Palette => new(_edge.Color, _body.Color, _glow.Color);
     private static readonly SlashPalette[] Presets =
-        [SlashPalette.Amber, SlashPalette.Frost, SlashPalette.Orchid, SlashPalette.Jade];
+        [SlashPalette.Amber, SlashPalette.Frost, SlashPalette.Orchid, SlashPalette.Jade, SlashPalette.VoidNeon];
+    private static readonly AttackVfxPixelMode[] PixelModes =
+        [AttackVfxPixelMode.Off, AttackVfxPixelMode.Pixel3x, AttackVfxPixelMode.Pixel4x];
+    private AttackVfxPixelSettings CurrentPixelSettings
+    {
+        get
+        {
+            var idx = Math.Clamp(_pixelMode.Selected, 0, PixelModes.Length - 1);
+            var mode = PixelModes[idx];
+            if (mode == AttackVfxPixelMode.Off)
+                return AttackVfxPixelSettings.Native;
+            return new AttackVfxPixelSettings(mode, 0, true);
+        }
+    }
     private CanvasLayer? _picker;
     private AttackVfxPlayer? _active;
     private Label? _frameInfo;
@@ -76,6 +90,7 @@ public partial class AttackVfxPreview : HFlowContainer
         _strength = controls.Strength;
         _speed = controls.Speed;
         _flash = controls.Flash;
+        _pixelMode = controls.PixelMode;
         _colors = controls.Colors;
         _preset = controls.Preset;
         _edge = controls.Edge;
@@ -131,8 +146,13 @@ public partial class AttackVfxPreview : HFlowContainer
         _effect.AddItem("UI_DEBUG_FX_CHAIN");
         _effect.AddItem("UI_DEBUG_FX_BUTTERFLY");
         _preset.Clear();
-        foreach (var key in new[] { "AMBER", "FROST", "ORCHID", "JADE", "CUSTOM" })
+        foreach (var key in new[] { "AMBER", "FROST", "ORCHID", "JADE", "VOID_NEON", "CUSTOM" })
             _preset.AddItem("UI_DEBUG_SLASH_" + key);
+        _pixelMode.Clear();
+        _pixelMode.AddItem("UI_DEBUG_FX_PIXEL_OFF");
+        _pixelMode.AddItem("UI_DEBUG_FX_PIXEL_3X");
+        _pixelMode.AddItem("UI_DEBUG_FX_PIXEL_4X");
+        _pixelMode.Select(1);
         _effect.Select(0);
         _strength.Value = AttackVfxPlayer.DefaultStrength;
         _speed.Value = AttackVfxPlayer.DefaultSpeed;
@@ -312,7 +332,7 @@ public partial class AttackVfxPreview : HFlowContainer
         }
         _last[effect] = ((center ?? size*.5f)/size, seed);
         _active = AttackVfxPlayer.Play(this, effect, center,
-            (float)_strength.Value, (float)_speed.Value, _flash.ButtonPressed, seed, Palette);
+            (float)_strength.Value, (float)_speed.Value, _flash.ButtonPressed, seed, Palette, CurrentPixelSettings);
         if (_active == null) { Restore(); return; }
         _activeBinder.UnbindAll();
         var active = _active;
@@ -350,6 +370,7 @@ public partial class AttackVfxPreview : HFlowContainer
             float speed = Mathf.Clamp((float)_speed.Value, AttackVfxPlayer.MinSpeed, 2);
             bool flash = _flash.ButtonPressed;
             var palette = Palette;
+            var pixel = CurrentPixelSettings;
             if (!_last.ContainsKey(effect)) _last[effect] = (Vector2.One*.5f, new Random().Next());
             var (center, seed) = _last[effect];
             HidePanel();
@@ -360,7 +381,7 @@ public partial class AttackVfxPreview : HFlowContainer
             using var background = AttackVfxPlayer.Snapshot(GetViewport());
             Restore();
             hidden = false;
-            var gif = await RenderGif(background, size, center*size, effect, seed, strength, speed, flash, palette);
+            var gif = await RenderGif(background, size, center*size, effect, seed, strength, speed, flash, palette, pixel);
             if (gif == null || !GodotObject.IsInstanceValid(this) || !IsInsideTree()) return;
             _export.Text = "UI_DEBUG_FX_ENCODING";
             string path = ProjectSettings.GlobalizePath($"user://AttackVfx/{effect}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.gif");
@@ -393,7 +414,8 @@ public partial class AttackVfxPreview : HFlowContainer
 
     // 独立视口按固定时间步重绘，不受实时帧率影响，也不会把进度按钮录入 GIF。
     private async Task<AttackGif?> RenderGif(Texture2D background, Vector2 size, Vector2 hit,
-        AttackVfx effect, int seed, float strength, float speed, bool flash, SlashPalette palette)
+        AttackVfx effect, int seed, float strength, float speed, bool flash, SlashPalette palette,
+        AttackVfxPixelSettings pixel)
     {
         float scale = Math.Min(1, 800/Math.Max(size.X,size.Y));
         var output = (Vector2I)(size*scale).Round();
@@ -409,14 +431,47 @@ public partial class AttackVfxPreview : HFlowContainer
             view.CanvasTransform = Transform2D.Identity.Scaled((Vector2)output/size);
             view.AddChild(new Sprite2D { Texture = background, Centered = false, Scale = size/background.GetSize() });
             var surface = new FractureSurface();
-            view.AddChild(surface);
-            surface.Prepare(size,hit,effect,strength,flash,seed,palette);
+            SubViewport? pixelView = null;
+            if (pixel.IsPixelated)
+            {
+                var pixelScale = pixel.PixelScale;
+                pixelView = new SubViewport
+                {
+                    Size = AttackVfxPixelMath.ComputeBufferSize(size, pixelScale),
+                    Disable3D = true,
+                    GuiDisableInput = true,
+                    TransparentBg = true,
+                    CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest,
+                    CanvasTransform = Transform2D.Identity.Scaled(Vector2.One / pixelScale),
+                    RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
+                };
+                view.AddChild(pixelView);
+                pixelView.AddChild(surface);
+                view.AddChild(new Sprite2D
+                {
+                    Texture = pixelView.GetTexture(),
+                    Centered = false,
+                    TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                    Scale = new Vector2(pixelScale, pixelScale),
+                });
+            }
+            else
+            {
+                view.AddChild(surface);
+            }
+            surface.Prepare(size,hit,effect,strength,flash,seed,palette,pixel);
             surface.Start(background);
             int count = Mathf.CeilToInt(surface.Duration*AttackGif.Fps/speed);
+            float prevRaw = 0f;
             for (int i = 0; i < count; i++)
             {
                 _export.Text = $"{Tr("UI_DEBUG_FX_EXPORTING")} {i*100/count}%";
-                surface.Advance(i*speed/AttackGif.Fps);
+                float raw = i*speed/AttackGif.Fps;
+                float eval = AttackVfxPixelMath.QuantizeTime(raw, prevRaw, surface.ContactTime, surface.Duration, pixel.StepFps);
+                prevRaw = raw;
+                surface.Advance(eval);
+                if (pixelView != null)
+                    pixelView.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
                 view.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 if (!GodotObject.IsInstanceValid(view) || !view.IsInsideTree()) return null;
@@ -442,6 +497,7 @@ public partial class AttackVfxPreview : HFlowContainer
         _strength.Value = AttackVfxPlayer.DefaultStrength;
         _speed.Value = AttackVfxPlayer.DefaultSpeed;
         _flash.ButtonPressed = true;
+        _pixelMode.Select(1);
         _last.Clear();
         _result.Hide();
     }

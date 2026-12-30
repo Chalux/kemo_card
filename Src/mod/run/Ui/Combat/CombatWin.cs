@@ -70,11 +70,18 @@ public partial class CombatWin : BaseWin, ICombatStageView
     [Export] private Control? _combatLayout;
     [Export] private Control? _marblePreview;
     [Export] private MarblePanelCmp? _marblePreviewPanel;
+    [Export] private Control? _backgroundRoot;
     [Export] private TextureRect? _stageBackground;
+    [Export] private TextureRect? _domainBackdropA;
+    [Export] private TextureRect? _domainBackdropB;
+    [Export] private Control? _backVfxLayer;
+    [Export] private Control? _frontVfxLayer;
     [Export] private RunBackdropSet? _backdrops;
     [Export] private CombatTutorialOverlayCmp? _tutorialOverlay;
 
     private readonly CombatPresentationDirector _director = new();
+    private readonly DomainBackdropController _domainBackdrop = new();
+    private readonly CombatVfxPlayer _vfxPlayer = new();
     private readonly UiNodePool<PartyMemberCmp> _memberPool = new();
     private readonly UiNodePool<AllyUnitCmp> _allyPool = new();
     private readonly UiNodePool<HandSlotCmp> _handPool = new();
@@ -136,6 +143,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
     protected override void OnReady()
     {
         ConfigurePools();
+        _domainBackdrop.Bind(_backgroundRoot, _stageBackground, _domainBackdropA, _domainBackdropB, _backdrops);
+        _vfxPlayer.Bind(this, _backVfxLayer, _frontVfxLayer, _domainBackdrop);
         if (_phaseBannerRibbon != null)
             _phaseBannerRibbon.Visible = false;
         if (_phaseBanner != null)
@@ -334,6 +343,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _tutorialGuide = CombatTutorialGuide.CreateForStory(run.State.StoryId);
         if (_stageBackground is not null)
             _stageBackground.Texture = _backdrops?.GetBattle(simulation.Battle?.Id);
+        _domainBackdrop.SyncImmediate(simulation.DomainManager.ResolveDisplayDomainId());
+        _vfxPlayer.ClearAll();
         _ui = CombatUiState.CreateLocal(simulation.PlayerTeam.Characters.Count);
         _animator?.Bind(this);
         _marbleAccumulator = 0;
@@ -375,6 +386,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         _marbleExitPending = false;
         ApplyMarbleLayout(false);
         _director.Cancel();
+        _vfxPlayer.ClearAll();
+        _domainBackdrop.Reset();
         KillMarbleUiTweens();
     }
 
@@ -476,6 +489,9 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var simulation = Simulation;
         if (simulation is null || _ui is null || _ui.InputLocked || _marblePreview?.Visible == true)
             return false;
+
+        if (simulation.PendingTurnStartDiscard is not null && keycode is Key.E or Key.Q)
+            return true;
 
         switch (keycode)
         {
@@ -920,7 +936,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
     private void OnConsumableRequested(int slot)
     {
         var sim = Simulation;
-        if (sim is null || _ui is null || _ui.InputLocked ||
+        if (sim is null || _ui is null || _ui.InputLocked || sim.PendingTurnStartDiscard is not null ||
             sim.Phase is not (ECombatPhase.Player or ECombatPhase.Marble))
             return;
         var character = _ui.ControlledSlot;
@@ -1024,7 +1040,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (slot.IsEmpty || slot.CardId is null || slot.RuntimeInstanceId is null)
             return;
         var choice = new HandCardChoice(characterIndex, slot.RuntimeInstanceId);
-        if (!_ui.CanSelectHandCard(character.IsSealed, _discardPlan?.Owners.Contains(characterIndex) == true))
+        if (!_ui.CanSelectHandCard(character.IsSealed, _ui.IsTurnStartDiscard || _discardPlan?.Owners.Contains(characterIndex) == true))
             return;
 
         if (_ui.PendingMode == ECombatPendingMode.PickDiscard)
@@ -1068,6 +1084,14 @@ public partial class CombatWin : BaseWin, ICombatStageView
         if (simulation is null || _ui is null || !CanConfirmDiscard())
             return;
 
+        if (_ui.IsTurnStartDiscard)
+        {
+            var discardCmd = new ResolveTurnStartDiscardCommand(_ui.DiscardCards);
+            ClearPendingState();
+            ApplyCommand(discardCmd);
+            return;
+        }
+
         var command = new CastActiveSkillCommand(_ui.ControlledSlot, _discardTargets, DiscardCards: _ui.DiscardCards);
         ClearPendingState();
         ApplyCommand(command);
@@ -1077,7 +1101,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         OnTargetPicked(new CombatTargetRef(ECombatSide.Player, slotIndex));
 
     private bool CanConfirmDiscard() => _ui is { CanConfirmDiscard: true } &&
-        _discardPlan?.TryAssign(_ui.DiscardCards, out _) == true;
+        (_ui.IsTurnStartDiscard || _discardPlan?.TryAssign(_ui.DiscardCards, out _) == true);
 
     private void OnEnemyTargetClicked(int enemyIndex)
     {
@@ -1379,10 +1403,13 @@ public partial class CombatWin : BaseWin, ICombatStageView
     {
         _simulationGeneration++;
         _director.Cancel();
+        _vfxPlayer.ClearAll();
         var run = RunRuntime.Current;
         var simulation = run?.Simulation;
         if (run is null || simulation is null)
             return;
+
+        _domainBackdrop.SyncImmediate(simulation.DomainManager.ResolveDisplayDomainId());
 
         CancelCardDrag();
         ClearPendingState();
@@ -1604,7 +1631,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
         var inMarblePhase = simulation.Phase == ECombatPhase.Marble;
         var inActionPhase = inPlayerPhase || inMarblePhase;
         SyncMarbleLayout(simulation);
-        _itemSlots?.Bind(run.State.Items, store, inActionPhase && !_ui.InputLocked);
+        var turnStartPending = simulation.PendingTurnStartDiscard is not null;
+        _itemSlots?.Bind(run.State.Items, store, inActionPhase && !_ui.InputLocked && !turnStartPending);
         var controlled = _ui.ControlledSlot;
         var pickingTarget = _ui.PendingMode == ECombatPendingMode.PickTarget;
         CardDto? pendingCard = pickingTarget && TryGetPendingCard(simulation, out var pc, out _) ? pc : null;
@@ -1694,7 +1722,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         }
 
         // 右栏：充能球。
-        _orbs?.SetInputLocked(_ui.InputLocked || !inPlayerPhase);
+        _orbs?.SetInputLocked(_ui.InputLocked || !inPlayerPhase || turnStartPending);
         _orbs?.Bind(
             simulation.Orbs.Queue,
             id => store.TryGetOrbType(id, out var orb) ? orb : null,
@@ -1710,13 +1738,22 @@ public partial class CombatWin : BaseWin, ICombatStageView
         SyncMarbleCCountList(simulation);
 
         // 队伍手牌：按实际非空手牌总数动态池化，兼容任意手牌上限扩展。
+        if (inPlayerPhase && simulation.PendingTurnStartDiscard is { } turnStartDiscard && !_ui.IsTurnStartDiscard)
+        {
+            var totalHandCards = simulation.PlayerTeam.CardPiles.HandCount;
+            _discardPlan = null;
+            _discardTargets = [];
+            _ui.BeginDiscard(
+                Math.Min(turnStartDiscard.MinCount, totalHandCards),
+                Math.Min(turnStartDiscard.MaxCount, totalHandCards), turnStart: true);
+        }
         _handEntries.Clear();
         var discarding = _ui.PendingMode == ECombatPendingMode.PickDiscard;
         for (var i = 0; i < characters.Count; i++)
         {
             var owner = characters[i];
             var ownerName = ResolveCharacterName(simulation, store, i);
-            var interactable = inPlayerPhase && _ui.CanSelectHandCard(owner.IsSealed, _discardPlan?.Owners.Contains(i) == true);
+            var interactable = inPlayerPhase && _ui.CanSelectHandCard(owner.IsSealed, _ui.IsTurnStartDiscard || _discardPlan?.Owners.Contains(i) == true);
             for (var j = 0; j < owner.HandSlots.Count; j++)
             {
                 var slot = owner.HandSlots[j];
@@ -1760,8 +1797,11 @@ public partial class CombatWin : BaseWin, ICombatStageView
             if (_btnPlayConfirm != null)
             {
                 _btnPlayConfirm.Visible = discarding && !inMarblePhase;
-                _btnPlayConfirm.Text = Localization.Tr("UI_COMBAT_DISCARD_CONFIRM");
-                _btnPlayConfirm.Disabled = !canAct || !CanConfirmDiscard();
+                var confirmKey = !_ui.IsTurnStartDiscard ? "UI_COMBAT_DISCARD_CONFIRM"
+                    : _ui.DiscardMinimum == 0 && _ui.DiscardCards.Count == 0
+                        ? "UI_COMBAT_TURN_DISCARD_SKIP" : "UI_COMBAT_TURN_DISCARD_CONFIRM";
+                _btnPlayConfirm.Text = Localization.Tr(confirmKey);
+                _btnPlayConfirm.Disabled = _ui.InputLocked || (!_ui.IsTurnStartDiscard && !canAct) || !CanConfirmDiscard();
             }
         }
 
@@ -1775,6 +1815,7 @@ public partial class CombatWin : BaseWin, ICombatStageView
         {
             var hintKey = _ui.InputLocked ? "UI_COMBAT_HINT_PLAYING" : _ui.PendingMode switch
             {
+                ECombatPendingMode.PickDiscard when _ui.IsTurnStartDiscard => "UI_COMBAT_HINT_TURN_DISCARD",
                 ECombatPendingMode.PickDiscard => "UI_COMBAT_HINT_PICK_DISCARD",
                 ECombatPendingMode.PickTarget => "UI_COMBAT_HINT_PICK_TARGET",
                 ECombatPendingMode.PickActiveTarget => "UI_COMBAT_HINT_PICK_ACTIVE_TARGET",
@@ -1782,7 +1823,8 @@ public partial class CombatWin : BaseWin, ICombatStageView
             };
             _lblHint.Visible = hintKey.Length > 0;
             _lblHint.Text = _ui.PendingMode == ECombatPendingMode.PickDiscard && !_ui.InputLocked
-                ? string.Format(Localization.Tr(hintKey), _ui.DiscardMinimum, _ui.DiscardMaximum, _ui.DiscardCards.Count)
+                ? string.Format(Localization.Tr(hintKey), _ui.DiscardMinimum, _ui.DiscardMaximum,
+                    _ui.DiscardCards.Count, simulation.PendingTurnStartDiscard?.DrawMultiplier)
                 : hintKey.Length > 0 ? Localization.Tr(hintKey) : "";
         }
 

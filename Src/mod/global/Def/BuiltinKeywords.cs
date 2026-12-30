@@ -58,5 +58,7 @@ public static class BuiltinKeywords
         catalog.Register(new KeywordEntry("primordial_dragon_blood", "KW_PRIMORDIAL_DRAGON_BLOOD_TITLE", "KW_PRIMORDIAL_DRAGON_BLOOD_DESC"));
         catalog.Register(new KeywordEntry("dragon_scale_armor", "KW_DRAGON_SCALE_ARMOR_TITLE", "KW_DRAGON_SCALE_ARMOR_DESC"));
         catalog.Register(new KeywordEntry("terminus", "KW_TERMINUS_TITLE", "KW_TERMINUS_DESC"));
+        catalog.Register(new KeywordEntry("magazine", "KW_MAGAZINE_TITLE", "KW_MAGAZINE_DESC"));
+        catalog.Register(new KeywordEntry("synergy", "KW_SYNERGY_TITLE", "KW_SYNERGY_DESC"));
     }
 }
