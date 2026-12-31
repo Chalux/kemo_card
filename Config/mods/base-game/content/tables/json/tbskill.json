@@ -84,6 +84,9 @@
     "effectRefs": [
       {
         "effectId": "ac_sg_orbs"
+      },
+      {
+        "effectId": "ac_sg_heal"
       }
     ],
     "actionRefs": [],
@@ -2729,28 +2732,28 @@
   },
   {
     "id": "von_neumann_c_skill",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.von_neumann_c_skill.name",
     "descId": "skill.von_neumann_c_skill.desc",
     "effectRefs": [
       {
-        "effectId": "vn_c_dmg"
+        "effectId": "vn_c_heal"
       },
       {
-        "effectId": "vn_c_heal"
+        "effectId": "vn_c_hp_boost_ef"
       }
     ],
     "actionRefs": [],
     "targetOverride": {
-      "side": "Enemy",
-      "scope": "Single",
+      "side": "Ally",
+      "scope": "Team",
       "targetCount": 1
     },
-    "tags": [
-      "c_skill"
-    ]
+    "tags": []
   },
   {
     "id": "von_neumann_direct_deduction",
+    "cardPhaseOnly": false,
     "displayNameId": "card.von_neumann_direct_deduction.name",
     "descId": "skill.von_neumann_direct_deduction.desc",
     "effectRefs": [
@@ -2766,6 +2769,7 @@
   },
   {
     "id": "von_neumann_fate_reckoning",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.von_neumann_fate_reckoning.name",
     "descId": "skill.von_neumann_fate_reckoning.desc",
     "effectRefs": [
@@ -2774,9 +2778,6 @@
       },
       {
         "effectId": "vn_active_heal"
-      },
-      {
-        "effectId": "vn_active_shield"
       }
     ],
     "actionRefs": [],
@@ -2789,29 +2790,25 @@
   },
   {
     "id": "von_neumann_merge_fusion",
+    "cardPhaseOnly": false,
     "displayNameId": "card.von_neumann_merge_fusion.name",
     "descId": "skill.von_neumann_merge_fusion.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "vn_mf_dmg"
+        "effectId": "vn_mf_heal"
       }
     ],
+    "actionRefs": [],
     "tags": []
   },
   {
     "id": "von_neumann_merge_sort",
+    "cardPhaseOnly": false,
     "displayNameId": "card.von_neumann_merge_sort.name",
     "descId": "skill.von_neumann_merge_sort.desc",
     "effectRefs": [
       {
-        "effectId": "vn_ms_heal"
-      },
-      {
         "effectId": "vn_ms_buff"
-      },
-      {
-        "effectId": "vn_ms_ball"
       }
     ],
     "actionRefs": [],
@@ -2819,17 +2816,18 @@
   },
   {
     "id": "von_neumann_probability_collapse",
+    "cardPhaseOnly": false,
     "displayNameId": "card.von_neumann_probability_collapse.name",
     "descId": "skill.von_neumann_probability_collapse.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "vn_pc_buff"
+        "effectId": "vn_pc_buff_ef"
       },
       {
-        "actionId": "vn_pc_pegs"
+        "effectId": "vn_pc_draw"
       }
     ],
+    "actionRefs": [],
     "tags": []
   },
   {
@@ -3515,38 +3513,53 @@
   },
   {
     "id": "paganini_caprice_no24",
+    "cardPhaseOnly": false,
     "displayNameId": "card.paganini_caprice_no24.name",
     "descId": "skill.paganini_caprice_no24.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "paganini_caprice_draw"
+        "effectId": "pg_caprice_draw"
       },
       {
-        "actionId": "paganini_caprice_charge"
+        "effectId": "pg_caprice_charge"
+      },
+      {
+        "effectId": "pg_caprice_laser_d2"
+      },
+      {
+        "effectId": "pg_caprice_laser_d3"
       }
     ],
+    "actionRefs": [],
     "tags": []
   },
   {
     "id": "paganini_devil_sonata",
+    "cardPhaseOnly": false,
     "displayNameId": "card.paganini_devil_sonata.name",
     "descId": "skill.paganini_devil_sonata.desc",
     "effectRefs": [],
     "actionRefs": [
       {
-        "actionId": "paganini_devil_sonata_dmg"
+        "actionId": "paganini_devil_sonata_atk"
+      },
+      {
+        "actionId": "paganini_devil_sonata_overdrive"
       }
     ],
     "tags": []
   },
   {
     "id": "paganini_string_aria",
+    "cardPhaseOnly": false,
     "displayNameId": "card.paganini_string_aria.name",
     "descId": "skill.paganini_string_aria.desc",
     "effectRefs": [
       {
         "effectId": "paganini_aria_heal"
+      },
+      {
+        "effectId": "pg_aria_laser"
       }
     ],
     "actionRefs": [],
@@ -3554,65 +3567,67 @@
   },
   {
     "id": "paganini_blue_encore",
+    "cardPhaseOnly": false,
     "displayNameId": "card.paganini_blue_encore.name",
     "descId": "skill.paganini_blue_encore.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "paganini_blue_encore_shield"
+        "effectId": "pg_encore_heal"
       },
       {
-        "actionId": "paganini_blue_encore_draw"
+        "effectId": "pg_encore_energy_d2"
       }
     ],
+    "actionRefs": [],
     "tags": []
   },
   {
     "id": "paganini_devil_trill",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.paganini_devil_trill.name",
     "descId": "skill.paganini_devil_trill.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "paganini_active_shield"
+        "effectId": "pg_active_decresc"
       },
       {
-        "actionId": "paganini_active_draw"
+        "effectId": "pg_active_heal"
       },
       {
-        "actionId": "paganini_active_charge"
+        "effectId": "pg_active_laser"
+      },
+      {
+        "effectId": "pg_active_atk"
       }
     ],
+    "actionRefs": [],
     "targetOverride": {
-      "side": "Self",
-      "scope": "Self",
+      "side": "Ally",
+      "scope": "Team",
       "targetCount": 1
     },
-    "tags": [
-      "active"
-    ]
+    "tags": []
   },
   {
     "id": "paganini_c_skill",
+    "cardPhaseOnly": false,
     "displayNameId": "skill.paganini_c_skill.name",
     "descId": "skill.paganini_c_skill.desc",
-    "effectRefs": [],
-    "actionRefs": [
+    "effectRefs": [
       {
-        "actionId": "paganini_c_dmg"
+        "effectId": "pg_c_heal"
       },
       {
-        "actionId": "paganini_c_shield"
+        "effectId": "pg_c_hp_boost_ef"
       }
     ],
+    "actionRefs": [],
     "targetOverride": {
-      "side": "Enemy",
-      "scope": "Single",
+      "side": "Ally",
+      "scope": "Team",
       "targetCount": 1
     },
-    "tags": [
-      "c_skill"
-    ]
+    "tags": []
   },
   {
     "id": "hydra_poison_scale",
@@ -4518,6 +4533,735 @@
         "actionId": "xuanming_abyss_walk_ghost"
       }
     ],
+    "tags": []
+  },
+  {
+    "id": "season_weaken",
+    "displayNameId": "skill.season_weaken.name",
+    "descId": "skill.season_weaken.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_weaken"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_spring_domain",
+    "displayNameId": "skill.season_spring_domain.name",
+    "descId": "skill.season_spring_domain.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_spring_domain"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_spring_entry",
+    "displayNameId": "skill.season_spring_entry.name",
+    "descId": "skill.season_spring_entry.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_spring_recolor"
+      },
+      {
+        "effectId": "season_guard"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_spring_strike",
+    "displayNameId": "skill.season_spring_strike.name",
+    "descId": "skill.season_spring_strike.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amount\":50}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_spring_pierce",
+    "displayNameId": "skill.season_spring_pierce.name",
+    "descId": "skill.season_spring_pierce.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amount\":50,\"ignoreDefenseRatio\":1}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_spring_sweep",
+    "displayNameId": "skill.season_spring_sweep.name",
+    "descId": "skill.season_spring_sweep.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amount\":30}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_spring_heavy",
+    "displayNameId": "skill.season_spring_heavy.name",
+    "descId": "skill.season_spring_heavy.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amount\":75}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_spring_check",
+    "displayNameId": "skill.season_spring_check.name",
+    "descId": "skill.season_spring_check.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amount\":50,\"countThreshold\":25,\"amountBelowThreshold\":100}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_spring_flurry",
+    "displayNameId": "skill.season_spring_flurry.name",
+    "descId": "skill.season_spring_flurry.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amount\":25}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_spring_drain",
+    "displayNameId": "skill.season_spring_drain.name",
+    "descId": "skill.season_spring_drain.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_spring_absorb"
+      },
+      {
+        "effectId": "season_spring_damage",
+        "paramsJson": "{\"amountPerAbsorbedPeg\":30}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_summer_domain",
+    "displayNameId": "skill.season_summer_domain.name",
+    "descId": "skill.season_summer_domain.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_summer_domain"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_summer_entry",
+    "displayNameId": "skill.season_summer_entry.name",
+    "descId": "skill.season_summer_entry.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_summer_recolor"
+      },
+      {
+        "effectId": "season_guard"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_summer_strike",
+    "displayNameId": "skill.season_summer_strike.name",
+    "descId": "skill.season_summer_strike.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amount\":50}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_summer_pierce",
+    "displayNameId": "skill.season_summer_pierce.name",
+    "descId": "skill.season_summer_pierce.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amount\":50,\"ignoreDefenseRatio\":1}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_summer_sweep",
+    "displayNameId": "skill.season_summer_sweep.name",
+    "descId": "skill.season_summer_sweep.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amount\":30}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_summer_heavy",
+    "displayNameId": "skill.season_summer_heavy.name",
+    "descId": "skill.season_summer_heavy.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amount\":75}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_summer_check",
+    "displayNameId": "skill.season_summer_check.name",
+    "descId": "skill.season_summer_check.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amount\":50,\"countThreshold\":25,\"amountBelowThreshold\":100}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_summer_flurry",
+    "displayNameId": "skill.season_summer_flurry.name",
+    "descId": "skill.season_summer_flurry.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amount\":25}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_summer_drain",
+    "displayNameId": "skill.season_summer_drain.name",
+    "descId": "skill.season_summer_drain.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_summer_absorb"
+      },
+      {
+        "effectId": "season_summer_damage",
+        "paramsJson": "{\"amountPerAbsorbedPeg\":30}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_autumn_domain",
+    "displayNameId": "skill.season_autumn_domain.name",
+    "descId": "skill.season_autumn_domain.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_autumn_domain"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_autumn_entry",
+    "displayNameId": "skill.season_autumn_entry.name",
+    "descId": "skill.season_autumn_entry.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_autumn_recolor"
+      },
+      {
+        "effectId": "season_guard"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_autumn_strike",
+    "displayNameId": "skill.season_autumn_strike.name",
+    "descId": "skill.season_autumn_strike.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amount\":50}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_autumn_pierce",
+    "displayNameId": "skill.season_autumn_pierce.name",
+    "descId": "skill.season_autumn_pierce.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amount\":50,\"ignoreDefenseRatio\":1}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_autumn_sweep",
+    "displayNameId": "skill.season_autumn_sweep.name",
+    "descId": "skill.season_autumn_sweep.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amount\":30}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_autumn_heavy",
+    "displayNameId": "skill.season_autumn_heavy.name",
+    "descId": "skill.season_autumn_heavy.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amount\":75}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_autumn_check",
+    "displayNameId": "skill.season_autumn_check.name",
+    "descId": "skill.season_autumn_check.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amount\":50,\"countThreshold\":25,\"amountBelowThreshold\":100}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_autumn_flurry",
+    "displayNameId": "skill.season_autumn_flurry.name",
+    "descId": "skill.season_autumn_flurry.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amount\":25}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_autumn_drain",
+    "displayNameId": "skill.season_autumn_drain.name",
+    "descId": "skill.season_autumn_drain.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_autumn_absorb"
+      },
+      {
+        "effectId": "season_autumn_damage",
+        "paramsJson": "{\"amountPerAbsorbedPeg\":30}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_winter_domain",
+    "displayNameId": "skill.season_winter_domain.name",
+    "descId": "skill.season_winter_domain.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_winter_domain"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_winter_entry",
+    "displayNameId": "skill.season_winter_entry.name",
+    "descId": "skill.season_winter_entry.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_winter_recolor"
+      },
+      {
+        "effectId": "season_guard"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Self",
+      "scope": "Self",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_winter_strike",
+    "displayNameId": "skill.season_winter_strike.name",
+    "descId": "skill.season_winter_strike.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amount\":50}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_winter_pierce",
+    "displayNameId": "skill.season_winter_pierce.name",
+    "descId": "skill.season_winter_pierce.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amount\":50,\"ignoreDefenseRatio\":1}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_winter_sweep",
+    "displayNameId": "skill.season_winter_sweep.name",
+    "descId": "skill.season_winter_sweep.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amount\":30}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "All",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_winter_heavy",
+    "displayNameId": "skill.season_winter_heavy.name",
+    "descId": "skill.season_winter_heavy.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amount\":75}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_winter_check",
+    "displayNameId": "skill.season_winter_check.name",
+    "descId": "skill.season_winter_check.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amount\":50,\"countThreshold\":25,\"amountBelowThreshold\":100}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_winter_flurry",
+    "displayNameId": "skill.season_winter_flurry.name",
+    "descId": "skill.season_winter_flurry.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amount\":25}"
+      },
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amount\":25}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
+    "tags": []
+  },
+  {
+    "id": "season_winter_drain",
+    "displayNameId": "skill.season_winter_drain.name",
+    "descId": "skill.season_winter_drain.desc",
+    "effectRefs": [
+      {
+        "effectId": "season_winter_absorb"
+      },
+      {
+        "effectId": "season_winter_damage",
+        "paramsJson": "{\"amountPerAbsorbedPeg\":30}"
+      }
+    ],
+    "actionRefs": [],
+    "targetOverride": {
+      "side": "Enemy",
+      "scope": "RandomN",
+      "targetCount": 1
+    },
     "tags": []
   }
 ]

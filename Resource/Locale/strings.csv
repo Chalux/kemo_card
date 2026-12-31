@@ -6,8 +6,8 @@ UI_MENU_SETTINGS,设置,Settings
 UI_MENU_QUIT,退出,Quit
 UI_COMMON_BACK,返回,Back
 UI_CODEX_TITLE,图鉴,Codex
-UI_CARD_TYPE_PHYSICS,物,Phy
-UI_CARD_TYPE_MAGICAL,魔,Mag
+UI_CARD_TYPE_PHYSICS,攻,Atk
+UI_CARD_TYPE_MAGICAL,攻,Atk
 UI_CARD_TYPE_SUPPORT,支,Sup
 UI_CARD_TYPE_GUARD,防,Grd
 UI_CARD_TYPE_RESIST,抗,Rst
@@ -676,8 +676,12 @@ KW_MAGAZINE_TITLE,机匣,Magazine
 KW_MAGAZINE_DESC,花伶的专属状态。每层卡牌伤害+25%，每次打出攻击牌后扣除1层，最多5层。,"Hualing's signature status. Card damage +25% per stack, loses 1 stack after playing an Attack card, max 5 stacks."
 KW_SYNERGY_TITLE,协同,Synergy
 KW_SYNERGY_DESC,弹珠机制：使指定元素的弹珠命中指定元素的撞钉时，同样触发1.5倍Count效果。多条协同可叠加（并集生效），且单条可同时指定多个来源与目标元素（如黄·红元素对蓝·绿元素协同）。,"Marble mechanic: allows marbles of specified element(s) hitting pegs of specified element(s) to also trigger the 1.5x Count bonus. Multiple Synergy effects stack as a union, and each may specify multiple source and target elements (e.g., Yellow/Red synergizing with Blue/Green)."
+KW_OVERDRIVE_DESTRUCTION_TITLE,超限毁灭,Overdrive Destruction
+KW_OVERDRIVE_DESTRUCTION_DESC,直接增加指定数值的使用者C-Count，用于提升[url=kw:c_skill]C技[/url]威力。,"Directly increases the caster's C-Count by the specified amount, boosting [url=kw:c_skill]C-Skill[/url] power."
 COND_PLAYED_COST_MAX_SHORT,费用过高,Cost too high
 COND_PLAYED_COST_MAX_LONG,打出卡牌费用需不超过 {0},Requires played card cost of at most {0}
+COND_DECRESCENDO_EXACT_SHORT,渐弱等级不符,Decrescendo level mismatch
+COND_DECRESCENDO_EXACT_LONG,渐弱等级需正好为 {0},Requires Decrescendo level of exactly {0}
 COND_MARBLE_COUNT_MIN_SHORT,弹珠计数不足,Marble Count too low
 COND_MARBLE_COUNT_MIN_LONG,本轮弹珠计数需要达到 {0},Requires marble count of at least {0}
 COND_TEAM_HP_RATIO_AT_MOST_SHORT,队伍生命比例过高,Team HP ratio too high
@@ -728,3 +732,5 @@ UI_COMBAT_LOG_CSKILL,{0} 触发 C 技能「{1}」（C{2}）,{0} triggered C skil
 UI_COMBAT_LOG_LIST_SEPARATOR,"、",", "
 COND_PLAYED_MIRROR_SHORT,需含镜面,Requires Mirror
 COND_PLAYED_MIRROR_LONG,打出的卡牌须带有[镜面]词条,Requires playing a card with Mirror
+KW_ABSORB_PEGS_TITLE,吸收,Absorb
+KW_ABSORB_PEGS_DESC,将符合条件的撞钉变为无元素。保留数值、成长及充能等特殊效果，不触发命中、记分或特殊效果。,"Remove the color of matching pegs. Their points, growth and special effects are preserved. No hits, scoring or special effects are triggered."

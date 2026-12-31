@@ -186,11 +186,24 @@ public sealed class EtaCarinaeContentTests
         sim.Buffs.FireWaveStart(sim);
         Assert.That(Counters(sim), Is.EqualTo(new[] { 2, 1, 2, 0 }));
 
-        // 星爆（满 7 绿球自动触发）：p1 施加 2 层侵蚀，p4 获得 2 颗绿充能球，不再产盾
+        // 星爆（满 7 绿球自动触发）：p1 每激活 1 个绿球施加 1 层侵蚀（共 7 层），p4 获得 2 颗绿充能球，不再产盾
         sim.Orbs.Grant(sim, BuiltinOrbTypes.Green, 0, 7);
         Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.Zero);
-        Assert.That(sim.EnemyTeam.Enemies[0].Buffs.Find("eta_calamity_erosion")?.Stacks, Is.EqualTo(2));
+        Assert.That(sim.EnemyTeam.Enemies[0].Buffs.Find("eta_calamity_erosion")?.Stacks, Is.EqualTo(7));
         Assert.That(sim.Orbs.Queue.Orbs.Select(o => o.OrbTypeId), Is.EqualTo(new[] { "green", "green" }));
+    }
+
+    [Test]
+    public void Passive_p1_counts_green_orbs_per_batch_and_includes_ally_produced_orbs()
+    {
+        using var sim = Build(enemyCount: 1);
+        ApplyPassive(sim, 1);
+
+        // 混合批次：3 颗绿球（队友产）+ 1 颗红球 -> 仅绿球计入，施加 3 层灾厄侵蚀
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Green, 1, 3);
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Red, 1, 1);
+        Assert.That(sim.Orbs.TriggerManual(sim).Triggered, Is.True);
+        Assert.That(sim.EnemyTeam.Enemies[0].Buffs.Find("eta_calamity_erosion")?.Stacks, Is.EqualTo(3));
     }
 
     private static CombatSimulation Build(string[]? cards = null, int enemyCount = 1)

@@ -53,9 +53,9 @@ public sealed class HydraContentTests
         using var sim = Build(cards:
         [
             "hydra_poison_scale",   // 毒鳞: 16盾 + 1回合受击16毒
-            "hydra_swamp_maw",      // 腐泽暗涌: 32毒 + 抽3张
+            "hydra_swamp_maw",      // 腐泽暗涌: 32毒 + 抽2张
             "hydra_serpent_guard",  // 盘蛇壁: 3费 己方全体3回合+8防 自身3回合+4嘲讽
-        ]);
+        ], extraDraw: ["hydra_poison_scale", "hydra_poison_scale", "hydra_poison_scale"]);
         var def = BaseGameContent.Load().Characters["hydra"];
         foreach (var p in def.Passives)
             sim.Buffs.Apply(sim, Player(0), p.BuffId);
@@ -71,10 +71,12 @@ public sealed class HydraContentTests
         Assert.That(greenAlly.Asc.GetCurrentValue(AttributeIds.PoisonApplyBonusStacks), Is.EqualTo(8f));
         Assert.That(otherAlly.Asc.GetCurrentValue(AttributeIds.DamageTakenScale), Is.EqualTo(0.25f).Within(0.001f));
 
-        // 腐泽暗涌: 32 + 8(p4) = 40 层中毒 + 抽 3 张
+        // 腐泽暗涌: 32 + 8(p4) = 40 层中毒 + 抽 2 张
+        var handBefore = hydra.HandSlots.Count(s => !s.IsEmpty);
         var sm = hydra.HandSlots.First(s => s.CardId == "hydra_swamp_maw");
         Assert.That(sim.TryApply(new PlayCardCommand(0, sm.SlotIndex, [Enemy(0)], sm.RuntimeInstanceId)).Success, Is.True);
         Assert.That(e0.Buffs.Find("poison")?.Stacks, Is.EqualTo(40));
+        Assert.That(hydra.HandSlots.Count(s => !s.IsEmpty), Is.EqualTo(handBefore - 1 + 2), "腐泽暗涌抽 2 张牌");
 
         // 盘蛇壁: 3费 全体+8防(3回合) 自身+4嘲讽(3回合)
         var sg = hydra.HandSlots.First(s => s.CardId == "hydra_serpent_guard");
@@ -133,7 +135,7 @@ public sealed class HydraContentTests
         Assert.That(sim.EnemyTeam.Enemies[0].Buffs.Find("poison")?.Stacks, Is.EqualTo(32), "40/8*8 = 40 capped at 32");
     }
 
-    private static CombatSimulation Build(string[]? cards = null)
+    private static CombatSimulation Build(string[]? cards = null, string[]? extraDraw = null)
     {
         var def = BaseGameContent.Load().Characters["hydra"];
         var identities = new[]
@@ -142,6 +144,7 @@ public sealed class HydraContentTests
             (EElement.Green, ERace.Human),
             (EElement.Red, ERace.Human),
         };
+        var allCards = (cards ?? []).Concat(extraDraw ?? []).ToArray();
         var chars = identities.Select((id, i) => CharacterBattleInstance.CreateForTests(
             i == 0 ? "hydra" : $"ally{i}",
             new Dictionary<string, float>
@@ -149,7 +152,7 @@ public sealed class HydraContentTests
                 [AttributeIds.MaxHealth] = 250, [AttributeIds.Defense] = 0, [AttributeIds.Attack] = 10,
                 [AttributeIds.MaxEnergy] = 20, [AttributeIds.InitialEnergy] = 20,
             },
-            drawPile: i == 0 ? cards?.Reverse().Select((cid, idx) => new CardRuntimeEntry(cid, $"c{idx}")) : null,
+            drawPile: i == 0 && allCards.Length > 0 ? allCards.Reverse().Select((cid, idx) => new CardRuntimeEntry(cid, $"c{idx}")) : null,
             skillCounterCap: 20,
             activeSkillChain: i == 0 ? def.ActiveSkillChain : null,
             element: id.Item1,

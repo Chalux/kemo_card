@@ -20,7 +20,19 @@
         "ring": 2,
         "battles": [
           {
-            "battleId": "forest_black_bears",
+            "battleId": "season_spring",
+            "weight": 1
+          },
+          {
+            "battleId": "season_summer",
+            "weight": 1
+          },
+          {
+            "battleId": "season_autumn",
+            "weight": 1
+          },
+          {
+            "battleId": "season_winter",
             "weight": 1
           }
         ]

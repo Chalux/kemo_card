@@ -1314,8 +1314,8 @@ public partial class MarbleBoardCmp : BaseCmp
 
             if (font is null)
                 continue;
-            var label = peg.Points.ToString(CultureInfo.InvariantCulture);
-            if (radius < 8f)
+            var label = runtime.EffectivePegPoints(peg).ToString("0.##", CultureInfo.InvariantCulture);
+            if (radius < 8f && !label.Contains('.'))
             {
                 DrawPixelDigits(center.Round(), label, 1f, Ink, Colors.Transparent);
                 continue;

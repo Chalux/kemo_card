@@ -426,7 +426,7 @@ public partial class BaseCardItem : Control
         var art = string.IsNullOrWhiteSpace(card.ArtPath) ? null : CardArtLoader.TryLoadTexture(card.ArtPath, card.Id);
         var emblem = card.CardType switch
         {
-            ECardType.Physics or ECardType.Counter => _attackEmblem,
+            ECardType.Physics or ECardType.Magical or ECardType.Counter => _attackEmblem,
             ECardType.Guard or ECardType.Resist => _defenseEmblem,
             ECardType.Support or ECardType.Healing => _supportEmblem,
             _ => _skillEmblem,

@@ -128,6 +128,7 @@ public sealed class SkillActionExecutor
                 EEffectKind.DevourLife => ESkillActionKind.DevourLife,
                 EEffectKind.ConsumeBuffStacks => ESkillActionKind.ConsumeBuffStacks,
                 EEffectKind.QueueTurnStartDiscard => ESkillActionKind.QueueTurnStartDiscard,
+                EEffectKind.RepeatLastCard => ESkillActionKind.RepeatLastCard,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             },
             ScriptPath = effect.ScriptPath,
@@ -294,6 +295,9 @@ public sealed class SkillActionExecutor
                 break;
             case ESkillActionKind.QueueTurnStartDiscard:
                 ExecuteQueueTurnStartDiscard(simulation, source, mergedParams);
+                break;
+            case ESkillActionKind.RepeatLastCard:
+                CombatStateMachine.ResolveRepeatedCard(simulation);
                 break;
         }
     }
@@ -559,10 +563,19 @@ public sealed class SkillActionExecutor
         var instanceParams = BuffActionParams.BuildScaledInstanceParams(simulation, source, parameters,
             "buffId", "stacks", "stackMultiplier", "stackScalePercent", "requiredEnemyTag", "perCCountDivisor", "perMarbleCountStep",
             "pegColor", "perPegColorStep", "stacksPerStep",
+            "perBatchOrbElement", "perBatchOrbTypeId", "perBatchOrbStacks",
             "minStacks", "maxStacks", "setByCallerPerCCount", "costThreshold", "perExcessCostStacks");
+        if (parameters.TryGetValue("skipIfAmountZero", out var skipRaw) && skipRaw is not null &&
+            bool.TryParse(skipRaw.ToString(), out var skipFlag) && skipFlag &&
+            (instanceParams is null || !instanceParams.TryGetValue("amount", out var amtObj) ||
+             !ContentParameters.TryFloat(amtObj, out var amtVal) || amtVal <= 0f))
+        {
+            return;
+        }
         var divisor = ContentParameters.ReadInt(parameters, "perCCountDivisor", 0);
         var marbleStep = ContentParameters.ReadInt(parameters, "perMarbleCountStep", 0);
         var pegColorStep = ContentParameters.ReadInt(parameters, "perPegColorStep", 0);
+        var perBatchOrbStacks = ContentParameters.ReadInt(parameters, "perBatchOrbStacks", 0);
         var stacksPerStep = Math.Max(1, ContentParameters.ReadInt(parameters, "stacksPerStep", 1));
         var minStacks = ContentParameters.ReadInt(parameters, "minStacks", 1);
         var maxStacks = ContentParameters.ReadInt(parameters, "maxStacks", 1000);
@@ -612,6 +625,21 @@ public sealed class SkillActionExecutor
             {
                 var pegColor = ParseEnumParam(parameters, "pegColor", MarbleColor.None);
                 count = Math.Clamp((simulation.Marble.CountPegsByColor(pegColor) / pegColorStep) * stacksPerStep, Math.Max(0, minStacks), Math.Min(1000, maxStacks));
+                if (count <= 0)
+                    continue;
+            }
+            else if (perBatchOrbStacks > 0)
+            {
+                var orbElementMask = BuffActionParams.TryGetString(parameters, "perBatchOrbElement", out var orbElemText) &&
+                                     Enum.TryParse<EElement>(orbElemText.Trim(), ignoreCase: true, out var parsedElem)
+                    ? (int)parsedElem
+                    : 0;
+                var batchOrbId = BuffActionParams.TryGetString(parameters, "perBatchOrbTypeId", out var tmpOrbId)
+                    ? tmpOrbId
+                    : null;
+                var matchedOrbs = simulation.CountOrbBatchMatches(orbElementMask, batchOrbId);
+                var effectiveMin = parameters.ContainsKey("minStacks") ? Math.Max(0, minStacks) : 0;
+                count = Math.Clamp(matchedOrbs * perBatchOrbStacks, effectiveMin, Math.Min(1000, maxStacks));
                 if (count <= 0)
                     continue;
             }
@@ -1351,12 +1379,17 @@ public sealed class SkillActionExecutor
         var width = ResolveLaserWidth(simulation, source, ParseEnumParam(parameters, "width", EMarbleLaserWidth.Normal));
         var color = ParseEnumParam(parameters, "color", MarbleColor.None);
         var multiplierPoints = ContentParameters.ReadInt(parameters, "multiplierPoints", 1);
+        EMarbleLaserDirection? originAnchor =
+            parameters.TryGetValue("originAnchor", out var anchorObj) && anchorObj is not null &&
+            TryParseLaserDirection(anchorObj.ToString(), out var parsedAnchor)
+                ? parsedAnchor
+                : null;
         var events = new List<MarbleEvent>();
 
         if (parameters.TryGetValue("directions", out var dirsObj) && TryReadLaserDirections(dirsObj, out var directions))
         {
             foreach (var d in directions)
-                simulation.Marble.FireLaser(d, width, color, multiplierPoints, events, allowSpawn);
+                simulation.Marble.FireLaser(d, width, color, multiplierPoints, events, allowSpawn, originAnchor);
 
             EmitMarbleFx(simulation, events);
             return;
@@ -1366,7 +1399,7 @@ public sealed class SkillActionExecutor
         if (parameters.TryGetValue("direction", out var dirObj) && dirObj is not null && TryParseLaserDirection(dirObj.ToString(), out var dir))
         {
             for (var i = 0; i < count; i++)
-                simulation.Marble.FireLaser(dir, width, color, multiplierPoints, events, allowSpawn);
+                simulation.Marble.FireLaser(dir, width, color, multiplierPoints, events, allowSpawn, originAnchor);
             EmitMarbleFx(simulation, events);
             return;
         }
@@ -1374,7 +1407,7 @@ public sealed class SkillActionExecutor
         for (var i = 0; i < count; i++)
         {
             var randomDir = LaserDirections[simulation.Marble.NextRandomInt(0, LaserDirections.Length)];
-            simulation.Marble.FireLaser(randomDir, width, color, multiplierPoints, events, allowSpawn);
+            simulation.Marble.FireLaser(randomDir, width, color, multiplierPoints, events, allowSpawn, originAnchor);
         }
 
         EmitMarbleFx(simulation, events);
@@ -1503,6 +1536,15 @@ public sealed class SkillActionExecutor
                         simulation.Marble.TrySpawnRandomPeg(color, points, effect, events);
                     break;
                 }
+            case "absorbpegs":
+                simulation.LastAbsorbedPegCount = MarbleColorRules.IsValid(color)
+                    ? simulation.Marble.AbsorbPegs(color, ContentParameters.ReadInt(parameters, "count", int.MaxValue))
+                    : 0;
+                break;
+            case "recolorallpegs":
+                if (color != MarbleColor.None && MarbleColorRules.IsValid(color))
+                    simulation.Marble.RecolorAllPegs(color);
+                break;
             case "recolorpegs":
                 simulation.Marble.RecolorRandomPegs(count, color, ContentParameters.ReadInt(parameters, "bonusPoints", 0));
                 break;

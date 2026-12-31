@@ -2336,7 +2336,7 @@
   {
     "id": "enigma_cipher_strike_charge",
     "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":12,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":16,\"hookTargets\":\"self\"}",
     "actionRefs": []
   },
   {
@@ -2354,7 +2354,7 @@
   {
     "id": "enigma_charge_one_charge",
     "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":18,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":24,\"hookTargets\":\"self\"}",
     "actionRefs": []
   },
   {
@@ -2372,7 +2372,7 @@
   {
     "id": "enigma_charge_two_charge",
     "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":24,\"hookTargets\":\"self\"}",
+    "paramsJson": "{\"resource\":\"SkillCounter\",\"amount\":32,\"hookTargets\":\"self\"}",
     "actionRefs": []
   },
   {
@@ -2552,7 +2552,7 @@
   {
     "id": "morpheus_dv_draw",
     "kind": "Draw",
-    "paramsJson": "{\"count\":3}",
+    "paramsJson": "{\"count\":2}",
     "actionRefs": []
   },
   {
@@ -2618,7 +2618,7 @@
   {
     "id": "hydra_swamp_maw_draw",
     "kind": "Draw",
-    "paramsJson": "{\"count\":3,\"targetFilter\":{\"self\":true}}",
+    "paramsJson": "{\"count\":2,\"targetFilter\":{\"self\":true}}",
     "actionRefs": []
   },
   {
@@ -2661,6 +2661,54 @@
     "id": "mm_cp_regen_act",
     "kind": "ApplyBuff",
     "paramsJson": "{\"buffId\":\"mm_preload_regen\",\"hookTargets\":\"self\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_devil_sonata_atk",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"pg_sonata_atk_all\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_devil_sonata_overdrive",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":0,\"addCCount\":30}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_blue_encore_heal_act",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":0}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_active_decresc",
+    "kind": "ModifyCrescendo",
+    "paramsJson": "{\"decrescendoDelta\":1}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_active_laser",
+    "kind": "FireLaser",
+    "paramsJson": "{\"direction\":\"Right\",\"width\":\"Large\",\"color\":\"Blue\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_active_atk",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"pg_active_atk_all\",\"hookTargets\":\"allies\"}",
+    "actionRefs": []
+  },
+  {
+    "id": "paganini_c_hp_boost",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"pg_c_hp_boost\",\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"],\"raceAny\":[\"Melody\",\"Demon\"]}}}}",
+    "actionRefs": []
+  },
+  {
+    "id": "vn_c_hp_boost_act",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_c_hp_boost\",\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"],\"raceAny\":[\"Human\",\"Academic\"]}}}}",
     "actionRefs": []
   }
 ]

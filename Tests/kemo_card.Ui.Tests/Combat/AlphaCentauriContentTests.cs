@@ -69,8 +69,8 @@ public sealed class AlphaCentauriContentTests
         Mark(sim, 2);
         Mark(sim, 3);
 
-        // 南天星光：6 + 50% 回复量 = 9 治疗；其余三张不再治疗。
-        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(500 + 9).Within(0.01));
+        // 南天星光：6 + 50% 回复量 = 9 治疗；聚星：8 + 100% 回复量 = 14 治疗；合计 23。
+        Assert.That(sim.PlayerTeam.SharedHpExact, Is.EqualTo(500 + 9 + 14).Within(0.01));
         // 1 + 1 + 2 + 3 = 7 费，移除临时能量后无返还。
         Assert.That(sim.PlayerTeam.Characters[0].AvailableEnergy, Is.EqualTo(10 - 7));
         // 半人马引航改为对己方单体 +2 技能进度，不再奖励自身能量。

@@ -126,7 +126,7 @@
   {
     "id": "ac_sg_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":20,\"healPowerScale\":0.8}",
+    "paramsJson": "{\"amount\":8,\"healPowerScale\":1.0,\"hookTargets\":\"team\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -454,7 +454,7 @@
   {
     "id": "carter_frenzied_counter_dmg",
     "kind": "Damage",
-    "paramsJson": "{\"damageGameplayEffectId\":\"red_def_damage\",\"amount\":16,\"attackScale\":2.0,\"category\":\"Counter\"}",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_def_damage\",\"amount\":0,\"attackScale\":5.0,\"category\":\"Counter\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -971,7 +971,7 @@
   {
     "id": "eta_p1_green_erosion",
     "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"stacks\":2}",
+    "paramsJson": "{\"buffId\":\"eta_calamity_erosion\",\"perBatchOrbElement\":\"Green\",\"perBatchOrbStacks\":1,\"minStacks\":0,\"maxStacks\":99}",
     "conditions": [
       {
         "kind": "OrbTriggered",
@@ -1085,7 +1085,7 @@
   {
     "id": "fh_p2_followup_stack",
     "kind": "ApplyBuff",
-    "paramsJson": "{\"buffId\":\"fh_p2_followup\",\"percent\":25}",
+    "paramsJson": "{\"buffId\":\"fh_p2_followup\",\"percent\":25,\"perBatchOrbElement\":\"Blue\",\"perBatchOrbStacks\":1,\"minStacks\":0,\"maxStacks\":6}",
     "conditions": [
       {
         "kind": "OrbTriggered",
@@ -1190,7 +1190,7 @@
   {
     "id": "hualing_vw_counter",
     "kind": "Damage",
-    "paramsJson": "{\"damageGameplayEffectId\":\"blue_damage\",\"amount\":0,\"attackScale\":20.0,\"category\":\"Counter\"}",
+    "paramsJson": "{\"damageGameplayEffectId\":\"blue_damage\",\"amount\":0,\"attackScale\":5.0,\"category\":\"Counter\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -2080,7 +2080,7 @@
   {
     "id": "vn_active_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":50,\"healPowerScale\":1.5}",
+    "paramsJson": "{\"amount\":24,\"healPowerScale\":2.0,\"hookTargets\":\"team\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -2104,7 +2104,7 @@
   {
     "id": "vn_c_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.06}",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.06,\"hookTargets\":\"team\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -2112,7 +2112,7 @@
   {
     "id": "vn_dd_cond_shield",
     "kind": "GainShield",
-    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":12}",
+    "paramsJson": "{\"hookTargets\":\"allies\",\"amount\":16}",
     "conditions": [
       {
         "kind": "CardPlayedThisTurn",
@@ -2125,7 +2125,7 @@
   {
     "id": "vn_dd_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":25,\"healPowerScale\":1.0}",
+    "paramsJson": "{\"amount\":4,\"healPowerScale\":0.5,\"hookTargets\":\"team\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -2501,7 +2501,7 @@
   {
     "id": "paganini_aria_heal",
     "kind": "Heal",
-    "paramsJson": "{\"amount\":20,\"healPowerScale\":1.0}",
+    "paramsJson": "{\"amount\":8,\"healPowerScale\":1.0,\"hookTargets\":\"team\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -2541,7 +2541,7 @@
   {
     "id": "kagi_p4_launch_destr",
     "kind": "Destruction",
-    "paramsJson": "{\"amount\":50}",
+    "paramsJson": "{\"amount\":30}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -2706,7 +2706,7 @@
   {
     "id": "arion_c_ally_charge",
     "kind": "GainResource",
-    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Yellow\"],\"raceAny\":[\"Astronomy\",\"Academic\"]}}}}",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"],\"raceAny\":[\"Melody\",\"Hero\"]}}}}",
     "conditions": [
       {
         "kind": "CCountAtLeast",
@@ -2733,7 +2733,7 @@
   {
     "id": "betelgeuse_p3_counter",
     "kind": "Damage",
-    "paramsJson": "{\"damageGameplayEffectId\":\"red_def_damage\",\"amount\":16,\"attackScale\":2.0,\"category\":\"Counter\"}",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_def_damage\",\"amount\":0,\"attackScale\":5.0,\"category\":\"Counter\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -2805,7 +2805,7 @@
   {
     "id": "carter_aishi_draw",
     "kind": "Draw",
-    "paramsJson": "{\"perCrescendo\":2,\"hookTargets\":\"team\"}",
+    "paramsJson": "{\"perCrescendo\":1,\"hookTargets\":\"team\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -3116,7 +3116,7 @@
   {
     "id": "enigma_red_override_counter",
     "kind": "Damage",
-    "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":0,\"attackScale\":20.0,\"category\":\"Counter\"}",
+    "paramsJson": "{\"damageGameplayEffectId\":\"red_damage\",\"amount\":0,\"attackScale\":5.0,\"category\":\"Counter\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -3473,7 +3473,7 @@
   {
     "id": "mm_cr_draw",
     "kind": "Draw",
-    "paramsJson": "{\"count\":5,\"targetFilter\":{\"self\":true}}",
+    "paramsJson": "{\"count\":4,\"targetFilter\":{\"self\":true}}",
     "conditions": [],
     "tags": [],
     "effectRefs": []
@@ -3554,7 +3554,417 @@
   {
     "id": "mm_p2_turn_start_discard",
     "kind": "QueueTurnStartDiscard",
-    "paramsJson": "{\"minCount\":0,\"maxCount\":99,\"drawMultiplier\":2}",
+    "paramsJson": "{\"minCount\":0,\"maxCount\":2,\"drawMultiplier\":2}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_caprice_laser_d2",
+    "kind": "FireLaser",
+    "paramsJson": "{\"direction\":\"Bottom\",\"originAnchor\":\"BottomLeft\",\"width\":\"Normal\",\"color\":\"Pink\"}",
+    "conditions": [
+      {
+        "kind": "DecrescendoAtLeast",
+        "paramsJson": "{\"level\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_caprice_laser_d3",
+    "kind": "FireLaser",
+    "paramsJson": "{\"direction\":\"Bottom\",\"originAnchor\":\"BottomRight\",\"width\":\"Normal\",\"color\":\"Pink\"}",
+    "conditions": [
+      {
+        "kind": "DecrescendoAtLeast",
+        "paramsJson": "{\"level\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_aria_laser",
+    "kind": "FireLaser",
+    "paramsJson": "{\"direction\":\"Bottom\",\"width\":\"Thin\",\"color\":\"Pink\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_encore_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":16,\"healPowerScale\":1.5,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_encore_energy_d2",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"energy\",\"amount\":2,\"hookTargets\":\"self\"}",
+    "conditions": [
+      {
+        "kind": "DecrescendoAtLeast",
+        "paramsJson": "{\"level\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_active_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":16,\"healPowerScale\":2.0,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_c_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":0,\"healPowerScale\":0,\"perCCountHealPowerScale\":0.06,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_p1_d2",
+    "kind": "Destruction",
+    "paramsJson": "{\"amount\":20}",
+    "conditions": [
+      {
+        "kind": "DecrescendoExact",
+        "paramsJson": "{\"level\":2}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_p1_d3_laser",
+    "kind": "FireLaser",
+    "paramsJson": "{\"direction\":\"Top\",\"width\":\"Normal\",\"color\":\"Blue\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_p1_d3_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1,\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_p1_d3",
+    "kind": "ChainEffects",
+    "paramsJson": "{}",
+    "conditions": [
+      {
+        "kind": "DecrescendoAtLeast",
+        "paramsJson": "{\"level\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": [
+      {
+        "effectId": "pg_p1_d3_laser"
+      },
+      {
+        "effectId": "pg_p1_d3_charge"
+      }
+    ]
+  },
+  {
+    "id": "pg_p2_inc_decresc",
+    "kind": "ModifyCrescendo",
+    "paramsJson": "{\"decrescendoDelta\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_p2_repeat_d3",
+    "kind": "RepeatLastCard",
+    "paramsJson": "{}",
+    "conditions": [
+      {
+        "kind": "DecrescendoExact",
+        "paramsJson": "{\"level\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_p4_apply_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"pg_p4_aura_all\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_p4_na_up",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"pg_p4_na_buff\",\"hookTargets\":\"allies\"}",
+    "conditions": [
+      {
+        "kind": "DecrescendoAtLeast",
+        "paramsJson": "{\"level\":3}"
+      }
+    ],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_pc_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1,\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_mf_heal",
+    "kind": "Heal",
+    "paramsJson": "{\"amount\":12,\"healPowerScale\":1.5,\"hookTargets\":\"team\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_p1_apply_card_dmg",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_p1_card_dmg\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_p2_apply_team_aura",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_p2_team_aura\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_p4_apply_count_card_dmg",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_p4_count_card_dmg\",\"hookTargets\":\"allies\",\"amountPerLastTurnTotalCount\":0.01,\"amountFloorSource\":true,\"amountCap\":0.75,\"skipIfAmountZero\":true}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_caprice_draw",
+    "kind": "Draw",
+    "paramsJson": "{\"count\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_caprice_charge",
+    "kind": "GainResource",
+    "paramsJson": "{\"resource\":\"skillcounter\",\"amount\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_active_decresc",
+    "kind": "ModifyCrescendo",
+    "paramsJson": "{\"decrescendoDelta\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_active_laser",
+    "kind": "FireLaser",
+    "paramsJson": "{\"direction\":\"Right\",\"width\":\"Large\",\"color\":\"Blue\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_active_atk",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"pg_active_atk_all\",\"hookTargets\":\"allies\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "pg_c_hp_boost_ef",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"pg_c_hp_boost\",\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"],\"raceAny\":[\"Melody\",\"Demon\"]}}}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_c_hp_boost_ef",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_c_hp_boost\",\"setByCallerPerCCount\":0.5,\"setByCallerFloor\":true,\"hookTargets\":\"allies\",\"targetFilter\":{\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"],\"raceAny\":[\"Human\",\"Academic\"]}}}}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "vn_pc_buff_ef",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"vn_collapse_hp_stack\",\"hookTargets\":\"self\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_guard",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"season_guard\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_weaken",
+    "kind": "ApplyBuff",
+    "paramsJson": "{\"buffId\":\"season_weaken\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_spring_domain",
+    "kind": "SetDomain",
+    "paramsJson": "{\"gameplayEffectId\":\"season_spring_domain\",\"pegColor\":\"Green\",\"pegPointPercent\":10,\"recolorPegsPerTurn\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_spring_damage",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"season_spring_damage\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_spring_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorAllPegs\",\"color\":\"Green\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_spring_absorb",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"absorbPegs\",\"color\":\"Green\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_summer_domain",
+    "kind": "SetDomain",
+    "paramsJson": "{\"gameplayEffectId\":\"season_summer_domain\",\"pegColor\":\"Red\",\"pegPointPercent\":10,\"recolorPegsPerTurn\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_summer_damage",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"season_summer_damage\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_summer_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorAllPegs\",\"color\":\"Red\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_summer_absorb",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"absorbPegs\",\"color\":\"Red\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_autumn_domain",
+    "kind": "SetDomain",
+    "paramsJson": "{\"gameplayEffectId\":\"season_autumn_domain\",\"pegColor\":\"Yellow\",\"pegPointPercent\":10,\"recolorPegsPerTurn\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_autumn_damage",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"season_autumn_damage\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_autumn_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorAllPegs\",\"color\":\"Yellow\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_autumn_absorb",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"absorbPegs\",\"color\":\"Yellow\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_winter_domain",
+    "kind": "SetDomain",
+    "paramsJson": "{\"gameplayEffectId\":\"season_winter_domain\",\"pegColor\":\"Blue\",\"pegPointPercent\":10,\"recolorPegsPerTurn\":1}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_winter_damage",
+    "kind": "Damage",
+    "paramsJson": "{\"damageGameplayEffectId\":\"season_winter_damage\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_winter_recolor",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"recolorAllPegs\",\"color\":\"Blue\"}",
+    "conditions": [],
+    "tags": [],
+    "effectRefs": []
+  },
+  {
+    "id": "season_winter_absorb",
+    "kind": "ModifyMarbleBoard",
+    "paramsJson": "{\"op\":\"absorbPegs\",\"color\":\"Blue\"}",
     "conditions": [],
     "tags": [],
     "effectRefs": []

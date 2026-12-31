@@ -36,11 +36,11 @@ public sealed class PerseusContentTests
         Assert.That(sim.TryApply(new PlayCardCommand(0, mg.SlotIndex, [Enemy(1)], mg.RuntimeInstanceId)).Success, Is.True);
         Assert.That(sim.EnemyTeam.Enemies[1].ActionCount, Is.EqualTo(2));
 
-        // 英雄之刃 (1费)：命中带负面目标返还 1 点能量（净消耗0）
+        // 英雄之刃 (2费，重做前旧技能返还1能量，净消耗1)
         var eBefore = perseus.AvailableEnergy;
         var hb = perseus.HandSlots.First(s => s.CardId == "perseus_hero_blade");
         Assert.That(sim.TryApply(new PlayCardCommand(0, hb.SlotIndex, [Enemy(1)], hb.RuntimeInstanceId)).Success, Is.True);
-        Assert.That(perseus.AvailableEnergy, Is.EqualTo(eBefore));
+        Assert.That(perseus.AvailableEnergy, Is.EqualTo(eBefore - 1));
 
         // 斩蛇之锋：2段重伤 + 负面加成；主动技释放后 P4 抽牌+2
         perseus.GainSkillCounter(8);

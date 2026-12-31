@@ -266,15 +266,18 @@ public sealed class AnubisContentTests
     }
 
     [Test]
-    public void Underworld_decree_grants_50_percent_skill_damage_for_2_turns()
+    public void Underworld_decree_grants_attack_8_and_50_percent_skill_damage_for_2_turns()
     {
         using var sim = BuildTeamSim(out var chars, applyAnubisPassives: false);
         PlayCard(sim, 0, "anubis_underworld_decree");
 
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(28f).Within(0.001f));
         Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale), Is.EqualTo(0.5f).Within(0.001f));
         sim.Buffs.FireTurnEnd(sim);
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(28f).Within(0.001f));
         Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale), Is.EqualTo(0.5f).Within(0.001f));
         sim.Buffs.FireTurnEnd(sim);
+        Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f).Within(0.001f));
         Assert.That(chars[0].Asc.GetCurrentValue(AttributeIds.SkillDamageDealtScale), Is.EqualTo(0f).Within(0.001f));
     }
 

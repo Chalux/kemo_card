@@ -58,12 +58,12 @@ public sealed class EnigmaContentTests
             character.ActiveSkillChain.Select(tier => (tier.SkillId, tier.Cooldown)).ToArray(),
             Is.EqualTo(new[]
             {
-                (CipherStrike, 6),
-                (ChargeOne, 6),
-                (ChargeTwo, 6),
-                (ChargeThree, 6),
+                (CipherStrike, 8),
+                (ChargeOne, 8),
+                (ChargeTwo, 8),
+                (ChargeThree, 8),
             }),
-            "四档主动技统一 CD 6（累计进度 6 / 12 / 18 / 24）");
+            "四档主动技统一 CD 8（累计进度 8 / 16 / 24 / 32）");
 
         Assert.That(character.CSkillId, Is.EqualTo(CSkill));
         Assert.That(
@@ -117,18 +117,18 @@ public sealed class EnigmaContentTests
     }
 
     [Test]
-    public void Active_tier_one_gains_12_progress_recolors_one_peg_and_boosts_red_pegs_by_50_percent()
+    public void Active_tier_one_gains_16_progress_recolors_one_peg_and_boosts_red_pegs_by_50_percent()
     {
         using var sim = BuildSim();
         SetPegs(sim, MarbleColor.Yellow, 5);
         var c0 = sim.PlayerTeam.Characters[0];
         var ally = sim.PlayerTeam.Characters[1];
-        c0.GainSkillCounter(6);
+        c0.GainSkillCounter(8);
 
         var result = sim.TryApply(new CastActiveSkillCommand(0, []));
         Assert.That(result.Success, Is.True, result.Error);
 
-        Assert.That(c0.SkillCounter, Is.EqualTo(12), "先扣 6，再 +12");
+        Assert.That(c0.SkillCounter, Is.EqualTo(16), "先扣 8，再 +16");
         Assert.That(sim.Marble.CountPegsByColor(MarbleColor.Red), Is.EqualTo(1));
         Assert.That(c0.Buffs.Find("enigma_red_peg_boost_50")?.RemainingTurns, Is.EqualTo(1));
         Assert.That(ally.Buffs.Find("enigma_red_peg_boost_50"), Is.Not.Null, "己方全体获得强化");
@@ -138,18 +138,18 @@ public sealed class EnigmaContentTests
     }
 
     [Test]
-    public void Active_tier_two_gains_18_progress_recolors_two_pegs_and_boosts_red_pegs_by_100_percent()
+    public void Active_tier_two_gains_24_progress_recolors_two_pegs_and_boosts_red_pegs_by_100_percent()
     {
         using var sim = BuildSim();
         SetPegs(sim, MarbleColor.Yellow, 5);
         var c0 = sim.PlayerTeam.Characters[0];
         var ally = sim.PlayerTeam.Characters[1];
-        c0.GainSkillCounter(12);
+        c0.GainSkillCounter(16);
 
         var result = sim.TryApply(new CastActiveSkillCommand(0, []));
         Assert.That(result.Success, Is.True, result.Error);
 
-        Assert.That(c0.SkillCounter, Is.EqualTo(18), "先扣 12，再 +18");
+        Assert.That(c0.SkillCounter, Is.EqualTo(24), "先扣 16，再 +24");
         Assert.That(sim.Marble.CountPegsByColor(MarbleColor.Red), Is.EqualTo(2));
         Assert.That(ally.Buffs.Find("enigma_red_peg_boost_100"), Is.Not.Null);
         Assert.That(c0.Asc.GetCurrentValue(AttributeIds.RedPegScoreScale), Is.EqualTo(1.0f).Within(0.001f));
@@ -158,18 +158,18 @@ public sealed class EnigmaContentTests
     }
 
     [Test]
-    public void Active_tier_three_gains_24_progress_recolors_three_pegs_and_boosts_red_pegs_by_150_percent()
+    public void Active_tier_three_gains_32_progress_recolors_three_pegs_and_boosts_red_pegs_by_150_percent()
     {
         using var sim = BuildSim();
         SetPegs(sim, MarbleColor.Yellow, 5);
         var c0 = sim.PlayerTeam.Characters[0];
         var ally = sim.PlayerTeam.Characters[1];
-        c0.GainSkillCounter(18);
+        c0.GainSkillCounter(24);
 
         var result = sim.TryApply(new CastActiveSkillCommand(0, []));
         Assert.That(result.Success, Is.True, result.Error);
 
-        Assert.That(c0.SkillCounter, Is.EqualTo(24), "先扣 18，再 +24（封顶 24）");
+        Assert.That(c0.SkillCounter, Is.EqualTo(32), "先扣 24，再 +32（封顶 32）");
         Assert.That(sim.Marble.CountPegsByColor(MarbleColor.Red), Is.EqualTo(3));
         Assert.That(ally.Buffs.Find("enigma_red_peg_boost_150"), Is.Not.Null);
         Assert.That(c0.Asc.GetCurrentValue(AttributeIds.RedPegScoreScale), Is.EqualTo(1.5f).Within(0.001f));
@@ -191,12 +191,12 @@ public sealed class EnigmaContentTests
             new MarblePegDefinition("special", new MarbleVec(420f, 100f), 12f, 1, effect: special, color: MarbleColor.Yellow),
         ]);
         var c0 = sim.PlayerTeam.Characters[0];
-        c0.GainSkillCounter(24);
+        c0.GainSkillCounter(32);
 
         var result = sim.TryApply(new CastActiveSkillCommand(0, []));
         Assert.That(result.Success, Is.True, result.Error);
 
-        Assert.That(c0.SkillCounter, Is.Zero, "终档先扣 24，无额外进度回复");
+        Assert.That(c0.SkillCounter, Is.Zero, "终档先扣 32，无额外进度回复");
         Assert.That(sim.Marble.Pegs.Single(p => p.Id == "special").AttachedEffect, Is.Not.Null,
             "已带特殊效果的撞钉不会被「特殊以外」选中");
 
@@ -293,7 +293,7 @@ public sealed class EnigmaContentTests
     }
 
     [Test]
-    public void Card_red_override_is_self_support_and_counterattacks_attacker_for_20x_attack_red_damage()
+    public void Card_red_override_is_self_support_and_counterattacks_attacker_for_5x_attack_red_damage()
     {
         using var sim = BuildSim();
         var c0 = sim.PlayerTeam.Characters[0];
@@ -310,8 +310,8 @@ public sealed class EnigmaContentTests
 
         var beforeCounter = enemy.CurrentHpExact;
         sim.Buffs.FireOnDamagedHits(sim, 0, 1, Enemy(0));
-        Assert.That(beforeCounter - enemy.CurrentHpExact, Is.EqualTo(320f).Within(0.01f),
-            "20x Attack (16) 红元素反击伤害打向攻击者");
+        Assert.That(beforeCounter - enemy.CurrentHpExact, Is.EqualTo(80f).Within(0.01f),
+            "5x Attack (16) 红元素反击伤害打向攻击者");
 
         // Duration 3: survives two turn-end ticks, expires on the third.
         sim.Buffs.FireTurnEnd(sim);
@@ -407,7 +407,7 @@ public sealed class EnigmaContentTests
         sim.Buffs.Apply(sim, Player(0), P2);
 
         // Five active skill casts: tier 1 -> 2 -> 3 -> 4 -> 4.
-        c0.GainSkillCounter(6);
+        c0.GainSkillCounter(8);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
         Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(16f).Within(0.01f));
         Assert.That(c0.Buffs.Find(P2NaStack)?.Stacks, Is.EqualTo(1));
@@ -416,7 +416,7 @@ public sealed class EnigmaContentTests
 
         for (var cast = 2; cast <= 4; cast++)
         {
-            Assert.That(c0.SkillCounter, Is.GreaterThanOrEqualTo(12));
+            Assert.That(c0.SkillCounter, Is.GreaterThanOrEqualTo(16));
             Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
             Assert.That(c0.Buffs.Find(P2NaStack)?.Stacks, Is.EqualTo(cast));
         }
@@ -426,7 +426,7 @@ public sealed class EnigmaContentTests
             "4 层 × +25% 普攻伤害");
         Assert.That(c0.Buffs.Find(P2NaStack)?.RemainingTurns, Is.EqualTo(2), "AddAndRefresh 刷新为 2 回合");
 
-        c0.GainSkillCounter(24);
+        c0.GainSkillCounter(32);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
         Assert.That(c0.Buffs.Find(P2NaStack)?.Stacks, Is.EqualTo(4), "上限 4 层");
         Assert.That(c0.Asc.GetCurrentValue(AttributeIds.Shield), Is.EqualTo(80f).Within(0.01f));
@@ -556,7 +556,7 @@ public sealed class EnigmaContentTests
             CharacterBattleInstance.CreateForTests(
                 CharacterId,
                 DefaultAttributes(attack),
-                skillCounterCap: 24,
+                skillCounterCap: 32,
                 activeSkillChain: def.ActiveSkillChain,
                 element: EElement.Red,
                 race: ERace.Machine | ERace.Unknown,
@@ -568,7 +568,7 @@ public sealed class EnigmaContentTests
             characters.Add(CharacterBattleInstance.CreateForTests(
                 $"ally{i + 1}",
                 DefaultAttributes(attack),
-                skillCounterCap: 24,
+                skillCounterCap: 32,
                 element: identities[i].Element,
                 race: identities[i].Race));
         }

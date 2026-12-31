@@ -270,7 +270,7 @@ public sealed class ArionContentTests
     }
 
     [Test]
-    public void C_skill_heals_and_when_c_count_over_12_grants_next_turn_crescendo_and_yellow_astronomy_academic_progress()
+    public void C_skill_heals_and_when_c_count_over_12_grants_next_turn_crescendo_and_blue_melody_hero_progress()
     {
         // C-Count = 12: heals 6% * 10 * 12 = 7.2; does NOT grant crescendo marker or skill progress.
         using (var sim12 = NewSimulation())
@@ -283,13 +283,13 @@ public sealed class ArionContentTests
             Assert.That(Counters(sim12), Is.EqualTo(new[] { 0, 0, 0, 0 }));
         }
 
-        // C-Count = 13: heals 6% * 10 * 13 = 7.8; grants next-turn Crescendo +1 and +1 progress to Yellow/Astronomy/Academic allies.
+        // C-Count = 13: heals 6% * 10 * 13 = 7.8; grants next-turn Crescendo +1 and +1 progress to Blue/Melody/Hero allies.
         var chars = new[]
         {
             CharacterBattleInstance.CreateForTests("arion", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.HealPower] = 10 }, skillCounterCap: 20, element: EElement.Blue, race: ERace.Melody | ERace.Hero, cSkillId: "arion_c_skill"),
-            CharacterBattleInstance.CreateForTests("ally_yellow", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.HealPower] = 10 }, skillCounterCap: 20, element: EElement.Yellow, race: ERace.Human),
-            CharacterBattleInstance.CreateForTests("ally_astro", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.HealPower] = 10 }, skillCounterCap: 20, element: EElement.Green, race: ERace.Astronomy),
-            CharacterBattleInstance.CreateForTests("ally_acad", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.HealPower] = 10 }, skillCounterCap: 20, element: EElement.Red, race: ERace.Academic),
+            CharacterBattleInstance.CreateForTests("ally_blue", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.HealPower] = 10 }, skillCounterCap: 20, element: EElement.Blue, race: ERace.Human),
+            CharacterBattleInstance.CreateForTests("ally_melody", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.HealPower] = 10 }, skillCounterCap: 20, element: EElement.Green, race: ERace.Melody),
+            CharacterBattleInstance.CreateForTests("ally_yellow_astro", new Dictionary<string, float> { [AttributeIds.MaxHealth] = 250, [AttributeIds.HealPower] = 10 }, skillCounterCap: 20, element: EElement.Yellow, race: ERace.Astronomy | ERace.Academic),
         };
         using var sim13 = new CombatSimulation(
             new PlayerTeamState(chars, 1000),
@@ -302,7 +302,7 @@ public sealed class ArionContentTests
         sim13.Marble.AddCCount(0, 13);
         sim13.NormalAttacks.SettleMarblePhase(sim13);
         Assert.That(sim13.PlayerTeam.SharedHpExact, Is.EqualTo(507.8).Within(0.05));
-        Assert.That(Counters(sim13), Is.EqualTo(new[] { 0, 1, 1, 1 }));
+        Assert.That(Counters(sim13), Is.EqualTo(new[] { 1, 1, 1, 0 }));
         Assert.That(chars[0].Buffs.Find("arion_c_crescendo_marker"), Is.Not.Null);
 
         sim13.Buffs.FireTurnEnd(sim13);

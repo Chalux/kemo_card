@@ -596,6 +596,28 @@ public sealed class BuffRuntime
     public void FireHealDestructionTriggered(CombatSimulation simulation) =>
         FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnHealDestructionTriggered);
 
+    private bool _firingDecrescendoReset;
+
+    /// <summary>渐弱序列重置为 1 时：对全队角色各分发一次 onDecrescendoReset（防重入）。</summary>
+    public void FireDecrescendoReset(CombatSimulation simulation)
+    {
+        if (_firingDecrescendoReset)
+            return;
+        _firingDecrescendoReset = true;
+        try
+        {
+            FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnDecrescendoReset);
+        }
+        finally
+        {
+            _firingDecrescendoReset = false;
+        }
+    }
+
+    /// <summary>渐弱等级上升达到新值时：对全队角色各分发一次 onDecrescendoReached。</summary>
+    public void FireDecrescendoReached(CombatSimulation simulation) =>
+        FireForAllPlayerCharacters(simulation, instance => instance.Def.Hooks.OnDecrescendoReached);
+
     internal void FireShieldDepleted(CombatSimulation simulation, int index)
     {
         var character = simulation.PlayerTeam.Characters[index];
@@ -930,6 +952,9 @@ public sealed class BuffRuntime
             var triggerInterval = merged.Params is not null
                 ? ContentParameters.ReadInt(merged.Params, "triggerInterval", 0)
                 : 0;
+            var turnTriggerInterval = merged.Params is not null
+                ? ContentParameters.ReadInt(merged.Params, "turnTriggerInterval", 0)
+                : 0;
 
             var oncePerTurn = IsOncePerTurn(merged.Params);
             var maxPerTurn = merged.Params is not null ? ContentParameters.ReadInt(merged.Params, "maxPerTurn", 0) : 0;
@@ -960,15 +985,14 @@ public sealed class BuffRuntime
                     merged = new EffectRefDto { EffectId = merged.EffectId, Params = stripped.Count > 0 ? stripped : null };
                 }
             }
-            if (triggerInterval > 1 || oncePerTurn || oncePerWave || oncePerCombat || maxPerTurn > 0)
+            if (triggerInterval > 1 || turnTriggerInterval > 1 || oncePerTurn || oncePerWave || oncePerCombat || maxPerTurn > 0)
             {
                 // 间隔计数与次数门闩都在条件、目标与执行预算通过后原子登记：未实际触发的事件不消耗间隔。
                 _executor.ExecuteEffectRefWhen(merged, simulation, holder, targets, () =>
                 {
                     if (!instance.CanFireHook(limitKey, oncePerTurn, oncePerWave, oncePerCombat, maxPerTurn))
                         return false;
-                    if (triggerInterval > 1 &&
-                        !instance.AdvanceHookTriggerInterval(limitKey, triggerInterval))
+                    if (!instance.AdvanceHookTriggerIntervals(limitKey, triggerInterval, turnTriggerInterval))
                     {
                         return false;
                     }

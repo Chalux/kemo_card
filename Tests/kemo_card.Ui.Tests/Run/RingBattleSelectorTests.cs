@@ -27,9 +27,13 @@ public sealed class RingBattleSelectorTests
         Assert.That(story.RingBattlePools.Where(pool => pool.Battles.Any(entry => entry.BattleId == "awakening_brothers"))
             .Select(pool => pool.Ring), Is.EqualTo(new[] { 1 }));
         Assert.That(RingBattleSelector.Select(registry, "base-rogue", 1, 42).Id, Is.EqualTo("awakening_brothers"));
-        Assert.That(RingBattleSelector.Select(registry, "base-rogue", 2, 42).Id, Is.EqualTo("forest_black_bears"));
-        Assert.That(story.RingBattlePools.Where(pool => pool.Battles.Any(entry => entry.BattleId == "forest_black_bears"))
-            .Select(pool => pool.Ring), Is.EqualTo(new[] { 2 }));
+        var bosses = new[] { "season_spring", "season_summer", "season_autumn", "season_winter" };
+        var pool = story.RingBattlePools.Single(p => p.Ring == 2);
+        Assert.That(pool.Battles.Select(b => b.BattleId), Is.EquivalentTo(bosses));
+        Assert.That(pool.Battles.Select(b => b.Weight), Is.All.EqualTo(1));
+        Assert.That(Enumerable.Range(1, 100).Select(seed => RingBattleSelector.Select(registry, "base-rogue", 2, seed).Id)
+            .Distinct(), Is.EquivalentTo(bosses));
+        Assert.That(registry.Store.Battles.ContainsKey("forest_black_bears"), Is.True);
         Assert.That(RingBattleSelector.Select(registry, "base-rogue", 3, 42).Id, Is.EqualTo("undead_discovery"));
         Assert.That(story.RingBattlePools.Where(pool => pool.Battles.Any(entry => entry.BattleId == "undead_discovery"))
             .Select(pool => pool.Ring), Is.EqualTo(new[] { 3 }));

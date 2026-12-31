@@ -145,7 +145,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -200,7 +202,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -257,7 +261,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -344,7 +350,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -402,7 +410,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -484,7 +494,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -542,7 +554,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -601,7 +615,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -658,7 +674,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -714,7 +732,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -810,7 +830,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -873,7 +895,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -960,7 +984,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -1018,7 +1044,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -1149,7 +1177,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "slot.storm"
@@ -1270,7 +1300,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -1328,7 +1360,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -1391,7 +1425,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -1498,7 +1534,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.taunt"
@@ -1583,7 +1621,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -1779,7 +1819,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "slot.damage"
@@ -1886,7 +1928,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -1981,7 +2025,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -2041,7 +2087,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -2099,7 +2147,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -2339,7 +2389,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -2425,7 +2477,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -2484,7 +2538,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -2551,7 +2607,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -2610,7 +2668,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -2775,7 +2835,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -2842,7 +2904,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -2928,7 +2992,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -3080,7 +3146,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -3261,7 +3329,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -3323,7 +3393,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -3410,7 +3482,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -3468,7 +3542,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -3552,7 +3628,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -3636,7 +3714,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -3694,7 +3774,9 @@
       ],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -3781,7 +3863,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -3850,7 +3934,9 @@
       ],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -3936,7 +4022,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -4037,7 +4125,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "debuff",
@@ -4082,7 +4172,7 @@
       "onOrbTriggered": [
         {
           "effectId": "eta_p1_green_erosion",
-          "paramsJson": "{\"hookTargets\":\"randomEnemy\"}"
+          "paramsJson": "{\"hookTargets\":\"randomEnemy\",\"anyProducer\":true}"
         }
       ],
       "onOrbGranted": [],
@@ -4106,7 +4196,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -4168,7 +4260,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -4255,7 +4349,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -4324,7 +4420,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -4486,7 +4584,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -4581,7 +4681,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "debuff",
@@ -4655,7 +4757,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -4732,7 +4836,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -4812,7 +4918,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -4876,7 +4984,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -4940,7 +5050,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -4994,7 +5106,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "trait.follow_up"
@@ -5061,7 +5175,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -5130,7 +5246,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -5166,11 +5284,11 @@
       "onOrbTriggered": [
         {
           "effectId": "fh_p2_followup_stack",
-          "paramsJson": "{\"hookTargets\":\"self\"}"
+          "paramsJson": "{\"hookTargets\":\"self\",\"anyProducer\":true}"
         },
         {
           "effectId": "fh_p2_recolor_pegs",
-          "paramsJson": "{\"hookTargets\":\"self\"}"
+          "paramsJson": "{\"hookTargets\":\"self\",\"anyProducer\":true}"
         }
       ],
       "onOrbGranted": [],
@@ -5194,7 +5312,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -5283,7 +5403,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -5343,7 +5465,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -5445,7 +5569,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -5529,7 +5655,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "debuff"
@@ -5604,7 +5732,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "debuff",
@@ -5712,7 +5842,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -5772,7 +5904,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -5861,7 +5995,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -5926,7 +6062,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -5943,16 +6081,6 @@
     "duration": 2,
     "hidden": false,
     "modifiers": [
-      {
-        "attributeId": "Attack",
-        "operation": "Add",
-        "magnitude": {
-          "kind": "Scalar",
-          "scalar": -6,
-          "countElementAny": [],
-          "countRaceAny": []
-        }
-      },
       {
         "attributeId": "CardDamageTakenScale",
         "operation": "Add",
@@ -6003,7 +6131,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "debuff"
@@ -6080,7 +6210,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -6284,7 +6416,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -6345,7 +6479,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -6432,7 +6568,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -6500,7 +6638,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -6770,7 +6910,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -6826,7 +6968,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -6934,7 +7078,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -6994,7 +7140,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -7083,7 +7231,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -7149,7 +7299,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "paramsJson": "{\"synergySources\":[\"Yellow\"],\"synergyTargets\":[\"Red\"]}",
     "tags": [
@@ -7367,7 +7519,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -7430,7 +7584,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -7517,7 +7673,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -7579,7 +7737,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -7950,6 +8110,7 @@
   },
   {
     "id": "reinhardt_passive_p1",
+    "displayNameId": "buff.reinhardt_passive_p1.name",
     "descId": "buff.reinhardt_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
@@ -7997,7 +8158,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -8007,6 +8170,7 @@
   },
   {
     "id": "reinhardt_passive_p2",
+    "displayNameId": "buff.reinhardt_passive_p2.name",
     "descId": "buff.reinhardt_p2.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
@@ -8059,7 +8223,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -8068,6 +8234,7 @@
   },
   {
     "id": "reinhardt_passive_p3",
+    "displayNameId": "buff.reinhardt_passive_p3.name",
     "descId": "buff.reinhardt_p3.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
@@ -8137,7 +8304,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -8146,6 +8315,7 @@
   },
   {
     "id": "reinhardt_passive_p4",
+    "displayNameId": "buff.reinhardt_passive_p4.name",
     "descId": "buff.reinhardt_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
@@ -8331,7 +8501,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -8509,7 +8681,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -8687,7 +8861,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -8750,7 +8926,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -8829,7 +9007,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -8898,7 +9078,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -9036,7 +9218,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -9098,7 +9282,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -9185,7 +9371,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -9331,7 +9519,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "debuff",
@@ -9438,7 +9628,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive"
@@ -9695,7 +9887,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -9754,7 +9948,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -9841,7 +10037,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -9910,7 +10108,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -10006,17 +10206,18 @@
     "id": "vn_collapse_hp_stack",
     "displayNameId": "buff.vn_collapse_hp_stack.name",
     "descId": "buff.vn_collapse_hp_stack.desc",
-    "maxStacks": 2,
-    "stackRule": "Add",
+    "stackRule": "Replace",
     "durationType": "Turns",
-    "duration": 3,
+    "deferFirstTurnEnd": false,
+    "duration": 2,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "HealPower",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 4,
+          "scalar": 6,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -10024,6 +10225,47 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
     "tags": []
   },
   {
@@ -10032,13 +10274,15 @@
     "descId": "buff.vn_domain_aura.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "DamageTakenScale",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": -0.2,
+          "scalar": -0.25,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -10048,7 +10292,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.3,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -10061,6 +10305,47 @@
       }
     ],
     "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
     "tags": [
       "buff.domain",
       "buff.undispellable"
@@ -10095,14 +10380,16 @@
     "descId": "buff.vn_merge_sort_aura.desc",
     "stackRule": "Replace",
     "durationType": "Turns",
+    "deferFirstTurnEnd": false,
     "duration": 2,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "Attack",
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 6,
+          "scalar": 8,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -10112,7 +10399,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 0.2,
+          "scalar": 0.5,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -10120,6 +10407,48 @@
     ],
     "conditions": [],
     "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
     "tags": []
   },
   {
@@ -10223,6 +10552,8 @@
     "descId": "buff.von_neumann_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -10248,8 +10579,8 @@
       "onAnyAllyActiveSkillCast": [],
       "onAnyAllyCardSettled": [
         {
-          "effectId": "vn_p1_second_card_heal",
-          "paramsJson": "{\"oncePerTurn\":true}"
+          "effectId": "vn_p1_apply_card_dmg",
+          "paramsJson": "{\"turnTriggerInterval\":3,\"maxPerTurn\":2,\"hookTargets\":\"allies\"}"
         }
       ],
       "onAnyAllyCounterattack": [],
@@ -10268,7 +10599,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -10281,6 +10614,8 @@
     "descId": "buff.von_neumann_p2.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [
       {
         "attributeId": "TeamBaseBallsBonus",
@@ -10296,157 +10631,10 @@
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
-      "onApply": [],
-      "onTurnStart": [],
-      "onTurnEnd": [],
-      "onStackChanged": [],
-      "onRemove": [],
-      "onWaveStart": [
-        {
-          "effectId": "vn_p2_perm_peg",
-          "paramsJson": "{\"hookTargets\":\"self\"}"
-        }
-      ],
-      "onActiveSkillCast": [],
-      "onSlotCardPlayed": [],
-      "onSlotChargeTriggered": [],
-      "onEnemyEntered": [],
-      "onCardSettled": [],
-      "onOrbAutoTriggered": [],
-      "onStarburst": [],
-      "onShieldDepleted": [],
-      "onOrbTriggered": [],
-      "onOrbGranted": [],
-      "onDamaged": [],
-      "onBeforeFatalDamage": [],
-      "onAnyAllyActiveSkillCast": [],
-      "onAnyAllyCardSettled": [],
-      "onAnyAllyCounterattack": [],
-      "onAnyAllyShieldGained": [],
-      "onDebuffAppliedToEnemy": [],
-      "onEnemyKilled": [],
-      "onBeforeMarbleAttackSettle": [],
-      "onMarbleSettled": [],
-      "onMarbleBallSettled": [],
-      "onMarbleLaunched": [],
-      "onCSkillSettled": [],
-      "onCardDiscarded": [],
-      "onMarbleCountMilestone": [],
-      "onMarblePhaseStart": [],
-      "onMarbleChainTriggered": [],
-      "onChargePegTriggered": [],
-      "onDestructionTriggered": [],
-      "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
-    },
-    "tags": [
-      "buff.passive",
-      "buff.undispellable"
-    ]
-  },
-  {
-    "id": "von_neumann_passive_p3",
-    "displayNameId": "buff.von_neumann_passive_p3.name",
-    "descId": "buff.von_neumann_p3.desc",
-    "stackRule": "Replace",
-    "durationType": "Permanent",
-    "modifiers": [],
-    "conditions": [],
-    "chainElementInject": [],
-    "hooks": {
-      "onApply": [],
-      "onTurnStart": [
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Human\"]}}}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Academic\"]}}}}"
-        }
-      ],
-      "onTurnEnd": [],
-      "onStackChanged": [],
-      "onRemove": [],
-      "onWaveStart": [
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"self\":true}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Human\"]}}}}"
-        },
-        {
-          "effectId": "gain_skill_counter",
-          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Academic\"]}}}}"
-        }
-      ],
-      "onActiveSkillCast": [],
-      "onSlotCardPlayed": [],
-      "onSlotChargeTriggered": [],
-      "onEnemyEntered": [],
-      "onCardSettled": [],
-      "onOrbAutoTriggered": [],
-      "onStarburst": [],
-      "onShieldDepleted": [],
-      "onOrbTriggered": [],
-      "onOrbGranted": [],
-      "onDamaged": [],
-      "onBeforeFatalDamage": [],
-      "onAnyAllyActiveSkillCast": [],
-      "onAnyAllyCardSettled": [],
-      "onAnyAllyCounterattack": [],
-      "onAnyAllyShieldGained": [],
-      "onDebuffAppliedToEnemy": [],
-      "onEnemyKilled": [],
-      "onBeforeMarbleAttackSettle": [],
-      "onMarbleSettled": [],
-      "onMarbleBallSettled": [],
-      "onMarbleLaunched": [],
-      "onCSkillSettled": [],
-      "onCardDiscarded": [],
-      "onMarbleCountMilestone": [],
-      "onMarblePhaseStart": [],
-      "onMarbleChainTriggered": [],
-      "onChargePegTriggered": [],
-      "onDestructionTriggered": [],
-      "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
-    },
-    "tags": [
-      "buff.passive",
-      "buff.undispellable"
-    ]
-  },
-  {
-    "id": "von_neumann_passive_p4",
-    "displayNameId": "buff.von_neumann_passive_p4.name",
-    "descId": "buff.von_neumann_p4.desc",
-    "stackRule": "Replace",
-    "durationType": "Permanent",
-    "modifiers": [],
-    "conditions": [],
-    "chainElementInject": [],
-    "hooks": {
       "onApply": [
         {
-          "effectId": "vn_p4_apply_base"
-        },
-        {
-          "effectId": "vn_p4_apply_mech"
+          "effectId": "vn_p2_apply_team_aura",
+          "paramsJson": "{\"hookTargets\":\"allies\"}"
         }
       ],
       "onTurnStart": [],
@@ -10484,7 +10672,162 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "von_neumann_passive_p3",
+    "displayNameId": "buff.von_neumann_passive_p3.name",
+    "descId": "buff.von_neumann_p3.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Human\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Academic\"]}}}}"
+        }
+      ],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Red\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Human\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Academic\"]}}}}"
+        }
+      ],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": [
+      "buff.passive",
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "von_neumann_passive_p4",
+    "displayNameId": "buff.von_neumann_passive_p4.name",
+    "descId": "buff.von_neumann_p4.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [
+        {
+          "effectId": "vn_p4_apply_count_card_dmg",
+          "paramsJson": "{\"hookTargets\":\"allies\"}"
+        }
+      ],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -10566,7 +10909,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -10737,7 +11082,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -10798,7 +11145,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -10885,7 +11234,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -10963,7 +11314,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -11113,7 +11466,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -11172,7 +11527,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -11255,7 +11612,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -11313,7 +11672,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -11400,7 +11761,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -11462,7 +11825,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -11682,7 +12047,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active",
@@ -11791,7 +12158,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active",
@@ -11903,7 +12272,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -11966,7 +12337,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12045,7 +12418,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12107,7 +12482,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12160,7 +12537,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12213,7 +12592,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12266,7 +12647,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12319,7 +12702,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12407,7 +12792,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12494,7 +12881,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12562,7 +12951,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12615,7 +13006,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12668,7 +13061,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12721,7 +13116,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12774,7 +13171,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12787,6 +13186,8 @@
     "descId": "buff.paganini_p1.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
@@ -12827,7 +13228,17 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": [
+        {
+          "effectId": "pg_p1_d2"
+        },
+        {
+          "effectId": "pg_p1_d3",
+          "paramsJson": "{\"oncePerTurn\":true}"
+        }
+      ]
     },
     "tags": [
       "buff.passive",
@@ -12840,12 +13251,19 @@
     "descId": "buff.paganini_p2.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "pg_p2_inc_decresc",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
@@ -12863,7 +13281,12 @@
       "onDamaged": [],
       "onBeforeFatalDamage": [],
       "onAnyAllyActiveSkillCast": [],
-      "onAnyAllyCardSettled": [],
+      "onAnyAllyCardSettled": [
+        {
+          "effectId": "pg_p2_repeat_d3",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        }
+      ],
       "onAnyAllyCounterattack": [],
       "onAnyAllyShieldGained": [],
       "onDebuffAppliedToEnemy": [],
@@ -12880,7 +13303,14 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [
+        {
+          "effectId": "pg_p2_inc_decresc",
+          "paramsJson": "{\"hookTargets\":\"self\"}"
+        }
+      ],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12893,16 +13323,52 @@
     "descId": "buff.paganini_p3.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
       "onApply": [],
-      "onTurnStart": [],
+      "onTurnStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"turnInterval\":8,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Melody\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"turnInterval\":8,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Demon\"]}}}}"
+        }
+      ],
       "onTurnEnd": [],
       "onStackChanged": [],
       "onRemove": [],
-      "onWaveStart": [],
+      "onWaveStart": [
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":2,\"targetFilter\":{\"self\":true}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"elementAny\":[\"Blue\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Melody\"]}}}}"
+        },
+        {
+          "effectId": "gain_skill_counter",
+          "paramsJson": "{\"amount\":1,\"targetFilter\":{\"excludeSelf\":true,\"condition\":{\"kind\":\"IdentityMatch\",\"params\":{\"raceAny\":[\"Demon\"]}}}}"
+        }
+      ],
       "onActiveSkillCast": [],
       "onSlotCardPlayed": [],
       "onSlotChargeTriggered": [],
@@ -12933,7 +13399,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -12946,11 +13414,18 @@
     "descId": "buff.paganini_p4.desc",
     "stackRule": "Replace",
     "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
     "modifiers": [],
     "conditions": [],
     "chainElementInject": [],
     "hooks": {
-      "onApply": [],
+      "onApply": [
+        {
+          "effectId": "pg_p4_apply_aura",
+          "paramsJson": "{\"hookTargets\":\"allies\"}"
+        }
+      ],
       "onTurnStart": [],
       "onTurnEnd": [],
       "onStackChanged": [],
@@ -12986,7 +13461,14 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": [
+        {
+          "effectId": "pg_p4_na_up",
+          "paramsJson": "{\"hookTargets\":\"allies\"}"
+        }
+      ]
     },
     "tags": [
       "buff.passive",
@@ -13057,7 +13539,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13121,7 +13605,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13210,7 +13696,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13274,7 +13762,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13336,7 +13826,9 @@
           "paramsJson": "{\"oncePerTurn\":true}"
         }
       ],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13397,7 +13889,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13484,7 +13978,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13547,7 +14043,9 @@
           "paramsJson": "{\"limitKey\":\"dracula_p4_shield\",\"maxPerTurn\":2}"
         }
       ],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "paramsJson": "{\"maxStacksOverrideBuffId\":\"dracula_crimson_pact\",\"maxStacksOverride\":10}",
     "tags": [
@@ -13606,7 +14104,9 @@
       ],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13664,7 +14164,9 @@
       ],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13751,7 +14253,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13815,7 +14319,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13868,7 +14374,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13921,7 +14429,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -13974,7 +14484,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14027,7 +14539,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14091,7 +14605,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14148,7 +14664,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14235,7 +14753,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14292,7 +14812,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14345,7 +14867,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14398,7 +14922,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14451,7 +14977,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14504,7 +15032,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14566,7 +15096,9 @@
           "effectId": "morpheus_p1_break_charge",
           "paramsJson": "{\"oncePerTurn\":true}"
         }
-      ]
+      ],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14624,7 +15156,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14711,7 +15245,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14773,7 +15309,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -14851,6 +15389,16 @@
     "duration": 2,
     "modifiers": [
       {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
         "attributeId": "SkillDamageDealtScale",
         "operation": "Add",
         "magnitude": {
@@ -14918,7 +15466,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -14981,7 +15531,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -15043,7 +15595,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "paramsJson": "{\"cycleValues\":[3,5,6]}",
     "tags": []
@@ -15126,7 +15680,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -15193,7 +15749,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -15256,7 +15814,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -15312,7 +15872,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -15454,7 +16016,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -15536,7 +16100,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -16217,7 +16783,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -16323,7 +16891,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -16469,7 +17039,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.active"
@@ -16596,7 +17168,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -16683,7 +17257,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -16805,7 +17381,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -16900,7 +17478,7 @@
         "operation": "Add",
         "magnitude": {
           "kind": "Scalar",
-          "scalar": 3,
+          "scalar": 4,
           "countElementAny": [],
           "countRaceAny": []
         }
@@ -17056,7 +17634,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "debuff",
@@ -17124,7 +17704,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17193,7 +17775,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17267,7 +17851,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17329,7 +17915,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17387,7 +17975,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17452,7 +18042,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17516,7 +18108,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17580,7 +18174,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.undispellable"
@@ -17660,7 +18256,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -17731,7 +18329,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": [
       "buff.passive",
@@ -17798,7 +18398,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17809,7 +18411,7 @@
     "stackRule": "Replace",
     "durationType": "Turns",
     "deferFirstTurnEnd": false,
-    "duration": 3,
+    "duration": 4,
     "hidden": false,
     "modifiers": [
       {
@@ -17862,7 +18464,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17920,7 +18524,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -17985,7 +18591,9 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
   },
@@ -18049,8 +18657,689 @@
       "onChargePegTriggered": [],
       "onDestructionTriggered": [],
       "onHealDestructionTriggered": [],
-      "onAnyAllyShieldDepleted": []
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
     },
     "tags": []
+  },
+  {
+    "id": "pg_sonata_atk_all",
+    "displayNameId": "buff.pg_sonata_atk_all.name",
+    "descId": "buff.pg_sonata_atk_all.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 3,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 12,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": []
+  },
+  {
+    "id": "pg_active_atk_all",
+    "displayNameId": "buff.pg_active_atk_all.name",
+    "descId": "buff.pg_active_atk_all.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 2,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 8,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": []
+  },
+  {
+    "id": "pg_c_hp_boost",
+    "displayNameId": "buff.pg_c_hp_boost.name",
+    "descId": "buff.pg_c_hp_boost.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "HealPower",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "Amount",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": []
+  },
+  {
+    "id": "pg_p4_aura_all",
+    "displayNameId": "buff.pg_p4_aura_all.name",
+    "descId": "buff.pg_p4_aura_all.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "HealPower",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 4,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": [
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "pg_p4_na_buff",
+    "displayNameId": "buff.pg_p4_na_buff.name",
+    "descId": "buff.pg_p4_na_buff.desc",
+    "maxStacks": 2,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "NormalAttackDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": []
+  },
+  {
+    "id": "vn_c_hp_boost",
+    "displayNameId": "buff.vn_c_hp_boost.name",
+    "descId": "buff.vn_c_hp_boost.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "HealPower",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "Amount",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": []
+  },
+  {
+    "id": "vn_p1_card_dmg",
+    "displayNameId": "buff.vn_p1_card_dmg.name",
+    "descId": "buff.vn_p1_card_dmg.desc",
+    "maxStacks": 2,
+    "stackRule": "Add",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "CardDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 0.25,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": []
+  },
+  {
+    "id": "vn_p2_team_aura",
+    "displayNameId": "buff.vn_p2_team_aura.name",
+    "descId": "buff.vn_p2_team_aura.desc",
+    "stackRule": "Replace",
+    "durationType": "Permanent",
+    "deferFirstTurnEnd": false,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 6,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      },
+      {
+        "attributeId": "HealPower",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": 6,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": [
+      "buff.undispellable"
+    ]
+  },
+  {
+    "id": "vn_p4_count_card_dmg",
+    "displayNameId": "buff.vn_p4_count_card_dmg.name",
+    "descId": "buff.vn_p4_count_card_dmg.desc",
+    "stackRule": "Replace",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": false,
+    "duration": 1,
+    "hidden": false,
+    "modifiers": [
+      {
+        "attributeId": "CardDamageDealtScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "SetByCaller",
+          "callerName": "amount",
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "applyScope": "AllAllies",
+    "hooks": {
+      "onApply": [],
+      "onTurnStart": [],
+      "onTurnEnd": [],
+      "onStackChanged": [],
+      "onRemove": [],
+      "onWaveStart": [],
+      "onActiveSkillCast": [],
+      "onSlotCardPlayed": [],
+      "onSlotChargeTriggered": [],
+      "onEnemyEntered": [],
+      "onCardSettled": [],
+      "onOrbAutoTriggered": [],
+      "onStarburst": [],
+      "onShieldDepleted": [],
+      "onOrbTriggered": [],
+      "onOrbGranted": [],
+      "onDamaged": [],
+      "onBeforeFatalDamage": [],
+      "onAnyAllyActiveSkillCast": [],
+      "onAnyAllyCardSettled": [],
+      "onAnyAllyCounterattack": [],
+      "onAnyAllyShieldGained": [],
+      "onDebuffAppliedToEnemy": [],
+      "onEnemyKilled": [],
+      "onBeforeMarbleAttackSettle": [],
+      "onMarbleSettled": [],
+      "onMarbleBallSettled": [],
+      "onMarbleLaunched": [],
+      "onCSkillSettled": [],
+      "onCardDiscarded": [],
+      "onMarbleCountMilestone": [],
+      "onMarblePhaseStart": [],
+      "onMarbleChainTriggered": [],
+      "onChargePegTriggered": [],
+      "onDestructionTriggered": [],
+      "onHealDestructionTriggered": [],
+      "onAnyAllyShieldDepleted": [],
+      "onDecrescendoReset": [],
+      "onDecrescendoReached": []
+    },
+    "tags": []
+  },
+  {
+    "id": "season_guard",
+    "displayNameId": "buff.season_guard.name",
+    "descId": "buff.season_guard.desc",
+    "maxStacks": 1,
+    "stackRule": "Refresh",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": true,
+    "duration": 3,
+    "modifiers": [
+      {
+        "attributeId": "NormalAttackDamageTakenScale",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": -0.5,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "buff"
+    ]
+  },
+  {
+    "id": "season_weaken",
+    "displayNameId": "buff.season_weaken.name",
+    "descId": "buff.season_weaken.desc",
+    "maxStacks": 1,
+    "stackRule": "Refresh",
+    "durationType": "Turns",
+    "deferFirstTurnEnd": true,
+    "duration": 2,
+    "modifiers": [
+      {
+        "attributeId": "Attack",
+        "operation": "Add",
+        "magnitude": {
+          "kind": "Scalar",
+          "scalar": -6,
+          "countElementAny": [],
+          "countRaceAny": []
+        }
+      }
+    ],
+    "conditions": [],
+    "chainElementInject": [],
+    "tags": [
+      "debuff"
+    ]
   }
 ]

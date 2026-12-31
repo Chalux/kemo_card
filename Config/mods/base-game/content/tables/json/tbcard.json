@@ -101,8 +101,8 @@
     "role": "Support",
     "isExclusive": true,
     "cardType": "Support",
-    "targetSide": "Self",
-    "targetScope": "Self",
+    "targetSide": "Ally",
+    "targetScope": "Team",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
@@ -1115,7 +1115,7 @@
     ],
     "role": "Attack",
     "isExclusive": true,
-    "cardType": "Magical",
+    "cardType": "Physics",
     "targetSide": "Enemy",
     "targetScope": "All",
     "targetCount": 1,
@@ -1487,16 +1487,16 @@
     "displayNameId": "card.perseus_hero_blade.name",
     "element": 4,
     "costType": "Energy",
-    "cost": 1,
+    "cost": 2,
     "baseValue": 0,
     "skillRefs": [
       {
         "skillId": "perseus_hero_blade"
       }
     ],
-    "role": "Attack",
+    "role": "Support",
     "isExclusive": true,
-    "cardType": "Physics",
+    "cardType": "Healing",
     "targetSide": "Enemy",
     "targetScope": "Single",
     "targetCount": 1,
@@ -1507,7 +1507,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
     },
     "costModifiers": []
   },
@@ -1523,7 +1523,7 @@
         "skillId": "perseus_mirror_gaze"
       }
     ],
-    "role": "Attack",
+    "role": "Support",
     "isExclusive": true,
     "cardType": "Weak",
     "targetSide": "Enemy",
@@ -1536,7 +1536,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
     },
     "costModifiers": []
   },
@@ -1552,9 +1552,9 @@
         "skillId": "perseus_serpent_slayer"
       }
     ],
-    "role": "Attack",
+    "role": "Support",
     "isExclusive": true,
-    "cardType": "Physics",
+    "cardType": "Support",
     "targetSide": "Enemy",
     "targetScope": "Single",
     "targetCount": 1,
@@ -1565,7 +1565,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"Attack\":2,\"MaxHealth\":20}"
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
     },
     "costModifiers": []
   },
@@ -1581,7 +1581,7 @@
         "skillId": "perseus_winged_hunt"
       }
     ],
-    "role": "Attack",
+    "role": "Support",
     "isExclusive": true,
     "cardType": "Support",
     "targetSide": "Self",
@@ -1594,7 +1594,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":40}"
+      "attributes": "{\"MaxHealth\":30,\"HealPower\":1}"
     },
     "costModifiers": []
   },
@@ -1610,9 +1610,9 @@
         "skillId": "reinhardt_azure_voyage"
       }
     ],
-    "role": "Attack",
+    "role": "Defense",
     "isExclusive": true,
-    "cardType": "Support",
+    "cardType": "Guard",
     "targetSide": "Self",
     "targetScope": "Self",
     "targetCount": 1,
@@ -1623,7 +1623,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":40}"
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
     },
     "costModifiers": []
   },
@@ -1639,7 +1639,7 @@
         "skillId": "reinhardt_black_ship_treasure"
       }
     ],
-    "role": "Attack",
+    "role": "Defense",
     "isExclusive": true,
     "cardType": "Support",
     "targetSide": "Self",
@@ -1652,7 +1652,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
     },
     "costModifiers": []
   },
@@ -1668,9 +1668,9 @@
         "skillId": "reinhardt_howling_onslaught"
       }
     ],
-    "role": "Attack",
+    "role": "Defense",
     "isExclusive": true,
-    "cardType": "Weak",
+    "cardType": "Guard",
     "targetSide": "Enemy",
     "targetScope": "All",
     "targetCount": 1,
@@ -1682,7 +1682,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":30,\"Attack\":1}"
+      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
     },
     "costModifiers": []
   },
@@ -1698,7 +1698,7 @@
         "skillId": "reinhardt_radiant_blade"
       }
     ],
-    "role": "Attack",
+    "role": "Defense",
     "isExclusive": true,
     "cardType": "Physics",
     "targetSide": "Enemy",
@@ -1712,7 +1712,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":30,\"Attack\":1}"
+      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
     },
     "costModifiers": []
   },
@@ -1833,7 +1833,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":40}"
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
     },
     "costModifiers": [
       {
@@ -1975,9 +1975,9 @@
         "skillId": "turing_algorithm_alpha"
       }
     ],
-    "role": "Attack",
+    "role": "Defense",
     "isExclusive": true,
-    "cardType": "Support",
+    "cardType": "Guard",
     "targetSide": "Self",
     "targetScope": "Self",
     "targetCount": 1,
@@ -1987,7 +1987,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":40}"
+      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
     },
     "costModifiers": []
   },
@@ -2003,7 +2003,7 @@
         "skillId": "turing_limit_energy_solution"
       }
     ],
-    "role": "Attack",
+    "role": "Defense",
     "isExclusive": true,
     "cardType": "Weak",
     "targetSide": "Enemy",
@@ -2016,7 +2016,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":40}"
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
     },
     "costModifiers": []
   },
@@ -2032,7 +2032,7 @@
         "skillId": "turing_machine_shift"
       }
     ],
-    "role": "Attack",
+    "role": "Defense",
     "isExclusive": true,
     "cardType": "Physics",
     "targetSide": "Enemy",
@@ -2061,7 +2061,7 @@
         "skillId": "turing_mechanical_origin"
       }
     ],
-    "role": "Attack",
+    "role": "Defense",
     "isExclusive": true,
     "cardType": "Weak",
     "targetSide": "Enemy",
@@ -2120,9 +2120,9 @@
     ],
     "role": "Support",
     "isExclusive": true,
-    "cardType": "Physics",
-    "targetSide": "Enemy",
-    "targetScope": "Single",
+    "cardType": "Healing",
+    "targetSide": "Ally",
+    "targetScope": "Team",
     "targetCount": 1,
     "retargetPolicy": "RandomLegal",
     "tags": [
@@ -2140,7 +2140,7 @@
     "displayNameId": "card.von_neumann_merge_sort.name",
     "element": 1,
     "costType": "Energy",
-    "cost": 2,
+    "cost": 3,
     "baseValue": 30,
     "skillRefs": [
       {
@@ -2149,9 +2149,9 @@
     ],
     "role": "Support",
     "isExclusive": true,
-    "cardType": "Healing",
-    "targetSide": "Ally",
-    "targetScope": "Team",
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
     "targetCount": 1,
     "tags": [
       "exclusive"
@@ -2216,7 +2216,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":1,\"Defense\":1}"
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
     },
     "costModifiers": []
   },
@@ -2234,7 +2234,7 @@
     ],
     "role": "Defense",
     "isExclusive": true,
-    "cardType": "Guard",
+    "cardType": "Support",
     "targetSide": "Self",
     "targetScope": "Self",
     "targetCount": 1,
@@ -2303,52 +2303,23 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
     },
     "costModifiers": []
   },
   {
     "id": "xuanyu_aerial_patrol",
     "displayNameId": "card.xuanyu_aerial_patrol.name",
-    "element": 1,
+    "element": 4,
     "costType": "Energy",
-    "cost": 1,
+    "cost": 3,
     "baseValue": 0,
     "skillRefs": [
       {
         "skillId": "xuanyu_aerial_patrol"
       }
     ],
-    "role": "Attack",
-    "isExclusive": true,
-    "cardType": "Guard",
-    "targetSide": "Self",
-    "targetScope": "Self",
-    "targetCount": 1,
-    "retargetPolicy": "Default",
-    "tags": [
-      "exclusive"
-    ],
-    "rarity": "Exclusive",
-    "playConditions": [],
-    "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":1,\"Defense\":1}"
-    },
-    "costModifiers": []
-  },
-  {
-    "id": "xuanyu_feather_shed",
-    "displayNameId": "card.xuanyu_feather_shed.name",
-    "element": 1,
-    "costType": "Energy",
-    "cost": 1,
-    "baseValue": 0,
-    "skillRefs": [
-      {
-        "skillId": "xuanyu_feather_shed"
-      }
-    ],
-    "role": "Attack",
+    "role": "Support",
     "isExclusive": true,
     "cardType": "Support",
     "targetSide": "Self",
@@ -2361,14 +2332,43 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":1,\"Defense\":1}"
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
+    },
+    "costModifiers": []
+  },
+  {
+    "id": "xuanyu_feather_shed",
+    "displayNameId": "card.xuanyu_feather_shed.name",
+    "element": 4,
+    "costType": "Energy",
+    "cost": 1,
+    "baseValue": 0,
+    "skillRefs": [
+      {
+        "skillId": "xuanyu_feather_shed"
+      }
+    ],
+    "role": "Support",
+    "isExclusive": true,
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
+    "targetCount": 1,
+    "retargetPolicy": "Default",
+    "tags": [
+      "exclusive"
+    ],
+    "rarity": "Exclusive",
+    "playConditions": [],
+    "stats": {
+      "attributes": "{\"MaxHealth\":30,\"HealPower\":1}"
     },
     "costModifiers": []
   },
   {
     "id": "xuanyu_tempest_echo",
     "displayNameId": "card.xuanyu_tempest_echo.name",
-    "element": 1,
+    "element": 4,
     "costType": "Energy",
     "cost": 2,
     "baseValue": 0,
@@ -2377,7 +2377,7 @@
         "skillId": "xuanyu_tempest_echo"
       }
     ],
-    "role": "Attack",
+    "role": "Support",
     "isExclusive": true,
     "cardType": "Weak",
     "targetSide": "Enemy",
@@ -2390,14 +2390,14 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
     },
     "costModifiers": []
   },
   {
     "id": "xuanyu_thunder_raid",
     "displayNameId": "card.xuanyu_thunder_raid.name",
-    "element": 1,
+    "element": 4,
     "costType": "Energy",
     "cost": 2,
     "baseValue": 0,
@@ -2406,9 +2406,9 @@
         "skillId": "xuanyu_thunder_raid"
       }
     ],
-    "role": "Attack",
+    "role": "Support",
     "isExclusive": true,
-    "cardType": "Physics",
+    "cardType": "Healing",
     "targetSide": "Enemy",
     "targetScope": "Single",
     "targetCount": 1,
@@ -2419,7 +2419,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
+      "attributes": "{\"MaxHealth\":20,\"HealPower\":2}"
     },
     "costModifiers": []
   },
@@ -2467,7 +2467,7 @@
     ],
     "role": "Defense",
     "isExclusive": true,
-    "cardType": "Magical",
+    "cardType": "Physics",
     "targetSide": "Enemy",
     "targetScope": "All",
     "targetCount": 1,
@@ -2479,7 +2479,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
     },
     "costModifiers": []
   },
@@ -2509,7 +2509,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":30,\"Attack\":1}"
+      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
     },
     "costModifiers": []
   },
@@ -2527,7 +2527,7 @@
     ],
     "role": "Defense",
     "isExclusive": true,
-    "cardType": "Magical",
+    "cardType": "Physics",
     "targetSide": "Enemy",
     "targetScope": "Single",
     "targetCount": 1,
@@ -2539,7 +2539,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":20,\"Attack\":2}"
+      "attributes": "{\"MaxHealth\":20,\"Defense\":2}"
     },
     "costModifiers": []
   },
@@ -2568,7 +2568,7 @@
     "rarity": "Exclusive",
     "playConditions": [],
     "stats": {
-      "attributes": "{\"MaxHealth\":40}"
+      "attributes": "{\"MaxHealth\":30,\"Defense\":1}"
     },
     "costModifiers": []
   },
@@ -2925,7 +2925,7 @@
     "displayNameId": "card.paganini_devil_sonata.name",
     "element": 2,
     "costType": "Energy",
-    "cost": 2,
+    "cost": 4,
     "baseValue": 0,
     "skillRefs": [
       {
@@ -2934,9 +2934,9 @@
     ],
     "role": "Support",
     "isExclusive": true,
-    "cardType": "Weak",
-    "targetSide": "Enemy",
-    "targetScope": "Single",
+    "cardType": "Support",
+    "targetSide": "Self",
+    "targetScope": "Self",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
@@ -2992,9 +2992,9 @@
     ],
     "role": "Support",
     "isExclusive": true,
-    "cardType": "Support",
-    "targetSide": "Self",
-    "targetScope": "Self",
+    "cardType": "Healing",
+    "targetSide": "Ally",
+    "targetScope": "Team",
     "targetCount": 1,
     "retargetPolicy": "Default",
     "tags": [
@@ -3456,7 +3456,7 @@
     ],
     "role": "Support",
     "isExclusive": true,
-    "cardType": "Support",
+    "cardType": "Healing",
     "targetSide": "Self",
     "targetScope": "Self",
     "targetCount": 1,

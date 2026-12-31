@@ -34,6 +34,7 @@ public static class BuiltinKeywords
         catalog.Register(new KeywordEntry("void", "KW_VOID_TITLE", "KW_VOID_DESC"));
         catalog.Register(new KeywordEntry("ghost", "KW_GHOST_TITLE", "KW_GHOST_DESC"));
         catalog.Register(new KeywordEntry("peg_spawn", "KW_PEG_SPAWN_TITLE", "KW_PEG_SPAWN_DESC"));
+        catalog.Register(new KeywordEntry("absorb_pegs", "KW_ABSORB_PEGS_TITLE", "KW_ABSORB_PEGS_DESC"));
         catalog.Register(new KeywordEntry("peg_growth", "KW_PEG_GROWTH_TITLE", "KW_PEG_GROWTH_DESC"));
         catalog.Register(new KeywordEntry("orb", "KW_ORB_TITLE", "KW_ORB_DESC"));
         catalog.Register(new KeywordEntry("orb_element", "KW_ORB_ELEMENT_TITLE", "KW_ORB_ELEMENT_DESC"));
@@ -60,5 +61,6 @@ public static class BuiltinKeywords
         catalog.Register(new KeywordEntry("terminus", "KW_TERMINUS_TITLE", "KW_TERMINUS_DESC"));
         catalog.Register(new KeywordEntry("magazine", "KW_MAGAZINE_TITLE", "KW_MAGAZINE_DESC"));
         catalog.Register(new KeywordEntry("synergy", "KW_SYNERGY_TITLE", "KW_SYNERGY_DESC"));
+        catalog.Register(new KeywordEntry("overdrive_destruction", "KW_OVERDRIVE_DESTRUCTION_TITLE", "KW_OVERDRIVE_DESTRUCTION_DESC"));
     }
 }

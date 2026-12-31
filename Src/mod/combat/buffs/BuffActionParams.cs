@@ -88,26 +88,45 @@ internal static class BuffActionParams
         return instanceParams;
     }
 
-    /// <summary>ApplyBuff 的 amount 按来源本回合出牌数 / 最近实际弃牌数取快照。</summary>
+    /// <summary>ApplyBuff 的 amount 按来源本回合出牌数 / 最近实际弃牌数 / 上回合总 Count 取快照。</summary>
     public static Dictionary<string, object>? BuildScaledInstanceParams(
         CombatSimulation simulation,
         CombatTargetRef source,
         IReadOnlyDictionary<string, object> parameters,
         params string[] controlKeys)
     {
-        var instanceParams = BuildInstanceParams(parameters, [.. controlKeys, "amountPerPlayedCard", "amountPerDiscard"]);
-        if (!parameters.ContainsKey("amountPerPlayedCard") && !parameters.ContainsKey("amountPerDiscard"))
+        var instanceParams = BuildInstanceParams(
+            parameters,
+            [.. controlKeys, "amountPerPlayedCard", "amountPerDiscard", "amountPerLastTurnTotalCount", "amountFloorSource", "amountCap", "skipIfAmountZero"]);
+        var hasLastTurnCount = parameters.ContainsKey("amountPerLastTurnTotalCount");
+        if (!parameters.ContainsKey("amountPerPlayedCard") && !parameters.ContainsKey("amountPerDiscard") && !hasLastTurnCount)
             return instanceParams;
 
         var count = source.Side == ECombatSide.Player && source.Index >= 0
             ? simulation.CountCardsPlayedThisTurn(source.Index, 0) : 0;
+        var lastTurnCount = hasLastTurnCount
+            ? (IsTrueFlag(parameters, "amountFloorSource")
+                ? MathF.Floor((float)simulation.LastTurnTotalMarbleCount)
+                : (float)simulation.LastTurnTotalMarbleCount)
+            : 0f;
         var amount = ContentParameters.ReadFloat(parameters, "amount", 0f) +
             ContentParameters.ReadFloat(parameters, "amountPerPlayedCard", 0f) * count +
-            ContentParameters.ReadFloat(parameters, "amountPerDiscard", 0f) * simulation.LastDiscardCount;
+            ContentParameters.ReadFloat(parameters, "amountPerDiscard", 0f) * simulation.LastDiscardCount +
+            ContentParameters.ReadFloat(parameters, "amountPerLastTurnTotalCount", 0f) * lastTurnCount;
+        var cap = ContentParameters.ReadFloat(parameters, "amountCap", 0f);
+        if (cap > 0f && amount > cap)
+            amount = cap;
+        if (!float.IsFinite(amount) || amount < 0f && hasLastTurnCount)
+            amount = 0f;
         instanceParams ??= new Dictionary<string, object>(StringComparer.Ordinal);
         instanceParams["amount"] = float.IsFinite(amount) ? amount : 0f;
+        instanceParams["Amount"] = instanceParams["amount"];
         return instanceParams;
     }
+
+    private static bool IsTrueFlag(IReadOnlyDictionary<string, object> parameters, string key) =>
+        parameters.TryGetValue(key, out var raw) && raw is not null &&
+        (raw is bool flag ? flag : string.Equals(raw.ToString(), "true", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// 取字符串列表参数（如 <c>params.withTags</c>）：支持 JSON 数组与内存集合两种形态；

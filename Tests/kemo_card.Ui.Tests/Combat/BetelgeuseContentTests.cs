@@ -222,20 +222,20 @@ public sealed class BetelgeuseContentTests
         var attacker = new CombatTargetRef(ECombatSide.Enemy, 0);
 
         sim.Buffs.FireOnDamagedHits(sim, 0, 1, attacker);
-        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(276f),
-            "16 + 200% * 4 Defense = 24 counter damage to the attacker");
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(280f),
+            "5 * 4 Defense = 20 counter damage to the attacker");
         Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(1));
         Assert.That(sim.Orbs.Queue.Orbs[0].OrbTypeId, Is.EqualTo("red"));
 
         // Same turn second hit is blocked by oncePerTurn on the whole ChainEffects payload.
         sim.Buffs.FireOnDamagedHits(sim, 0, 1, attacker);
-        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(276f));
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(280f));
         Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(1));
 
         // Next turn resets the once-per-turn gate.
         sim.Buffs.FireTurnStart(sim);
         sim.Buffs.FireOnDamagedHits(sim, 0, 1, attacker);
-        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(252f));
+        Assert.That(sim.EnemyTeam.Enemies[0].Asc.GetCurrentValue(AttributeIds.Health), Is.EqualTo(260f));
         Assert.That(sim.Orbs.Queue.Count, Is.EqualTo(2));
     }
 

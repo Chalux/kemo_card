@@ -233,7 +233,7 @@ public partial class EnemyUnitCmp : BaseCmp
                     ? Localization.Tr("UI_COMBAT_INTENT_NONE")
                     : string.Format(Localization.Tr("UI_COMBAT_INTENT_SKILL"), Localization.Tr(intent.SkillNameId), intent.ActionCount);
             _lblIntent.TooltipText = intent is not null && !string.IsNullOrWhiteSpace(intent.SkillDescriptionId)
-                ? Localization.Tr(intent.SkillDescriptionId) : _lblIntent.Text;
+                ? KeywordTextFormatter.StripKeywordLinks(Localization.Tr(intent.SkillDescriptionId)) : _lblIntent.Text;
         }
 
         UpdateIntentBadge(intent);
@@ -403,6 +403,8 @@ public partial class EnemyUnitCmp : BaseCmp
         if (identity.Length > 0)
             lines.Add(identity);
         lines.Add(string.Format(Localization.Tr("UI_COMBAT_TIP_HP"), _unit.CurrentHp, _unit.MaxHp));
+        if (!string.IsNullOrWhiteSpace(_definition?.DescId))
+            lines.Add(Localization.Tr(_definition.DescId));
         if (_unit.Intent is { } intent)
         {
             lines.Add(_lblIntent?.Text ?? "");
@@ -416,7 +418,10 @@ public partial class EnemyUnitCmp : BaseCmp
             Localization.Tr("UI_COMBAT_TIP_DEFENSE"),
             CombatUnitFormat.Defense(_unit.Asc)));
 
-        KeywordTipService.Current?.ShowCustomTips(this, [(title, string.Join("\n", lines))], TipSide.Left);
+        var body = string.Join("\n", lines);
+        var tips = KeywordTipService.BuildKeywordEffectTips(body, KeywordCatalog.Shared, Localization.Tr);
+        tips.Insert(0, (title, body));
+        KeywordTipService.Current?.ShowCustomTips(this, tips, TipSide.Left);
         if (EnemyIndex >= 0)
             HoverChanged?.Invoke(EnemyIndex, true);
     }

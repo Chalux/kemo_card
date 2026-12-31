@@ -201,6 +201,8 @@ public enum EEffectKind
     ConsumeBuffStacks,
     /// <summary>登记一次回合开始后的可选交互弃牌并按倍率抽牌（params.minCount / maxCount / drawMultiplier）。</summary>
     QueueTurnStartDiscard,
+    /// <summary>免费重复结算刚刚结算完的上一张卡牌一次（不扣费、不变更渐强/渐弱）。</summary>
+    RepeatLastCard,
 }
 
 /// <summary>
@@ -292,6 +294,8 @@ public enum ESkillActionKind
     ConsumeBuffStacks,
     /// <summary>登记一次回合开始后的可选交互弃牌并按倍率抽牌（params.minCount / maxCount / drawMultiplier）。</summary>
     QueueTurnStartDiscard,
+    /// <summary>免费重复结算刚刚结算完的上一张卡牌一次（不扣费、不变更渐强/渐弱）。</summary>
+    RepeatLastCard,
 }
 
 /// <summary>伤害所属业务类别，用于分项增伤、分项受伤倍率与反击统计。</summary>

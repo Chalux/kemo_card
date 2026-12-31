@@ -93,6 +93,26 @@ public sealed partial class MarbleBoard
     /// <summary>红元素撞钉记分加成（0 = 无加成，0.5 = 红钉得分 ×1.5；由轮值角色 RedPegScoreScale 同步）。</summary>
     public double RedPegScoreBonus { get; set; } = 0d;
 
+    // 领域只影响结算，不改动撞钉的原始点数、成长和合并。
+    private readonly double[] _pegPointScales = Enumerable.Repeat(1d, Enum.GetValues<MarbleColor>().Length).ToArray();
+
+    internal void ResetPegPointScales() => Array.Fill(_pegPointScales, 1d);
+
+    internal void ScalePegPoints(MarbleColor color, double multiplier) =>
+        _pegPointScales[(int)color] *= multiplier;
+
+    internal double EffectivePegPoints(int points, MarbleColor color)
+    {
+        var scale = _pegPointScales[(int)color];
+        if (scale == 1d || points == 0)
+            return points;
+        if (scale <= 0d)
+            return 0d;
+        var scaled = points * scale;
+        // 正点数受领域压制时保留 0.1 的底线；负点数没有这条下限，仍按同一倍率缩放。
+        return points > 0 ? Math.Max(0.1d, scaled) : scaled;
+    }
+
     /// <summary>当前生效的弹珠元素「协同」列表（多条并集生效，命中的异色组合同样享 1.5× Count）。</summary>
     public IReadOnlyList<MarbleColorSynergy> ColorSynergies { get; set; } = [];
 
@@ -1542,7 +1562,7 @@ public sealed partial class MarbleBoard
     /// </summary>
     private double ComputeGained(int multiplierPoints, int pegPoints, MarbleColor sourceColor, MarbleColor pegColor)
     {
-        var baseProduct = (double)multiplierPoints * pegPoints;
+        var baseProduct = multiplierPoints * EffectivePegPoints(pegPoints, pegColor);
         var gained = baseProduct * MarbleColorRules.GetScoreMultiplier(sourceColor, pegColor, ColorSynergies);
         if (pegColor == MarbleColor.Red)
             gained *= Math.Max(0d, 1d + RedPegScoreBonus);

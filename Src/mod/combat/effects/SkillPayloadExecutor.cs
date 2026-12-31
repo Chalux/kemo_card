@@ -55,20 +55,29 @@ internal static class SkillPayloadExecutor
         if (scope is null)
             return;
         var repeats = source.Side == ECombatSide.Enemy ? Math.Clamp(skill.EnemyRandomTargetRepeats, 1, 100) : 1;
-        for (var repeat = 0; repeat < repeats; repeat++)
+        var previousAbsorbed = simulation.LastAbsorbedPegCount;
+        try
         {
-            if (repeat > 0)
-                targets = CombatTargetResolver.ResolveEnemySkillTargets(simulation, skill, source.Index);
-            if (skill.ActionRefs.Count > 0)
+            for (var repeat = 0; repeat < repeats; repeat++)
             {
-                foreach (var actionRef in skill.ActionRefs)
-                    ExecuteActionRef(simulation, actionRef, source, targets, skillParams, phase, depth: 0);
+                simulation.LastAbsorbedPegCount = 0;
+                if (repeat > 0)
+                    targets = CombatTargetResolver.ResolveEnemySkillTargets(simulation, skill, source.Index);
+                if (skill.ActionRefs.Count > 0)
+                {
+                    foreach (var actionRef in skill.ActionRefs)
+                        ExecuteActionRef(simulation, actionRef, source, targets, skillParams, phase, depth: 0);
+                }
+                else
+                {
+                    foreach (var effectRef in skill.EffectRefs)
+                        ExecuteEffectRef(simulation, effectRef, source, targets, skillParams, phase, depth: 0);
+                }
             }
-            else
-            {
-                foreach (var effectRef in skill.EffectRefs)
-                    ExecuteEffectRef(simulation, effectRef, source, targets, skillParams, phase, depth: 0);
-            }
+        }
+        finally
+        {
+            simulation.LastAbsorbedPegCount = previousAbsorbed;
         }
     }
 
@@ -127,7 +136,7 @@ internal static class SkillPayloadExecutor
             return;
         }
 
-        var resolved = ResolveEffectPhase(effect, effectRef);
+        var resolved = ResolveEffectPhase(effect, effectRef, skillParams);
         if (resolved is null)
         {
             // 链式容器自身也要过条件与目标筛选（与整条 ExecuteEffectRef 通道一致），再按阶段展开子效果。
@@ -160,6 +169,7 @@ internal static class SkillPayloadExecutor
 
         return action.Kind switch
         {
+            ESkillActionKind.ModifyMarbleBoard when IsAbsorb(action.Params, actionRef.Params, skillParams) => EPayloadPhase.Damage,
             ESkillActionKind.FireLaser or ESkillActionKind.DetonateBuff => EPayloadPhase.Damage,
             // 脚本载荷语义不透明：默认按 Support 执行；脚本内含伤害时必须在内容里声明 payloadPhase。
             ESkillActionKind.ExecuteScript => EPayloadPhase.Support,
@@ -170,7 +180,8 @@ internal static class SkillPayloadExecutor
     }
 
     /// <summary>返回 null 表示该引用是链式容器，调用方应展开子引用分相执行。</summary>
-    private static EPayloadPhase? ResolveEffectPhase(EffectDto effect, EffectRefDto effectRef)
+    private static EPayloadPhase? ResolveEffectPhase(
+        EffectDto effect, EffectRefDto effectRef, IReadOnlyDictionary<string, object>? skillParams)
     {
         if (effectRef.PayloadPhase != EPayloadPhase.Auto)
             return effectRef.PayloadPhase;
@@ -179,10 +190,21 @@ internal static class SkillPayloadExecutor
 
         return effect.Kind switch
         {
+            // 吸收与按吸收数量结算的伤害必须处于同一次载荷，不能在 C 技辅助阶段提前消费撞钉。
+            EEffectKind.ModifyMarbleBoard when IsAbsorb(effect.Params, effectRef.Params, skillParams) => EPayloadPhase.Damage,
             EEffectKind.Damage or EEffectKind.FireLaser or EEffectKind.DetonateBuff => EPayloadPhase.Damage,
             // 脚本载荷语义不透明：默认按 Support 执行；脚本内含伤害时必须在内容里声明 payloadPhase。
             _ => EPayloadPhase.Support,
         };
+    }
+
+    private static bool IsAbsorb(
+        IReadOnlyDictionary<string, object>? defaults,
+        IReadOnlyDictionary<string, object>? overrides,
+        IReadOnlyDictionary<string, object>? skillParams)
+    {
+        var op = skillParams?.GetValueOrDefault("op") ?? overrides?.GetValueOrDefault("op") ?? defaults?.GetValueOrDefault("op");
+        return string.Equals(op?.ToString()?.Trim(), "absorbPegs", StringComparison.OrdinalIgnoreCase);
     }
 
     private static EPayloadPhase ResolveGameplayEffectPhase(

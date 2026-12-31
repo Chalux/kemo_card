@@ -11,6 +11,12 @@ public static partial class KeywordTextFormatter
     [GeneratedRegex(@"\[url=kw:([A-Za-z_][A-Za-z0-9_.-]*)\]", RegexOptions.CultureInvariant)]
     private static partial Regex KeywordRefRegex();
 
+    [GeneratedRegex(@"\[url=kw:[A-Za-z_][A-Za-z0-9_.-]*\](.*?)\[/url\]", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex KeywordLinkRegex();
+
+    /// <summary>纯文本提示只保留关键词的可见文字。</summary>
+    public static string StripKeywordLinks(string text) => KeywordLinkRegex().Replace(text, "$1");
+
     /// <summary>
     /// 按出现顺序提取文本里 <c>[url=kw:id]…[/url]</c> 引用的词条 id（同 id 去重）；
     /// 供「关键词效果块」（buff 预览等）展开使用，非 kw 协议的 url 忽略。

@@ -184,17 +184,17 @@ public sealed class CombatSkillValuePreviewTests
             CombatSkillValuePreview.CreateCardResolver(sim, 0, card));
         Assert.That(untargetedText, Does.Contain("24"));
 
-        // 叠加卡牌增伤 +20% 与《冥神敕令》+50% 技能伤：16 * 2.2 = 35.2 -> 35
+        // 叠加卡牌增伤 +20% 与《冥神敕令》+8 攻击、+50% 技能伤：(6 + 14) * 2.2 = 44
         ch.Asc.SetBaseValue(AttributeIds.CardDamageDealtScale, 0.2f);
         ch.HandSlots[0].PlaceCard("anubis_underworld_decree", "decree_1");
         Assert.That(sim.TryApply(new PlayCardCommand(0, 0, [])).Success, Is.True);
         var buffedText = CardDescBuilder.Build(
             card, ResolveSkill, tr, store,
             CombatSkillValuePreview.CreateCardResolver(sim, 0, card));
-        Assert.That(buffedText, Does.Contain("35"));
+        Assert.That(buffedText, Does.Contain("44"));
 
         // 单体瞄准敌方 0（防御 4 + 全伤易伤 25% + 技能易伤 30% + 卡牌易伤 10%）：
-        // (6 + 10 - 4) * (1 + 0.2 + 0.5 + 0.5 + 0.25 + 0.3 + 0.1) = 12 * 2.85 = 34.2 -> 34
+        // (6 + 14 - 4) * (1 + 0.2 + 0.5 + 0.5 + 0.25 + 0.3 + 0.1) = 16 * 2.85 = 45.6 -> 46
         var enemy0 = sim.EnemyTeam.Enemies[0];
         enemy0.Asc.SetBaseValue(AttributeIds.DamageTakenScale, 0.25f);
         enemy0.Asc.SetBaseValue(AttributeIds.SkillDamageTakenScale, 0.30f);
@@ -205,8 +205,8 @@ public sealed class CombatSkillValuePreviewTests
         var aimedText = CardDescBuilder.Build(
             card, ResolveSkill, tr, store,
             CombatSkillValuePreview.CreateCardResolver(sim, 0, card, target: Enemy(0)));
-        Assert.That(predicted, Is.EqualTo(34));
-        Assert.That(aimedText, Does.Contain("34"));
+        Assert.That(predicted, Is.EqualTo(46));
+        Assert.That(aimedText, Does.Contain("46"));
 
         // 免疫伤害敌人 -> 0
         sim.Definitions.Store.BuffsMutable["test.immune_dmg"] = new BuffDto
@@ -220,11 +220,11 @@ public sealed class CombatSkillValuePreviewTests
             sim, 0, card, store.Skills["anubis_underworld_fang"], entry, target: Enemy(1));
         Assert.That(immunePredicted, Is.EqualTo(0));
 
-        // 残血敌人不被截断（剩余 5 血仍预览 34）
+        // 残血敌人不被截断（剩余 5 血仍预览 46）
         enemy0.WriteHealth(5f);
         var lowHpPredicted = CombatSkillValuePreview.PreviewDamage(
             sim, 0, card, store.Skills["anubis_underworld_fang"], entry, target: Enemy(0));
-        Assert.That(lowHpPredicted, Is.EqualTo(34));
+        Assert.That(lowHpPredicted, Is.EqualTo(46));
 
         // 恢复血量并实际打出验证与预览一致
         enemy0.WriteHealth(2000f);

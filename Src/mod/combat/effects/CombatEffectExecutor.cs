@@ -338,6 +338,7 @@ public sealed class CombatEffectExecutor
             case EEffectKind.DevourLife:
             case EEffectKind.ConsumeBuffStacks:
             case EEffectKind.QueueTurnStartDiscard:
+            case EEffectKind.RepeatLastCard:
                 _skillActionExecutor.ExecuteLegacyAction(kind, effect, effectRef, mergedParams, simulation, source, targets, depth, payloadOverrides);
                 break;
             case EEffectKind.ApplyBuff:
@@ -533,6 +534,16 @@ public sealed class CombatEffectExecutor
         string? effectId)
     {
         var amount = ContentParameters.ReadFloat(parameters, "amount", 0f);
+        if (parameters.ContainsKey("amountPerAbsorbedPeg"))
+        {
+            amount += sim.LastAbsorbedPegCount * ContentParameters.ReadFloat(parameters, "amountPerAbsorbedPeg", 0f);
+            if (amount <= 0f)
+                return;
+        }
+        if (parameters.ContainsKey("countThreshold") &&
+            sim.Marble.SettledCount < ContentParameters.ReadInt(parameters, "countThreshold", 0))
+            amount = ContentParameters.ReadFloat(parameters, "amountBelowThreshold", amount);
+
         // 攻击次数（2026-09-27）：params 里的 AttackCount / AttackCountByChain / AttackCountMinusDiscard
         // 解析成总次数；两个通道（GAS 公式 / 直伤）都必须同口径，否则同一条效果换条通道次数就变了。
         var attackCount = DamageScaling.ResolveAttackCount(sim, source, parameters);

@@ -70,20 +70,20 @@ attr.normal_attack_count.name,普攻次数,Normal Attack Count
 attr.normal_attack_damage_dealt_scale.name,普攻伤害增加,Normal Attack Damage Dealt Scale
 attr.normal_attack_damage_taken_scale.name,普攻受伤倍率,Normal Attack Damage Taken Scale
 char.reinhardt.name,莱因哈特,Reinhardt
-card.reinhardt_treasure.name,黑船宝藏,Black Ship Treasure
-card.reinhardt_howling.name,呼啸激攻,Howling Onslaught
-card.reinhardt_voyage.name,碧蓝大海航行,Azure Voyage
-card.reinhardt_blade.name,辉耀宝刀,Radiant Blade
+card.reinhardt_treasure.name,黑船礼,Black Ship Tribute
+card.reinhardt_howling.name,激昂战吼,Rousing Warcry
+card.reinhardt_voyage.name,碧海的远航,Voyage of the Azure Sea
+card.reinhardt_blade.name,耀刃,Radiant Blade
 skill.reinhardt_command.name,黄潮号令,Yellow Tide Command
-skill.reinhardt_command.desc,己方全体获得32点护盾。黄元素·动物·英雄友方2回合[+8攻击，普攻伤害+25%]；自身2回合[100%追打]，己方全体1回合[获得额外1颗黄元素弹珠]。,"All allies gain 32 Shield. Yellow, Animal, and Hero allies for 2 turns [+8 Attack, normal attack damage +25%]; self gains [100% Follow-Up] for 2 turns; all allies gain [1 extra Yellow marble] for 1 turn."
+skill.reinhardt_command.desc,己方全体获得28点护盾，自身2回合[+4嘲讽，100%追打]。黄元素·动物·英雄友方2回合[+8攻击，普攻伤害+25%]。,"All allies gain 28 Shield. Self gains [+4 Taunt, 100% Follow-Up] for 2 turns. Yellow, Animal, and Hero allies gain [+8 Attack, Normal Attack damage +25%] for 2 turns."
 skill.reinhardt_treasure.name,黑船宝藏,Black Ship Treasure
-skill.reinhardt_treasure.desc,己方全体1回合[获得额外1颗黄元素弹珠]。盘面随机2枚撞钉点数+1。,All allies gain [1 extra Yellow marble] for 1 turn. 2 random pegs on the board gain +1 point.
+skill.reinhardt_treasure.desc,己方全体1回合[额外获得1颗黄元素弹珠]。盘面随机2枚撞钉点数+1。,All allies gain [1 extra Yellow marble] for 1 turn. 2 random pegs gain +1 point.
 skill.reinhardt_howling.name,呼啸激攻,Howling Onslaught
-skill.reinhardt_howling.desc,敌方全体2回合[受到普攻伤害+25%]。自身获得16点护盾。,All enemies take [25% more normal attack damage] for 2 turns. Self gains 16 Shield.
+skill.reinhardt_howling.desc,己方全体获得16点护盾，敌方全体2回合[受到普攻伤害+25%]。,All allies gain 16 Shield. All enemies take [Normal Attack damage +25%] for 2 turns.
 skill.reinhardt_voyage.name,碧蓝大海航行,Azure Voyage
-skill.reinhardt_voyage.desc,自身获得32点护盾，3回合[100%追打，+8防御]。,"Self gains 32 Shield and [100% Follow-Up, +8 Defense] for 3 turns."
+skill.reinhardt_voyage.desc,自身获得32点护盾，3回合[+8防御，100%追打]。,"Self gains 32 Shield and [+8 Defense, 100% Follow-Up] for 3 turns."
 skill.reinhardt_blade.name,辉耀宝刀,Radiant Blade
-skill.reinhardt_blade.desc,对敌方单体造成4+50%防御力点黄元素伤害。自身1回合[100%追打]。,Deal 4 + 50% of Defense as Yellow damage to one enemy. Self gains [100% Follow-Up] for 1 turn.
+skill.reinhardt_blade.desc,对敌方单体造成4+50%防御力点黄元素伤害。自身1回合[100%追打]。,Deal 4 + 50% Defense as Yellow damage to one enemy. Self gains [100% Follow-Up] for 1 turn.
 ge.reinhardt_blade.name,辉耀宝刀伤害,Radiant Blade Damage
 buff.reinhardt_command_atk.name,黄潮·锐锋,Tide Edge
 buff.reinhardt_command_atk.desc,2回合攻击+12、普攻伤害+30%。,Attack +12 and Normal Attack damage +30% for 2 turns.
@@ -93,10 +93,10 @@ buff.reinhardt_extra_attack.name,连射,Extra Volley
 buff.reinhardt_extra_attack.desc,2回合内发射球数+1。,Marble balls +1 for 2 turns.
 buff.reinhardt_vulnerable.name,破绽,Exposed
 buff.reinhardt_vulnerable.desc,2回合受到普攻伤害+30%。,Normal Attack damage taken +30% for 2 turns.
-buff.reinhardt_p1.desc,自身免疫封印；处于追打状态时，自身[受到伤害-25%，普攻伤害+25%]。,"Immune to Seal; while holding Follow-Up, self takes [25% less damage] and deals [+25% normal attack damage]."
-buff.reinhardt_p2.desc,每回合打出第2张黄元素或动物·英雄牌时，己方全体获得16点护盾，且本回合下1颗弹珠附带[1次对随机3枚撞钉的1倍连锁]。,"When you play your 2nd Yellow, Animal, or Hero card each turn, all allies gain 16 Shield and your next marble this turn gains [1x Chain to up to 3 random pegs]."
+buff.reinhardt_p1.desc,自身免疫封印；处于追打状态时，自身[受到伤害-25%，普攻伤害+25%]。,"Immune to Seal. While holding Follow-Up, self [Damage taken -25%, Normal Attack damage +25%]."
+buff.reinhardt_p2.desc,每回合打出第2张黄元素或动物·英雄牌时，己方全体获得16点护盾，且1回合下1颗弹珠附带[1次对随机3枚撞钉的1倍[url=kw:chain_link][连锁][/url]]。,"On the 2nd Yellow, Animal, or Hero card played each turn, all allies gain 16 Shield and for 1 turn the next marble gains [1x [url=kw:chain_link]Chain[/url] to 3 random pegs]."
 buff.reinhardt_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，黄元素·动物·英雄队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Yellow, Animal, and Hero allies each gain +1 (stacking)."
-buff.reinhardt_p4.desc,队伍每有1名不同种族的队友，己方全体[+4攻击，+4防御，队伍最大生命上限+30]（上限3层）。,"For each distinct race among allies, all allies gain [+4 Attack, +4 Defense, +30 Team Max HP] (max 3 stacks)."
+buff.reinhardt_p4.desc,队伍每有1名不同种族的队友，己方全体[+4防御，队伍最大生命上限+30]（上限3层）。,"For each distinct race among allies, all allies [+4 Defense, +30 Team Max HP] (max 3 stacks)."
 attr.orb_damage_scale.name,元素球伤害增加,Orb Damage Scale
 char.bach.name,巴赫,Bach
 skill.bach_charge_two.name,天国神启·圣咏,Heavenly Revelation II
@@ -116,42 +116,42 @@ card.bach_fugue.name,赋格,Fugue
 skill.bach_fugue.desc,绿元素·人·神队友技能进度 +2。,"Green, Human, or God allies gain +2 Skill Progress."
 char.von_neumann.name,冯·诺依曼,Von Neumann
 skill.von_neumann_fate_reckoning.name,命结推算,Fate Reckoning
-skill.von_neumann_fate_reckoning.desc,2回合展开领域[境界·命结推算：全体红元素·人·学术角色受到伤害-20%，卡牌伤害+30%]。队伍恢复50+150%回复量点生命，己方全体获得15点护盾。,"Deploy a Domain for 2 turns [Realm · Fate Reckoning: All Red, Human, or Academic combatants take 20% less damage and deal 30% more Card damage]. Heal the team for 50 + 150% Heal Power and grant each ally 15 Shield."
+skill.von_neumann_fate_reckoning.desc,2回合展开领域[命结推算：红元素·人·学术友方受到伤害-25%，卡牌伤害+50%]。队伍恢复24+200%回复量点生命。,"Deploy Domain for 2 turns [Fate Reckoning: Red, Human, or Academic allies take 25% less damage and deal 50% more Card damage]. Heal the team for 24 + 200% Heal Power."
 ge.von_neumann_fate_domain.name,领域·命结推算,Domain: Fate Reckoning
-buff.von_neumann_p1.desc,每回合我方累计打出第2张牌时，队伍恢复8+100%回复量点生命。,"When allies play their 2nd card each turn, heal the team for 8 + 100% Heal Power."
-buff.von_neumann_p2.desc,波次开始时，将1枚特殊以外的撞钉永久变为归并充能撞钉[队伍恢复4+50%回复量点生命，下回合开始抽1张牌]；己方基础弹珠数+1。,"At wave start, permanently turn 1 non-special peg into a Merge Charge Peg [heal the team for 4 + 50% Heal Power, draw 1 card at next turn start]; team base marbles +1."
+buff.von_neumann_p1.desc,本回合我方每打出3张牌，己方全体1回合[卡牌伤害+25%]（最多2层）。,"Every 3 cards played by allies this turn, all allies gain [Card damage +25%] for 1 turn (max 2 stacks)."
+buff.von_neumann_p2.desc,己方全体[+6攻击，+6回复量，额外获得1颗无元素弹珠]。,"All allies [+6 Attack, +6 Heal Power, +1 extra Colorless marble]."
 buff.von_neumann_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，红元素·人·学术队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Red, Human, and Academic allies each gain +1 (stacking)."
-buff.von_neumann_p4.desc,红元素·人·学术友方[+4攻击，+4回复量，队伍最大生命上限+30]（队内存在机械族时效果翻倍）。,"Red, Human, and Academic allies [+4 Attack, +4 Heal Power, +30 Team Max HP] (doubled if a Machine ally is in the party)."
+buff.von_neumann_p4.desc,记录本回合总Count，下回合开始时己方全体1回合[卡牌伤害+总Count%]（最多75%）。,"Records total Count this turn. At next turn start, all allies gain [Card damage +Total Count%] for 1 turn (max 75%)."
 char.turing.name,图灵,Turing
-card.turing_mechanical_origin.name,械想的起始,Mechanical Origin
-skill.turing_mechanical_origin.desc,自身获得16点护盾。敌方单体2回合[-6攻击]。,Self gains 16 Shield. One enemy suffers [-6 Attack] for 2 turns.
+card.turing_mechanical_origin.name,停机,Halt
+skill.turing_mechanical_origin.desc,敌方单体2回合[-6攻击]，行动推迟+1（每2回合限1次）。,One enemy suffers [-6 Attack] for 2 turns and delays its action by 1 (once every 2 turns).
 buff.turing_attack_down.name,械想侵蚀,Mechanical Erosion
 buff.turing_attack_down.desc,攻击 -6，持续 2 回合。,Attack -6 for 2 turns.
-card.turing_limit_energy_solution.name,限能算解,Limited-Energy Solution
-skill.turing_limit_energy_solution.desc,敌方全体2回合[受到伤害+25%]。抽1张牌。,All enemies take [25% more damage] for 2 turns. Draw 1 card.
+card.turing_limit_energy_solution.name,限能算解,Limited-Energy Solve
+skill.turing_limit_energy_solution.desc,敌方全体2回合[-4防御，受到卡牌伤害+25%]，抽2张牌。,"All enemies suffer [-4 Defense, Card damage taken +25%] for 2 turns. Draw 2 cards."
 buff.turing_damage_taken_up.name,限能破绽,Energy Limit Breach
 buff.turing_damage_taken_up.desc,受到的全伤害增加 25%，持续 2 回合。,Takes 25% more damage from all sources for 2 turns.
-card.turing_machine_shift.name,新机换转,New Machine Shift
-skill.turing_machine_shift.desc,对敌方单体造成8+100%防御力点蓝元素卡牌伤害；目标每有1个负面状态，伤害+25%（上限+75%）。,Deal 8 + 100% of Defense as Blue Card damage to one enemy; +25% damage per debuff on the target (max +75%).
+card.turing_machine_shift.name,图灵机换带,Tape Shift
+skill.turing_machine_shift.desc,对敌方单体造成8+100%防御力点蓝元素卡牌伤害；目标每有1个负面状态，伤害+25%（上限+75%）。,Deal 8 + 100% Defense as Blue Card damage to one enemy; +25% damage per debuff on target (max +75%).
 ge.turing_machine_shift_damage.name,新机换转伤害,New Machine Shift Damage
 buff.turing_magic_def_down.name,机转换解,Shifted Solution
 buff.turing_magic_def_down.desc,防御 -6，持续 2 回合。,Defense -6 for 2 turns.
-card.turing_algorithm_alpha.name,术演算法-α,Art Algorithm α
-skill.turing_algorithm_alpha.desc,自身获得12点护盾，自身技能进度+2。[url=kw:lightweight][轻盈][/url]（0）：抽1张牌。,Self gains 12 Shield and +2 Skill Progress. [url=kw:lightweight]Lightweight[/url] (0): draw 1 card.
+card.turing_algorithm_alpha.name,算法α,Algorithm α
+skill.turing_algorithm_alpha.desc,自身获得16点护盾，抽1张牌。\n[url=kw:lightweight][轻盈][/url]0：自身技能进度+2。,Self gains 16 Shield and draws 1 card.\n[url=kw:lightweight]Lightweight[/url] 0: gain +2 Skill Progress.
 buff.turing_radix_weaken.name,进制错乱,Radix Disarray
 buff.turing_radix_weaken.desc,攻击 -30，持续 1 回合。,Attack -30 for 1 turn.
-buff.turing_p1.desc,自身免疫中毒；波次开始时，随机1名敌方行动推迟+1，己方全体获得16点护盾。,"Immune to Poison; at wave start, delay a random enemy's action by +1 and grant all allies 16 Shield."
-buff.turing_p2.desc,每波首次释放主动技时，敌方全体行动推迟+1。,"The first time you cast an active skill each wave, delay all enemies' actions by +1."
+buff.turing_p1.desc,自身免疫中毒；波次开始时，随机1名敌方行动推迟+1，己方全体获得16点护盾。,"Immune to Poison. At wave start, delay 1 random enemy's action by 1 and all allies gain 16 Shield."
+buff.turing_p2.desc,每波首次释放主动技时，敌方全体行动推迟+1，且2回合[受到卡牌伤害+25%]。,"On first Active Skill cast each wave, delay all enemies' actions by 1 and inflict [Card damage taken +25%] for 2 turns."
 buff.turing_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，蓝元素·人·学术队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Blue, Human, and Academic allies each gain +1 (stacking)."
-buff.turing_p4.desc,敌方被施加负面状态时，自身本回合[+4防御，卡牌伤害+25%]（上限3层）；己方基础弹珠数+1。,"Whenever a debuff is applied to an enemy, self gains [+4 Defense, Card damage +25%] this turn (max 3 stacks); team base marbles +1."
+buff.turing_p4.desc,敌方被施加负面状态时，自身1回合[+4防御，卡牌伤害+25%]（上限3层）；蓝元素·人·学术友方[+4防御，卡牌伤害+25%]。,"When a debuff is applied to an enemy, self gains [+4 Defense, Card damage +25%] for 1 turn (max 3 stacks). Blue, Human, and Academic allies [+4 Defense, Card damage +25%]."
 card.von_neumann_direct_deduction.name,直辑结命,Direct Deduction
 skill.von_neumann_direct_deduction.desc,队伍恢复4+50%回复量点生命；若本回合已打出至少2张牌，己方全体获得16点护盾。,"Heal the team for 4 + 50% Heal Power; if 2 or more cards were played this turn, all allies gain 16 Shield."
 card.von_neumann_probability_collapse.name,概率坍缩,Probability Collapse
 skill.von_neumann_probability_collapse.desc,自身2回合[+6回复量]。抽1张牌。,Self gains [+6 Heal Power] for 2 turns. Draw 1 card.
 card.von_neumann_merge_sort.name,确定的归并排序,Deterministic Merge Sort
-skill.von_neumann_merge_sort.desc,队伍恢复8+100%回复量点生命，己方全体2回合[+6攻击，卡牌伤害+25%]。,"Heal the team for 8 + 100% Heal Power. All allies for 2 turns [+6 Attack, Card damage +25%]."
+skill.von_neumann_merge_sort.desc,己方全体2回合[+8攻击，卡牌伤害+50%]。,"All allies gain [+8 Attack, Card damage +50%] for 2 turns."
 card.von_neumann_merge_fusion.name,和谐的步进融合,Harmonious Stepwise Fusion
-skill.von_neumann_merge_fusion.desc,对敌方单体造成8+100%回复量点红元素卡牌伤害，队伍恢复8+100%回复量点生命。,Deal 8 + 100% of Heal Power as Red Card damage to one enemy and heal the team for 8 + 100% Heal Power.
+skill.von_neumann_merge_fusion.desc,队伍恢复12+150%回复量点生命。,Heal the team for 12 + 150% Heal Power.
 ge.von_neumann_merge_fusion.name,步进融合伤害,Stepwise Fusion Damage
 char.betelgeuse.name,参宿四,Betelgeuse
 attr.taunt.name,嘲讽,Taunt
@@ -169,7 +169,7 @@ skill.betelgeuse_charge_three.name,猎户座α·蓄能III,Orion Alpha III
 skill.betelgeuse_charge_three.desc,己方全体获得30点护盾，2回合[+8防御]。获得4颗红充能球，盘面生成2枚红元素撞钉。,All allies gain 30 Shield and [+8 Defense] for 2 turns. Gain 4 Red Charge Orbs and spawn 2 Red pegs.
 buff.betelgeuse_p1.desc,自身常驻[+4防御，+4嘲讽]。,"Permanently gain [+4 Defense, +4 Taunt]."
 buff.betelgeuse_p2.desc,波次开始及波次内每8回合开始时：自身技能进度+2，红元素·天文·未知队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Red, Astronomy, and Unknown allies each gain +1 (stacking)."
-buff.betelgeuse_p3.desc,每回合首次受击时，对攻击者造成16+200%防御点红元素反击伤害，并获得1颗红充能球。,"The first time you are hit each turn, counter the attacker for 16 + 200% of Defense as Red damage and gain 1 Red Charge Orb."
+buff.betelgeuse_p3.desc,每回合首次受击时，对攻击者造成5倍防御点红元素反击伤害，并获得1颗红充能球。,"The first time you are hit each turn, counter the attacker for 5x Defense as Red damage and gain 1 Red Charge Orb."
 buff.betelgeuse_p4.desc,己方全体[每次星爆时获得20点护盾]；盘面每有5枚红元素撞钉，己方红充能球伤害+25%（上限+50%）。,All allies [gain 20 Shield on each Starburst]; your team's Red Charge Orbs deal +25% damage per 5 Red pegs on the board (max +50%).
 enemy.training_dummy_fatal.name,木桩·必杀,Fatal Dummy
 enemy.training_dummy_fatal.desc,10000 生命。每回合对随机单体造成 10000 点伤害，用于验证战斗失败流程。,10000 HP. Strikes a random character for 10000 damage each turn. For testing the defeat flow.
@@ -191,7 +191,7 @@ skill.carter_blood_ladder.name,热血阶梯,Blood Ladder
 skill.carter_blood_ladder.desc,己方单体获得20点护盾。渐强(X)：护盾量额外提高5*X点。,Give one ally 20 Shield. Crescendo(X): gain 5 * X extra Shield.
 card.carter_aishi_rescue.name,爱世的救因,Aishi's Rescue
 skill.carter_aishi_rescue.name,爱世的救因,Aishi's Rescue
-skill.carter_aishi_rescue.desc,己方全体获得40点护盾，1回合[获得额外2颗红元素弹珠]。渐强(X)：抽2*X张牌。,All allies gain 40 Shield and [2 extra Red marbles] for 1 turn. Crescendo(X): draw 2 * X cards.
+skill.carter_aishi_rescue.desc,己方全体获得40点护盾，1回合[获得额外2颗红元素弹珠]。渐强(X)：抽X张牌。,All allies gain 40 Shield and [2 extra Red marbles] for 1 turn. Crescendo(X): draw X cards.
 buff.carter_aishi_guard.name,爱世的救因,Aishi's Rescue
 buff.carter_aishi_guard.desc,2回合防御+10。,Defense +10 for 2 turns.
 card.carter_radio_crackle.name,电台作响,Radio Crackle
@@ -205,9 +205,9 @@ skill.carter_heaven_gate_knock.desc,自身获得16点护盾。抽1张牌。,Gain
 buff.carter_heaven_gate_mending.name,叩响天堂之门,Knock on Heaven's Gate
 buff.carter_heaven_gate_mending.desc,本回合每次受击后恢复15点共享生命并使初始Count+4。,"After taking damage this turn, heal 15 team HP and gain Destruction 4."
 buff.carter_frenzied_taunt.name,挑衅弦音,Taunting Strings
-buff.carter_frenzied_taunt.desc,受击时对攻击者造成16+200%防御点红元素反击伤害。,Counter attackers for 16 + 200% of Defense as Red damage when hit.
+buff.carter_frenzied_taunt.desc,受击时对攻击者造成5倍防御点红元素反击伤害。,Counter attackers for 5x Defense as Red damage when hit.
 skill.carter_frenzied_strings.name,狂热琴弦,Frenzied Strings
-skill.carter_frenzied_strings.desc,渐强+1。自身获得40点护盾。己方全体2回合[受击时对攻击者造成16+200%防御点红元素反击伤害]。,Crescendo +1. Gain 40 Shield. All allies for 2 turns [counter attackers for 16 + 200% of Defense as Red damage when hit].
+skill.carter_frenzied_strings.desc,渐强+1。自身获得40点护盾。己方全体2回合[受击时对攻击者造成5倍防御点红元素反击伤害]。,Crescendo +1. Gain 40 Shield. All allies for 2 turns [counter attackers for 5x Defense as Red damage when hit].
 ge.carter_frenzied_domain.name,狂热琴弦·领域,Frenzied Strings Domain
 buff.carter_p1.desc,每回合首次达到渐强2时，自身获得15点护盾，2回合[+4嘲讽]。,"The first time Crescendo reaches 2 each turn, gain 15 Shield and [+4 Taunt] for 2 turns."
 buff.carter_p2.desc,波次开始及波次内每6回合开始时：自身技能进度+2，红元素·动物·旋律队友各+1（可叠加）。,"At wave start and every 6 turns within a wave: self gains +2 Skill Progress; Red, Animal, and Melody allies each gain +1 (stacking)."
@@ -234,15 +234,15 @@ buff.einstein_p4.desc,自身卡牌伤害+50%；触发充能撞钉时，自身技
 attr.healing_dealt_scale.name,治疗输出倍率,Healing Dealt Scale
 char.reno.name,雷诺,Reno
 skill.reno_dragon_boon.name,龙之加护,Dragon's Boon
-skill.reno_dragon_boon.desc,己方全体获得2层[url=kw:primordial_dragon_blood][太古龙血][/url]与24点护盾。队伍恢复16+200%回复量点生命。,All allies gain 2 stacks of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url] and 24 Shield. Heal the team for 16 + 200% Heal Power.
-card.reno_dragon_hoard.name,龙之财宝,Dragon's Hoard
+skill.reno_dragon_boon.desc,自身获得2层[url=kw:primordial_dragon_blood][太古龙血][/url]，队伍恢复24+200%回复量点生命。己方全体2回合[治疗效果+25%]。,Self gains 2 stacks of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url]. Heal the team for 24 + 200% Heal Power. All allies gain [Healing +25%] for 2 turns.
+card.reno_dragon_hoard.name,龙涎,Dragon's Amber
 skill.reno_dragon_hoard.desc,队伍恢复4+50%回复量点生命。自身获得1层[url=kw:primordial_dragon_blood][太古龙血][/url]。,Heal the team for 4 + 50% Heal Power. Self gains 1 stack of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url].
-card.reno_dragon_blessing.name,龙之祝福,Dragon's Blessing
-skill.reno_dragon_blessing.desc,己方单体2回合[+8攻击，+6防御]。自身获得1层[url=kw:primordial_dragon_blood][太古龙血][/url]。,"One ally gains [+8 Attack, +6 Defense] for 2 turns. Self gains 1 stack of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url]."
-card.reno_dragon_breath.name,龙之吐息,Dragon's Breath
+card.reno_dragon_blessing.name,古龙吟,Elder Chant
+skill.reno_dragon_blessing.desc,己方单体2回合[+8攻击]。自身获得1层[url=kw:primordial_dragon_blood][太古龙血][/url]。,Target ally gains [+8 Attack] for 2 turns. Self gains 1 stack of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url].
+card.reno_dragon_breath.name,翠鳞吐息,Emerald Scale Breath
 skill.reno_dragon_breath.desc,队伍恢复12+150%回复量点生命。己方全体2回合[+6攻击]。,Heal the team for 12 + 150% Heal Power. All allies gain [+6 Attack] for 2 turns.
-card.reno_dragon_roar.name,龙之咆哮,Dragon's Roar
-skill.reno_dragon_roar.desc,己方全体1回合[+12攻击，普攻与卡牌伤害+25%]，己方全体1回合[获得额外1颗绿元素弹珠]。自身拥有至少6层[url=kw:primordial_dragon_blood][太古龙血][/url]时，此牌费用-1。[url=kw:lightweight][轻盈][/url]（2）：己方全体额外获得24点护盾。,"All allies for 1 turn [+12 Attack, Normal & Card damage +25%] and [1 extra Green marble]. Costs -1 if you have 6+ stacks of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url]. [url=kw:lightweight]Lightweight[/url] (2): all allies also gain 24 Shield."
+card.reno_dragon_roar.name,太古的咆哮,Primal Roar
+skill.reno_dragon_roar.desc,己方全体1回合[+12攻击，普攻与卡牌伤害+25%，额外获得1颗绿元素弹珠]；自身拥有至少6层[url=kw:primordial_dragon_blood][太古龙血][/url]时，此牌费用-1。\n[url=kw:lightweight][轻盈][/url]2：改为2回合生效。,"All allies gain [+12 Attack, Normal & Card damage +25%, 1 extra Green marble] for 1 turn. Costs -1 with 6+ stacks of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url].\n[url=kw:lightweight]Lightweight[/url] 2: lasts 2 turns instead."
 buff.reno_boon_self.name,龙息祝福,Breath Blessing
 buff.reno_boon_self.desc,回复量 +5。,HealPower +5.
 buff.reno_breath_heal.name,龙之吐息·恢复,Dragon's Breath: Mending
@@ -251,10 +251,10 @@ buff.reno_breath_atk.name,龙之吐息·锐锋,Dragon's Breath: Edge
 buff.reno_breath_atk.desc,攻击 +12，持续 2 回合。,Attack +12 for 2 turns.
 buff.reno_roar.name,龙之咆哮,Dragon's Roar
 buff.reno_roar.desc,攻击 +50，物理卡牌与普通攻击的攻击次数各 +1，持续 1 回合。,"Attack +50, and +1 attack for Physics cards and normal attacks, for 1 turn."
-buff.reno_p1.desc,自身免疫暴风；回合开始时，队伍恢复4+50%回复量点生命，自身获得1层[url=kw:primordial_dragon_blood][太古龙血][/url]。,"Immune to Storm; at turn start, heal the team for 4 + 50% Heal Power and gain 1 stack of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url]."
-buff.reno_p2.desc,队伍最大生命上限每满100点，己方全体[+2攻击，+2回复量]（上限+10）。,"All allies gain [+2 Attack, +2 Heal Power] per 100 Team Max HP (max +10)."
+buff.reno_p1.desc,自身免疫暴风；回合开始时，队伍恢复4+50%回复量点生命，自身获得1层[url=kw:primordial_dragon_blood][太古龙血][/url]。,"Immune to Storm. At turn start, heal the team for 4 + 50% Heal Power and self gains 1 stack of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url]."
+buff.reno_p2.desc,队伍最大生命上限每满100点，己方全体[+2攻击，+2回复量]（上限+12）。,"Per 100 Team Max HP, all allies [+2 Attack, +2 Heal Power] (max +12)."
 buff.reno_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，绿元素队友+1，龙族队友+2（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Green allies +1, Dragon allies +2 (stacking)."
-buff.reno_p4.desc,[url=kw:primordial_dragon_blood][太古龙血][/url]上限提高至10层；绿元素·龙族友方[治疗效果+25%，护盾效果+25%]。,"Raise the stack limit of [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url] to 10; Green and Dragon allies [+25% Healing, +25% Shield]."
+buff.reno_p4.desc,[url=kw:primordial_dragon_blood][太古龙血][/url]上限提高至10层；队伍生命高于最大生命上限的75%时，绿元素·龙族友方[+6攻击，治疗效果+25%]。,"Raises [url=kw:primordial_dragon_blood]Primordial Dragon Blood[/url] cap to 10 stacks. While team HP is above 75% Max HP, Green and Dragon allies [+6 Attack, Healing +25%]."
 attr.physical_card_attack_count.name,物理卡牌攻击次数,Physical Card Attack Count
 char.zeus.name,宙斯,Zeus
 ge.zeus_magic_damage.name,宙斯雷霆,Zeus's Thunder
@@ -263,20 +263,20 @@ buff.zeus_lord_guard.desc,防御 +15；受到攻击后，以 50% 攻击对攻击
 buff.zeus_charged_guard.name,众神之主,Lord of the Gods
 buff.zeus_charged_guard.desc,防御 +20；受到攻击后，以 100% 攻击对攻击者造成黄元素伤害。持续 2 回合。,Gain +20 Defense for 2 turns. Counter each enemy hit with 100% Attack as Yellow damage to the attacker.
 skill.zeus_lord_of_gods.name,众神之王,Lord of Gods
-skill.zeus_lord_of_gods.desc,自身获得32点护盾，抽1张牌。自身2回合[+4嘲讽，+8防御，受击时对攻击者造成16+200%防御力点黄元素反击伤害]。,"Self gains 32 Shield and draws 1 card. Self for 2 turns [+4 Taunt, +8 Defense, counter attackers for 16 + 200% of Defense as Yellow damage when hit]."
+skill.zeus_lord_of_gods.desc,自身获得28点护盾，自身2回合[+4嘲讽，+8防御]。己方全体技能进度+1。,"Self gains 28 Shield and [+4 Taunt, +8 Defense] for 2 turns. All allies gain +1 Skill Progress."
 skill.zeus_charge_one.name,众神之王·神罚,Lord of Gods: Wrath
-skill.zeus_charge_one.desc,对敌方全体造成20+250%防御力点黄元素技能伤害。自身获得48点护盾，抽2张牌，自身2回合[+4嘲讽，+12防御，受击时对攻击者造成24+300%防御力点黄元素反击伤害]。,"Deal 20 + 250% of Defense as Yellow Skill damage to all enemies. Self gains 48 Shield, draws 2 cards, and for 2 turns [+4 Taunt, +12 Defense, counter attackers for 24 + 300% of Defense as Yellow damage when hit]."
-card.zeus_thunderbolt.name,雷霆之矛,Thunderbolt
-skill.zeus_thunderbolt.desc,对敌方单体造成8+100%防御力点黄元素技能伤害，自身技能进度+2。,Deal 8 + 100% of Defense as Yellow Skill damage to one enemy. Self gains +2 Skill Progress.
-card.zeus_aegis.name,埃癸斯神盾,Aegis
+skill.zeus_charge_one.desc,对敌方全体造成20+250%防御力点黄元素技能伤害。自身获得40点护盾，抽2张牌，自身2回合[+4嘲讽，+12防御]。己方全体技能进度+2。,"Deal 20 + 250% Defense as Yellow Skill damage to all enemies. Self gains 40 Shield, draws 2 cards, and gains [+4 Taunt, +12 Defense] for 2 turns. All allies gain +2 Skill Progress."
+card.zeus_thunderbolt.name,落雷矛,Thunderbolt Spear
+skill.zeus_thunderbolt.desc,对敌方单体造成8+100%防御力点黄元素技能伤害，自身技能进度+2。,Deal 8 + 100% Defense as Yellow Skill damage to one enemy. Gain +2 Skill Progress.
+card.zeus_aegis.name,神盾,Aegis
 skill.zeus_aegis.desc,自身获得16点护盾，2回合[+4嘲讽，+6防御]。,"Self gains 16 Shield and [+4 Taunt, +6 Defense] for 2 turns."
-card.zeus_divine_judgment.name,神罚降临,Divine Judgment
-skill.zeus_divine_judgment.desc,对敌方全体造成16+200%防御力点黄元素技能伤害；神族友方2回合[技能伤害+25%]。,Deal 16 + 200% of Defense as Yellow Skill damage to all enemies; God allies gain [+25% Skill damage] for 2 turns.
+card.zeus_divine_judgment.name,天罚降临,Divine Judgment
+skill.zeus_divine_judgment.desc,对敌方全体造成16+200%防御力点黄元素技能伤害；黄元素·神友方2回合[技能伤害+50%]。,Deal 16 + 200% Defense as Yellow Skill damage to all enemies. Yellow and God allies gain [Skill damage +50%] for 2 turns.
 card.zeus_olympian_edict.name,奥林匹斯敕令,Olympian Edict
-skill.zeus_olympian_edict.desc,己方全体技能进度+1，黄元素·神队友额外+1（可叠加），抽1张牌。,All allies gain +1 Skill Progress; Yellow and God allies gain +1 extra each (stacking). Draw 1 card.
+skill.zeus_olympian_edict.desc,己方全体技能进度+1，黄元素·神队友额外+1（可叠加），抽1张牌。,"All allies gain +1 Skill Progress (Yellow and God allies gain an extra +1, stacking). Draw 1 card."
 char.perseus.name,珀尔修斯,Perseus
 skill.perseus_heroic_valor.name,敢勇之英神,Heroic Valor
-skill.perseus_heroic_valor.desc,对敌方单体造成16+200%攻击力点绿元素技能伤害，敌方全体2回合[-8攻击，受到卡牌伤害+25%]。自身以外绿元素·人·神队友技能进度+2。,"Deal 16 + 200% of Attack as Green Skill damage to one enemy; all enemies suffer [-8 Attack, Card damage taken +25%] for 2 turns. Other Green, Human, and God allies gain +2 Skill Progress."
+skill.perseus_heroic_valor.desc,队伍恢复16+200%回复量点生命。敌方全体2回合[-8防御，受到卡牌伤害+50%]。自身以外的友方技能进度+2。,"Heal the team for 16 + 200% Heal Power. All enemies suffer [-8 Defense, Card damage taken +50%] for 2 turns. Allies other than self gain +2 Skill Progress."
 buff.perseus_valor_debuff.name,英神震慑,Heroic Awe
 buff.perseus_valor_debuff.desc,攻击 -12，受到卡牌伤害 +25%。,"Attack -12, Card damage taken +25%."
 buff.perseus_valor_empowered.name,敢勇威慑,Heroic Intimidation
@@ -286,14 +286,14 @@ buff.perseus_battle_pressure.desc,攻击降低 6*珀尔修斯本回合打出的�
 ge.perseus_physical_damage.name,英神之刃,Heroic Blade
 buff.perseus_mirror_weakness.name,镜盾凝滞,Mirror Gaze
 buff.perseus_mirror_weakness.desc,防御 -10，受到卡牌伤害 +25%。,"Defense -10, Card damage taken +25%."
-card.perseus_hero_blade.name,英雄之刃,Heroic Blade
-skill.perseus_hero_blade.desc,对敌方单体造成4+50%攻击力点绿元素卡牌伤害；若目标带有负面状态，自身获得1点能量。,"Deal 4 + 50% of Attack as Green Card damage to one enemy; if the target has a debuff, gain 1 Energy."
-card.perseus_mirror_gaze.name,镜盾凝视,Mirror Gaze
-skill.perseus_mirror_gaze.desc,敌方单体2回合[-8防御，受到卡牌伤害+25%]，行动推迟+1（每2回合限1次）。,"One enemy suffers [-8 Defense, Card damage taken +25%] for 2 turns and has its action delayed by +1 (once every 2 turns)."
-card.perseus_winged_hunt.name,飞翼追猎,Winged Pursuit
-skill.perseus_winged_hunt.desc,自身技能进度+2，抽1张牌。,Self gains +2 Skill Progress and draws 1 card.
-card.perseus_serpent_slayer.name,斩蛇之锋,Serpent Slayer
-skill.perseus_serpent_slayer.desc,对敌方单体造成16+200%攻击力点绿元素卡牌伤害；若目标带有至少2个负面状态，伤害+50%。,Deal 16 + 200% of Attack as Green Card damage to one enemy; +50% damage if the target has 2 or more debuffs.
+card.perseus_hero_blade.name,凯旋号令,Triumph Call
+skill.perseus_hero_blade.desc,队伍恢复12+150%回复量点生命；若敌方存在至少2个负面状态，自身以外的友方各获得1点临时能量。,"Heal the team for 12 + 150% Heal Power. If any enemy has 2+ debuffs, allies other than self gain 1 temporary Energy."
+card.perseus_mirror_gaze.name,青铜镜,Bronze Mirror
+skill.perseus_mirror_gaze.desc,敌方全体2回合[-6防御，受到卡牌伤害+25%]。,"All enemies suffer [-6 Defense, Card damage taken +25%] for 2 turns."
+card.perseus_winged_hunt.name,飞翼,Winged Stride
+skill.perseus_winged_hunt.desc,自身以外的己方单体技能进度+2，抽1张牌。,Another target ally gains +2 Skill Progress. Draw 1 card.
+card.perseus_serpent_slayer.name,英神的祝祷,Hero's Benediction
+skill.perseus_serpent_slayer.desc,己方全体2回合[+8攻击，卡牌伤害+25%]，抽2张牌。,"All allies gain [+8 Attack, Card damage +25%] for 2 turns. Draw 2 cards."
 char.cupid.name,丘比特,Cupid
 skill.cupid_discerning_love.name,明辨爱语,Discerning Love
 skill.cupid_discerning_love.desc,队伍恢复16+200%回复量点生命。己方全体2回合[CP加速+2，C伤+50%]。,"Heal the team for 16 + 200% Heal Power. All allies for 2 turns [CP Accel +2, C-Damage +50%]."
@@ -333,7 +333,7 @@ skill.anubis_tomb_rite.name,启墓礼,Tomb Opening Rite
 skill.anubis_tomb_rite.desc,自身技能进度+2（若场上有其他神·动物队友，全队神·动物额外+1）。,Self skill progress +2 (+1 extra for God/Animal allies if any other God/Animal ally is deployed).
 card.anubis_underworld_decree.name,天平倾向之时,When the Scales Tip
 skill.anubis_underworld_decree.name,天平倾向之时,When the Scales Tip
-skill.anubis_underworld_decree.desc,自身2回合技能伤害+50%。,Self +50% Skill damage for 2 turns.
+skill.anubis_underworld_decree.desc,自身2回合[+8攻击，技能伤害+50%]。,"Self for 2 turns [+8 Attack, Skill damage +50%]."
 card.anubis_soul_guidance.name,引魂明灯,Soul-Guiding Lamp
 skill.anubis_soul_guidance.name,引魂明灯,Soul-Guiding Lamp
 skill.anubis_soul_guidance.desc,本回合弹珠每累计25点Count结算时返还1点技能进度（上限+4）。,"At marble settlement, refund 1 skill progress per 25 Count (max +4)."
@@ -350,7 +350,7 @@ skill.alpha_centauri_binary_resonance.desc,己方全体2回合[+6攻击，充能
 card.alpha_centauri_binary_resonance.name,双星协鸣,Binary Harmony
 skill.alpha_centauri_centaur_guidance.desc,己方1人技能进度+2。,1 ally gains +2 Skill Progress.
 card.alpha_centauri_centaur_guidance.name,领航星,Guiding Star
-skill.alpha_centauri_stellar_guard.desc,获得2个黄充能球。,Gain 2 Yellow Charge Orbs.
+skill.alpha_centauri_stellar_guard.desc,获得2个黄充能球。队伍恢复{heal}点生命。,Gain 2 Yellow Charge Orbs. Heal the team for {heal}.
 card.alpha_centauri_stellar_guard.name,聚星,Star Gathering
 char.fomalhaut.name,北落师门,Fomalhaut
 buff.fomalhaut_passive_p1.name,深蓝星核,Cobalt Star Core
@@ -394,7 +394,7 @@ buff.kagi_passive_p2.desc,普攻命中带标记目标时无视50%防御；击杀
 buff.kagi_passive_p3.name,赤兽领航,Crimson Beast Guide
 buff.kagi_passive_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，红元素·动物·恶魔队友各+1（可叠加）。,"At wave start and every 8 turns: self skill progress +2; Red, Animal, and Demon allies each gain +1 (stacking)."
 buff.kagi_passive_p4.name,镭射增幅,Laser Amplification
-buff.kagi_passive_p4.desc,镭射宽度提高2级；每次发射弹珠时，触发毁灭50。,"Laser width +2 levels; whenever a marble is launched, Destruction 50."
+buff.kagi_passive_p4.desc,镭射宽度提高2级；每次发射弹珠时，触发毁灭30。,"Laser width +2 levels; whenever a marble is launched, Destruction 30."
 buff.kagi_target_mark.name,目标锁定标记,Target Lock Mark
 buff.kagi_target_mark.desc,3回合受到普攻伤害+100%、防御变为0。,Normal Attack damage taken +100% and Defense set to 0 for 3 turns.
 buff.kagi_hunters_mark_buff.name,猎踪标记,Hunter's Mark
@@ -431,18 +431,18 @@ buff.weilong_shield_stance.name,护盾架势,Shield Stance
 buff.weilong_shield_stance.desc,嘲讽 +4，防御 +8，反击伤害 +40%。,"Taunt +4, Defense +8, Counter damage +40%."
 buff.weilong_charged_stance.name,充能护盾架势,Charged Shield Stance
 buff.weilong_charged_stance.desc,嘲讽 +5，防御 +12。,"Taunt +5, Defense +12."
-skill.weilong_dedicated_shield.name,专用型威龙护盾,Dedicated Weilong Shield
-skill.weilong_dedicated_shield.desc,自身获得32点护盾，抽1张牌。自身2回合[+4嘲讽，+8防御，反击伤害+50%]。,"Self gains 32 Shield and draws 1 card. Self for 2 turns [+4 Taunt, +8 Defense, Counter damage +50%]."
+skill.weilong_dedicated_shield.name,威龙重装,Weilong Heavy Armor
+skill.weilong_dedicated_shield.desc,自身获得32点护盾，获得2层[url=kw:dragon_scale_armor][龙鳞装甲][/url]。自身2回合[+4嘲讽，+8防御，反击伤害+50%]。,"Self gains 32 Shield and 2 stacks of [url=kw:dragon_scale_armor]Dragon Scale Armor[/url]. Self gains [+4 Taunt, +8 Defense, Counter damage +50%] for 2 turns."
 skill.weilong_charged_shield.name,高能威龙护盾,Charged Weilong Shield
-skill.weilong_charged_shield.desc,自身获得48点护盾，抽2张牌，获得2层[url=kw:dragon_scale_armor][龙鳞装甲][/url]。机械·龙友方3回合[+8防御，反击伤害+75%]。,"Self gains 48 Shield, draws 2 cards, and gains 2 stacks of [url=kw:dragon_scale_armor]Dragon Scale Armor[/url]. Machine and Dragon allies for 3 turns [+8 Defense, Counter damage +75%]."
+skill.weilong_charged_shield.desc,自身获得48点护盾，抽2张牌，获得2层[url=kw:dragon_scale_armor][龙鳞装甲][/url]。绿元素·机械·龙友方3回合[+8防御，反击伤害+75%]。,"Self gains 48 Shield, draws 2 cards, and gains 2 stacks of [url=kw:dragon_scale_armor]Dragon Scale Armor[/url]. Green, Machine, and Dragon allies gain [+8 Defense, Counter damage +75%] for 3 turns."
 skill.weilong_dragon_armor.desc,自身获得16点护盾，获得1层[url=kw:dragon_scale_armor][龙鳞装甲][/url]。,Self gains 16 Shield and 1 stack of [url=kw:dragon_scale_armor]Dragon Scale Armor[/url].
-card.weilong_dragon_armor.name,龙鳞装甲,Dragon Scale Armor
-skill.weilong_dragon_fang.desc,对敌方单体造成8+100%防御力点绿元素伤害，自身获得16点护盾。,Deal 8 + 100% of Defense as Green damage to one enemy. Self gains 16 Shield.
-card.weilong_dragon_fang.name,龙牙突击,Dragon Fang Strike
-skill.weilong_auxiliary_assault.desc,自身获得16点护盾，1回合[受击时对攻击者造成16+200%防御力点绿元素反击伤害]。,Self gains 16 Shield and for 1 turn [counter attackers for 16 + 200% of Defense as Green damage when hit].
-card.weilong_auxiliary_assault.name,副臂强袭,Auxiliary Assault
-skill.weilong_core_recharge.desc,抽1张牌，自身技能进度+2；若处于嘲讽状态，自身获得12点护盾。,"Draw 1 card and gain +2 Skill Progress; if Taunting, self gains 12 Shield."
-card.weilong_core_recharge.name,核心回充,Core Recharge
+card.weilong_dragon_armor.name,覆鳞,Scale Plate
+skill.weilong_dragon_fang.desc,对敌方单体造成8+100%防御力点绿元素伤害，自身获得1层[url=kw:dragon_scale_armor][龙鳞装甲][/url]。,Deal 8 + 100% Defense as Green damage to one enemy and gain 1 stack of [url=kw:dragon_scale_armor]Dragon Scale Armor[/url].
+card.weilong_dragon_fang.name,龙牙突,Dragon Fang Thrust
+skill.weilong_auxiliary_assault.desc,自身2回合[+2嘲讽，受击时对攻击者造成16+200%防御力点绿元素反击伤害]。,"Self gains [+2 Taunt, when hit counterattack the attacker for 16 + 200% Defense as Green damage] for 2 turns."
+card.weilong_auxiliary_assault.name,副臂反击阵,Sub-Arm Counter Array
+skill.weilong_core_recharge.desc,抽2张牌；若自身处于嘲讽状态，自身技能进度+2。,"Draw 2 cards. If self is Taunting, gain +2 Skill Progress."
+card.weilong_core_recharge.name,热能回充,Thermal Recharge
 char.mother_machine.name,最高人工智能——母机,Supreme Artificial Intelligence — Mother Machine
 buff.mother_machine_passive_p1.name,常驻维护指令,Permanent Maintenance
 buff.mother_machine_passive_p2.name,充能回馈,Charge Feedback
@@ -452,11 +452,11 @@ buff.mother_machine_team_boost.name,维护增幅,Maintenance Amplification
 buff.mother_machine_team_boost.desc,2回合攻击+12。,+12 Attack for 2 turns.
 skill.mother_machine_super_operator.name,超级算子进程,Super Operator Process
 skill.mother_machine_super_operator.desc,队伍恢复16+200%回复量点生命。在弹珠盘左上·右上生成2颗[url=kw:charge_peg][充能撞钉][/url]Ⅳ（已有则替换）[队伍恢复4+50%回复量点生命，获得1颗黄元素弹珠]。,"Heal the team for 16 + 200% Heal Power. Spawn 2 [url=kw:charge_peg]Charge Pegs[/url] IV at the top-left and top-right of the board (replacing existing ones) [heal the team for 4 + 50% Heal Power, gain 1 Yellow marble]."
-skill.mother_machine_cache_repair.desc,抽5张牌，然后弃置2张手牌。,"Draw 5 cards, then discard 2 cards."
+skill.mother_machine_cache_repair.desc,抽4张牌，然后弃置2张手牌。,"Draw 4 cards, then discard 2 cards."
 card.mother_machine_cache_repair.name,重索引,Reindex
 skill.mother_machine_redundant_backup.desc,队伍恢复16+150%回复量点生命。自身以外的友方各获得1点临时能量。,Heal the team for 16 + 150% Heal Power. All allies other than self gain 1 temporary Energy.
 card.mother_machine_redundant_backup.name,应急供电协议,Emergency Power Protocol
-skill.mother_machine_parallel_schedule.desc,己方单体3回合[+4攻击]。,One ally for 3 turns [+4 Attack].
+skill.mother_machine_parallel_schedule.desc,己方单体4回合[+4攻击]。,One ally for 4 turns [+4 Attack].
 card.mother_machine_parallel_schedule.name,超频,Overclock
 skill.mother_machine_compute_preload.desc,自身3回合[+4回复量]，己方全体3回合[回合开始时队伍恢复4+母机50%回复量点生命]。,"Self for 3 turns [+4 Heal Power]; all allies for 3 turns [at turn start, heal the team for 4 + 50% of Mother Machine's Heal Power]."
 card.mother_machine_compute_preload.name,守护进程,Daemon Process
@@ -470,7 +470,7 @@ buff.hualing_passive_p4.name,妨害增效,Debuff Overdrive
 skill.hualing_holographic_dance.name,全息舞艺,Holographic Dance
 skill.hualing_holographic_dance.desc,对敌方全体造成16+200%攻击力点蓝元素卡牌伤害，并施加2回合[-8攻击，受到卡牌与反击伤害+25%]。,"Deal 16 + 200% of Attack as Blue Card damage to all enemies and apply [-8 Attack, Card & Counter damage taken +25%] for 2 turns."
 ge.hualing_magic_damage.name,花伶伤害,Hualing Damage
-skill.hualing_silent_prelude.desc,敌方单体2回合[-6攻击，受到卡牌伤害+25%]。自身下1张蓝元素牌费用-1。,"One enemy suffers [-6 Attack, Card damage taken +25%] for 2 turns. Your next Blue card costs -1."
+skill.hualing_silent_prelude.desc,敌方单体2回合[受到卡牌伤害+25%]。自身下1张蓝元素牌费用-1。,One enemy suffers [Card damage taken +25%] for 2 turns. Your next Blue card costs -1.
 card.hualing_silent_prelude.name,静场,Hush
 skill.hualing_prism_dance.desc,对敌方全体造成8+100%攻击力点蓝元素卡牌伤害；目标每有1个负面状态，伤害+25%（上限+75%）。,Deal 8 + 100% of Attack as Blue Card damage to all enemies; +25% damage per debuff on the target (max +75%).
 card.hualing_prism_dance.name,折光圆舞,Refracted Waltz
@@ -481,20 +481,20 @@ card.hualing_final_freeze.name,幕间曲,Entr'acte
 buff.xuanyu_crow_feather.name,乌翎武装,Crow Feather Armament
 buff.xuanyu_crow_feather.desc,己方每次反击时对敌方全体追加 15 + 80% 攻反击弹幕（每回合限 3 次）。,"When an ally counters, deal 15 + 80% Atk Counter barrage to all enemies (max 3/turn)."
 ge.xuanyu_magic_damage.name,玄羽红元素伤害,Xuanyu Red Damage
-buff.xuanyu_passive_p1.name,乌翎常备,Constant Feathers
-buff.xuanyu_passive_p2.name,弹幕计数,Barrage Counter
+buff.xuanyu_passive_p1.name,疾风校准,Gale Calibration
+buff.xuanyu_passive_p2.name,羽浪回馈,Feather Wave Feedback
 buff.xuanyu_passive_p3.name,机械野性共振,Mech-Beast Resonance
 buff.xuanyu_passive_p4.name,风雷追势,Thunder Follow
-skill.xuanyu_wind_thunder.name,风雷,Wind & Thunder
-skill.xuanyu_wind_thunder.desc,己方全体2回合[+8攻击，普攻与反击伤害+25%]，己方全体1回合[获得额外2颗绿元素弹珠]。对敌方全体造成12+150%攻击力点绿元素技能伤害。,"All allies for 2 turns [+8 Attack, Normal & Counter damage +25%], and gain [2 extra Green marbles] for 1 turn. Deal 12 + 150% of Attack as Green Skill damage to all enemies."
-skill.xuanyu_feather_shed.desc,自身2回合[受击时对攻击者造成8+100%攻击力点绿元素反击伤害]，自身技能进度+1。,"Self for 2 turns [counter attackers for 8 + 100% of Attack as Green damage when hit], and gain +1 Skill Progress."
-card.xuanyu_feather_shed.name,乌羽振落,Feather Shed
-skill.xuanyu_thunder_raid.desc,对敌方单体造成8+100%攻击力点绿元素伤害。己方全体1回合[获得额外1颗绿元素弹珠]。,Deal 8 + 100% of Attack as Green damage to one enemy. All allies gain [1 extra Green marble] for 1 turn.
-card.xuanyu_thunder_raid.name,雷光侦袭,Thunder Raid
-skill.xuanyu_aerial_patrol.desc,自身获得12点护盾，2回合[100%追打]。,Self gains 12 Shield and [100% Follow-Up] for 2 turns.
-card.xuanyu_aerial_patrol.name,高空巡弋,Aerial Patrol
-skill.xuanyu_tempest_echo.desc,敌方全体2回合[受到普攻与反击伤害+25%]。抽1张牌。,All enemies take [25% more Normal & Counter damage] for 2 turns. Draw 1 card.
-card.xuanyu_tempest_echo.name,风暴回响,Tempest Echo
+skill.xuanyu_wind_thunder.name,风雷呼啸,Gale Thunder Roar
+skill.xuanyu_wind_thunder.desc,队伍恢复16+200%回复量点生命。己方全体2回合[+8攻击，普攻与反击伤害+50%]，1回合[额外获得2颗绿元素弹珠]。,"Heal the team for 16 + 200% Heal Power. All allies gain [+8 Attack, Normal & Counter damage +50%] for 2 turns, and [2 extra Green marbles] for 1 turn."
+skill.xuanyu_feather_shed.desc,己方单体2回合[100%追打]，抽1张牌。,Target ally gains [100% Follow-Up] for 2 turns. Draw 1 card.
+card.xuanyu_feather_shed.name,顺风,Tailwind
+skill.xuanyu_thunder_raid.desc,队伍恢复12+150%回复量点生命。己方全体1回合[额外获得1颗绿元素弹珠]。,Heal the team for 12 + 150% Heal Power. All allies gain [1 extra Green marble] for 1 turn.
+card.xuanyu_thunder_raid.name,翠翎阵,Jade Plume Formation
+skill.xuanyu_aerial_patrol.desc,己方全体2回合[100%追打，普攻伤害+25%]。将盘面3枚撞钉转化为绿元素。,"All allies gain [100% Follow-Up, Normal Attack damage +25%] for 2 turns. Convert 3 pegs to Green."
+card.xuanyu_aerial_patrol.name,风雷的号角,Horn of Wind & Thunder
+skill.xuanyu_tempest_echo.desc,敌方全体2回合[受到普攻与反击伤害+25%]，抽2张牌。,All enemies take [Normal & Counter damage +25%] for 2 turns. Draw 2 cards.
+card.xuanyu_tempest_echo.name,羽翼指令,Wing Command
 char.xuanyu.name,自主侦查型机甲——玄羽,Autonomous Reconnaissance Mecha — Xuanyu
 ge.brothers_physical_damage.name,兄弟·伤害,Brothers: Damage
 ge.brothers_magical_damage.name,兄弟·伤害,Brothers: Damage
@@ -659,7 +659,7 @@ buff.reinhardt_c_followup.desc,下1回合获得100%追打。,Gain 100% Follow-Up
 buff.reinhardt_c_atk.name,黄潮涌攻,Yellow Tide Surge
 buff.reinhardt_c_atk.desc,本回合攻击提高。,Attack increased this turn.
 skill.reinhardt_c_skill.name,黄潮齐射,Yellow Tide Volley
-skill.reinhardt_c_skill.desc,对敌方单体造成10%防御力*C-Count点黄元素C伤。自身下1回合获得[100%追打]。,Deal 10% of Defense * C-Count as Yellow C-Skill damage to one enemy. Self gains [100% Follow-Up] next turn.
+skill.reinhardt_c_skill.desc,对敌方单体造成10%防御力*C-Count点黄元素C伤。自身1回合[100%追打]。,Deal 10% Defense * C-Count as Yellow C-Skill damage to one enemy. Self gains [100% Follow-Up] for 1 turn.
 buff.reinhardt_follow_up_2t.desc,2回合内获得100%追打。,Gain 100% Follow-Up for 2 turns.
 buff.reinhardt_follow_up_1t.desc,1回合内获得100%追打。,Gain 100% Follow-Up for 1 turn.
 buff.reinhardt_def_down.name,狂嚎破防,Howling Armor Break
@@ -691,14 +691,14 @@ buff.anubis_p1_followup.desc,1回合获得200%追打。,Gain 200% Follow-Up for 
 buff.anubis_p4_skill_aura.name,葬仪增幅,Funerary Empowerment
 buff.anubis_p4_skill_aura.desc,技能伤害+50%。,Skill damage +50%.
 buff.anubis_decree_skill_up.name,冥神敕令,Underworld Decree
-buff.anubis_decree_skill_up.desc,2回合技能伤害+50%。,Skill damage +50% for 2 turns.
+buff.anubis_decree_skill_up.desc,2回合+8攻击，技能伤害+50%。,+8 Attack and Skill damage +50% for 2 turns.
 buff.kagi_hunting.name,狩猎架势,Hunting Stance
 buff.kagi_intimidated.name,威慑震慑,Intimidated
 buff.kagi_vigilance.name,警戒架势,Vigilance Stance
 buff.reinhardt_p2_attack.name,黄潮连击,Yellow Tide Boost
 buff.reinhardt_p2_attack.desc,本回合攻击+10。,Attack +10 this turn.
 skill.weilong_c_skill.name,龙机反制,Dragon-Mech Counter
-skill.weilong_c_skill.desc,对敌方单体造成10%防御力*C-Count点绿元素C伤。自身获得1*C-Count点护盾（上限24）。,Deal 10% of Defense * C-Count as Green C-Skill damage to one enemy. Self gains 1 * C-Count Shield (max 24).
+skill.weilong_c_skill.desc,对敌方单体造成10%防御力*C-Count点绿元素C伤。自身获得1*C-Count点护盾（上限24）。,Deal 10% Defense * C-Count as Green C-Skill damage to one enemy. Self gains 1 * C-Count Shield (max 24).
 buff.weilong_t2_counter_buff.name,龙机同调反制,Dragon-Mech Counter Sync
 buff.weilong_t2_counter_buff.desc,反击伤害 +60%。,Counter damage +60%.
 buff.weilong_dragon_scale_armor.name,龙鳞装甲,Dragon Scale Armor
@@ -707,10 +707,10 @@ buff.weilong_armor_def.name,龙甲加固,Dragon Armor Plating
 buff.weilong_armor_def.desc,防御 +6。,Defense +6.
 buff.weilong_aux_counter.name,副臂反击姿态,Auxiliary Counter Stance
 buff.weilong_aux_counter.desc,受击对攻击者反击 25 + 250% 防御绿伤。,Counterattack attacker for 25 + 250% Defense Green dmg.
-buff.weilong_p1.desc,受击时对攻击者造成12+150%防御力点绿元素反击伤害（每回合限2次）。,Counter attackers for 12 + 150% of Defense as Green damage when hit (up to 2 times per turn).
+buff.weilong_p1.desc,受击时对攻击者造成12+150%防御力点绿元素反击伤害（每回合限2次）。,"When hit, counterattack the attacker for 12 + 150% Defense as Green damage (max 2/turn)."
 buff.weilong_p3.desc,波次开始及波次内每6回合开始时：自身技能进度+2，绿元素·机械·龙队友各+1（可叠加）。,"At wave start and every 6 turns within a wave: self gains +2 Skill Progress; Green, Machine, and Dragon allies each gain +1 (stacking)."
-buff.weilong_p2.desc,每回合首次受击时，获得1层[url=kw:dragon_scale_armor][龙鳞装甲][/url]，下回合开始抽1张牌。,"The first time you are hit each turn, gain 1 stack of [url=kw:dragon_scale_armor]Dragon Scale Armor[/url] and draw 1 card at next turn start."
-buff.weilong_p4.desc,[url=kw:dragon_scale_armor][龙鳞装甲][/url]上限提高至10层；机械·龙友方[+6防御，反击伤害+50%]。,"Raise the stack limit of [url=kw:dragon_scale_armor]Dragon Scale Armor[/url] to 10; Machine and Dragon allies [+6 Defense, Counter damage +50%]."
+buff.weilong_p2.desc,每回合首次受击时，获得1层[url=kw:dragon_scale_armor][龙鳞装甲][/url]，下回合开始抽1张牌；[url=kw:dragon_scale_armor][龙鳞装甲][/url]达到上限时，自身反击伤害+50%。,"On first hit each turn, gain 1 stack of [url=kw:dragon_scale_armor]Dragon Scale Armor[/url] and draw 1 card next turn start. At max [url=kw:dragon_scale_armor]Dragon Scale Armor[/url] stacks, self Counter damage +50%."
+buff.weilong_p4.desc,[url=kw:dragon_scale_armor][龙鳞装甲][/url]上限提高至10层；绿元素·机械·龙友方[+6防御，反击伤害+50%]。,"Raises [url=kw:dragon_scale_armor]Dragon Scale Armor[/url] cap to 10 stacks. Green, Machine, and Dragon allies [+6 Defense, Counter damage +50%]."
 buff.weilong_p4_ally_aura.name,机龙协作模块,Mech-Dragon Sync Module
 buff.weilong_p4_ally_aura.desc,防御 +4，反击伤害 +35%。,"Defense +4, Counter damage +35%."
 skill.xuanyu_c_skill.name,乌翎齐鸣,Crow Feather Chorus
@@ -723,10 +723,10 @@ buff.xuanyu_patrol_buff.name,高空巡弋,Aerial Patrol
 buff.xuanyu_patrol_buff.desc,攻击 +8，追打 75%。,"Attack +8, Follow-up 75%."
 buff.xuanyu_tempest_vuln.name,风暴易伤,Tempest Vulnerability
 buff.xuanyu_tempest_vuln.desc,受到的反击与普攻伤害 +25%。,Counter and Normal Attack damage taken +25%.
-buff.xuanyu_p1.desc,受击时对攻击者造成8+100%攻击力点绿元素反击伤害；自身普攻伤害+25%。,Counter attackers for 8 + 100% of Attack as Green damage when hit; self normal attack damage +25%.
+buff.xuanyu_p1.desc,己方全体[额外获得1颗绿元素弹珠，绿元素弹珠对黄元素[url=kw:synergy][协同][/url]]。,"All allies [gain 1 extra Green marble, Green marbles [url=kw:synergy]Synergize[/url] with Yellow]."
 buff.xuanyu_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，绿元素·机械·动物队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Green, Machine, and Animal allies each gain +1 (stacking)."
-buff.xuanyu_p2.desc,弹珠阶段Count每达到25点，对敌方全体造成8+100%攻击力点绿元素技能伤害（每回合限2次）。,"Every 25 Count reached during the marble phase, deal 8 + 100% of Attack as Green Skill damage to all enemies (up to 2 times per turn)."
-buff.xuanyu_p4.desc,己方每次触发反击时，己方全体本回合[普攻伤害+25%]（上限+75%），并使下回合首颗弹珠点数+1（上限+2）。,"Whenever an ally counters, all allies gain [+25% normal attack damage] this turn (max +75%) and next turn's first marble gains +1 point (max +2)."
+buff.xuanyu_p2.desc,弹珠阶段Count每达到25点，队伍恢复6+75%回复量点生命，己方全体1回合[+4攻击]（每回合限2次）。,"Every 25 marble Count this turn, heal the team for 6 + 75% Heal Power and all allies gain [+4 Attack] for 1 turn (max 2/turn)."
+buff.xuanyu_p4.desc,己方每次触发反击或追打时，己方全体1回合[普攻伤害+25%]（上限+75%），并使下回合首颗弹珠点数+1（上限+2）。,"Whenever an ally triggers Counter or Follow-Up, all allies gain [Normal Attack damage +25%] for 1 turn (max +75%), and next turn's first marble gains +1 point (max +2)."
 buff.xuanyu_p4_na_buff.name,反击蓄势,Counter Momentum
 buff.xuanyu_p4_na_buff.desc,普攻伤害提高。,Normal attack damage increased.
 skill.hualing_c_skill.name,棱镜回响,Prism Echo
@@ -734,16 +734,16 @@ skill.hualing_c_skill.desc,对敌方全体造成8%攻击力*C-Count点蓝元素C
 buff.hualing_dance_debuff.name,全息失准,Holographic Scramble
 buff.hualing_dance_debuff.desc,攻击 -8，受卡牌与反击伤害 +25%。,"Atk -8, Card & Counter dmg taken +25%."
 buff.hualing_silent_debuff.name,静默压制,Silent Suppression
-buff.hualing_silent_debuff.desc,攻击 -6，受卡牌伤害 +25%。,"Atk -6, Card dmg taken +25%."
+buff.hualing_silent_debuff.desc,受卡牌伤害 +25%。,Card dmg taken +25%.
 buff.hualing_curtain_counter.name,全息反制,Holographic Counter
 buff.hualing_curtain_counter.desc,受击对攻击者反击 15 + 100% 攻。,On hit counterattack attacker for 15 + 100% Atk.
 buff.hualing_freeze_def_down.name,全息破甲,Holographic Shatter
 buff.hualing_freeze_def_down.desc,防御 -10。,Defense -10.
 buff.hualing_p1.desc,敌方入场时，永久[-4攻击，-4防御]（不可驱散）。,"Enemies enter combat permanently suffering [-4 Attack, -4 Defense] (undispellable)."
 buff.hualing_p3.desc,波次开始及波次内每6回合开始时：自身技能进度+2，蓝元素·机械·人队友各+1（可叠加）。,"At wave start and every 6 turns within a wave: self gains +2 Skill Progress; Blue, Machine, and Human allies each gain +1 (stacking)."
-buff.hualing_p2.desc,释放主动技时，蓝元素·机械·人友方2回合[受到伤害-25%，受击时对攻击者造成20倍攻击力点蓝元素反击伤害]。,"When casting an active skill, Blue, Machine, and Human allies for 2 turns take [25% less damage] and [counter attackers for 20x Attack as Blue damage when hit]."
+buff.hualing_p2.desc,释放主动技时，蓝元素·机械·人友方2回合[受到伤害-25%，受击时对攻击者造成5倍攻击力点蓝元素反击伤害]。,"When casting an active skill, Blue, Machine, and Human allies for 2 turns take [25% less damage] and [counter attackers for 5x Attack as Blue damage when hit]."
 buff.hualing_virtual_world.name,虚幻世界,Virtual World
-buff.hualing_virtual_world.desc,受击伤害 -25%；受击反击 20 倍攻击力蓝元素反击伤害。,Damage taken -25%; counter on hit for 20x Attack Blue Counter dmg.
+buff.hualing_virtual_world.desc,受击伤害 -25%；受击反击 5 倍攻击力蓝元素反击伤害。,Damage taken -25%; counter on hit for 5x Attack Blue Counter dmg.
 buff.hualing_p4.desc,回合开始时获得2层[url=kw:magazine][机匣][/url]，受到伤害时获得1层[url=kw:magazine][机匣][/url]。,"At turn start, gain 2 stacks of [url=kw:magazine]Magazine[/url]; when taking damage, gain 1 stack of [url=kw:magazine]Magazine[/url]."
 buff.hualing_p4_card_boost.name,全息增幅,Holographic Amp
 buff.hualing_p4_card_boost.desc,卡牌伤害提高。,Card damage increased.
@@ -765,7 +765,7 @@ buff.mm_rb_counter_watch.name,冗余协防,Redundant Guard
 buff.mm_rb_counter_watch.desc,本回合己方触发反击时回血 8（最多 3 次）。,Heal 8 when an ally counters this turn (max 3).
 buff.mother_machine_p1.desc,回合开始时，若队伍生命超过队伍最大生命上限的50%，[url=kw:sacrifice][献祭][/url]50，己方全体1回合[+16攻击]；否则自身1回合[+16回复量]。,"At turn start, if team HP is above 50% of Max HP, [url=kw:sacrifice]Sacrifice[/url] 50 and all allies for 1 turn [+16 Attack]; otherwise self for 1 turn [+16 Heal Power]."
 buff.mother_machine_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，黄元素·机械·学术队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Yellow, Machine, and Academic allies each gain +1 (stacking)."
-buff.mother_machine_p2.desc,回合开始时，弃置任意张手牌，然后抽2倍数量的牌。,"At turn start, discard any number of cards from hand, then draw twice as many cards."
+buff.mother_machine_p2.desc,回合开始时，弃置最多2张手牌，然后抽2倍数量的牌。,"At turn start, discard up to 2 cards from hand, then draw twice as many cards."
 buff.mother_machine_p4.desc,己方全体[获得额外1颗黄元素弹珠，黄元素弹珠对红元素[url=kw:synergy][协同][/url]]。,"All allies [gain 1 extra Yellow marble, and Yellow marbles [url=kw:synergy]Synergize[/url] with Red]."
 buff.mm_p4_shield_buff.name,矩阵协同,Matrix Synergy
 buff.mm_p4_shield_buff.desc,反击伤害 +25%，防御 +4。,"Counter damage +25%, Defense +4."
@@ -790,17 +790,17 @@ skill.perseus_c_skill.desc,队伍恢复6%回复量*C-Count点生命。1回合绿
 buff.perseus_winged_atk.name,飞翼迅袭,Winged Pursuit
 buff.perseus_winged_atk.desc,攻击 +6。,Attack +6.
 buff.perseus_passive_p1.name,英神护体,Heroic Ward
-buff.perseus_p1.desc,自身免疫病毒；自身每打出1张牌，敌方全体2回合[-4攻击]（上限3层）。,Immune to Virus; each card you play applies [-4 Attack] to all enemies for 2 turns (max 3 stacks).
+buff.perseus_p1.desc,自身免疫病毒；自身每打出1张牌，敌方全体2回合[-4攻击]（上限3层）。,Immune to Virus. Each card played by self inflicts [-4 Attack] for 2 turns on all enemies (max 3 stacks).
 buff.perseus_p1_suppression.name,威压削弱,Heroic Suppression
 buff.perseus_p1_suppression.desc,攻击 -3。,Attack -3.
 buff.perseus_passive_p3.name,天马共鸣,Pegasus Resonance
 buff.perseus_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，绿元素·人·神队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Green, Human, and God allies each gain +1 (stacking)."
-buff.perseus_passive_p2.name,阶层奇袭炮,Wave Ambush Cannon
-buff.perseus_p2.desc,波次开始时，对生命最高的敌方造成16+200%攻击力点绿元素技能伤害，并施加2回合[-8防御]。,"At wave start, deal 16 + 200% of Attack as Green Skill damage to the highest-HP enemy and apply [-8 Defense] for 2 turns."
+buff.perseus_passive_p2.name,先声夺人,First Strike Advantage
+buff.perseus_p2.desc,波次开始时，敌方全体2回合[-8防御，受到卡牌伤害+25%]，己方全体技能进度+1。,"At wave start, all enemies suffer [-8 Defense, Card damage taken +25%] for 2 turns and all allies gain +1 Skill Progress."
 buff.perseus_p2_shatter.name,破甲直击,Ambush Shatter
 buff.perseus_p2_shatter.desc,防御 -8。,Defense -8.
 buff.perseus_passive_p4.name,凯旋加速,Triumphant Tempo
-buff.perseus_p4.desc,释放主动技后，下回合抽牌+2，且己方全体本回合[卡牌伤害+50%]。,"After casting an active skill, draw +2 cards next turn and all allies gain [+50% Card damage] this turn."
+buff.perseus_p4.desc,任意友方释放主动技后，下回合抽牌+1（每回合限2次），且己方全体1回合[卡牌伤害+25%]（上限+75%）。,"After any ally casts an Active Skill, draw +1 card next turn (max 2/turn) and all allies gain [Card damage +25%] for 1 turn (max +75%)."
 buff.perseus_p4_card_aura.name,英神号令,Heroic Mandate
 buff.perseus_p4_card_aura.desc,卡牌伤害 +25%。,Card damage +25%.
 skill.einstein_c_skill.name,质能震荡,Mass-Energy Shock
@@ -822,11 +822,11 @@ buff.einstein_p4_ally_aura.desc,攻击 +4。,Attack +4.
 buff.einstein_p4_atk_stack.name,质能转化,Mass-Energy Shift
 buff.einstein_p4_atk_stack.desc,攻击提高。,Attack increased.
 skill.turing_c_skill.name,停机判定,Halting Verdict
-skill.turing_c_skill.desc,对敌方单体造成10%防御力*C-Count点蓝元素C伤，并使目标1回合[受到伤害+25%]。,Deal 10% of Defense * C-Count as Blue C-Skill damage to one enemy and apply [25% more damage taken] for 1 turn.
+skill.turing_c_skill.desc,对敌方单体造成10%防御力*C-Count点蓝元素C伤，目标2回合[受到伤害+25%]。,Deal 10% Defense * C-Count as Blue C-Skill damage to one enemy. Target takes [+25% damage] for 2 turns.
 buff.turing_c_vuln.name,停机暴露,Halting Exposure
 buff.turing_c_vuln.desc,受到全伤害提高。,All damage taken increased.
 skill.turing_puzzle_base2.name,谜题-进制II,Puzzle Radix-II
-skill.turing_puzzle_base2.desc,己方全体获得24点护盾。敌方全体2回合[-8攻击，受到伤害+25%]。将2枚特殊以外的撞钉变为算解充能撞钉[人·学术队友技能进度+1，己方全体获得8点护盾]。,"All allies gain 24 Shield; all enemies suffer [-8 Attack, damage taken +25%] for 2 turns. Turn 2 non-special pegs into Solver Charge Pegs [Human and Academic allies +1 Skill Progress, all allies gain 8 Shield]."
+skill.turing_puzzle_base2.desc,己方全体获得24点护盾。敌方全体2回合[-8攻击，受到伤害+25%]。随机1名敌方行动推迟+1。,"All allies gain 24 Shield. All enemies suffer [-8 Attack, damage taken +25%] for 2 turns. Delay 1 random enemy's action by 1."
 buff.turing_puzzle_debuff.name,二进制压制,Binary Overload
 buff.turing_puzzle_debuff.desc,攻击 -12，受全伤害 +25%。,"Attack -12, damage taken +25%."
 buff.turing_peg_vuln.name,算解弱点,Solution Breach
@@ -847,13 +847,13 @@ skill.von_neumann_c_skill.name,步进校准,Stepping Calibration
 skill.von_neumann_c_skill.desc,队伍恢复6%回复量*C-Count点生命。1回合红元素·人·学术角色回复量+0.5*C-Count（向下取整）。,"Heal the team for 6% Heal Power * C-Count. For 1 turn, Red, Human, and Academic allies gain +floor(0.5 * C-Count) Heal Power."
 ge.vn_domain.name,命结推算,Fate Reckoning
 buff.vn_domain_aura.name,命结推算,Fate Reckoning
-buff.vn_domain_aura.desc,受到全伤害 -20%，卡牌伤害 +30%。,"Damage taken -20%, Card damage +30%."
+buff.vn_domain_aura.desc,受到全伤害 -25%，卡牌伤害 +50%。,"Damage taken -25%, Card damage +50%."
 buff.vn_merge_card_buff.name,归并增幅,Merge Boost
 buff.vn_merge_card_buff.desc,卡牌伤害 +15%。,Card damage +15%.
 buff.vn_collapse_hp_stack.name,概率坍缩,Probability Collapse
-buff.vn_collapse_hp_stack.desc,回复量提高。,HealPower increased.
+buff.vn_collapse_hp_stack.desc,回复量 +6。,Heal Power +6.
 buff.vn_merge_sort_aura.name,归并序律,Merge Order
-buff.vn_merge_sort_aura.desc,攻击 +6，卡牌伤害 +20%。,"Attack +6, Card damage +20%."
+buff.vn_merge_sort_aura.desc,攻击力 +8，卡牌伤害 +50%。,"Attack +8, Card damage +50%."
 buff.von_neumann_passive_p1.name,稳态回归,Steady Recursion
 buff.von_neumann_passive_p3.name,算律共鸣,Arithmetic Resonance
 buff.von_neumann_passive_p2.name,常驻归并钉,Permanent Merge Peg
@@ -914,12 +914,12 @@ buff.fomalhaut_p1.desc,自身蓝充能球伤害+25%；每回合首次触发充�
 buff.fh_p1_atk.name,星核聚焦,Core Focus
 buff.fh_p1_atk.desc,攻击 +6。,Attack +6.
 buff.fomalhaut_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，蓝元素·天文·未知队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Blue, Astronomy, and Unknown allies each gain +1 (stacking)."
-buff.fomalhaut_p2.desc,每次触发蓝充能球时，自身1回合[+25%追打]（上限150%），并将盘面1枚撞钉转化为蓝元素。,"Whenever a Blue Charge Orb triggers, self gains [+25% Follow-Up] for 1 turn (max 150%) and converts 1 peg on the board to Blue."
+buff.fomalhaut_p2.desc,触发充能球时，每激活1个蓝充能球，自身1回合[+25%追打]（上限150%），并将盘面1枚撞钉转化为蓝元素。,"When Charge Orbs trigger, gain [+25% Follow-Up] for 1 turn (max 150%) per Blue Charge Orb activated, and convert 1 peg on the board to Blue."
 buff.fh_p2_followup.name,蓝星追击,Blue Star Follow-Up
 buff.fh_p2_followup.desc,本轮普攻可进行追打。,Follow-up normal attack enabled.
 buff.fomalhaut_p4.desc,回合开始时，盘面每存在4颗蓝元素撞钉，自身1回合[充能球伤害+50%]（最多2层）。,"At turn start, for every 4 Blue pegs on the board, self gains [Charge Orb damage +50%] for 1 turn (max 2 stacks)."
 buff.fh_p4_orb_surge.name,满潮增幅,High Tide Surge
-buff.fh_p4_orb_surge.desc,每层充能球伤害 +50%（最多2层）。,"Charge Orb damage +50% per stack (max 2 stacks)."
+buff.fh_p4_orb_surge.desc,每层充能球伤害 +50%（最多2层）。,Charge Orb damage +50% per stack (max 2 stacks).
 buff.eta_calamity_erosion.name,灾厄侵蚀,Calamity Erosion
 buff.eta_calamity_erosion.desc,受元素球伤害 +8%/层；回合末按层数受到绿色无视防御伤害。,Orb damage taken +8%/stack; takes Green pierce dmg at turn end.
 attr.extra_yellow_balls.name,额外黄元素弹珠数,Extra Yellow Marbles
@@ -929,7 +929,7 @@ buff.poison.desc,回合结束时按层数造成绿元素持续伤害，结算后
 buff.hualing_freeze_atk_up.name,幕间蓄势,Entr'acte Focus
 buff.hualing_freeze_atk_up.desc,攻击 +8。,Attack +8.
 buff.hualing_magazine.name,机匣,Magazine
-buff.hualing_magazine.desc,每层卡牌伤害 +25%，每次打出攻击牌后扣除1层（最多5层）。,"Card damage +25% per stack; loses 1 stack after playing an Attack card (max 5)."
+buff.hualing_magazine.desc,每层卡牌伤害 +25%，每次打出攻击牌后扣除1层（最多5层）。,Card damage +25% per stack; loses 1 stack after playing an Attack card (max 5).
 buff.hydra_active_stance.name,毒沼巨口,Venom Maw Stance
 buff.hydra_active_stance.desc,嘲讽 +4，防御 +8。,"Taunt +4, Defense +8."
 buff.hydra_active_thorns.name,灾瘴反噬,Miasma Thorns
@@ -941,7 +941,7 @@ buff.hydra_serpent_def_all.desc,防御 +8。,Defense +8.
 buff.hydra_serpent_taunt.name,盘蛇诱敌,Coiled Taunt
 buff.hydra_serpent_taunt.desc,嘲讽 +4。,Taunt +4.
 buff.hydra_p2_hp_growth.name,沼泽滋长,Swamp Growth
-buff.hydra_p2_hp_growth.desc,每层队伍最大生命上限 +20（上限8层）。,"Team Max HP +20 per stack (max 8)."
+buff.hydra_p2_hp_growth.desc,每层队伍最大生命上限 +20（上限8层）。,Team Max HP +20 per stack (max 8).
 buff.hydra_p4_in_faction.name,深渊共鸣,Abyssal Resonance
 buff.hydra_p4_in_faction.desc,受到伤害 -25%，施加中毒时层数额外 +8。,"Damage taken -25%, Poison stacks applied +8."
 buff.hydra_p4_out_faction.name,深渊排斥,Abyssal Rejection
@@ -960,7 +960,7 @@ skill.eta_carinae_c_skill.name,超新星余烬,Supernova Embers
 skill.eta_carinae_c_skill.desc,对敌方全体造成8%攻击力*C-Count点绿元素C伤，并获得1颗绿充能球（C-Count达到15时改为2颗）。,Deal 8% of Attack * C-Count as Green C-Skill damage to all enemies and gain 1 Green Charge Orb (2 orbs if C-Count reaches 15).
 buff.eta_supernova_omen.name,超新星前兆,Supernova Omen
 buff.eta_supernova_omen.desc,获得充能球时额外获得1颗绿充能球（每回合限2次）。,"Whenever gaining a Charge Orb, gain 1 extra Green Charge Orb (up to 2 times per turn)."
-buff.eta_carinae_p1.desc,[url=kw:starburst][星爆][/url]伤害+50%；每次触发绿充能球时，对随机敌方施加2层[url=kw:calamity_erosion][灾厄侵蚀][/url]。,"[url=kw:starburst]Starburst[/url] damage +50%; whenever a Green Charge Orb triggers, apply 2 stacks of [url=kw:calamity_erosion]Calamity Erosion[/url] to a random enemy."
+buff.eta_carinae_p1.desc,[url=kw:starburst][星爆][/url]伤害+50%；触发充能球时，每激活1个绿充能球，对随机敌方施加1层[url=kw:calamity_erosion][灾厄侵蚀][/url]。,"[url=kw:starburst]Starburst[/url] damage +50%; when Charge Orbs trigger, apply 1 stack of [url=kw:calamity_erosion]Calamity Erosion[/url] to a random enemy per Green Charge Orb activated."
 buff.eta_carinae_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，绿元素·天文·灾厄队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Green, Astronomy, and Calamity allies each gain +1 (stacking)."
 buff.eta_carinae_p2.desc,绿元素·天文·灾厄友方[+12攻击，充能球伤害+50%]；其余友方[-6攻击，-6防御]。,"Green, Astronomy, and Calamity allies [+12 Attack, Charge Orb damage +50%]; other allies [-6 Attack, -6 Defense]."
 buff.eta_p2_in_faction.name,灾厄眷顾,Calamity Favor
@@ -971,23 +971,23 @@ buff.eta_carinae_p4.desc,[url=kw:starburst][星爆][/url]后获得2颗绿充能�
 buff.eta_p4_surge.name,余晖爆发,Afterglow Surge
 buff.eta_p4_surge.desc,元素球伤害 +35%。,Orb damage +35%.
 skill.zeus_c_skill.name,神王裁决,Judgment of Olympus
-skill.zeus_c_skill.desc,对敌方单体造成10%防御力*C-Count点黄元素技能伤害（同时视为C伤）。自身技能进度+1（C-Count达到12点时改为+2）。,Deal 10% of Defense * C-Count as Yellow Skill damage to one enemy (also counts as C-Skill damage). Self gains +1 Skill Progress (+2 if C-Count reaches 12).
+skill.zeus_c_skill.desc,对敌方单体造成10%防御力*C-Count点黄元素技能伤害（同时视为C伤）。自身技能进度+1（C-Count达到12点时改为+2）。,Deal 10% Defense * C-Count as Yellow Skill damage (also counts as C-Skill damage) to one enemy. Self gains +1 Skill Progress (+2 at 12+ C-Count).
 buff.zeus_aegis_stance.name,神盾壁垒,Aegis Wall
 buff.zeus_aegis_stance.desc,嘲讽 +4，防御 +6。,"Taunt +4, Defense +6."
 buff.zeus_judgment_god_aura.name,奥林匹斯神谕,Olympian Edict
 buff.zeus_judgment_god_aura.desc,技能伤害 +25%。,Skill damage +25%.
 buff.zeus_passive_p1.name,神王威压,God-King's Presence
-buff.zeus_p1.desc,自身常驻[+4嘲讽]；受击时自身技能进度+1（每回合限2次），自身永久[+2防御]（上限+12防御）。,"Self permanently gains [+4 Taunt]; when hit, gain +1 Skill Progress (up to 2 times per turn) and permanently [+2 Defense] (max +12)."
+buff.zeus_p1.desc,自身常驻[+4嘲讽]；受击时自身技能进度+1（每回合限2次），自身永久[+2防御]（上限+12防御）。,"Permanent [+4 Taunt]. When hit, gain +1 Skill Progress (max 2/turn) and permanently gain [+2 Defense] (max +12)."
 buff.zeus_p1_wrath.name,雷怒,Thunderous Wrath
 buff.zeus_p1_wrath.desc,本波次内攻击力提高。,Attack increased for this wave.
 buff.zeus_passive_p3.name,神域充能,Divine Charge
 buff.zeus_p3.desc,波次开始及波次内每6回合开始时：自身技能进度+2，黄元素队友+1，神族队友+2（可叠加）。,"At wave start and every 6 turns within a wave: self gains +2 Skill Progress; Yellow allies +1, God allies +2 (stacking)."
 buff.zeus_passive_p2.name,不朽雷躯,Immortal Thunder
-buff.zeus_p2.desc,每场战斗限1次：受到致命伤害时保留1点生命并免疫伤害至下回合开始，同时对敌方全体造成24+300%防御力点黄元素技能伤害。,"Once per combat: survive lethal damage at 1 HP with Damage Immunity until next turn start, and deal 24 + 300% of Defense as Yellow Skill damage to all enemies."
+buff.zeus_p2.desc,每场战斗限1次：受到致命伤害时保留1点生命并免疫伤害至下回合开始，同时对敌方全体造成24+300%防御力点黄元素技能伤害。,"Once per combat: survive lethal damage at 1 HP with damage immunity until next turn start, and deal 24 + 300% Defense as Yellow Skill damage to all enemies."
 buff.zeus_p2_immortal.name,神王不朽,Immortal Sovereign
 buff.zeus_p2_immortal.desc,免疫伤害直至下回合开始。,Immune to damage until next turn start.
 buff.zeus_passive_p4.name,诸神协奏,Pantheon Resonance
-buff.zeus_p4.desc,每回合限1次：我方首次释放主动技后，对随机敌方造成16+200%防御力点黄元素技能伤害，己方全体获得16点护盾。,"Once per turn: after the first ally active skill cast, deal 16 + 200% of Defense as Yellow Skill damage to a random enemy and grant all allies 16 Shield."
+buff.zeus_p4.desc,每回合限1次：我方首次释放主动技后，对敌方全体造成12+150%防御力点黄元素技能伤害，己方全体获得16点护盾。,"Once per turn: after an ally casts an Active Skill, deal 12 + 150% Defense as Yellow Skill damage to all enemies and grant all allies 16 Shield."
 skill.cupid_c_skill.name,圣矢赐福,Sacred Arrow Boon
 skill.cupid_c_skill.desc,队伍恢复6%回复量*C-Count点生命。1回合蓝元素·神·天使角色回复量+0.5*C-Count（向下取整）。,"Heal the team for 6% Heal Power * C-Count. For 1 turn, Blue, God, and Angel allies gain +floor(0.5 * C-Count) Heal Power."
 buff.cupid_c_starlight.name,圣矢赐福,Sacred Arrow Boon
@@ -1052,59 +1052,59 @@ buff.sagittarius_accretion_glow.desc,充能球伤害 +20%，持续伤害 +20%。
 buff.sagittarius_gravity_well.name,引力深井,Gravity Well
 buff.sagittarius_gravity_well.desc,受到的充能球伤害 +20%，受到的持续伤害 +20%。,"Orb damage taken +20%, DOT damage taken +20%."
 buff.sagittarius_a_passive_p1.name,奇点高能共鸣,Singularity Resonance
-buff.sagittarius_a_p1.desc,自身持续伤害+25%；打出3费及以上牌后，获得1颗黄充能球，自身技能进度+1。,"Self DOT damage +25%; after playing a card costing 3 or more, gain 1 Yellow Charge Orb and +1 Skill Progress."
+buff.sagittarius_a_p1.desc,自身持续伤害+25%；打出3费及以上牌后，获得1颗黄充能球，自身技能进度+1。,"Self DOT damage +25%. After playing a card costing 3 or more, gain 1 Yellow Charge Orb and +1 Skill Progress."
 buff.sagittarius_a_passive_p2.name,永恒视界回响,Eternal Horizon Echo
-buff.sagittarius_a_p2.desc,触发含自身产球批次后，自身技能进度+1（每回合限2次）；若含黑洞充能球，额外结算随机1名敌方[url=kw:terminus][终结][/url]1次（不消耗层数，每回合限1次）。,"After triggering an orb batch containing your own orbs, gain +1 Skill Progress (up to 2 times per turn); if it contains a Black Hole orb, also trigger [url=kw:terminus]Terminus[/url] once on a random enemy without consuming stacks (once per turn)."
+buff.sagittarius_a_p2.desc,触发含自身产球批次后，自身技能进度+1（每回合限2次）；若含黑洞充能球，额外结算随机1名敌方[url=kw:terminus][终结][/url]1次（不消耗层数，每回合限2次）。,"After triggering an orb batch containing your orbs, gain +1 Skill Progress (max 2/turn); if it contains a Black Hole Orb, settle [url=kw:terminus]Terminus[/url] once on 1 random enemy without consuming stacks (max 2/turn)."
 buff.sagittarius_a_passive_p3.name,银心引力潮汐,Galactic Core Tide
 buff.sagittarius_a_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，黄元素·天文·幻想队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Yellow, Astronomy, and Fantasy allies each gain +1 (stacking)."
 buff.sagittarius_a_passive_p4.name,星系中央引力场,Galactic Center Field
-buff.sagittarius_a_p4.desc,黄元素·天文·幻想友方[+4攻击，充能球伤害+25%，持续伤害+25%]。,"Yellow, Astronomy, and Fantasy allies [+4 Attack, Charge Orb damage +25%, DOT damage +25%]."
-card.sagittarius_a_accretion_boost.name,吸积流增压,Accretion Boost
-card.sagittarius_a_relativistic_jet.name,相对论喷流,Relativistic Jet
+buff.sagittarius_a_p4.desc,黄元素·天文·幻想友方[+4攻击，充能球伤害+25%，持续伤害+25%]；敌方每有1层[url=kw:terminus][终结][/url]，受到的充能球伤害+5%（上限+50%）。,"Yellow, Astronomy, and Fantasy allies [+4 Attack, Orb damage +25%, DOT damage +25%]. Enemies take +5% Orb damage per stack of [url=kw:terminus]Terminus[/url] (max +50%)."
+card.sagittarius_a_accretion_boost.name,引力加压,Gravitational Boost
+card.sagittarius_a_relativistic_jet.name,喷流,Jet
 card.sagittarius_a_event_horizon.name,事件视界,Event Horizon
-card.sagittarius_a_singularity_collapse.name,奇点坍缩,Singularity Collapse
+card.sagittarius_a_singularity_collapse.name,奇点的终末,End of the Singularity
 skill.sagittarius_a_c_skill.name,视界坍缩,Horizon Collapse
-skill.sagittarius_a_c_skill.desc,对敌方单体造成10%攻击力*C-Count点黄元素C伤。C-Count达到12点时，获得1颗黄充能球并对敌方全体施加1层[url=kw:terminus][终结][/url]。,"Deal 10% of Attack * C-Count as Yellow C-Skill damage to one enemy. If C-Count reaches 12, gain 1 Yellow Charge Orb and apply 1 stack of [url=kw:terminus]Terminus[/url] to all enemies."
+skill.sagittarius_a_c_skill.desc,对敌方单体造成10%攻击力*C-Count点黄元素C伤。C-Count达到12点时，获得1颗黄充能球并对敌方全体施加2层[url=kw:terminus][终结][/url]。,"Deal 10% Attack * C-Count as Yellow C-Skill damage to one enemy. At 12+ C-Count, gain 1 Yellow Charge Orb and apply 2 stacks of [url=kw:terminus]Terminus[/url] to all enemies."
 skill.sagittarius_a_active_t1.name,引力透镜·Ⅰ,Gravitational Lens I
-skill.sagittarius_a_active_t1.desc,获得1颗黄充能球，对随机1名敌方施加1层[url=kw:terminus][终结][/url]。,Gain 1 Yellow Charge Orb and apply 1 stack of [url=kw:terminus]Terminus[/url] to a random enemy.
+skill.sagittarius_a_active_t1.desc,获得1颗黄充能球，对随机1名敌方施加2层[url=kw:terminus][终结][/url]。,Gain 1 Yellow Charge Orb and apply 2 stacks of [url=kw:terminus]Terminus[/url] to 1 random enemy.
 skill.sagittarius_a_active_t2.name,吸积盘耀·Ⅱ,Accretion Flare II
-skill.sagittarius_a_active_t2.desc,获得2颗黄充能球，对敌方全体施加1层[url=kw:terminus][终结][/url]。自身2回合[充能球伤害+25%，持续伤害+25%]。,"Gain 2 Yellow Charge Orbs and apply 1 stack of [url=kw:terminus]Terminus[/url] to all enemies. Self for 2 turns [Charge Orb damage +25%, DOT damage +25%]."
+skill.sagittarius_a_active_t2.desc,获得2颗黄充能球，对敌方全体施加2层[url=kw:terminus][终结][/url]。自身2回合[充能球伤害+25%，持续伤害+25%]。,"Gain 2 Yellow Charge Orbs and apply 2 stacks of [url=kw:terminus]Terminus[/url] to all enemies. Self gains [Orb damage +25%, DOT damage +25%] for 2 turns."
 skill.sagittarius_a_active_t3.name,潮汐撕裂·Ⅲ,Tidal Disruption III
-skill.sagittarius_a_active_t3.desc,对敌方全体造成12+150%攻击力点黄元素技能伤害并施加2层[url=kw:terminus][终结][/url]，获得2颗黄充能球。,"Deal 12 + 150% of Attack as Yellow Skill damage to all enemies, apply 2 stacks of [url=kw:terminus]Terminus[/url], and gain 2 Yellow Charge Orbs."
+skill.sagittarius_a_active_t3.desc,对敌方全体造成12+150%攻击力点黄元素技能伤害并施加3层[url=kw:terminus][终结][/url]，获得2颗黄充能球。,"Deal 12 + 150% Attack as Yellow Skill damage to all enemies, apply 3 stacks of [url=kw:terminus]Terminus[/url], and gain 2 Yellow Charge Orbs."
 skill.sagittarius_a_active_t4.name,事件视界·奇点,Event Horizon: Singularity
-skill.sagittarius_a_active_t4.desc,获得1颗带[url=kw:eternal][永恒][/url]的黑洞充能球，对敌方全体造成20+250%攻击力点黄元素技能伤害并施加2层[url=kw:terminus][终结][/url]。,Gain 1 Black Hole Charge Orb with [url=kw:eternal]Eternal[/url]. Deal 20 + 250% of Attack as Yellow Skill damage to all enemies and apply 2 stacks of [url=kw:terminus]Terminus[/url].
-skill.sagittarius_a_accretion_boost.desc,获得1颗黄充能球，自身技能进度+2。自身本回合打出的下一张牌费用+1。,Gain 1 Yellow Charge Orb and +2 Skill Progress. Your next card played this turn costs +1.
-skill.sagittarius_a_relativistic_jet.desc,对敌方单体造成8+100%攻击力点黄元素伤害并施加1层[url=kw:terminus][终结][/url]。[url=kw:blessing][祝福][/url]（3）：伤害+50%，额外施加1层[url=kw:terminus][终结][/url]并获得1颗黄充能球。,"Deal 8 + 100% of Attack as Yellow damage to one enemy and apply 1 stack of [url=kw:terminus]Terminus[/url]. [url=kw:blessing]Blessing[/url] (3): +50% damage, apply 1 extra stack of [url=kw:terminus]Terminus[/url], and gain 1 Yellow Charge Orb."
-skill.sagittarius_a_event_horizon.desc,对敌方全体施加2层[url=kw:terminus][终结][/url]与2回合[受到充能球与持续伤害+25%]，获得2颗黄充能球。[url=kw:blessing][祝福][/url]（4）：额外施加1层[url=kw:terminus][终结][/url]。,"Apply 2 stacks of [url=kw:terminus]Terminus[/url] and [Charge Orb & DOT damage taken +25%] for 2 turns to all enemies, and gain 2 Yellow Charge Orbs. [url=kw:blessing]Blessing[/url] (4): apply 1 extra stack of [url=kw:terminus]Terminus[/url]."
-skill.sagittarius_a_singularity_collapse.desc,对敌方全体造成20+250%攻击力点黄元素伤害，立即结算1次敌方全体[url=kw:terminus][终结][/url]（不消耗层数）。[url=kw:blessing][祝福][/url]（5）：伤害+50%。,Deal 20 + 250% of Attack as Yellow damage to all enemies and immediately trigger [url=kw:terminus]Terminus[/url] once on all enemies without consuming stacks. [url=kw:blessing]Blessing[/url] (5): +50% damage.
+skill.sagittarius_a_active_t4.desc,获得1颗带[url=kw:eternal][永恒][/url]的黑洞充能球，对敌方全体造成20+250%攻击力点黄元素技能伤害并施加4层[url=kw:terminus][终结][/url]。,Gain 1 [url=kw:eternal]Eternal[/url] Black Hole Orb. Deal 20 + 250% Attack as Yellow Skill damage to all enemies and apply 4 stacks of [url=kw:terminus]Terminus[/url].
+skill.sagittarius_a_accretion_boost.desc,获得1颗黄充能球，自身技能进度+2。随机1张手牌1回合[费用+1]。,Gain 1 Yellow Charge Orb and +2 Skill Progress. 1 random card in hand gains [Cost +1] for 1 turn.
+skill.sagittarius_a_relativistic_jet.desc,对敌方单体造成8+100%攻击力点黄元素伤害并施加2层[url=kw:terminus][终结][/url]。\n[url=kw:blessing][祝福][/url]3：伤害+50%，额外获得1颗黄充能球。,Deal 8 + 100% Attack as Yellow damage to one enemy and apply 2 stacks of [url=kw:terminus]Terminus[/url].\n[url=kw:blessing]Blessing[/url] 3: +50% damage and gain 1 extra Yellow Charge Orb.
+skill.sagittarius_a_event_horizon.desc,对敌方全体施加3层[url=kw:terminus][终结][/url]与2回合[受到充能球与持续伤害+25%]，获得2颗黄充能球。\n[url=kw:blessing][祝福][/url]4：额外施加2层[url=kw:terminus][终结][/url]。,"Apply 3 stacks of [url=kw:terminus]Terminus[/url] and [Orb & DOT damage taken +25%] for 2 turns to all enemies, and gain 2 Yellow Charge Orbs.\n[url=kw:blessing]Blessing[/url] 4: apply 2 extra stacks of [url=kw:terminus]Terminus[/url]."
+skill.sagittarius_a_singularity_collapse.desc,对敌方全体造成20+250%攻击力点黄元素伤害，立即结算1次敌方全体[url=kw:terminus][终结][/url]（不消耗层数）。\n[url=kw:blessing][祝福][/url]5：伤害+50%。,Deal 20 + 250% Attack as Yellow damage to all enemies and immediately settle [url=kw:terminus]Terminus[/url] once on all enemies without consuming stacks.\n[url=kw:blessing]Blessing[/url] 5: +50% damage.
 char.xihe.name,羲和,Xihe
 skill.xihe_solar_guard.name,曦光守护,Solar Guard
-skill.xihe_solar_guard.desc,己方全体获得32点护盾。获得2颗红充能球。己方全体2回合[+6防御，充能球伤害+25%]。,"All allies gain 32 Shield. Gain 2 Red Charge Orbs. All allies for 2 turns [+6 Defense, Charge Orb damage +25%]."
+skill.xihe_solar_guard.desc,己方全体获得28点护盾，获得3颗红充能球。自身2回合[+4嘲讽，+8防御]。,"All allies gain 28 Shield and gain 3 Red Charge Orbs. Self gains [+4 Taunt, +8 Defense] for 2 turns."
 skill.xihe_c_skill.name,日御·御光,Solar Chariot
-skill.xihe_c_skill.desc,对敌方单体造成10%防御力*C-Count点红元素C伤。自身获得1*C-Count点护盾（上限24）。,Deal 10% of Defense * C-Count as Red C-Skill damage to one enemy. Self gains 1 * C-Count Shield (max 24).
-card.xihe_sun_chariot.name,曦阳战车,Sun Chariot
-skill.xihe_sun_chariot.desc,自身获得16点护盾。获得1颗红充能球。,Self gains 16 Shield. Gain 1 Red Charge Orb.
-card.xihe_solar_flare.name,日曜闪光,Solar Flare
-skill.xihe_solar_flare.desc,对敌方单体造成8+100%防御力点红元素技能伤害。自身技能进度+2。,Deal 8 + 100% of Defense as Red Skill damage to one enemy. Self gains +2 Skill Progress.
-card.xihe_dawn_light.name,晨曦庇护,Dawn Light
-skill.xihe_dawn_light.desc,己方全体获得16点护盾。抽1张牌，红元素·天文·神队友技能进度+1。,"All allies gain 16 Shield. Draw 1 card; Red, Astronomy, and God allies gain +1 Skill Progress."
-card.xihe_radiant_bulwark.name,曜日壁垒,Radiant Bulwark
-skill.xihe_radiant_bulwark.desc,己方全体获得32点护盾，自身2回合[+4嘲讽，+8防御]。获得1颗红充能球。,"All allies gain 32 Shield; self gains [+4 Taunt, +8 Defense] for 2 turns. Gain 1 Red Charge Orb."
+skill.xihe_c_skill.desc,对敌方单体造成10%防御力*C-Count点红元素C伤。自身获得1*C-Count点护盾（上限24）。,Deal 10% Defense * C-Count as Red C-Skill damage to one enemy. Self gains 1 * C-Count Shield (max 24).
+card.xihe_sun_chariot.name,日御,Sun Charioteer
+skill.xihe_sun_chariot.desc,自身获得16点护盾，获得1颗红充能球。,Self gains 16 Shield and 1 Red Charge Orb.
+card.xihe_solar_flare.name,驭日长戈,Solar Halberd
+skill.xihe_solar_flare.desc,对敌方单体造成8+100%防御力点红元素技能伤害，获得1颗红充能球，自身技能进度+1。,"Deal 8 + 100% Defense as Red Skill damage to one enemy, gain 1 Red Charge Orb, and +1 Skill Progress."
+card.xihe_dawn_light.name,晨曦幕,Dawn Veil
+skill.xihe_dawn_light.desc,己方全体获得16点护盾，红元素·天文·神队友技能进度+1。,"All allies gain 16 Shield. Red, Astronomy, and God allies gain +1 Skill Progress."
+card.xihe_radiant_bulwark.name,扶桑的壁垒,Bulwark of Fusang
+skill.xihe_radiant_bulwark.desc,己方全体获得28点护盾，获得2颗红充能球；若本回合触发过[url=kw:starburst][星爆][/url]，改为己方全体获得40点护盾并抽2张牌。,"All allies gain 28 Shield and gain 2 Red Charge Orbs. If [url=kw:starburst]Starburst[/url] triggered this turn, instead all allies gain 40 Shield and draw 2 cards."
 buff.xihe_passive_p1.name,日御之佑,Solar Blessing
-buff.xihe_p1.desc,每次触发红充能球时，己方全体获得8点护盾（每回合限3次）；[url=kw:starburst][星爆][/url]时，己方全体技能进度+1。,"Whenever a Red Charge Orb triggers, all allies gain 8 Shield (up to 3 times per turn); on [url=kw:starburst]Starburst[/url], all allies gain +1 Skill Progress."
-buff.xihe_passive_p2.name,曦光余辉,Afterglow
-buff.xihe_p2.desc,每回合限1次：我方首次释放主动技后，获得2颗红充能球，并对敌方全体造成8+100%防御力点红元素技能伤害。,"Once per turn: after the first ally active skill cast, gain 2 Red Charge Orbs and deal 8 + 100% of Defense as Red Skill damage to all enemies."
+buff.xihe_p1.desc,每次触发红充能球时，己方全体获得6点护盾（每回合限3次）；[url=kw:starburst][星爆][/url]时，己方全体技能进度+1。,"Whenever a Red Charge Orb triggers, all allies gain 6 Shield (max 3/turn). On [url=kw:starburst]Starburst[/url], all allies gain +1 Skill Progress."
+buff.xihe_passive_p2.name,炽阳回响,Blazing Sun Echo
+buff.xihe_p2.desc,自身常驻[+4嘲讽]；受击时获得1颗红充能球（每回合限2次）。,"Permanent [+4 Taunt] on self. When hit, gain 1 Red Charge Orb (max 2/turn)."
 buff.xihe_passive_p3.name,天象司辰,Celestial Custodian
 buff.xihe_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，红元素·天文·神队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Red, Astronomy, and God allies each gain +1 (stacking)."
 buff.xihe_passive_p4.name,羲和驭日,Xihe Drives the Sun
-buff.xihe_p4.desc,自身常驻[+4嘲讽]；处于嘲讽状态时，红元素·天文·神友方[受到伤害-25%，充能球伤害+25%]。,"Self permanently gains [+4 Taunt]; while Taunting, Red, Astronomy, and God allies take [25% less damage] and deal [+25% Charge Orb damage]."
+buff.xihe_p4.desc,自身持有护盾时，红元素·天文·神友方[受到伤害-25%，充能球伤害+50%]。,"While self has Shield, Red, Astronomy, and God allies [Damage taken -25%, Orb damage +50%]."
 char.enigma.name,恩尼格玛,Enigma
 skill.enigma_cipher_strike.name,密文打击,Cipher Strike
-skill.enigma_cipher_strike.desc,自身技能进度+12。将盘面1枚撞钉转化为红元素。己方全体1回合[红元素撞钉数值强化50%]。,Gain +12 Skill Progress. Convert 1 peg on the board to Red. All allies for 1 turn [Red peg score +50%].
+skill.enigma_cipher_strike.desc,自身技能进度+16。将盘面1枚撞钉转化为红元素。己方全体1回合[红元素撞钉数值强化50%]。,Gain +16 Skill Progress. Convert 1 peg on the board to Red. All allies for 1 turn [Red peg score +50%].
 skill.enigma_charge_one.name,密文打击·充能I,Cipher Strike I
-skill.enigma_charge_one.desc,自身技能进度+18。将盘面2枚撞钉转化为红元素。己方全体1回合[红元素撞钉数值强化100%]。,Gain +18 Skill Progress. Convert 2 pegs on the board to Red. All allies for 1 turn [Red peg score +100%].
+skill.enigma_charge_one.desc,自身技能进度+24。将盘面2枚撞钉转化为红元素。己方全体1回合[红元素撞钉数值强化100%]。,Gain +24 Skill Progress. Convert 2 pegs on the board to Red. All allies for 1 turn [Red peg score +100%].
 skill.enigma_charge_two.name,密文打击·充能II,Cipher Strike II
-skill.enigma_charge_two.desc,自身技能进度+24。将盘面3枚撞钉转化为红元素。己方全体1回合[红元素撞钉数值强化150%]。,Gain +24 Skill Progress. Convert 3 pegs on the board to Red. All allies for 1 turn [Red peg score +150%].
+skill.enigma_charge_two.desc,自身技能进度+32。将盘面3枚撞钉转化为红元素。己方全体1回合[红元素撞钉数值强化150%]。,Gain +32 Skill Progress. Convert 3 pegs on the board to Red. All allies for 1 turn [Red peg score +150%].
 skill.enigma_charge_three.name,密文打击·充能III,Cipher Strike III
 skill.enigma_charge_three.desc,将盘面3枚特殊以外的撞钉转化为红元素连锁撞钉[下1次被弹珠命中时对最多5个红元素撞钉1倍连锁]。己方全体1回合[所有弹珠结算完毕后，发射镭射（横->左下->正下->右下）]。,"Convert 3 non-special pegs on the board into Red Chain Pegs [on the next marble hit, 1x Chain to up to 5 Red pegs]. All allies for 1 turn [after all marbles settle, fire Lasers (Horizontal -> Bottom-Left -> Bottom -> Bottom-Right)]."
 skill.enigma_c_skill.name,破译终局,Decode Finale
@@ -1112,7 +1112,7 @@ skill.enigma_c_skill.desc,对敌方单体造成(10%+1%*盘面红元素撞钉数/
 card.enigma_cipher_blade.name,密刃,Cipher Edge
 skill.enigma_cipher_blade.desc,对敌方单体造成4+50%攻击力点红元素伤害。将盘面1枚撞钉转化为红元素。,Deal 4 + 50% of Attack as Red damage to one enemy. Convert 1 peg on the board to Red.
 card.enigma_red_override.name,回波反制,Reflector Counter
-skill.enigma_red_override.desc,自身3回合[+6攻击，受击时对攻击者造成20倍攻击力点红元素反击伤害]。,"Self for 3 turns [+6 Attack, counter attackers for 20x Attack as Red damage when hit]."
+skill.enigma_red_override.desc,自身3回合[+6攻击，受击时对攻击者造成5倍攻击力点红元素反击伤害]。,"Self for 3 turns [+6 Attack, counter attackers for 5x Attack as Red damage when hit]."
 card.enigma_signal_burst.name,红频段,Red Frequency
 skill.enigma_signal_burst.desc,己方全体1回合[获得额外1颗红元素弹珠]。将盘面1枚撞钉转化为红元素。,All allies gain [1 extra Red marble] for 1 turn. Convert 1 peg on the board to Red.
 card.enigma_execution_code.name,三转子同步超频,Triple-Rotor Overclock
@@ -1127,55 +1127,55 @@ buff.enigma_passive_p4.name,赤色协议,Crimson Protocol
 buff.enigma_p4.desc,己方全体[每回合结算时，若Count达到100，下回合获得额外1颗红元素弹珠]；自身普攻无视目标50%防御。,"All allies [at turn settlement, if Count reaches 100, gain 1 extra Red marble next turn]; self normal attacks ignore 50% of the target's Defense."
 char.salamander.name,沙罗曼达,Salamander
 skill.salamander_ember_tome.name,余烬典籍,Ember Tome
-skill.salamander_ember_tome.desc,对敌方全体造成16+200%攻击力点红元素技能伤害并施加3层[url=kw:burn][燃烧][/url]。将2枚特殊以外的撞钉变为熔炉充能撞钉[对随机敌方施加2层[url=kw:burn][燃烧][/url]，自身本回合+4攻击]。,"Deal 16 + 200% of Attack as Red Skill damage to all enemies and apply 3 stacks of [url=kw:burn]Burn[/url]. Turn 2 non-special pegs into Furnace Charge Pegs [apply 2 stacks of [url=kw:burn]Burn[/url] to a random enemy, self +4 Attack this turn]."
+skill.salamander_ember_tome.desc,对敌方全体造成16+200%攻击力点红元素技能伤害并施加4层[url=kw:burn][燃烧][/url]。将2枚特殊以外的撞钉变为熔炉充能撞钉[对随机敌方施加3层[url=kw:burn][燃烧][/url]，自身1回合[+4攻击]]。,"Deal 16 + 200% Attack as Red Skill damage to all enemies and apply 4 stacks of [url=kw:burn]Burn[/url]. Convert 2 non-special pegs into Furnace Charge Pegs [apply 3 stacks of [url=kw:burn]Burn[/url] to a random enemy, self gains [+4 Attack] for 1 turn]."
 skill.salamander_c_skill.name,焚典终章,Pyre Finale
-skill.salamander_c_skill.desc,对敌方单体造成10%攻击力*C-Count点红元素C伤，并施加2层[url=kw:burn][燃烧][/url]。,Deal 10% of Attack * C-Count as Red C-Skill damage to one enemy and apply 2 stacks of [url=kw:burn]Burn[/url].
-card.salamander_flame_script.name,炎文之刃,Flame Script
-skill.salamander_flame_script.desc,对敌方单体造成4+50%攻击力点红元素伤害，施加1层[url=kw:burn][燃烧][/url]。,Deal 4 + 50% of Attack as Red damage to one enemy and apply 1 stack of [url=kw:burn]Burn[/url].
-card.salamander_cinder_scale.name,赤鳞刻痕,Cinder Scale
-skill.salamander_cinder_scale.desc,对敌方单体造成8+100%攻击力点红元素伤害，目标2回合[受到持续伤害+25%]，施加2层[url=kw:burn][燃烧][/url]。,"Deal 8 + 100% of Attack as Red damage to one enemy, apply [DOT damage taken +25%] for 2 turns, and apply 2 stacks of [url=kw:burn]Burn[/url]."
+skill.salamander_c_skill.desc,对敌方单体造成10%攻击力*C-Count点红元素C伤；C-Count每达到10点，施加2层[url=kw:burn][燃烧][/url]（上限6层）。,Deal 10% Attack * C-Count as Red C-Skill damage to one enemy; apply 2 stacks of [url=kw:burn]Burn[/url] per 10 C-Count (max 6 stacks).
+card.salamander_flame_script.name,火笺,Ember Slip
+skill.salamander_flame_script.desc,对敌方单体造成4+50%攻击力点红元素伤害，施加2层[url=kw:burn][燃烧][/url]。,Deal 4 + 50% Attack as Red damage to one enemy and apply 2 stacks of [url=kw:burn]Burn[/url].
+card.salamander_cinder_scale.name,赤鳞刻,Crimson Scale Carve
+skill.salamander_cinder_scale.desc,对敌方全体施加3层[url=kw:burn][燃烧][/url]与2回合[受到持续伤害+25%]。,Apply 3 stacks of [url=kw:burn]Burn[/url] and [DOT damage taken +25%] for 2 turns to all enemies.
 card.salamander_alchemy_note.name,炼金札记,Alchemy Note
-skill.salamander_alchemy_note.desc,抽2张牌，自身技能进度+1。[url=kw:elation][欢愉][/url]（4）：改为抽3张牌，自身技能进度+3，并立即结算1次敌方全体[url=kw:burn][燃烧][/url]（不消耗层数）。,"Draw 2 cards and gain +1 Skill Progress. [url=kw:elation]Elation[/url] (4): draw 3 cards, gain +3 Skill Progress, and immediately trigger [url=kw:burn]Burn[/url] once on all enemies without consuming stacks."
-card.salamander_pyre_verse.name,焚典长诗,Pyre Verse
-skill.salamander_pyre_verse.desc,对敌方单体造成16+200%攻击力点红元素伤害，立即结算1次目标身上的[url=kw:burn][燃烧][/url]（不消耗层数）。,Deal 16 + 200% of Attack as Red damage to one enemy and immediately trigger [url=kw:burn]Burn[/url] once on the target without consuming stacks.
+skill.salamander_alchemy_note.desc,抽2张牌，自身技能进度+1。\n[url=kw:elation][欢愉][/url]4：改为抽3张牌，并立即结算1次敌方全体[url=kw:burn][燃烧][/url]（不消耗层数）。,Draw 2 cards and gain +1 Skill Progress.\n[url=kw:elation]Elation[/url] 4: instead draw 3 cards and immediately settle [url=kw:burn]Burn[/url] once on all enemies without consuming stacks.
+card.salamander_pyre_verse.name,焚典的长诗,Epic of the Pyre
+skill.salamander_pyre_verse.desc,对敌方单体造成16+200%攻击力点红元素伤害，立即结算1次目标身上的[url=kw:burn][燃烧][/url]（不消耗层数）；若目标带有至少6层[url=kw:burn][燃烧][/url]，伤害+50%。,Deal 16 + 200% Attack as Red damage to one enemy and immediately settle its [url=kw:burn]Burn[/url] once without consuming stacks; +50% damage if the target has 6+ [url=kw:burn]Burn[/url] stacks.
 buff.salamander_passive_p1.name,炼金手稿,Alchemical Manuscript
-buff.salamander_p1.desc,自身持续伤害+25%；每回合结束时，若敌方带有[url=kw:burn][燃烧][/url]，自身永久[+2攻击]（上限+12攻击）。,"Self DOT damage +25%; at turn end, if any enemy has [url=kw:burn]Burn[/url], self permanently gains [+2 Attack] (max +12)."
+buff.salamander_p1.desc,自身持续伤害+25%；每回合结束时，若敌方带有[url=kw:burn][燃烧][/url]，自身永久[+2攻击]（上限+16攻击）。,"Self DOT damage +25%. At turn end, if any enemy has [url=kw:burn]Burn[/url], self permanently gains [+2 Attack] (max +16)."
 buff.salamander_passive_p2.name,赤鳞笔记,Cinder Scale Notes
-buff.salamander_p2.desc,触发充能撞钉时，对敌方全体施加1层[url=kw:burn][燃烧][/url]（每回合限3次）；自身持续伤害+25%。,"When a Charge Peg triggers, apply 1 stack of [url=kw:burn]Burn[/url] to all enemies (up to 3 times per turn); self DOT damage +25%."
+buff.salamander_p2.desc,触发[url=kw:charge_peg][充能撞钉][/url]时，对敌方全体施加2层[url=kw:burn][燃烧][/url]（每回合限3次）；己方全体[额外获得1颗红元素弹珠]。,"When a [url=kw:charge_peg]Charge Peg[/url] triggers, apply 2 stacks of [url=kw:burn]Burn[/url] to all enemies (max 3/turn). All allies [gain 1 extra Red marble]."
 buff.salamander_passive_p3.name,炉火演算,Pyre Calculus
 buff.salamander_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，红元素·学术·龙队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Red, Academic, and Dragon allies each gain +1 (stacking)."
 buff.salamander_passive_p4.name,龙焰论证,Dragonfire Thesis
-buff.salamander_p4.desc,己方每次结算或引爆[url=kw:burn][燃烧][/url]时，自身技能进度+1（每回合限3次）；自身每有2点永久攻击成长，队伍最大生命上限+15。,"Whenever an ally settles or detonates [url=kw:burn]Burn[/url], gain +1 Skill Progress (up to 3 times per turn); gain +15 Team Max HP per 2 permanent Attack gained."
+buff.salamander_p4.desc,己方每次结算或引爆[url=kw:burn][燃烧][/url]时，自身技能进度+1（每回合限3次）；红元素·学术·龙友方[持续伤害+25%，+4攻击]。,"Whenever an ally settles or detonates [url=kw:burn]Burn[/url], self gains +1 Skill Progress (max 3/turn). Red, Academic, and Dragon allies [DOT damage +25%, +4 Attack]."
 char.paganini.name,帕格尼尼,Paganini
 skill.paganini_devil_trill.name,魔鬼颤音,Devil's Trill
-skill.paganini_devil_trill.desc,渐弱+1。队伍恢复16+200%回复量点生命。毁灭30，发射蓝元素大镭射（左横）。己方全体2回合[+8攻击]。,Decrescendo +1. Heal the team for 16 + 200% Heal Power. Destruction 30; fire a Large Blue Laser (Left). All allies gain [+8 Attack] for 2 turns.
+skill.paganini_devil_trill.desc,渐弱+1。队伍恢复16+200%回复量点生命。发射蓝元素大镭射（左横）。己方全体2回合[+8攻击]。,Decrescendo +1. Heal the team for 16 + 200% Heal Power. Fire a Large Blue laser leftward. All allies gain [+8 Attack] for 2 turns.
 skill.paganini_c_skill.name,蓝魔协奏曲,Blue Demon Concerto
 skill.paganini_c_skill.desc,队伍恢复6%回复量*C-Count点生命。1回合蓝元素·旋律·恶魔角色回复量+0.5*C-Count（向下取整）。,"Heal the team for 6% Heal Power * C-Count. For 1 turn, Blue, Melody, and Demon allies gain +floor(0.5 * C-Count) Heal Power."
-card.paganini_caprice_no24.name,第二十四号随想,Caprice No. 24
-skill.paganini_caprice_no24.desc,抽1张牌，自身技能进度+1。渐弱2：改为抽2张牌，自身技能进度+2。,Draw 1 card and gain +1 Skill Progress. Decrescendo 2: draw 2 cards and gain +2 Skill Progress instead.
-card.paganini_devil_sonata.name,魔鬼奏鸣曲,Devil's Sonata
-skill.paganini_devil_sonata.desc,敌方单体2回合[受到伤害+25%]，毁灭20。渐弱2：改为敌方全体。,One enemy takes [25% more damage] for 2 turns; Destruction 20. Decrescendo 2: affects all enemies instead.
-card.paganini_string_aria.name,弦上咏叹,String Aria
-skill.paganini_string_aria.desc,队伍恢复8+100%回复量点生命，发射粉元素细镭射（正上）。,Heal the team for 8 + 100% Heal Power and fire a Thin Pink Laser (Top).
-card.paganini_blue_encore.name,蓝色安可,Blue Encore
-skill.paganini_blue_encore.desc,己方全体获得24点护盾，抽1张牌。使随机1张手牌直到打出前费用-1。,All allies gain 24 Shield and draw 1 card. Reduce the cost of 1 random card in hand by 1 until played.
+card.paganini_caprice_no24.name,跳弓,Spiccato
+skill.paganini_caprice_no24.desc,抽1张牌，自身技能进度+1。渐弱2：从左下方发射正上方向粉元素镭射。渐弱3：从右下方发射正上方向粉元素镭射。,Draw 1 card and gain +1 Skill Progress. Decrescendo 2: fire a Pink Normal laser straight up from the bottom-left. Decrescendo 3: fire a Pink Normal laser straight up from the bottom-right.
+card.paganini_devil_sonata.name,魔鬼的禁曲,Devil's Forbidden Score
+skill.paganini_devil_sonata.desc,己方全体3回合[+12攻击]，[超限毁灭]30。,All allies gain [+12 Attack] for 3 turns. Overdrive Destruction 30.
+card.paganini_string_aria.name,咏叹调,Aria
+skill.paganini_string_aria.desc,队伍恢复8+100%回复量点生命，发射粉元素细镭射（正上）。,Heal the team for 8 + 100% Heal Power. Fire a Thin Pink laser upward.
+card.paganini_blue_encore.name,蓝调返场,Blues Encore
+skill.paganini_blue_encore.desc,队伍恢复16+150%回复量点生命。渐弱2：自身获得2点临时能量。,Heal the team for 16 + 150% Heal Power. Decrescendo 2: gain 2 temporary Energy.
 buff.paganini_passive_p1.name,恶魔琴弦,Devil's Strings
 buff.paganini_p1.desc,触发渐弱2时，毁灭20；触发渐弱3时，发射蓝元素镭射（正下）并使己方全体技能进度+1（每回合限1次）。,"At Decrescendo 2, Destruction 20; at Decrescendo 3, fire a Blue Laser (Bottom) and grant all allies +1 Skill Progress (once per turn)."
 buff.paganini_passive_p2.name,蓝色颤音,Blue Trill
-buff.paganini_p2.desc,回合开始时，随机1张手牌本回合费用+1；己方全体每回合首次发射弹珠时，发射蓝元素细镭射（右横）。,"At turn start, increase the cost of 1 random card in hand by 1 this turn; on the first marble launch each turn, fire a Thin Blue Laser (Right)."
+buff.paganini_p2.desc,回合开始时和渐弱重置时，渐弱+1。渐弱3：重复上一张卡牌一次。,"At turn start and when Decrescendo resets, Decrescendo +1. Decrescendo 3: repeat the card that reached 3 once (free, does not change Crescendo/Decrescendo)."
 buff.paganini_passive_p3.name,魅惑琶音,Charming Arpeggio
 buff.paganini_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，蓝元素·旋律·恶魔队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Blue, Melody, and Demon allies each gain +1 (stacking)."
 buff.paganini_passive_p4.name,终曲回响,Finale Echo
-buff.paganini_p4.desc,己方全体[+4攻击，+4回复量]；每回合触发毁灭时，己方全体本回合[普攻伤害+25%]（上限+50%）。,"All allies [+4 Attack, +4 Heal Power]; when Destruction triggers, all allies gain [+25% normal attack damage] this turn (max +50%)."
+buff.paganini_p4.desc,己方全体[+4攻击，+4回复量]；触发渐弱3及以上时，己方全体1回合[普攻伤害+25%]（上限+50%）。,"All allies [+4 Attack, +4 Heal Power]. When reaching Decrescendo 3 or higher, all allies gain [Normal Attack damage +25%] for 1 turn (max +50%)."
 char.hydra.name,海德拉,Hydra
 skill.hydra_venom_maw.name,毒沼巨口,Venom Maw
 skill.hydra_venom_maw.desc,自身2回合[+4嘲讽，+8防御]，1回合[受到伤害时对来源施加64层[url=kw:poison][中毒][/url]与8层[url=kw:calamity_erosion][灾厄侵蚀][/url]]。,"Self for 2 turns [+4 Taunt, +8 Defense], and for 1 turn [when taking damage, apply 64 stacks of [url=kw:poison]Poison[/url] and 8 stacks of [url=kw:calamity_erosion]Calamity Erosion[/url] to the source]."
 skill.hydra_c_skill.name,海德拉·灾厄吐息,Hydra Calamity
-skill.hydra_c_skill.desc,对敌方单体造成10%防御力*C-Count点绿元素C伤；C-Count每达到8点，施加8层[url=kw:poison][中毒][/url]（上限32层）。,"Deal 10% of Defense * C-Count as Green C-Skill damage to one enemy; apply 8 stacks of [url=kw:poison]Poison[/url] per 8 C-Count (max 32)."
+skill.hydra_c_skill.desc,对敌方单体造成10%防御力*C-Count点绿元素C伤；C-Count每达到8点，施加8层[url=kw:poison][中毒][/url]（上限32层）。,Deal 10% of Defense * C-Count as Green C-Skill damage to one enemy; apply 8 stacks of [url=kw:poison]Poison[/url] per 8 C-Count (max 32).
 card.hydra_poison_scale.name,毒鳞,Venom Scale
 skill.hydra_poison_scale.desc,自身获得16点护盾，1回合[受击时对攻击者施加16层[url=kw:poison][中毒][/url]]。,"Self gains 16 Shield, and for 1 turn [apply 16 stacks of [url=kw:poison]Poison[/url] to attackers when hit]."
 card.hydra_swamp_maw.name,腐泽暗涌,Putrid Surge
-skill.hydra_swamp_maw.desc,对敌方单体施加32层[url=kw:poison][中毒][/url]，抽3张牌。,"Apply 32 stacks of [url=kw:poison]Poison[/url] to one enemy, and draw 3 cards."
+skill.hydra_swamp_maw.desc,对敌方单体施加32层[url=kw:poison][中毒][/url]，抽2张牌。,"Apply 32 stacks of [url=kw:poison]Poison[/url] to one enemy, and draw 2 cards."
 card.hydra_serpent_guard.name,盘蛇壁,Coiled Rampart
 skill.hydra_serpent_guard.desc,己方全体3回合[+8防御]，自身3回合[+4嘲讽]。,All allies for 3 turns [+8 Defense]; self for 3 turns [+4 Taunt].
 card.hydra_plague_breath.name,不熄的灾瘴,Undying Miasma
@@ -1232,30 +1232,30 @@ buff.crocell_passive_p4.name,深渊定理,Abyssal Theorem
 buff.crocell_p4.desc,自身受到的伤害-25%。,Take 25% less damage.
 char.raphael.name,拉斐尔,Raphael
 skill.raphael_radiant_blessing.name,圣光祝福,Radiant Blessing
-skill.raphael_radiant_blessing.desc,队伍恢复16+200%回复量点生命。己方全体2回合[CP加速+2]。盘面3枚撞钉点数+2，并将2枚特殊以外的撞钉变为圣果撞钉[命中时生成3枚特殊碰撞物（限2次）]。,Heal the team for 16 + 200% Heal Power. All allies gain [CP Accel +2] for 2 turns. Boost 3 pegs by +2 points and turn 2 non-special pegs into Sacred Fruit Pegs [spawn 3 projectiles on hit (up to 2 times)].
+skill.raphael_radiant_blessing.desc,队伍恢复16+200%回复量点生命。己方全体2回合[CP加速+2]。盘面3枚撞钉点数+2，并将2枚特殊以外的撞钉变为圣果撞钉[命中时生成3枚特殊碰撞物（限2次）]。,Heal the team for 16 + 200% Heal Power. All allies gain [CP Speed +2] for 2 turns. Boost 3 pegs by +2 points and turn 2 non-special pegs into Sacred Fruit Pegs [spawn 3 special objects on hit (max 2 times)].
 skill.raphael_c_skill.name,拉斐尔·圣园恩泽,Raphael's Garden Grace
 skill.raphael_c_skill.desc,队伍恢复6%回复量*C-Count点生命。1回合黄元素·天使·植物角色回复量+0.5*C-Count（向下取整）。,"Heal the team for 6% Heal Power * C-Count. For 1 turn, Yellow, Angel, and Plant allies gain +floor(0.5 * C-Count) Heal Power."
-card.raphael_golden_petal.name,金瓣圣刃,Golden Petal
-skill.raphael_golden_petal.desc,敌方单体2回合[-6攻击]。随机1张手牌本回合费用-1。,One enemy suffers [-6 Attack] for 2 turns. Reduce the cost of 1 random card in hand by 1 this turn.
-card.raphael_sunlit_herb.name,沐光灵草,Sunlit Herb
-skill.raphael_sunlit_herb.desc,队伍恢复12+150%回复量点生命。[url=kw:lightweight][轻盈][/url]（1）：额外使盘面2枚撞钉点数+1。,Heal the team for 12 + 150% Heal Power. [url=kw:lightweight]Lightweight[/url] (1): also boost 2 pegs by +1 point.
+card.raphael_golden_petal.name,金瓣,Golden Petal
+skill.raphael_golden_petal.desc,敌方单体2回合[-6攻击]。随机1张手牌1回合[费用-1]。,One enemy suffers [-6 Attack] for 2 turns. 1 random card in hand gains [Cost -1] for 1 turn.
+card.raphael_sunlit_herb.name,沐光草,Sunlit Herb
+skill.raphael_sunlit_herb.desc,队伍恢复12+150%回复量点生命。\n[url=kw:lightweight][轻盈][/url]1：额外使盘面2枚撞钉点数+1，并使随机1张手牌1回合[费用-1]。,Heal the team for 12 + 150% Heal Power.\n[url=kw:lightweight]Lightweight[/url] 1: also boost 2 pegs by +1 point and grant [Cost -1] for 1 turn to 1 random card in hand.
 card.raphael_sanctuary_bloom.name,圣园绽放,Sanctuary Bloom
-skill.raphael_sanctuary_bloom.desc,盘面3枚撞钉点数+1，己方全体1回合[获得额外1颗黄元素弹珠]。,Boost 3 pegs on the board by +1 point. All allies gain [1 extra Yellow marble] for 1 turn.
-card.raphael_heavenly_harvest.name,天赐丰穗,Heavenly Harvest
-skill.raphael_heavenly_harvest.desc,己方全体获得24点护盾，抽2张牌。[url=kw:blessing][祝福][/url]（4）：己方全体技能进度+2。,All allies gain 24 Shield and draw 2 cards. [url=kw:blessing]Blessing[/url] (4): all allies gain +2 Skill Progress.
+skill.raphael_sanctuary_bloom.desc,盘面3枚撞钉点数+1，己方全体1回合[额外获得1颗黄元素弹珠]。,Boost 3 pegs by +1 point. All allies gain [1 extra Yellow marble] for 1 turn.
+card.raphael_heavenly_harvest.name,天赐的丰穗,Bountiful Harvest
+skill.raphael_heavenly_harvest.desc,队伍恢复16+150%回复量点生命，抽2张牌。\n[url=kw:blessing][祝福][/url]4：改为抽3张牌，己方全体技能进度+2。,Heal the team for 16 + 150% Heal Power and draw 2 cards.\n[url=kw:blessing]Blessing[/url] 4: instead draw 3 cards and all allies gain +2 Skill Progress.
 buff.raphael_passive_p1.name,圣光花蕊,Radiant Blossom
-buff.raphael_p1.desc,每回合结束时，盘面随机2枚撞钉点数+1；自身治疗效果+25%。,"At turn end, boost 2 random pegs by +1 point; self Healing +25%."
+buff.raphael_p1.desc,每回合结束时，盘面随机2枚撞钉点数+1；自身治疗效果+25%。,"At turn end, boost 2 random pegs by +1 point. Self Healing +25%."
 buff.raphael_passive_p2.name,治愈藤蔓,Healing Vine
-buff.raphael_p2.desc,波次开始时，开启盘面撞钉成长[每次被弹珠命中点数+1，回合结束半径成长]；每回合首次打出0费及以下牌时，队伍恢复8+100%回复量点生命。,"At wave start, enable Peg Growth [hit +1 point, turn-end radius growth]; the first time a card costing 0 or less is played each turn, heal the team for 8 + 100% Heal Power."
+buff.raphael_p2.desc,波次开始时，开启盘面撞钉成长[每次被弹珠命中点数+1，回合结束半径成长]；每回合首次打出0费及以下牌时，队伍恢复8+100%回复量点生命。,"At wave start, enable peg growth [+1 point on marble hit, radius grows at turn end]. First card played each turn costing 0 or less heals the team for 8 + 100% Heal Power."
 buff.raphael_passive_p3.name,伊甸恩惠,Eden Grace
 buff.raphael_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，黄元素·天使·植物队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Yellow, Angel, and Plant allies each gain +1 (stacking)."
 buff.raphael_passive_p4.name,丰饶誓约,Covenant of Abundance
-buff.raphael_p4.desc,己方全体[+6回复量，CP加速+1]；特殊碰撞物命中撞钉时，每累计10次使队伍恢复4+50%回复量点生命（每回合限3次）。,"All allies [+6 Heal Power, CP Accel +1]; every 10 projectile peg hits heal the team for 4 + 50% Heal Power (up to 3 times per turn)."
+buff.raphael_p4.desc,己方全体[+6回复量，CP加速+1]；特殊碰撞物命中撞钉时，每累计10次使队伍恢复4+50%回复量点生命（每回合限3次）。,"All allies [+6 Heal Power, CP Speed +1]. Every 10 special-object peg hits, heal the team for 4 + 50% Heal Power (max 3/turn)."
 char.arion.name,阿里翁,Arion
 skill.arion_dolphin_song.name,海豚之歌,Dolphin Song
 skill.arion_dolphin_song.desc,渐强+1，减弱+1。队伍恢复{heal}点生命。,"Crescendo +1, Decrescendo +1. Heal the team for {heal}."
 skill.arion_c_skill.name,阿里翁·潮汐合唱,Arion's Chorus
-skill.arion_c_skill.desc,队伍恢复6%*C-Count回复量点生命。C-Count超过12点时，下回合获得渐强1，黄元素·天文·学术角色技能进度+1。,"Heal team for 6% * C-Count Heal Power. If C-Count > 12, next turn Crescendo +1 and Yellow/Astronomy/Academic allies gain +1 Skill Progress."
+skill.arion_c_skill.desc,队伍恢复6%*C-Count回复量点生命。C-Count超过12点时，下回合获得渐强1，蓝元素·旋律·英雄角色技能进度+1。,"Heal team for 6% * C-Count Heal Power. If C-Count > 12, next turn Crescendo +1 and Blue/Melody/Hero allies gain +1 Skill Progress."
 card.arion_sea_verse.name,弦上涟漪,Ripples on Strings
 skill.arion_sea_verse.desc,1回合[弹珠前三次撞击时，对盘面最多5个蓝元素撞钉连锁]。,"For 1 turn, marbles chain to up to 5 Blue pegs on their first 3 strikes."
 card.arion_dolphin_aria.name,跃浪咏叹调,Leaping Wave Aria
@@ -1274,34 +1274,34 @@ buff.arion_passive_p4.name,蔚蓝回响,Azure Echo
 buff.arion_p4.desc,每次触发连锁：队伍恢复1+10%回复量点生命（向上取整）。,Whenever a Chain triggers: heal the team for 1 + 10% Heal Power (rounded up).
 char.yinglong.name,应龙,Yinglong
 skill.yinglong_winged_tide.name,翼展潮雷,Winged Tempest
-skill.yinglong_winged_tide.desc,自身2回合[+8攻击，普攻伤害+50%]。将盘面2枚特殊以外的撞钉转化为黄元素连锁撞钉[下1次被弹珠命中时对最多5枚任意撞钉1倍连锁]。己方全体1回合[获得额外1颗黄元素弹珠]。,"Self for 2 turns [+8 Attack, normal attack damage +50%]. Turn 2 non-special pegs into Yellow Chain Pegs [on the next marble hit, 1x Chain to up to 5 pegs]. All allies gain [1 extra Yellow marble] for 1 turn."
+skill.yinglong_winged_tide.desc,自身2回合[+8攻击，普攻伤害+50%]。将盘面2枚特殊以外的撞钉转化为黄元素连锁撞钉[下1次被弹珠命中时对最多5枚任意撞钉1倍[url=kw:chain_link][连锁][/url]]。己方全体1回合[额外获得1颗黄元素弹珠]。,"Self gains [+8 Attack, Normal Attack damage +50%] for 2 turns. Convert 2 non-special pegs into Yellow Chain Pegs [next marble hit triggers 1x [url=kw:chain_link]Chain[/url] to up to 5 random pegs]. All allies gain [1 extra Yellow marble] for 1 turn."
 skill.yinglong_c_skill.name,应龙·天翼诛邪,Yinglong's Judgment
-skill.yinglong_c_skill.desc,对敌方单体造成10%攻击力*C-Count点黄元素C伤。若本回合触发过连锁，伤害+50%。,Deal 10% of Attack * C-Count as Yellow C-Skill damage to one enemy; +50% damage if a Chain triggered this turn.
-card.yinglong_golden_claw.name,金鳞龙爪,Golden Claw
-skill.yinglong_golden_claw.desc,对敌方单体造成4+50%攻击力点黄元素伤害。本回合下1颗弹珠附带[1次对随机3枚撞钉的1倍连锁]。,Deal 4 + 50% of Attack as Yellow damage to one enemy. Your next marble this turn gains [1x Chain to up to 3 random pegs].
-card.yinglong_storm_wing.name,雷翼裂空,Stormwing Rend
-skill.yinglong_storm_wing.desc,对敌方单体造成8+100%攻击力点黄元素伤害，目标2回合[受到普攻伤害+25%]。,Deal 8 + 100% of Attack as Yellow damage to one enemy and apply [25% more normal attack damage taken] for 2 turns.
-card.yinglong_heroic_roar.name,英雄龙吟,Heroic Roar
-skill.yinglong_heroic_roar.desc,己方全体2回合[+6攻击]，己方全体1回合[获得额外1颗黄元素弹珠]。,All allies gain [+6 Attack] for 2 turns and [1 extra Yellow marble] for 1 turn.
-card.yinglong_heaven_rain.name,天降甘霖,Heaven's Rain
-skill.yinglong_heaven_rain.desc,对敌方全体造成16+200%攻击力点黄元素伤害。[url=kw:elation][欢愉][/url]（5）：伤害+50%，并使本回合连锁获得的Count额外+100%。,Deal 16 + 200% of Attack as Yellow damage to all enemies. [url=kw:elation]Elation[/url] (5): +50% damage and +100% extra Count from Chains this turn.
+skill.yinglong_c_skill.desc,对敌方单体造成10%攻击力*C-Count点黄元素C伤。若本回合触发过[url=kw:chain_link][连锁][/url]，伤害+50%。,Deal 10% Attack * C-Count as Yellow C-Skill damage to one enemy; +50% damage if [url=kw:chain_link]Chain[/url] triggered this turn.
+card.yinglong_golden_claw.name,金爪,Golden Talon
+skill.yinglong_golden_claw.desc,对敌方单体造成4+50%攻击力点黄元素伤害。1回合下1颗弹珠附带[1次对随机3枚撞钉的1倍[url=kw:chain_link][连锁][/url]]。,"Deal 4 + 50% Attack as Yellow damage to one enemy. For 1 turn, the next marble gains [1x [url=kw:chain_link]Chain[/url] to 3 random pegs]."
+card.yinglong_storm_wing.name,裂空翼,Skyrend Wing
+skill.yinglong_storm_wing.desc,对敌方单体造成8+100%攻击力点黄元素伤害，目标2回合[受到普攻伤害+25%]。,Deal 8 + 100% Attack as Yellow damage to one enemy. Target takes [Normal Attack damage +25%] for 2 turns.
+card.yinglong_heroic_roar.name,真龙长吟,True Dragon Cry
+skill.yinglong_heroic_roar.desc,己方全体2回合[+6攻击]，1回合[额外获得1颗黄元素弹珠]。,All allies gain [+6 Attack] for 2 turns and [1 extra Yellow marble] for 1 turn.
+card.yinglong_heaven_rain.name,甘霖的雷暴,Tempest of Timely Rain
+skill.yinglong_heaven_rain.desc,对敌方全体造成16+200%攻击力点黄元素伤害。\n[url=kw:elation][欢愉][/url]5：伤害+50%，己方1回合[[url=kw:chain_link][连锁][/url]获得的Count额外+100%]。,Deal 16 + 200% Attack as Yellow damage to all enemies.\n[url=kw:elation]Elation[/url] 5: +50% damage and allies gain [[url=kw:chain_link]Chain[/url] Count +100%] for 1 turn.
 buff.yinglong_passive_p1.name,金龙鳞甲,Golden Dragon Scales
-buff.yinglong_p1.desc,每回合首次触发连锁时，自身永久[+2攻击，队伍最大生命上限+15]（上限6层）。,"On the first Chain trigger each turn, self permanently gains [+2 Attack, +15 Team Max HP] (max 6 stacks)."
+buff.yinglong_p1.desc,每回合首次触发[url=kw:chain_link][连锁][/url]时，自身永久[+2攻击，队伍最大生命上限+15]（上限6层）。,"On first [url=kw:chain_link]Chain[/url] each turn, self permanently gains [+2 Attack, +15 Team Max HP] (max 6 stacks)."
 buff.yinglong_passive_p2.name,雷翼天翔,Stormwing Ascent
-buff.yinglong_p2.desc,每回合开始时，将盘面1枚特殊以外的撞钉转化为黄元素连锁撞钉[下1次被弹珠命中时对最多4枚撞钉1倍连锁]。,"At turn start, turn 1 non-special peg into a Yellow Chain Peg [on the next marble hit, 1x Chain to up to 4 pegs]."
+buff.yinglong_p2.desc,每回合开始时，将盘面1枚特殊以外的撞钉转化为黄元素连锁撞钉[下1次被弹珠命中时对最多4枚撞钉1倍[url=kw:chain_link][连锁][/url]]。,"At turn start, convert 1 non-special peg into a Yellow Chain Peg [next marble hit triggers 1x [url=kw:chain_link]Chain[/url] to up to 4 pegs]."
 buff.yinglong_passive_p3.name,英雄龙魂,Heroic Dragon Soul
 buff.yinglong_p3.desc,波次开始及波次内每8回合开始时：自身技能进度+2，黄元素·龙·英雄队友各+1（可叠加）。,"At wave start and every 8 turns within a wave: self gains +2 Skill Progress; Yellow, Dragon, and Hero allies each gain +1 (stacking)."
 buff.yinglong_passive_p4.name,甘霖降世,Heaven's Rain
-buff.yinglong_p4.desc,己方连锁获得的Count+50%；队伍每有1名不同元素的队友，自身[普攻伤害+25%]（上限+75%）。,Allies gain +50% Count from Chains; self gains [+25% normal attack damage] per distinct element among allies (max +75%).
+buff.yinglong_p4.desc,己方[url=kw:chain_link][连锁][/url]获得的Count+50%；队伍每有1名不同元素的队友，自身[普攻伤害+25%]（上限+75%）。,"Ally [url=kw:chain_link]Chain[/url] Count +50%. Per distinct element among allies, self [Normal Attack damage +25%] (max +75%)."
 char.morpheus.name,墨菲斯,Morpheus
 skill.morpheus_dream_barrier.name,梦境屏障,Dream Barrier
 skill.morpheus_dream_barrier.desc,己方全体获得20点护盾。随机1张手牌获得[url=kw:mirror][镜面][/url]。敌方全体2回合[-8攻击]。,All allies gain 20 Shield. Grant [url=kw:mirror]Mirror[/url] to 1 random card in hand. All enemies suffer [-8 Attack] for 2 turns.
 skill.morpheus_c_skill.name,墨菲斯·梦魇结界,Morpheus's Ward
 skill.morpheus_c_skill.desc,对敌方单体造成10%防御力*C-Count点蓝元素C伤。己方全体获得0.5*C-Count点护盾（向下取整，上限12）。,"Deal 10% of Defense * C-Count as Blue C-Skill damage to one enemy. All allies gain 0.5 * C-Count Shield (rounded down, max 12)."
 card.morpheus_dream_veil.name,入梦,Into the Dream
-skill.morpheus_dream_veil.desc,抽3张牌。随机1张手牌本回合费用+1。,Draw 3 cards. Increase the cost of 1 random card in hand by 1 this turn.
+skill.morpheus_dream_veil.desc,抽2张牌。随机1张手牌本回合费用+1。,Draw 2 cards. Increase the cost of 1 random card in hand by 1 this turn.
 card.morpheus_sleep_spindle.name,沉眠钟摆,Slumbering Pendulum
-skill.morpheus_sleep_spindle.desc,己方全体4回合[+3防御]。,All allies gain [+3 Defense] for 4 turns.
+skill.morpheus_sleep_spindle.desc,己方全体4回合[+4防御]。,All allies gain [+4 Defense] for 4 turns.
 card.morpheus_illusion_shell.name,象牙门,Gate of Ivory
 skill.morpheus_illusion_shell.desc,己方全体获得12点护盾，抽1张牌。\n[url=kw:blessing][祝福][/url]3：护盾效果翻倍。,All allies gain 12 Shield and draw 1 card.\n[url=kw:blessing]Blessing[/url] 3: double the Shield.
 card.morpheus_nightmare_ward.name,角之门的守望,Vigil of the Horn Gate
@@ -1321,7 +1321,7 @@ buff.eta_na_atk_down.desc,攻击-6。,Attack -6.
 buff.morpheus_active_atk_debuff.name,梦境压制,Dream Suppression
 buff.morpheus_active_atk_debuff.desc,攻击-8。,Attack -8.
 buff.morpheus_spindle_def.name,沉眠护卫,Slumber Guard
-buff.morpheus_spindle_def.desc,防御+3。,Defense +3.
+buff.morpheus_spindle_def.desc,防御+4。,Defense +4.
 buff.morpheus_nw_taunt_def.name,守望姿态,Gate Vigil
 buff.morpheus_nw_taunt_def.desc,防御+8，嘲讽+1。,"Defense +8, Taunt +1."
 buff.morpheus_p2_def_debuff.name,睡意侵蚀,Drowsy Erosion
@@ -1362,7 +1362,7 @@ skill.xuanming_abyssal_rite.desc,[url=kw:devour_life][噬命][/url]25。敌方�
 card.xuanming_backwash.name,回澜,Backwash
 skill.xuanming_backwash.desc,己方全体1回合[每颗弹珠获得3次：命中撞钉时在后方生成小扇形[url=kw:tide][浪潮][/url]]。,All allies gain [Each marble gains 3 charges: emit a Small [url=kw:tide][Tide][/url] behind on peg strike] for 1 turn.
 card.xuanming_abyss_walk.name,归墟独行,Abyss Walk
-skill.xuanming_abyss_walk.desc,对敌方单体造成12+150%攻击力点蓝元素伤害。下2颗弹珠获得[url=kw:ghost][幽体][/url]。,"Deal 12 + 150% Attack Blue damage to one enemy. The next 2 marbles gain [url=kw:ghost][Ghost][/url]."
+skill.xuanming_abyss_walk.desc,对敌方单体造成12+150%攻击力点蓝元素伤害。下2颗弹珠获得[url=kw:ghost][幽体][/url]。,Deal 12 + 150% Attack Blue damage to one enemy. The next 2 marbles gain [url=kw:ghost][Ghost][/url].
 buff.xuanming_void_tide.name,虚无潮汐,Void Tide
 buff.xuanming_void_tide.desc,获得额外无元素弹珠。,Gain extra Colorless marbles.
 buff.xuanming_rapids_buff.name,急湍,Rapids
@@ -1383,3 +1383,127 @@ buff.xuanming_passive_p2.name,涨潮,Rising Tide
 buff.xuanming_passive_p2.desc,[url=kw:tide][浪潮][/url]强度提升1级。,[url=kw:tide][Tide][/url] size tier +1.
 buff.xuanming_passive_p4.name,死水寒威,Stillwater Chill
 buff.xuanming_passive_p4.desc,自身普攻伤害+50%；队伍当前生命不高于最大生命的50%时，额外+25%。,Self Normal Attack damage +50%; +25% extra while team HP is at or below 50% of Max HP.
+buff.pg_sonata_atk_all.name,禁曲激昂,Forbidden Fervor
+buff.pg_sonata_atk_all.desc,攻击力 +12。,Attack +12.
+buff.pg_active_atk_all.name,魔鬼颤音,Devil Trill
+buff.pg_active_atk_all.desc,攻击力 +8。,Attack +8.
+buff.pg_c_hp_boost.name,蓝魔谐振,Blue Devil Resonance
+buff.pg_c_hp_boost.desc,回复量提升。,Heal Power increased.
+buff.pg_p4_aura_all.name,终曲回响,Finale Echo
+buff.pg_p4_aura_all.desc,攻击力 +4，回复量 +4。,"Attack +4, Heal Power +4."
+buff.pg_p4_na_buff.name,终曲狂热,Finale Frenzy
+buff.pg_p4_na_buff.desc,普攻伤害 +25%。,Normal Attack damage +25%.
+buff.vn_c_hp_boost.name,校准增幅,Calibration Boost
+buff.vn_c_hp_boost.desc,回复量提升。,Heal Power increased.
+buff.vn_p1_card_dmg.name,稳态增幅,Steady Boost
+buff.vn_p1_card_dmg.desc,卡牌伤害 +25%。,Card damage +25%.
+buff.vn_p2_team_aura.name,归并常驻,Permanent Merge Aura
+buff.vn_p2_team_aura.desc,攻击力 +6，回复量 +6。,"Attack +6, Heal Power +6."
+buff.vn_p4_count_card_dmg.name,架构推演,Architecture Projection
+buff.vn_p4_count_card_dmg.desc,按上回合总Count提升卡牌伤害（最高75%）。,Card damage boosted by last turn total Count (max 75%).
+buff.reinhardt_passive_p1.name,铁盾雄心,Ironshield Ambition
+buff.reinhardt_passive_p2.name,协战连击,Coordinated Volley
+buff.reinhardt_passive_p3.name,英雄号角,Heroic Horn
+buff.reinhardt_passive_p4.name,万族同舟,All Races Aboard
+buff.season_guard.name,四季庇护,Seasonal Ward
+buff.season_guard.desc,受到的普攻伤害降低50%。,Take 50% less normal attack damage.
+buff.season_weaken.name,季末衰弱,End of Season
+buff.season_weaken.desc,攻击力降低6点。,Attack reduced by 6.
+skill.season_weaken.name,季末衰弱,End of Season
+skill.season_weaken.desc,敌方全体2回合[攻击力-6]。,All opponents lose 6 Attack for 2 turns.
+ge.season_spring_domain.name,万物复苏,Reawakening
+ge.season_spring_damage.name,春之力,Spring Force
+skill.season_spring_domain.name,万物复苏,Reawakening
+skill.season_spring_domain.desc,展开领域【万物复苏：绿元素撞钉数值降低90%。每回合开始时，随机将1枚非绿元素撞钉转为绿元素。】,"Open domain [Reawakening]. Green pegs lose 90% of their value. At the start of each turn, turn one random non-Green peg Green."
+skill.season_spring_entry.name,百花盛放,Full Bloom
+skill.season_spring_entry.desc,盘面所有撞钉转为绿元素。自身3回合[受到的普攻伤害降低50%]。,Turn all pegs Green. Take 50% less normal attack damage for 3 turns.
+skill.season_spring_strike.name,萌芽,Sprout
+skill.season_spring_strike.desc,对单体造成50点绿元素伤害。,Deal 50 Green damage to one target.
+skill.season_spring_pierce.name,春雷,Spring Thunder
+skill.season_spring_pierce.desc,对单体造成50点无视防御的绿元素伤害。,"Deal 50 Green damage to one target, ignoring Defense."
+skill.season_spring_sweep.name,花雨,Petal Rain
+skill.season_spring_sweep.desc,对全体造成30点绿元素伤害。,Deal 30 Green damage to each opponent.
+skill.season_spring_heavy.name,萌芽,Sprout
+skill.season_spring_heavy.desc,对单体造成75点绿元素伤害。,Deal 75 Green damage to one target.
+skill.season_spring_check.name,春潮,Spring Tide
+skill.season_spring_check.desc,对单体造成50点绿元素伤害。若本回合Count低于25，改为100点。,"Deal 50 Green damage to one target, or 100 if this turn’s Count is below 25."
+skill.season_spring_flurry.name,荆棘缠绕,Entangling Thorns
+skill.season_spring_flurry.desc,对同一目标造成4次25点绿元素伤害。,Deal 25 Green damage to one target 4 times.
+skill.season_spring_drain.name,春之汲取,Spring Absorption
+skill.season_spring_drain.desc,[url=kw:absorb_pegs][吸收][/url]盘面所有绿元素撞钉，对单体造成30×吸收数量点绿元素伤害。,[url=kw:absorb_pegs][Absorb][/url] all Green pegs. Deal 30 Green damage to one target per peg absorbed.
+enemy.season_spring.name,春,Spring
+enemy.season_spring.desc,展开领域【万物复苏：绿元素撞钉数值降低90%。每回合开始时，随机将1枚非绿元素撞钉转为绿元素。】,"Open domain [Reawakening]. Green pegs lose 90% of their value. At the start of each turn, turn one random non-Green peg Green."
+battle.season_spring.name,春 · 万物复苏,Spring · Reawakening
+battle.season_spring.desc,展开领域【万物复苏：绿元素撞钉数值降低90%。每回合开始时，随机将1枚非绿元素撞钉转为绿元素。】,"Open domain [Reawakening]. Green pegs lose 90% of their value. At the start of each turn, turn one random non-Green peg Green."
+ge.season_summer_domain.name,烈日当空,Blazing Sun
+ge.season_summer_damage.name,夏之力,Summer Force
+skill.season_summer_domain.name,烈日当空,Blazing Sun
+skill.season_summer_domain.desc,展开领域【烈日当空：红元素撞钉数值降低90%。每回合开始时，随机将1枚非红元素撞钉转为红元素。】,"Open domain [Blazing Sun]. Red pegs lose 90% of their value. At the start of each turn, turn one random non-Red peg Red."
+skill.season_summer_entry.name,赤日凌空,High Noon
+skill.season_summer_entry.desc,盘面所有撞钉转为红元素。自身3回合[受到的普攻伤害降低50%]。,Turn all pegs Red. Take 50% less normal attack damage for 3 turns.
+skill.season_summer_strike.name,灼烧,Scorch
+skill.season_summer_strike.desc,对单体造成50点红元素伤害。,Deal 50 Red damage to one target.
+skill.season_summer_pierce.name,烈阳,Solar Pierce
+skill.season_summer_pierce.desc,对单体造成50点无视防御的红元素伤害。,"Deal 50 Red damage to one target, ignoring Defense."
+skill.season_summer_sweep.name,热浪,Heat Wave
+skill.season_summer_sweep.desc,对全体造成30点红元素伤害。,Deal 30 Red damage to each opponent.
+skill.season_summer_heavy.name,灼烧,Scorch
+skill.season_summer_heavy.desc,对单体造成75点红元素伤害。,Deal 75 Red damage to one target.
+skill.season_summer_check.name,暑气,Searing Heat
+skill.season_summer_check.desc,对单体造成50点红元素伤害。若本回合Count低于25，改为100点。,"Deal 50 Red damage to one target, or 100 if this turn’s Count is below 25."
+skill.season_summer_flurry.name,流火,Firefall
+skill.season_summer_flurry.desc,对同一目标造成4次25点红元素伤害。,Deal 25 Red damage to one target 4 times.
+skill.season_summer_drain.name,夏之汲取,Summer Absorption
+skill.season_summer_drain.desc,[url=kw:absorb_pegs][吸收][/url]盘面所有红元素撞钉，对单体造成30×吸收数量点红元素伤害。,[url=kw:absorb_pegs][Absorb][/url] all Red pegs. Deal 30 Red damage to one target per peg absorbed.
+enemy.season_summer.name,夏,Summer
+enemy.season_summer.desc,展开领域【烈日当空：红元素撞钉数值降低90%。每回合开始时，随机将1枚非红元素撞钉转为红元素。】,"Open domain [Blazing Sun]. Red pegs lose 90% of their value. At the start of each turn, turn one random non-Red peg Red."
+battle.season_summer.name,夏 · 烈日当空,Summer · Blazing Sun
+battle.season_summer.desc,展开领域【烈日当空：红元素撞钉数值降低90%。每回合开始时，随机将1枚非红元素撞钉转为红元素。】,"Open domain [Blazing Sun]. Red pegs lose 90% of their value. At the start of each turn, turn one random non-Red peg Red."
+ge.season_autumn_domain.name,万木凋零,Withering Woods
+ge.season_autumn_damage.name,秋之力,Autumn Force
+skill.season_autumn_domain.name,万木凋零,Withering Woods
+skill.season_autumn_domain.desc,展开领域【万木凋零：黄元素撞钉数值降低90%。每回合开始时，随机将1枚非黄元素撞钉转为黄元素。】,"Open domain [Withering Woods]. Yellow pegs lose 90% of their value. At the start of each turn, turn one random non-Yellow peg Yellow."
+skill.season_autumn_entry.name,层林尽染,Autumn Canopy
+skill.season_autumn_entry.desc,盘面所有撞钉转为黄元素。自身3回合[受到的普攻伤害降低50%]。,Turn all pegs Yellow. Take 50% less normal attack damage for 3 turns.
+skill.season_autumn_strike.name,落叶,Falling Leaf
+skill.season_autumn_strike.desc,对单体造成50点黄元素伤害。,Deal 50 Yellow damage to one target.
+skill.season_autumn_pierce.name,霜刃,Frostblade
+skill.season_autumn_pierce.desc,对单体造成50点无视防御的黄元素伤害。,"Deal 50 Yellow damage to one target, ignoring Defense."
+skill.season_autumn_sweep.name,秋风,Autumn Wind
+skill.season_autumn_sweep.desc,对全体造成30点黄元素伤害。,Deal 30 Yellow damage to each opponent.
+skill.season_autumn_heavy.name,落叶,Falling Leaf
+skill.season_autumn_heavy.desc,对单体造成75点黄元素伤害。,Deal 75 Yellow damage to one target.
+skill.season_autumn_check.name,肃杀,Chill Wind
+skill.season_autumn_check.desc,对单体造成50点黄元素伤害。若本回合Count低于25，改为100点。,"Deal 50 Yellow damage to one target, or 100 if this turn’s Count is below 25."
+skill.season_autumn_flurry.name,落木,Falling Boughs
+skill.season_autumn_flurry.desc,对同一目标造成4次25点黄元素伤害。,Deal 25 Yellow damage to one target 4 times.
+skill.season_autumn_drain.name,秋之汲取,Autumn Absorption
+skill.season_autumn_drain.desc,[url=kw:absorb_pegs][吸收][/url]盘面所有黄元素撞钉，对单体造成30×吸收数量点黄元素伤害。,[url=kw:absorb_pegs][Absorb][/url] all Yellow pegs. Deal 30 Yellow damage to one target per peg absorbed.
+enemy.season_autumn.name,秋,Autumn
+enemy.season_autumn.desc,展开领域【万木凋零：黄元素撞钉数值降低90%。每回合开始时，随机将1枚非黄元素撞钉转为黄元素。】,"Open domain [Withering Woods]. Yellow pegs lose 90% of their value. At the start of each turn, turn one random non-Yellow peg Yellow."
+battle.season_autumn.name,秋 · 万木凋零,Autumn · Withering Woods
+battle.season_autumn.desc,展开领域【万木凋零：黄元素撞钉数值降低90%。每回合开始时，随机将1枚非黄元素撞钉转为黄元素。】,"Open domain [Withering Woods]. Yellow pegs lose 90% of their value. At the start of each turn, turn one random non-Yellow peg Yellow."
+ge.season_winter_domain.name,万籁俱寂,Stillness
+ge.season_winter_damage.name,冬之力,Winter Force
+skill.season_winter_domain.name,万籁俱寂,Stillness
+skill.season_winter_domain.desc,展开领域【万籁俱寂：蓝元素撞钉数值降低90%。每回合开始时，随机将1枚非蓝元素撞钉转为蓝元素。】,"Open domain [Stillness]. Blue pegs lose 90% of their value. At the start of each turn, turn one random non-Blue peg Blue."
+skill.season_winter_entry.name,千里冰封,Frozen Expanse
+skill.season_winter_entry.desc,盘面所有撞钉转为蓝元素。自身3回合[受到的普攻伤害降低50%]。,Turn all pegs Blue. Take 50% less normal attack damage for 3 turns.
+skill.season_winter_strike.name,冰锥,Icicle
+skill.season_winter_strike.desc,对单体造成50点蓝元素伤害。,Deal 50 Blue damage to one target.
+skill.season_winter_pierce.name,寒刺,Frost Lance
+skill.season_winter_pierce.desc,对单体造成50点无视防御的蓝元素伤害。,"Deal 50 Blue damage to one target, ignoring Defense."
+skill.season_winter_sweep.name,风雪,Blizzard
+skill.season_winter_sweep.desc,对全体造成30点蓝元素伤害。,Deal 30 Blue damage to each opponent.
+skill.season_winter_heavy.name,冰锥,Icicle
+skill.season_winter_heavy.desc,对单体造成75点蓝元素伤害。,Deal 75 Blue damage to one target.
+skill.season_winter_check.name,寒潮,Cold Snap
+skill.season_winter_check.desc,对单体造成50点蓝元素伤害。若本回合Count低于25，改为100点。,"Deal 50 Blue damage to one target, or 100 if this turn’s Count is below 25."
+skill.season_winter_flurry.name,冰棱,Ice Shards
+skill.season_winter_flurry.desc,对同一目标造成4次25点蓝元素伤害。,Deal 25 Blue damage to one target 4 times.
+skill.season_winter_drain.name,冬之汲取,Winter Absorption
+skill.season_winter_drain.desc,[url=kw:absorb_pegs][吸收][/url]盘面所有蓝元素撞钉，对单体造成30×吸收数量点蓝元素伤害。,[url=kw:absorb_pegs][Absorb][/url] all Blue pegs. Deal 30 Blue damage to one target per peg absorbed.
+enemy.season_winter.name,冬,Winter
+enemy.season_winter.desc,展开领域【万籁俱寂：蓝元素撞钉数值降低90%。每回合开始时，随机将1枚非蓝元素撞钉转为蓝元素。】,"Open domain [Stillness]. Blue pegs lose 90% of their value. At the start of each turn, turn one random non-Blue peg Blue."
+battle.season_winter.name,冬 · 万籁俱寂,Winter · Stillness
+battle.season_winter.desc,展开领域【万籁俱寂：蓝元素撞钉数值降低90%。每回合开始时，随机将1枚非蓝元素撞钉转为蓝元素。】,"Open domain [Stillness]. Blue pegs lose 90% of their value. At the start of each turn, turn one random non-Blue peg Blue."

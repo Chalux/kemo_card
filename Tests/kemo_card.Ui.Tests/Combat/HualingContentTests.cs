@@ -44,10 +44,11 @@ public sealed class HualingContentTests
         Assert.That(hualing.Buffs.Find("hualing_magazine")?.Stacks, Is.EqualTo(2));
         Assert.That(hualing.Asc.GetCurrentValue(AttributeIds.CardDamageDealtScale), Is.EqualTo(0.5f).Within(0.001f));
 
-        // 打出 静场 (Weak，非攻击牌)：仅 e0 吃减益，[机匣] 不扣除
+        // 打出 静场 (Weak，非攻击牌)：仅 e0 吃减益（+25%卡牌易伤，不再降攻），[机匣] 不扣除
         var sp = hualing.HandSlots.First(s => s.CardId == "hualing_silent_prelude");
         Assert.That(sim.TryApply(new PlayCardCommand(0, sp.SlotIndex, [Enemy(0)], sp.RuntimeInstanceId)).Success, Is.True);
-        Assert.That(e0.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(10f));
+        Assert.That(e0.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(16f), "静场已移除降攻，维持 P1 -4");
+        Assert.That(e0.Asc.GetCurrentValue(AttributeIds.CardDamageTakenScale), Is.EqualTo(0.25f).Within(0.001f));
         Assert.That(e1.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(20f), "静场改为单体");
         Assert.That(hualing.Buffs.Find("hualing_magazine")?.Stacks, Is.EqualTo(2));
 
@@ -72,17 +73,17 @@ public sealed class HualingContentTests
         // 单段基础: 32 + 28*3 = 116 - 6防 = 110; 加算桶: +25%(静场) +25%(1层机匣) = 1.5 -> 165/段, 2段 = 330
         Assert.That(e0Before - e0.CurrentHp, Is.EqualTo(330).Within(2), "队伍打出3张蓝牌后谢幕的聚光灯触发2段高额伤害");
 
-        // 主动技释放：P2「虚幻剧场」施加两回合友方增益（蓝/机械/人受击-25%，受击反击 20 倍攻蓝元素反伤）
+        // 主动技释放：P2「虚幻剧场」施加两回合友方增益（蓝/机械/人受击-25%，受击反击 5 倍攻蓝元素反伤）
         hualing.GainSkillCounter(6);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
         Assert.That(hualing.Asc.GetCurrentValue(AttributeIds.DamageTakenScale), Is.EqualTo(-0.25f).Within(0.001f));
 
-        // 模拟敌人击中花伶：反伤 20 * 28 = 560，同时 P4 受击获得 1 层 [机匣]
+        // 模拟敌人击中花伶：e1 带全息舞艺 +25% 反击易伤，反伤 5 * 28 * 1.25 = 175，同时 P4 受击获得 1 层 [机匣]
         var e1Before = e1.CurrentHp;
         sim.EffectExecutor.ApplyFixedDamage(sim, Enemy(1), [Player(0)], 10f);
         sim.FlushOnDamagedHits();
         Assert.That(hualing.Buffs.Find("hualing_magazine")?.Stacks, Is.EqualTo(1));
-        Assert.That(e1Before - e1.CurrentHp, Is.GreaterThanOrEqualTo(550f), "虚幻剧场反伤按 20 倍攻击力结算");
+        Assert.That(e1Before - e1.CurrentHp, Is.EqualTo(175f).Within(0.01f), "虚幻剧场反伤按 5 倍攻击力并吃反击易伤结算");
     }
 
     [Test]

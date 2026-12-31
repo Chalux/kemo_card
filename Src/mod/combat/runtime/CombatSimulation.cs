@@ -271,6 +271,10 @@ public sealed partial class CombatSimulation : IDisposable
     public bool CounteredLastTurn { get; private set; }
     public CardDto? LastSettledCard { get; private set; }
     public int LastSettledCardOwnerIndex { get; private set; } = -1;
+    internal IReadOnlyList<CombatTargetRef> LastSettledCardTargets { get; private set; } = [];
+    internal bool IsRepeatingCard { get; set; }
+    /// <summary>上一回合结束时的总 Count（弹珠攻击 Count + 治疗 HealCount）。</summary>
+    public double LastTurnTotalMarbleCount { get; private set; }
     internal IReadOnlyCollection<string>? CurrentKilledEnemyTags { get; set; }
 
     /// <summary>上回合是否触发过充能撞钉。</summary>
@@ -504,6 +508,9 @@ public sealed partial class CombatSimulation : IDisposable
     /// </remarks>
     public int LastDiscardCount { get; private set; }
 
+    /// <summary>当前技能内最近一次吸收的撞钉数量，嵌套技能结束后恢复。</summary>
+    internal int LastAbsorbedPegCount { get; set; }
+
     /// <summary><c>DiscardAndRecord</c> 专用：登记本次实际弃置的张数（负数按 0 处理）。</summary>
     internal void SetLastDiscardCount(int count) => LastDiscardCount = Math.Max(0, count);
 
@@ -625,18 +632,26 @@ public sealed partial class CombatSimulation : IDisposable
 
     internal void RecordCrescendoCardPlayed(int paidCost)
     {
+        var oldDecrescendo = DecrescendoLevel;
+        bool wasReset;
         if (LastPlayedCardCost is { } prev)
         {
             CrescendoLevel = IsNextCardCrescendoContinuation(paidCost) ? CrescendoLevel + 1 : 1;
-            DecrescendoLevel = paidCost == prev - 1 ? DecrescendoLevel + 1 : 1;
+            wasReset = paidCost != prev - 1;
+            DecrescendoLevel = wasReset ? 1 : DecrescendoLevel + 1;
         }
         else
         {
             CrescendoLevel = 1;
             DecrescendoLevel = 1;
+            wasReset = true;
         }
         LastPlayedCardCost = paidCost;
         Presentation.Emit(new CrescendoChangedEvent(CrescendoLevel, LastPlayedCardCost, DecrescendoLevel));
+        if (wasReset)
+            Buffs.FireDecrescendoReset(this);
+        else if (DecrescendoLevel > oldDecrescendo)
+            Buffs.FireDecrescendoReached(this);
     }
 
     internal void AdvanceCrescendo(int delta)
@@ -647,8 +662,11 @@ public sealed partial class CombatSimulation : IDisposable
 
     internal void AdvanceDecrescendo(int delta)
     {
+        var old = DecrescendoLevel;
         DecrescendoLevel = Math.Max(0, DecrescendoLevel + delta);
         Presentation.Emit(new CrescendoChangedEvent(CrescendoLevel, LastPlayedCardCost, DecrescendoLevel));
+        if (DecrescendoLevel > old)
+            Buffs.FireDecrescendoReached(this);
     }
 
     internal int GetTempCardCostDelta(string runtimeInstanceId) =>
@@ -877,14 +895,16 @@ public sealed partial class CombatSimulation : IDisposable
         Marble.RedPegScoreBonus = bonus;
     }
 
-    internal void SetLastSettledCard(CardDto? card, int ownerIndex)
+    internal void SetLastSettledCard(CardDto? card, int ownerIndex, IReadOnlyList<CombatTargetRef>? targets = null)
     {
         LastSettledCard = card;
         LastSettledCardOwnerIndex = card is null ? -1 : ownerIndex;
+        LastSettledCardTargets = card is null || targets is null ? [] : targets.ToArray();
     }
 
     internal void RollTurnLedgers()
     {
+        LastTurnTotalMarbleCount = Marble.Count + Marble.HealCount;
         CounteredLastTurn = CounteredThisTurn;
         CounteredThisTurn = false;
         ChargePegTriggeredLastTurn = Marble.ChargePegTriggeredThisTurn;
@@ -1052,7 +1072,10 @@ public sealed partial class CombatSimulation : IDisposable
     /// <summary>批次区间是否有效（只在 onOrbTriggered 钩子求值期间为 true）。</summary>
     private readonly Stack<OrbTriggerBatch?> _orbTriggeredBatches = new();
 
-    private sealed record OrbTriggerBatch(int ElementFlags, IReadOnlySet<string> OrbTypeIds);
+    private sealed record OrbTriggerBatch(
+        int ElementFlags,
+        IReadOnlySet<string> OrbTypeIds,
+        IReadOnlyDictionary<string, int> OrbTypeCounts);
 
     /// <summary>进入触发流程时遮蔽外层批次，避免内层逐球效果误读外层钩子的批次。</summary>
     internal OrbTriggerScope EnterOrbTriggerScope()
@@ -1068,7 +1091,7 @@ public sealed partial class CombatSimulation : IDisposable
 
     /// <summary>
     /// 开始记录一次充能球触发批次（<c>OrbRuntime.Trigger</c> 在 <c>FireOrbTriggered</c> 之前调用）：
-    /// 汇总本次清空队列里所有球的类型 id 与元素位，供 <c>OrbTriggered</c> 条件判断"这次触发里有没有某种球"。
+    /// 汇总本次清空队列里所有球的类型 id、数量与元素位，供 <c>OrbTriggered</c> 条件及按球叠层逻辑读取。
     /// </summary>
     /// <remarks>
     /// 区间只覆盖 onOrbTriggered 钩子的求值：逐球触发效果（<c>orbType.triggerEffects</c>）在批次记录之前执行，
@@ -1079,6 +1102,7 @@ public sealed partial class CombatSimulation : IDisposable
     {
         ArgumentNullException.ThrowIfNull(orbTypeIds);
         var ids = new HashSet<string>(StringComparer.Ordinal);
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var elements = 0;
         foreach (var orbTypeId in orbTypeIds)
         {
@@ -1086,10 +1110,11 @@ public sealed partial class CombatSimulation : IDisposable
                 continue;
 
             ids.Add(orbTypeId);
+            counts[orbTypeId] = counts.GetValueOrDefault(orbTypeId) + 1;
             if (Definitions.Store.TryGetOrbType(orbTypeId, out var orbType))
                 elements |= (int)orbType.Element;
         }
-        _orbTriggeredBatches.Push(new(elements, ids));
+        _orbTriggeredBatches.Push(new(elements, ids, counts));
     }
 
     /// <summary>结束批次记录（钩子求值结束后调用）；区间之外 <see cref="OrbBatchMatches"/> 一律 false。</summary>
@@ -1112,6 +1137,30 @@ public sealed partial class CombatSimulation : IDisposable
             return false;
 
         return string.IsNullOrWhiteSpace(orbTypeId) || batch.OrbTypeIds.Contains(orbTypeId);
+    }
+
+    /// <summary>
+    /// 统计当前触发批次中匹配元素掩码与球类型 id 的充能球总数量。
+    /// 批次之外返回 0。
+    /// </summary>
+    public int CountOrbBatchMatches(int elementMask, string? orbTypeId = null)
+    {
+        if (!_orbTriggeredBatches.TryPeek(out var batch) || batch is null)
+            return 0;
+
+        var total = 0;
+        foreach (var (id, count) in batch.OrbTypeCounts)
+        {
+            if (!string.IsNullOrWhiteSpace(orbTypeId) && !string.Equals(id, orbTypeId, StringComparison.Ordinal))
+                continue;
+            if (elementMask != 0 &&
+                (!Definitions.Store.TryGetOrbType(id, out var orbType) || ((int)orbType.Element & elementMask) == 0))
+            {
+                continue;
+            }
+            total += count;
+        }
+        return total;
     }
 
     #endregion

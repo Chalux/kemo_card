@@ -423,8 +423,9 @@ public sealed class MarbleRuntime
         MarbleColor color = MarbleColor.None,
         int multiplierPoints = 1,
         List<MarbleEvent>? events = null,
-        bool allowSpawn = true) =>
-        _board.FireLaser(direction, width, color, multiplierPoints, events, allowSpawn);
+        bool allowSpawn = true,
+        EMarbleLaserDirection? originAnchor = null) =>
+        _board.FireLaser(direction, width, color, multiplierPoints, events, allowSpawn, originAnchor);
 
     internal bool TryTriggerChain(
         MarbleChainSpec chain,
@@ -444,6 +445,21 @@ public sealed class MarbleRuntime
 
     public int RecolorRandomPegs(int count, MarbleColor color, int bonusPoints = 0) =>
         _board.RecolorRandomPegs(count, color, bonusPoints);
+
+    public void RecolorAllPegs(MarbleColor color)
+    {
+        MarbleColorRules.Validate(color, nameof(color));
+        foreach (var peg in _board.Pegs)
+            peg.Color = color;
+    }
+
+    public int AbsorbPegs(MarbleColor color, int count = int.MaxValue) => _board.AbsorbPegs(color, count);
+
+    public double EffectivePegPoints(MarblePeg peg) => _board.EffectivePegPoints(peg.Points, peg.Color);
+
+    internal void ResetPegPointScales() => _board.ResetPegPointScales();
+
+    internal void ScalePegPoints(MarbleColor color, double multiplier) => _board.ScalePegPoints(color, multiplier);
 
     public int BoostRandomPegPoints(int count, int deltaPoints) =>
         _board.BoostRandomPegPoints(count, deltaPoints);

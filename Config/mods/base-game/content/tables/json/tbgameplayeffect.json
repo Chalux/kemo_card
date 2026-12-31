@@ -1146,5 +1146,145 @@
     "immunityTags": [],
     "removeEffectsWithTags": [],
     "domainBuffRefs": []
+  },
+  {
+    "id": "season_spring_domain",
+    "displayNameId": "ge.season_spring_domain.name",
+    "durationPolicy": "Infinite",
+    "modifiers": [],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "season_spring_damage",
+    "displayNameId": "ge.season_spring_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Green",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "season_summer_domain",
+    "displayNameId": "ge.season_summer_domain.name",
+    "durationPolicy": "Infinite",
+    "modifiers": [],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "season_summer_damage",
+    "displayNameId": "ge.season_summer_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Red",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "season_autumn_domain",
+    "displayNameId": "ge.season_autumn_domain.name",
+    "durationPolicy": "Infinite",
+    "modifiers": [],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "season_autumn_damage",
+    "displayNameId": "ge.season_autumn_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Yellow",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "season_winter_domain",
+    "displayNameId": "ge.season_winter_domain.name",
+    "durationPolicy": "Infinite",
+    "modifiers": [],
+    "executions": [],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
+  },
+  {
+    "id": "season_winter_damage",
+    "displayNameId": "ge.season_winter_damage.name",
+    "durationPolicy": "Instant",
+    "modifiers": [],
+    "executions": [
+      {
+        "kind": "Damage",
+        "damageType": "Physical",
+        "element": "Blue",
+        "attackScale": 0
+      }
+    ],
+    "grantedTags": [],
+    "applicationRequiredTags": [],
+    "applicationBlockedTags": [],
+    "ongoingRequiredTags": [],
+    "immunityTags": [],
+    "removeEffectsWithTags": [],
+    "domainBuffRefs": []
   }
 ]

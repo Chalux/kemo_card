@@ -4,6 +4,7 @@ using KemoCard.Domain.Content.Definitions;
 using KemoCard.Frame.Gas;
 using KemoCard.Domain.Gas;
 using KemoCard.Mod.Combat.Buffs;
+using KemoCard.Mod.Combat.Marble;
 using KemoCard.Mod.Combat.Presentation;
 
 namespace KemoCard.Mod.Combat.Runtime;
@@ -74,6 +75,7 @@ public sealed class TeamDomainManager : IDisposable
 
         var previousId = _sim.PlayerTeam.ActiveDomain.GameplayEffectId;
         _sim.PlayerTeam.ActiveDomain = null;
+        RefreshPegScales();
         _playerDomainTurnsLeft = null;
         RemoveDomainBuffs(effect.Handle);
         UpdateLatestSideAfterRemoval(ECombatSide.Player);
@@ -87,6 +89,7 @@ public sealed class TeamDomainManager : IDisposable
 
         var previousId = _sim.EnemyTeam.ActiveDomain.GameplayEffectId;
         _sim.EnemyTeam.ActiveDomain = null;
+        RefreshPegScales();
         _enemyDomainTurnsLeft = null;
         RemoveDomainBuffs(effect.Handle);
         UpdateLatestSideAfterRemoval(ECombatSide.Enemy);
@@ -151,7 +154,12 @@ public sealed class TeamDomainManager : IDisposable
         return success;
     }
 
-    public void FireTurnStartHooks() => _sim.EffectLifecycle.TurnStart();
+    public void FireTurnStartHooks()
+    {
+        _sim.EffectLifecycle.TurnStart();
+        RecolorPegs(_sim.PlayerTeam.ActiveDomain);
+        RecolorPegs(_sim.EnemyTeam.ActiveDomain);
+    }
 
     public void FireTurnEndHooks()
     {
@@ -162,6 +170,40 @@ public sealed class TeamDomainManager : IDisposable
             TickPlayerDomainDuration();
         if (_sim.EnemyTeam.ActiveDomain?.ActiveEffectHandle == enemyHandle)
             TickEnemyDomainDuration();
+    }
+
+    private static bool TryPegColor(IReadOnlyDictionary<string, object> parameters, out MarbleColor color)
+    {
+        color = MarbleColor.None;
+        return BuffActionParams.TryGetString(parameters, "pegColor", out var value) &&
+            Enum.TryParse(value, true, out color) && MarbleColorRules.IsValid(color) && color != MarbleColor.None;
+    }
+
+    private void RecolorPegs(CombatDomain? domain)
+    {
+        if (domain?.Params is not { } parameters || !TryPegColor(parameters, out var color))
+            return;
+        var count = ContentParameters.ReadInt(parameters, "recolorPegsPerTurn", 0);
+        if (count <= 0)
+            return;
+        var board = _sim.Marble;
+        var available = board.Pegs.Count - board.CountPegsByColor(color);
+        board.RecolorRandomPegs(Math.Min(count, available), color);
+    }
+
+    private void RefreshPegScales()
+    {
+        _sim.Marble.ResetPegPointScales();
+        ApplyScale(_sim.PlayerTeam.ActiveDomain);
+        ApplyScale(_sim.EnemyTeam.ActiveDomain);
+
+        void ApplyScale(CombatDomain? domain)
+        {
+            if (domain?.Params is not { } parameters || !TryPegColor(parameters, out var color))
+                return;
+            var percent = ContentParameters.ReadInt(parameters, "pegPointPercent", 100);
+            _sim.Marble.ScalePegPoints(color, Math.Max(0, percent) / 100d);
+        }
     }
 
     /// <summary>
@@ -203,6 +245,7 @@ public sealed class TeamDomainManager : IDisposable
 
         var previousId = domain.GameplayEffectId;
         _sim.PlayerTeam.ActiveDomain = null;
+        RefreshPegScales();
         _playerDomainTurnsLeft = null;
         RemoveDomainBuffs(domain.ActiveEffectHandle);
         _sim.PlayerTeam.Asc.RemoveActiveEffect(domain.ActiveEffectHandle);
@@ -219,6 +262,7 @@ public sealed class TeamDomainManager : IDisposable
 
         var previousId = domain.GameplayEffectId;
         _sim.EnemyTeam.ActiveDomain = null;
+        RefreshPegScales();
         _enemyDomainTurnsLeft = null;
         RemoveDomainBuffs(domain.ActiveEffectHandle);
         _sim.EnemyTeam.Asc.RemoveActiveEffect(domain.ActiveEffectHandle);
@@ -241,6 +285,7 @@ public sealed class TeamDomainManager : IDisposable
             {
                 var previous = team.ActiveDomain;
                 team.ActiveDomain = newDomain;
+                RefreshPegScales();
                 _playerDomainTurnsLeft = newDomain is not null && turns is > 0 ? turns : null;
                 if (previous is not null && previous.ActiveEffectHandle != newDomain?.ActiveEffectHandle)
                 {
@@ -265,6 +310,7 @@ public sealed class TeamDomainManager : IDisposable
             {
                 var previous = team.ActiveDomain;
                 team.ActiveDomain = newDomain;
+                RefreshPegScales();
                 _enemyDomainTurnsLeft = newDomain is not null && turns is > 0 ? turns : null;
                 if (previous is not null && previous.ActiveEffectHandle != newDomain?.ActiveEffectHandle)
                 {

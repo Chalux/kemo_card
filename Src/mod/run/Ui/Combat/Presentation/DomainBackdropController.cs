@@ -263,13 +263,15 @@ public sealed class DomainBackdropController
     private static Color ResolveFallbackTint(string domainId)
     {
         var id = domainId.ToLowerInvariant();
-        if (id.Contains("frenzied") || id.Contains("crimson") || id.Contains("blood") || id.Contains("fire"))
+        if (id == "season_spring_domain")
+            return new Color(0.08f, 0.42f, 0.22f, 0.28f);
+        if (id == "season_summer_domain" || id.Contains("frenzied") || id.Contains("crimson") || id.Contains("blood") || id.Contains("fire"))
             return new Color(0.55f, 0.08f, 0.14f, 0.30f);
         if (id.Contains("void") || id.Contains("abyss") || id.Contains("dream") || id.Contains("eclipse"))
             return new Color(0.12f, 0.06f, 0.34f, 0.34f);
-        if (id.Contains("ice") || id.Contains("frost") || id.Contains("glacial") || id.Contains("water"))
+        if (id == "season_winter_domain" || id.Contains("ice") || id.Contains("frost") || id.Contains("glacial") || id.Contains("water"))
             return new Color(0.08f, 0.28f, 0.48f, 0.28f);
-        if (id.Contains("solar") || id.Contains("gold") || id.Contains("star"))
+        if (id == "season_autumn_domain" || id.Contains("solar") || id.Contains("gold") || id.Contains("star"))
             return new Color(0.48f, 0.34f, 0.08f, 0.26f);
         return new Color(0.16f, 0.10f, 0.32f, 0.26f);
     }

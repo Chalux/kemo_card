@@ -87,6 +87,33 @@ public sealed class BuffRuntimeTests
     #region 投放与叠层
 
     [Test]
+    public void Combined_hook_intervals_advance_independently_and_fire_only_when_both_are_due()
+    {
+        var instance = new BuffInstance(new BuffDto
+        {
+            Id = "test.combined_interval",
+            DurationType = EBuffDurationType.Permanent,
+        }, null);
+
+        // 全局与回合间隔相同：第 1 次两者都到 1，失败时不能只消耗其中一个计数。
+        Assert.That(instance.AdvanceHookTriggerIntervals("hook", 2, 2), Is.False);
+        Assert.That(instance.AdvanceHookTriggerIntervals("hook", 2, 2), Is.True);
+        Assert.That(instance.AdvanceHookTriggerIntervals("hook", 2, 2), Is.False);
+        Assert.That(instance.AdvanceHookTriggerIntervals("hook", 2, 2), Is.True);
+
+        // 全局 4 次、回合 2 次：第 2 次回合到点但全局未到，仍要推进全局计数，第 4 次同时到点放行。
+        Assert.That(instance.AdvanceHookTriggerIntervals("slow", 4, 2), Is.False);
+        Assert.That(instance.AdvanceHookTriggerIntervals("slow", 4, 2), Is.False);
+        Assert.That(instance.AdvanceHookTriggerIntervals("slow", 4, 2), Is.False);
+        Assert.That(instance.AdvanceHookTriggerIntervals("slow", 4, 2), Is.True);
+
+        instance.ResetTurnFlags();
+        Assert.That(instance.AdvanceHookTriggerIntervals("slow", 4, 2), Is.False);
+        Assert.That(instance.AdvanceHookTriggerIntervals("slow", 4, 2), Is.False,
+            "重置回合账后，仅回合间隔到点不能放行");
+    }
+
+    [Test]
     public void Apply_with_unknown_buff_definition_fails_softly_without_mounting()
     {
         using var sim = BuildSim();

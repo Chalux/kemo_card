@@ -74,8 +74,10 @@ public static class TermCodexBuilder
             ["ghost"] = (ETermCategory.MarbleAndCSkill, ["void", "normal_attack", "tide"]),
             ["tide"] = (ETermCategory.MarbleAndCSkill, ["normal_attack", "bomb", "void"]),
             ["peg_spawn"] = (ETermCategory.MarbleAndCSkill, ["peg_growth", "bomb"]),
+            ["absorb_pegs"] = (ETermCategory.MarbleAndCSkill, ["charge_peg", "peg_growth"]),
             ["peg_growth"] = (ETermCategory.MarbleAndCSkill, ["peg_spawn", "normal_attack"]),
             ["synergy"] = (ETermCategory.MarbleAndCSkill, ["normal_attack"]),
+            ["overdrive_destruction"] = (ETermCategory.MarbleAndCSkill, ["c_skill", "destruction"]),
 
             ["orb"] = (ETermCategory.Orb, ["orb_element", "eternal"]),
             ["orb_element"] = (ETermCategory.Orb, ["orb"]),

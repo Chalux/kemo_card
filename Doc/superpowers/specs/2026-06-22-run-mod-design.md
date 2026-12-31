@@ -415,7 +415,7 @@ user_data/saves/run/          # 运行时接线目录（RunRuntime 静态持有�
 - `RunController.StartBattle` 未传 ID 时选择本故事本环池；配置了故事池但缺少本环池会明确报错，不回落到其他环。旧内容未配置故事池时保留唯一战斗推导。显式战斗 ID 为调试入口，不经过随机池。
 - 胜利记录保存真实 `BattleId` 与 `Ring`。同环已有胜利记录则拒绝再次开战；旧存档 `Ring = 0` 时兼容 `battle_r{ring}` 记录。胜利进入 RingEnd，下一环才能再开战；失败可以重试。
 - 肉鸽模式 `base-rogue` 的 ring1 池加入「初启的兄弟」(`awakening_brothers`)，权重 1；其他环不含此战斗。当前只配置这一项，加入其他候选后按权重随机。胜利奖励暂为空，等待后续内容设计，不擅自添加金币或卡牌。
-- ring2 池加入「森林黑熊来袭」(`forest_black_bears`)，权重1，其他环不含此战斗；包含三波黑熊与精英／首领多生命条，具体行为见战斗规格。每环仍只进行一场战斗；当前 ring1、ring2 各只有一个候选。黑熊战斗奖励暂为空。
+- base-rogue 的 ring2 在 season_spring、season_summer、season_autumn、season_winter 中等权抽取一场。原「森林黑熊来袭」保留定义供调试，退出该池。第 1、3 环不变，四季首领奖励暂为空。
 - ring3 池加入「发现不死恶灵」(`undead_discovery`)，权重1，其他环不含此战斗；两波、恶念三条生命与动态召唤，具体行为见战斗规格。ring3 当前也只有一个候选，胜利奖励暂为空。
 
 ### 接口

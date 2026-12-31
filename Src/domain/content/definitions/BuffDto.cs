@@ -155,6 +155,14 @@ public sealed class BuffEffectHooksDto
     [JsonPropertyName("onAnyAllyShieldDepleted")]
     public List<EffectRefDto> OnAnyAllyShieldDepleted { get; init; } = [];
 
+    /// <summary>渐弱序列重置为 1 时触发（全队监听；防重入）。</summary>
+    [JsonPropertyName("onDecrescendoReset")]
+    public List<EffectRefDto> OnDecrescendoReset { get; init; } = [];
+
+    /// <summary>渐弱等级上升达到新值时触发（全队监听）。</summary>
+    [JsonPropertyName("onDecrescendoReached")]
+    public List<EffectRefDto> OnDecrescendoReached { get; init; } = [];
+
     /// <summary>充能球触发结算后触发（每个参与产球的角色各一次；2026-09-21 新增）。</summary>
     [JsonPropertyName("onOrbTriggered")]
     public List<EffectRefDto> OnOrbTriggered { get; init; } = [];
@@ -267,6 +275,8 @@ public sealed class BuffEffectHooksDto
         yield return ("onStarburst", OnStarburst);
         yield return ("onShieldDepleted", OnShieldDepleted);
         yield return ("onAnyAllyShieldDepleted", OnAnyAllyShieldDepleted);
+        yield return ("onDecrescendoReset", OnDecrescendoReset);
+        yield return ("onDecrescendoReached", OnDecrescendoReached);
         yield return ("onOrbTriggered", OnOrbTriggered);
         yield return ("onOrbGranted", OnOrbGranted);
         yield return ("onDamaged", OnDamaged);

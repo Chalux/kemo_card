@@ -88,18 +88,19 @@ public sealed partial class MarbleBoard
         return hitIds;
     }
 
-    /// <summary>发射镭射（§3.4）：8 方位 × 7 档粗细，默认无色，支持带色。</summary>
+    /// <summary>发射镭射（§3.4）：8 方位 × 7 档粗细，默认无色，支持带色与独立发射锚点。</summary>
     public IReadOnlyList<string> FireLaser(
         EMarbleLaserDirection direction,
         EMarbleLaserWidth width,
         MarbleColor color = MarbleColor.None,
         int multiplierPoints = 1,
         List<MarbleEvent>? events = null,
-        bool allowSpawn = true)
+        bool allowSpawn = true,
+        EMarbleLaserDirection? originAnchor = null)
     {
         MarbleColorRules.Validate(color, nameof(color));
         var center = new MarbleVec(Config.Width * 0.5f, Config.Height * 0.5f);
-        var (start, end, fallbackDir) = ResolveLaserGeometry(direction, center);
+        var (start, end, fallbackDir) = ResolveLaserGeometry(direction, center, originAnchor);
         var delta = end - start;
         var length = delta.Length;
         var unitDir = length > 1e-4f ? delta * (1f / length) : fallbackDir;
@@ -114,7 +115,7 @@ public sealed partial class MarbleBoard
                 continue;
             }
 
-            var rel = peg.Position - center;
+            var rel = peg.Position - start;
             var perp = MathF.Abs((rel.X * unitDir.Y) - (rel.Y * unitDir.X));
             if (perp <= halfWidth + peg.Radius)
                 targets.Add(peg);
@@ -146,10 +147,36 @@ public sealed partial class MarbleBoard
 
     private (MarbleVec Start, MarbleVec End, MarbleVec UnitDir) ResolveLaserGeometry(
         EMarbleLaserDirection direction,
-        MarbleVec center)
+        MarbleVec center,
+        EMarbleLaserDirection? originAnchor = null)
     {
         var w = Config.Width;
         var h = Config.Height;
+        if (originAnchor is { } anchor)
+        {
+            var anchorX = anchor is EMarbleLaserDirection.Left or EMarbleLaserDirection.TopLeft or EMarbleLaserDirection.BottomLeft
+                ? w * 0.25f
+                : anchor is EMarbleLaserDirection.Right or EMarbleLaserDirection.TopRight or EMarbleLaserDirection.BottomRight
+                    ? w * 0.75f
+                    : center.X;
+            var anchorY = anchor is EMarbleLaserDirection.Top or EMarbleLaserDirection.TopLeft or EMarbleLaserDirection.TopRight
+                ? h * 0.25f
+                : anchor is EMarbleLaserDirection.Bottom or EMarbleLaserDirection.BottomLeft or EMarbleLaserDirection.BottomRight
+                    ? h * 0.75f
+                    : center.Y;
+            switch (direction)
+            {
+                case EMarbleLaserDirection.Bottom:
+                    return (new MarbleVec(anchorX, h), new MarbleVec(anchorX, 0f), new MarbleVec(0f, -1f));
+                case EMarbleLaserDirection.Top:
+                    return (new MarbleVec(anchorX, 0f), new MarbleVec(anchorX, h), new MarbleVec(0f, 1f));
+                case EMarbleLaserDirection.Left:
+                    return (new MarbleVec(0f, anchorY), new MarbleVec(w, anchorY), new MarbleVec(1f, 0f));
+                case EMarbleLaserDirection.Right:
+                    return (new MarbleVec(w, anchorY), new MarbleVec(0f, anchorY), new MarbleVec(-1f, 0f));
+            }
+        }
+
         const float invSqrt2 = 0.70710677f;
         return direction switch
         {
@@ -344,6 +371,20 @@ public sealed partial class MarbleBoard
                 peg.Points = SaturateToInt((long)peg.Points + bonusPoints);
         }
         return picked.Count;
+    }
+
+    /// <summary>只清除所选撞钉的颜色，不命中、不记分、不替换撞钉实例。全吸收不消耗随机数。</summary>
+    public int AbsorbPegs(MarbleColor color, int count = int.MaxValue)
+    {
+        MarbleColorRules.Validate(color, nameof(color));
+        if (color == MarbleColor.None || count <= 0)
+            return 0;
+
+        var matches = _pegs.Where(peg => peg.Color == color).ToList();
+        var selected = count >= matches.Count ? matches : PickRandomPegs(matches, count);
+        foreach (var peg in selected)
+            peg.Color = MarbleColor.None;
+        return selected.Count;
     }
 
     public int BoostRandomPegPoints(int count, int deltaPoints)

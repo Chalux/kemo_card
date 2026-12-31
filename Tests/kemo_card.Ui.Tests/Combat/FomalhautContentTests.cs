@@ -122,20 +122,36 @@ public sealed class FomalhautContentTests
         sim.Buffs.FireTurnStart(sim);
         Assert.That(caster.Asc.GetCurrentValue(AttributeIds.OrbDamageScale), Is.EqualTo(1.0f).Within(0.001f));
 
-        // Trigger Blue orbs twice -> 2 stacks * 25% = 50% FollowUp + P1 +6 Attack
+        // Trigger 4 Blue orbs -> 4 stacks * 25% = 100% FollowUp + P1 +6 Attack
         sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, 0, 4);
         Assert.That(sim.Orbs.TriggerManual(sim).Triggered, Is.True);
         Assert.That(caster.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(26f));
-        Assert.That(FollowUpAttack.ResolvePercent(caster), Is.EqualTo(25));
+        Assert.That(FollowUpAttack.ResolvePercent(caster), Is.EqualTo(100));
 
+        // Trigger 4 more Blue orbs -> capped at 6 stacks * 25% = 150% FollowUp
         sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, 0, 4);
         Assert.That(sim.Orbs.TriggerManual(sim).Triggered, Is.True);
-        Assert.That(FollowUpAttack.ResolvePercent(caster), Is.EqualTo(50));
+        Assert.That(FollowUpAttack.ResolvePercent(caster), Is.EqualTo(150));
 
         EnableNormalAttacks(sim);
         sim.IncrementTurnNumber();
         var result = LegacyNormalAttackTestHelper.Execute(sim.NormalAttacks, sim)!;
-        Assert.That(result.Strikes.Count(s => !s.IsOwnerStrike && s.Percent == 50), Is.EqualTo(1));
+        Assert.That(result.Strikes.Count(s => !s.IsOwnerStrike && s.Percent == 150), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Passive_p2_counts_blue_orbs_per_batch_and_includes_ally_produced_orbs()
+    {
+        using var sim = NewSimulation();
+        ApplyPassive(sim, 2);
+        var caster = sim.PlayerTeam.Characters[0];
+
+        // 混合批次：2 颗蓝球（队友产）+ 2 颗红球 -> 仅蓝球计入，叠加 2 层 (50% 追打)
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Blue, 1, 2);
+        sim.Orbs.Grant(sim, BuiltinOrbTypes.Red, 1, 2);
+        Assert.That(sim.Orbs.TriggerManual(sim).Triggered, Is.True);
+        Assert.That(caster.Buffs.Find("fh_p2_followup")?.Stacks, Is.EqualTo(2));
+        Assert.That(FollowUpAttack.ResolvePercent(caster), Is.EqualTo(50));
     }
 
     private static CombatSimulation NewSimulation(string[]? cards = null)

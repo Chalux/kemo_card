@@ -166,10 +166,10 @@ public sealed class KagiContentTests
         Assert.That(sim.TryApply(new EndTurnCommand()).Success, Is.True);
         Assert.That(LaserEvents(sim), Is.Empty);
 
-        // 每次发射弹珠触发毁灭 50（直接累加本轮普攻 Count）。
+        // 每次发射弹珠触发毁灭 30（直接累加本轮普攻 Count）。
         var countBefore = sim.Marble.Count;
         Assert.That(sim.TryApply(new LaunchMarbleCommand(0f)).Success, Is.True);
-        Assert.That(sim.Marble.Count, Is.EqualTo(countBefore + 50d).Within(0.001));
+        Assert.That(sim.Marble.Count, Is.EqualTo(countBefore + 30d).Within(0.001));
         Assert.That(sim.Marble.Queue.Count, Is.EqualTo(1));
 
         // 弹珠阶段结束后延迟镭射发射：+2 档仍钳制为 XXLarge(6)。

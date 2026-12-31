@@ -813,7 +813,7 @@
     "race": "Human, Academic",
     "maxEnergy": 8,
     "initialEnergy": 3,
-    "disabled": true
+    "disabled": false
   },
   {
     "id": "weilong",
@@ -1000,19 +1000,19 @@
     "activeSkillChain": [
       {
         "skillId": "enigma_cipher_strike",
-        "cooldown": 6
+        "cooldown": 8
       },
       {
         "skillId": "enigma_charge_one",
-        "cooldown": 6
+        "cooldown": 8
       },
       {
         "skillId": "enigma_charge_two",
-        "cooldown": 6
+        "cooldown": 8
       },
       {
         "skillId": "enigma_charge_three",
-        "cooldown": 6
+        "cooldown": 8
       }
     ],
     "cSkillId": "enigma_c_skill",
@@ -1126,7 +1126,7 @@
     "race": "Melody, Demon",
     "maxEnergy": 8,
     "initialEnergy": 3,
-    "disabled": true
+    "disabled": false
   },
   {
     "id": "hydra",

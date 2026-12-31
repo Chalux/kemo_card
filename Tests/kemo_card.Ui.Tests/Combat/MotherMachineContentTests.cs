@@ -20,9 +20,9 @@ public sealed class MotherMachineContentTests
     {
         var cards = new[]
         {
-            "mother_machine_cache_repair",       // 重索引: 2费 抽5弃2
+            "mother_machine_cache_repair",       // 重索引: 2费 抽4弃2
             "mother_machine_redundant_backup",   // 应急供电协议: 3费 恢复16+150% + 其他友方+1临时能量
-            "mother_machine_parallel_schedule",  // 超频: 2费 单体3回合+4攻
+            "mother_machine_parallel_schedule",  // 超频: 2费 单体4回合+4攻
             "mother_machine_compute_preload",    // 守护进程: 1费 自身3回合+4回复量 + 团队3回合缓回4+50%回复量
         };
         using var sim = Build(cards: cards);
@@ -45,10 +45,11 @@ public sealed class MotherMachineContentTests
         Assert.That(sim.TryApply(new PlayCardCommand(0, cp.SlotIndex, [], cp.RuntimeInstanceId)).Success, Is.True);
         Assert.That(mm.Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(10f));
 
-        // 超频 (2费): 友方单体 3回合+4攻
+        // 超频 (2费): 友方单体 4回合+4攻
         var ps = mm.HandSlots.First(s => s.CardId == "mother_machine_parallel_schedule");
         Assert.That(sim.TryApply(new PlayCardCommand(0, ps.SlotIndex, [Player(1)], ps.RuntimeInstanceId)).Success, Is.True);
         Assert.That(ally1.Asc.GetCurrentValue(AttributeIds.Attack), Is.EqualTo(24f));
+        Assert.That(ally1.Buffs.Find("mm_ps_atk_buff")?.RemainingTurns, Is.EqualTo(4));
 
         // 应急供电协议 (3费): 恢复 16+150%*10=31，自身以外友方各+1临时能量
         sim.PlayerTeam.ApplySharedDamage(300f);
@@ -105,16 +106,45 @@ public sealed class MotherMachineContentTests
         sim.Buffs.FireTurnStart(sim);
         Assert.That(mm.Asc.GetCurrentValue(AttributeIds.HealPower), Is.EqualTo(22f));
 
-        // P2 回合开始可选弃任意张牌并抽 2 倍数量的牌
+        // P2 回合开始可选弃最多 2 张牌并抽 2 倍数量的牌
         sim.ActivateNextTurnStartDiscard();
         Assert.That(sim.PendingTurnStartDiscard, Is.Not.Null);
-        var slot0 = mm.HandSlots.First(s => !s.IsEmpty);
+        Assert.That(sim.PendingTurnStartDiscard!.MaxCount, Is.EqualTo(2));
+        var occupied = mm.HandSlots.Where(s => !s.IsEmpty).ToList();
+        Assert.That(occupied.Count, Is.GreaterThanOrEqualTo(3));
+        var rejectRes = sim.TryApply(new ResolveTurnStartDiscardCommand(
+            occupied.Take(3).Select(s => new HandCardChoice(0, s.RuntimeInstanceId!)).ToArray()));
+        Assert.That(rejectRes.Success, Is.False, "超过上限 2 张应被拒绝");
+        var slot0 = occupied[0];
         var handBefore = sim.PlayerTeam.Characters.Sum(c => c.HandSlots.Count(s => !s.IsEmpty));
         var res = sim.TryApply(new ResolveTurnStartDiscardCommand([new HandCardChoice(0, slot0.RuntimeInstanceId!)]));
         Assert.That(res.Success, Is.True, res.Error);
         Assert.That(sim.PendingTurnStartDiscard, Is.Null);
         var handAfter = sim.PlayerTeam.Characters.Sum(c => c.HandSlots.Count(s => !s.IsEmpty));
         Assert.That(handAfter, Is.EqualTo(handBefore + 1), "弃 1 张抽 2 张");
+    }
+
+    [Test]
+    public void Cache_repair_draws_4_then_discards_2_for_net_plus_2()
+    {
+        var cards = new[]
+        {
+            "mother_machine_cache_repair",
+            "mother_machine_parallel_schedule",
+            "mother_machine_compute_preload",
+            "mother_machine_parallel_schedule",
+            "mother_machine_compute_preload",
+            "mother_machine_parallel_schedule",
+        };
+        using var sim = Build(cards: cards, initialDraw: 1);
+        var mm = sim.PlayerTeam.Characters[0];
+        var cr = mm.HandSlots.First(s => s.CardId == "mother_machine_cache_repair");
+        var drawBefore = sim.PlayerTeam.CardPiles.DrawPile.Count;
+        Assert.That(sim.TryApply(new PlayCardCommand(0, cr.SlotIndex, [], cr.RuntimeInstanceId)).Success, Is.True);
+        // 打出 1 张 (-1) → 抽 4 (+4, 抽牌堆少 4) → 弃 2 (-2) = 手牌 2
+        Assert.That(drawBefore - sim.PlayerTeam.CardPiles.DrawPile.Count, Is.EqualTo(4));
+        Assert.That(sim.PlayerTeam.CardPiles.HandCount, Is.EqualTo(2));
+        Assert.That(sim.DiscardedCountThisTurn, Is.EqualTo(2));
     }
 
     [Test]

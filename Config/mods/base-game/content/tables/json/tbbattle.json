@@ -286,5 +286,101 @@
       "boss"
     ],
     "combatRuleIds": []
+  },
+  {
+    "id": "season_spring",
+    "displayNameId": "battle.season_spring.name",
+    "descId": "battle.season_spring.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "season_spring",
+            "count": 1,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "boss"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "season_summer",
+    "displayNameId": "battle.season_summer.name",
+    "descId": "battle.season_summer.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "season_summer",
+            "count": 1,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "boss"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "season_autumn",
+    "displayNameId": "battle.season_autumn.name",
+    "descId": "battle.season_autumn.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "season_autumn",
+            "count": 1,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "boss"
+    ],
+    "combatRuleIds": []
+  },
+  {
+    "id": "season_winter",
+    "displayNameId": "battle.season_winter.name",
+    "descId": "battle.season_winter.desc",
+    "waves": [
+      {
+        "entryMechanisms": [],
+        "enemySpawns": [
+          {
+            "enemyId": "season_winter",
+            "count": 1,
+            "skillOverrides": []
+          }
+        ]
+      }
+    ],
+    "rewards": {
+      "entries": []
+    },
+    "tags": [
+      "boss"
+    ],
+    "combatRuleIds": []
   }
 ]

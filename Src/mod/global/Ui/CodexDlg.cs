@@ -464,6 +464,11 @@ public partial class CodexDlg : BaseDlg
             case ECardFilterField.CardType:
                 foreach (ECardType v in Enum.GetValues<ECardType>())
                 {
+                    if (v == ECardType.Magical)
+                    {
+                        continue;
+                    }
+
                     var text = CardUiDefinitions.TryGetCardTypeLocaleKey(v, out var key)
                         ? Localization.Tr(key)
                         : v.ToString();

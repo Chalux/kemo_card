@@ -352,7 +352,7 @@ public sealed class CombatStateMachine
             }
 
             // 卡牌专属增伤 / 物理卡段数加成仅作用于卡牌自身载荷，不泄漏到结算后钩子与反击。
-            simulation.SetLastSettledCard(card, command.CharacterIndex);
+            simulation.SetLastSettledCard(card, command.CharacterIndex, targets);
             simulation.Buffs.FireCardSettled(simulation, command.CharacterIndex);
             simulation.Buffs.FireAnyAllyCardSettled(simulation, command.CharacterIndex);
             simulation.SyncMarbleThresholds();
@@ -405,6 +405,7 @@ public sealed class CombatStateMachine
         var previousHadMirror = simulation.CurrentCardHasMirror;
         var previousLastCard = simulation.LastSettledCard;
         var previousLastCardOwner = simulation.LastSettledCardOwnerIndex;
+        var previousLastCardTargets = simulation.LastSettledCardTargets;
         var hadMirror = runtimeInstanceId is not null && simulation.TakeMirror(runtimeInstanceId);
         simulation.RecordPlayedCard(card.Id, characterIndex);
         simulation.Presentation.Emit(new CardSettleStartedEvent(characterIndex, slotIndex, card.Id, targets));
@@ -422,7 +423,7 @@ public sealed class CombatStateMachine
                 }
             }
 
-            simulation.SetLastSettledCard(card, characterIndex);
+            simulation.SetLastSettledCard(card, characterIndex, targets);
             simulation.Buffs.FireCardSettled(simulation, characterIndex);
             simulation.Buffs.FireAnyAllyCardSettled(simulation, characterIndex);
             simulation.SyncMarbleThresholds();
@@ -430,13 +431,68 @@ public sealed class CombatStateMachine
         }
         finally
         {
-            simulation.SetLastSettledCard(previousLastCard, previousLastCardOwner);
+            simulation.SetLastSettledCard(previousLastCard, previousLastCardOwner, previousLastCardTargets);
             simulation.SetCurrentCardPaidCost(previousPaidCost);
             simulation.SetCurrentCardHasMirror(previousHadMirror);
             simulation.SetDiscardChannel(previousChannel);
         }
 
         simulation.Presentation.Emit(new CardSettleEndedEvent(characterIndex, slotIndex, card.Id));
+    }
+
+    /// <summary>
+    /// 免费重复结算刚刚结算完成的上一张卡牌一次（帕格尼尼 2★ 被动「蓝色颤音」等）：
+    /// 不扣能量、不变更渐强/渐弱、不会重入触发自身。
+    /// </summary>
+    internal static void ResolveRepeatedCard(CombatSimulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        if (simulation.IsRepeatingCard)
+            return;
+        var card = simulation.LastSettledCard;
+        var ownerIndex = simulation.LastSettledCardOwnerIndex;
+        if (card is null || ownerIndex < 0 || ownerIndex >= simulation.PlayerTeam.Characters.Count)
+            return;
+        if (simulation.Phase is ECombatPhase.Victory or ECombatPhase.Defeat)
+            return;
+
+        using var scope = simulation.EffectBudget.TryEnter();
+        if (scope is null)
+            return;
+
+        var originalTargets = simulation.LastSettledCardTargets;
+        var stillValid = originalTargets.Count > 0 && originalTargets.All(t =>
+            t.Side != ECombatSide.Enemy || (t.Index >= 0 && t.Index < simulation.EnemyTeam.Enemies.Count && simulation.EnemyTeam.Enemies[t.Index].IsAlive));
+        var targets = stillValid ? originalTargets : ResolveFreePlayedCardTargets(simulation, ownerIndex, card);
+        var source = new CombatTargetRef(ECombatSide.Player, ownerIndex);
+
+        var previousChannel = simulation.CurrentDiscardChannel;
+        simulation.IsRepeatingCard = true;
+        simulation.Presentation.Emit(new CardSettleStartedEvent(ownerIndex, -1, card.Id, targets));
+        simulation.SetDiscardChannel(EDiscardChannel.CardExecution);
+        try
+        {
+            // 「免费」只表示不再次扣除能量 / 不触碰渐强渐弱；重放仍应沿用原牌的实际付费费用，
+            // 否则费用阈值、高费增伤等卡牌自身效果会在重放时被错误降档。当前上下文正处原牌结算钩子中。
+            using (simulation.EnterCardContext(card.CardType, ownerIndex, card.Element, 0f))
+            {
+                foreach (var reference in card.SkillRefs)
+                {
+                    if (simulation.Definitions.Store.TryGetSkill(reference.SkillId, out var skill))
+                        SkillPayloadExecutor.Execute(simulation, skill, source, targets, reference.Params);
+                }
+            }
+
+            simulation.SyncMarbleThresholds();
+            simulation.FlushOnDamagedHits();
+        }
+        finally
+        {
+            simulation.SetDiscardChannel(previousChannel);
+            simulation.IsRepeatingCard = false;
+        }
+
+        simulation.Presentation.Emit(new CardSettleEndedEvent(ownerIndex, -1, card.Id));
     }
 
     /// <summary>[跃迁] 自动打出的默认合法目标解析（不要求玩家点选；单体敌人取首个存活敌人）。</summary>

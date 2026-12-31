@@ -79,6 +79,7 @@ public sealed class BuffInstance
     private readonly HashSet<string> _firedThisWave = new(StringComparer.Ordinal);
     private readonly HashSet<string> _firedThisCombat = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _hookTriggerCounts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _turnHookTriggerCounts = new(StringComparer.Ordinal);
 
     /// <summary>
     /// <see cref="EMagnitudeKind.TeamMaxHealthScaled"/> 的快照值（按 MagnitudeDefDto 实例缓存）：
@@ -251,6 +252,41 @@ public sealed class BuffInstance
     #region 钩子次数门闩
 
     /// <summary>
+    /// 钩子参数 <c>turnTriggerInterval: N</c> 记账（每回合内每收到 N 次该钩子事件才放行一次）：
+    /// 计数器按回合重置。
+    /// </summary>
+    internal bool AdvanceTurnHookTriggerInterval(string hookKey, int interval)
+    {
+        var count = _turnHookTriggerCounts.GetValueOrDefault(hookKey) + 1;
+        _turnHookTriggerCounts[hookKey] = count;
+        return interval <= 1 || count % interval == 0;
+    }
+
+    /// <summary>
+    /// 同时推进全局间隔与本回合间隔；两个条件都到点才放行。任一间隔未到点也必须推进另一方，
+    /// 不能因短路让计数错位或让未通过的事件消耗另一方间隔。
+    /// </summary>
+    internal bool AdvanceHookTriggerIntervals(string hookKey, int triggerInterval, int turnTriggerInterval)
+    {
+        var globalReady = true;
+        var turnReady = true;
+        if (triggerInterval > 1)
+        {
+            var count = _hookTriggerCounts.GetValueOrDefault(hookKey) + 1;
+            _hookTriggerCounts[hookKey] = count;
+            globalReady = count % triggerInterval == 0;
+        }
+        if (turnTriggerInterval > 1)
+        {
+            var count = _turnHookTriggerCounts.GetValueOrDefault(hookKey) + 1;
+            _turnHookTriggerCounts[hookKey] = count;
+            turnReady = count % turnTriggerInterval == 0;
+        }
+
+        return globalReady && turnReady;
+    }
+
+    /// <summary>
     /// 钩子参数 <c>triggerInterval: N</c> 记账（每收到 N 次该钩子事件才放行一次）：
     /// 计数器按实例 + 钩子键在整场战斗中累计，跨回合 / 跨阶层不重置。
     /// </summary>
@@ -296,7 +332,11 @@ public sealed class BuffInstance
     }
 
     /// <summary>回合开始：清空"本回合仅 1 次 / 每回合 N 次"记账。</summary>
-    public void ResetTurnFlags() => _firedThisTurnCounts.Clear();
+    public void ResetTurnFlags()
+    {
+        _firedThisTurnCounts.Clear();
+        _turnHookTriggerCounts.Clear();
+    }
 
     /// <summary>
     /// "本阶层（波次）仅 1 次"门闩（钩子参数 <c>oncePerWave: true</c>）：与
@@ -425,7 +465,7 @@ public sealed class BuffInstance
             return null;
 
         var filtered = parameters
-            .Where(pair => pair.Key is not ("hookTargets" or "targetFilter" or "turnInterval" or "triggerInterval" or "oncePerTurn" or "anyProducer" or "maxPerTurn" or "oncePerWave" or "oncePerCombat" or "limitKey"))
+            .Where(pair => pair.Key is not ("hookTargets" or "targetFilter" or "turnInterval" or "triggerInterval" or "turnTriggerInterval" or "oncePerTurn" or "anyProducer" or "maxPerTurn" or "oncePerWave" or "oncePerCombat" or "limitKey"))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         return filtered.Count > 0 ? filtered : null;
     }

@@ -82,17 +82,17 @@ public sealed class CarterContentTests
         Assert.That(sim.PlayerTeam.Characters.All(c => c.Buffs.Find("carter_frenzied_counter")?.RemainingTurns == 2), Is.True,
             "己方全体获得 2 回合受击反击");
 
-        // 每次受击都反击（不设每回合次数上限），且每名队友以本人防御计算：16 + 200% 防御。
+        // 每次受击都反击（不设每回合次数上限），且每名队友以本人防御计算：5 倍防御。
         sim.Buffs.FireOnDamagedHits(sim, 0, 1, attacker: Enemy());
-        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(1000f - (16f + 2f * BaseDefense)).Within(0.05f),
-            "卡特防御 6 → 16 + 12 = 28");
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(1000f - (5f * BaseDefense)).Within(0.05f),
+            "卡特防御 6 → 5 × 6 = 30");
 
         sim.Buffs.FireOnDamagedHits(sim, 1, 1, attacker: Enemy());
-        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(1000f - 28f - (16f + 2f * 10f)).Within(0.05f),
-            "队友 1 防御 10 → 16 + 20 = 36");
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(1000f - 30f - (5f * 10f)).Within(0.05f),
+            "队友 1 防御 10 → 5 × 10 = 50");
 
         sim.Buffs.FireOnDamagedHits(sim, 0, 2, attacker: Enemy());
-        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(1000f - 28f - 36f - 56f).Within(0.05f),
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(1000f - 30f - 50f - 60f).Within(0.05f),
             "同一回合内多次受击各触发一次反击");
 
         sim.Buffs.FireTurnEnd(sim);
@@ -195,7 +195,7 @@ public sealed class CarterContentTests
     }
 
     [Test]
-    public void Aishi_rescue_grants_team_40_shield_extra_red_balls_and_draws_2_per_crescendo()
+    public void Aishi_rescue_grants_team_40_shield_extra_red_balls_and_draws_1_per_crescendo()
     {
         using var sim = NewSimulation(handCards: ["carter_aishi_rescue"], reserves: 3);
         Play(sim, "carter_aishi_rescue"); // 首张牌 → 渐强 1
@@ -207,8 +207,8 @@ public sealed class CarterContentTests
             sim.PlayerTeam.Characters.All(c => MathF.Abs(c.Asc.GetCurrentValue(AttributeIds.ExtraRedBalls) - 2f) < 0.01f),
             Is.True);
         Assert.That(sim.PlayerTeam.Characters.All(c => c.Buffs.Find("carter_aishi_balls")?.RemainingTurns == 1), Is.True);
-        Assert.That(sim.PlayerTeam.CardPiles.HandCount, Is.EqualTo(2), "渐强 1 → 抽 2×1 = 2 张牌");
-        Assert.That(sim.PlayerTeam.CardPiles.DrawPile.Count, Is.EqualTo(1));
+        Assert.That(sim.PlayerTeam.CardPiles.HandCount, Is.EqualTo(1), "渐强 1 → 抽 1 张牌");
+        Assert.That(sim.PlayerTeam.CardPiles.DrawPile.Count, Is.EqualTo(2));
 
         var queueBefore = sim.Marble.Queue.Count;
         sim.BeginMarblePhase();
@@ -221,12 +221,12 @@ public sealed class CarterContentTests
             Is.True,
             "额外红弹珠只持续 1 回合");
 
-        // 渐强(X) 抽 2*X 张：渐强 3 → 抽 6 张。
+        // 渐强(X) 抽 X 张：渐强 3 → 抽 3 张。
         using var scaled = NewSimulation(reserves: 12);
         scaled.AdvanceCrescendo(3);
         var aishi = BaseGameContent.ReadOnlyRegistry.Store.Skills["carter_aishi_rescue"];
         SkillPayloadExecutor.Execute(scaled, aishi, Player(0), [Player(0)]);
-        Assert.That(scaled.PlayerTeam.CardPiles.HandCount, Is.EqualTo(6), "渐强 3 → 抽 2×3 = 6 张牌");
+        Assert.That(scaled.PlayerTeam.CardPiles.HandCount, Is.EqualTo(3), "渐强 3 → 抽 3 张牌");
         Assert.That(scaled.PlayerTeam.Characters.All(c => c.Asc.GetCurrentValue(AttributeIds.Shield) == 40f), Is.True);
     }
 
@@ -334,11 +334,11 @@ public sealed class CarterContentTests
         Assert.That(guard.IsDormant, Is.False, "获得嘲讽后立即激活");
         Assert.That(carter.Asc.GetCurrentValue(AttributeIds.DamageTakenScale), Is.EqualTo(-0.25f).Within(0.001f));
 
-        // 反击伤害吃到无条件 +50%：(16 + 200% × 6) × 1.5 = 42。
+        // 反击伤害吃到无条件 +50%：(5 × 6) × 1.5 = 45。
         carter.GainSkillCounter(6);
         Assert.That(sim.TryApply(new CastActiveSkillCommand(0, [])).Success, Is.True);
         sim.Buffs.FireOnDamagedHits(sim, 0, 1, attacker: Enemy());
-        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(1000f - 42f).Within(0.05f));
+        Assert.That(sim.EnemyTeam.Enemies[0].CurrentHpExact, Is.EqualTo(1000f - 45f).Within(0.05f));
 
         // 失去嘲讽 → 减伤立即休眠。
         sim.Buffs.Dispel(sim, Player(0), "carter_p1_taunt");

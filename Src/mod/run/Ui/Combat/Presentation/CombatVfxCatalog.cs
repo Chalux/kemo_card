@@ -52,6 +52,8 @@ public static class CombatVfxCatalog
         new("hualing", "花伶 (hualing)", EElement.Blue, CombatVfxTargetHint.AllEnemies),
         new("mother_machine", "母机 (mother_machine)", EElement.Yellow, CombatVfxTargetHint.Self),
         new("hydra", "海德拉 (hydra)", EElement.Green, CombatVfxTargetHint.Self),
+        new("paganini", "帕格尼尼 (paganini)", EElement.Blue, CombatVfxTargetHint.Self),
+        new("von_neumann", "冯·诺依曼 (von_neumann)", EElement.Red, CombatVfxTargetHint.Self),
         new("carter", "卡特 (carter)", EElement.Red, CombatVfxTargetHint.Self),
         new("crocell", "克罗塞尔 (crocell)", EElement.Blue, CombatVfxTargetHint.Self),
         new("morpheus", "墨菲斯 (morpheus)", EElement.Blue, CombatVfxTargetHint.Self),
@@ -92,6 +94,8 @@ public static class CombatVfxCatalog
         ["crocell"] = Projectile("crocell.normal", SlashPalette.Frost, 0.17f, 0.32f),
         ["arion"] = Projectile("arion.normal", SlashPalette.Frost, 0.18f, 0.32f),
         ["morpheus"] = Projectile("morpheus.normal", SlashPalette.Orchid, 0.18f, 0.34f),
+        ["paganini"] = Projectile("paganini.normal", SlashPalette.Frost, 0.17f, 0.32f),
+        ["von_neumann"] = Projectile("von_neumann.normal", Crimson, 0.17f, 0.32f),
         ["xuanming"] = Slash("xuanming.normal", AbyssFrost, 0.15f, 0.30f),
     };
 
@@ -112,6 +116,8 @@ public static class CombatVfxCatalog
         ["crocell"] = Aura("crocell.active", SlashPalette.Frost, 0.24f, 0.54f, 1.12f),
         ["arion"] = Aura("arion.active", SlashPalette.Frost, 0.24f, 0.54f, 1.12f),
         ["morpheus"] = Aura("morpheus.active", SlashPalette.Orchid, 0.26f, 0.56f, 1.14f),
+        ["paganini"] = Aura("paganini.active", SlashPalette.Frost, 0.24f, 0.54f, 1.14f),
+        ["von_neumann"] = Aura("von_neumann.active", Crimson, 0.26f, 0.56f, 1.16f),
         ["xuanming"] = Screen("xuanming.active", AttackVfx.Eclipse, AbyssFrost, 1.35f, 1.0f, true),
     };
 

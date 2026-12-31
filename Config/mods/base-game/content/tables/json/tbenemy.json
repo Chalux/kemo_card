@@ -635,5 +635,473 @@
     "tags": [
       "undead.ghost"
     ]
+  },
+  {
+    "id": "season_spring",
+    "displayNameId": "enemy.season_spring.name",
+    "descId": "enemy.season_spring.desc",
+    "maxHp": 2100,
+    "baseAttributes": "{\"MaxHealth\":2100,\"Attack\":0,\"Defense\":0}",
+    "element": "Green",
+    "role": "None",
+    "race": "None",
+    "skillRefs": [
+      {
+        "skillId": "season_spring_strike"
+      },
+      {
+        "skillId": "season_spring_pierce"
+      },
+      {
+        "skillId": "season_spring_sweep"
+      },
+      {
+        "skillId": "season_spring_drain"
+      },
+      {
+        "skillId": "season_spring_heavy"
+      },
+      {
+        "skillId": "season_spring_check"
+      },
+      {
+        "skillId": "season_weaken"
+      },
+      {
+        "skillId": "season_spring_flurry"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "season_spring_domain"
+          }
+        ],
+        "maxHp": 2100,
+        "actionSequence": [
+          {
+            "skillId": "season_spring_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_pierce",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_sweep",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_pierce",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_sweep",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_drain",
+            "actionCount": 1
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "season_spring_entry"
+          }
+        ],
+        "maxHp": 2000,
+        "actionSequence": [
+          {
+            "skillId": "season_spring_heavy",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_check",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_heavy",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_weaken",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_flurry",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_spring_drain",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "boss"
+    ]
+  },
+  {
+    "id": "season_summer",
+    "displayNameId": "enemy.season_summer.name",
+    "descId": "enemy.season_summer.desc",
+    "maxHp": 2100,
+    "baseAttributes": "{\"MaxHealth\":2100,\"Attack\":0,\"Defense\":0}",
+    "element": "Red",
+    "role": "None",
+    "race": "None",
+    "skillRefs": [
+      {
+        "skillId": "season_summer_strike"
+      },
+      {
+        "skillId": "season_summer_pierce"
+      },
+      {
+        "skillId": "season_summer_sweep"
+      },
+      {
+        "skillId": "season_summer_drain"
+      },
+      {
+        "skillId": "season_summer_heavy"
+      },
+      {
+        "skillId": "season_summer_check"
+      },
+      {
+        "skillId": "season_weaken"
+      },
+      {
+        "skillId": "season_summer_flurry"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "season_summer_domain"
+          }
+        ],
+        "maxHp": 2100,
+        "actionSequence": [
+          {
+            "skillId": "season_summer_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_pierce",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_sweep",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_pierce",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_sweep",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_drain",
+            "actionCount": 1
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "season_summer_entry"
+          }
+        ],
+        "maxHp": 2000,
+        "actionSequence": [
+          {
+            "skillId": "season_summer_heavy",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_check",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_heavy",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_weaken",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_flurry",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_summer_drain",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "boss"
+    ]
+  },
+  {
+    "id": "season_autumn",
+    "displayNameId": "enemy.season_autumn.name",
+    "descId": "enemy.season_autumn.desc",
+    "maxHp": 2100,
+    "baseAttributes": "{\"MaxHealth\":2100,\"Attack\":0,\"Defense\":0}",
+    "element": "Yellow",
+    "role": "None",
+    "race": "None",
+    "skillRefs": [
+      {
+        "skillId": "season_autumn_strike"
+      },
+      {
+        "skillId": "season_autumn_pierce"
+      },
+      {
+        "skillId": "season_autumn_sweep"
+      },
+      {
+        "skillId": "season_autumn_drain"
+      },
+      {
+        "skillId": "season_autumn_heavy"
+      },
+      {
+        "skillId": "season_autumn_check"
+      },
+      {
+        "skillId": "season_weaken"
+      },
+      {
+        "skillId": "season_autumn_flurry"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "season_autumn_domain"
+          }
+        ],
+        "maxHp": 2100,
+        "actionSequence": [
+          {
+            "skillId": "season_autumn_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_pierce",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_sweep",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_pierce",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_sweep",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_drain",
+            "actionCount": 1
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "season_autumn_entry"
+          }
+        ],
+        "maxHp": 2000,
+        "actionSequence": [
+          {
+            "skillId": "season_autumn_heavy",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_check",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_heavy",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_weaken",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_flurry",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_autumn_drain",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "boss"
+    ]
+  },
+  {
+    "id": "season_winter",
+    "displayNameId": "enemy.season_winter.name",
+    "descId": "enemy.season_winter.desc",
+    "maxHp": 2100,
+    "baseAttributes": "{\"MaxHealth\":2100,\"Attack\":0,\"Defense\":0}",
+    "element": "Blue",
+    "role": "None",
+    "race": "None",
+    "skillRefs": [
+      {
+        "skillId": "season_winter_strike"
+      },
+      {
+        "skillId": "season_winter_pierce"
+      },
+      {
+        "skillId": "season_winter_sweep"
+      },
+      {
+        "skillId": "season_winter_drain"
+      },
+      {
+        "skillId": "season_winter_heavy"
+      },
+      {
+        "skillId": "season_winter_check"
+      },
+      {
+        "skillId": "season_weaken"
+      },
+      {
+        "skillId": "season_winter_flurry"
+      }
+    ],
+    "buffRefs": [],
+    "lifeBars": [
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "season_winter_domain"
+          }
+        ],
+        "maxHp": 2100,
+        "actionSequence": [
+          {
+            "skillId": "season_winter_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_pierce",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_sweep",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_strike",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_pierce",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_sweep",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_drain",
+            "actionCount": 1
+          }
+        ]
+      },
+      {
+        "turnStartMechanisms": [],
+        "entrySkillRefs": [
+          {
+            "skillId": "season_winter_entry"
+          }
+        ],
+        "maxHp": 2000,
+        "actionSequence": [
+          {
+            "skillId": "season_winter_heavy",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_check",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_heavy",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_weaken",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_flurry",
+            "actionCount": 1
+          },
+          {
+            "skillId": "season_winter_drain",
+            "actionCount": 1
+          }
+        ]
+      }
+    ],
+    "entrySkillRefs": [],
+    "tags": [
+      "boss"
+    ]
   }
 ]

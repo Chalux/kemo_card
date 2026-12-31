@@ -52,3 +52,7 @@ flowchart TD
 2. **内容定义闭环**：`combat-tutorial`（`Config/Luban/Data/stories.xlsx` → `tbstory.json`）指向 `tutorial_combat_basics`，且 `tutorial_sparring_dummy` 数值温和（允许玩家经历 2~3 回合完整循环，同时保留可触发战败的教学风险）。
 3. **翻译键完整**：`Resource/Locale/strings.csv` 中的 `UI_TUTORIAL_*` 键与 `Config/mods/base-game/content/translations/strings.csv` 中的 `story.combat_tutorial.*` / `battle.tutorial_combat_basics.*` / `enemy.tutorial_sparring_dummy.*` 均通过 `LocaleIntegrityTests`。
 4. **单测守卫**：`CombatTutorialGuideTests` 覆盖正常 5 步推进、未出牌/未发球拦截、无可用手牌防卡死、战败重试与状态重置。
+
+### 正式战斗补充
+
+教程关不展开四季领域。肉鸽第 2 环的领域降低指定颜色的撞钉点数，吸收只清除撞钉颜色，不会触发其特殊效果。第二条生命第 2 次行动检查本回合普攻 Count 是否达到 25。

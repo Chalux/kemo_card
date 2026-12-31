@@ -113,15 +113,15 @@ public sealed class MorpheusContentTests
             extraDraw: ["morpheus_dream_veil", "morpheus_dream_veil", "morpheus_dream_veil", "morpheus_dream_veil"]);
 
         var c0 = sim.PlayerTeam.Characters[0];
-        // 入梦：抽 3 张 + 随机 1 张手牌本回合 +1 费
+        // 入梦：抽 2 张 + 随机 1 张手牌本回合 +1 费
         var beforeHand = c0.HandSlots.Count(s => !s.IsEmpty);
         Mark(sim, 0);
-        Assert.That(c0.HandSlots.Count(s => !s.IsEmpty), Is.EqualTo(beforeHand - 1 + 3));
+        Assert.That(c0.HandSlots.Count(s => !s.IsEmpty), Is.EqualTo(beforeHand - 1 + 2));
         Assert.That(c0.HandSlots.Any(s => !s.IsEmpty && sim.GetTempCardCostDelta(s.RuntimeInstanceId!) == 1), Is.True);
 
-        // 沉眠钟摆：己方全体 4 回合 +3 防御
+        // 沉眠钟摆：己方全体 4 回合 +4 防御
         Mark(sim, 1);
-        Assert.That(sim.PlayerTeam.Characters.All(c => Math.Abs(c.Asc.GetCurrentValue(AttributeIds.Defense) - 23f) < 0.01f), Is.True);
+        Assert.That(sim.PlayerTeam.Characters.All(c => Math.Abs(c.Asc.GetCurrentValue(AttributeIds.Defense) - 24f) < 0.01f), Is.True);
         Assert.That(c0.Buffs.Find("morpheus_spindle_def")?.RemainingTurns, Is.EqualTo(4));
 
         // 象牙门（2 费）：全队 12 盾 + 抽 1
